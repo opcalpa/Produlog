@@ -23,6 +23,8 @@ import useTableStore from '../../store/useTableStore';
 import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useCustomStore from '../../store/useCustomStore';
+import useWorkspaceStore from '../../store/useWorkspaceStore';
+import { getActiveWorkspaceId } from '../../lib/workspaceKey';
 import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
 import { hitNodes, zoneAtPoint, maskArea, growMask, featherMask } from '../../lib/customizer/mask';
@@ -58,11 +60,25 @@ const MAX_LOGO = 900;
 let idSeq = 0;
 const newId = (p) => `${p}-${Date.now().toString(36)}-${(idSeq++).toString(36)}`;
 
-function readStored() {
-  try { const r = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); return r && r.zones ? r : null; } catch { return null; }
+// The open design belongs to ONE brand (mätt 2026-11-06: one key for the whole
+// browser carried a club's logo from a demo into a real account, and "Spara som
+// produkt" then wrote it into whichever brand was active). Same scope as every
+// other store: the workspace, and in the demo the chosen demo brand.
+function studioKey() {
+  const ws = getActiveWorkspaceId();
+  if (ws) return `ws-${ws}-${STORE_KEY}`;
+  let demo = '';
+  try { if (window.location.pathname.startsWith('/demo')) demo = sessionStorage.getItem('produlog-demo-brand') || ''; } catch { /* blocked */ }
+  return demo ? `demo-${demo}-${STORE_KEY}` : `${STORE_KEY}-unscoped`;
 }
-function writeStored(r) {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(r)); } catch { /* full or blocked: the design still renders */ }
+// The old browser-wide key is never read again (it is the leak); it goes.
+try { localStorage.removeItem(STORE_KEY); } catch { /* blocked */ }
+
+function readStored(key = studioKey()) {
+  try { const r = JSON.parse(localStorage.getItem(key) || 'null'); return r && r.zones ? r : null; } catch { return null; }
+}
+function writeStored(r, key = studioKey()) {
+  try { localStorage.setItem(key, JSON.stringify(r)); } catch { /* full or blocked: the design still renders */ }
 }
 
 /** File → processed logo { dataUrl, palette, w, h }. */
@@ -203,7 +219,8 @@ function ProductPicker({ s, onPick, autoFocus = false }) {
 export default function CustomStudioPage() {
   const lang = useLang();
   const s = STRINGS[lang] || STRINGS.en;
-  const [recipe, setRecipeState] = useState(() => readStored() || { photo: '', zones: [], layers: [], logos: {} });
+  const storeKeyRef = useRef(studioKey());
+  const [recipe, setRecipeState] = useState(() => readStored(storeKeyRef.current) || { photo: '', zones: [], layers: [], logos: {} });
   // History (kort custom-undo-redo-keys): whole recipes, local to the studio.
   const recipeRef = useRef(recipe);
   const historyRef = useRef(emptyHistory());
@@ -248,7 +265,18 @@ export default function CustomStudioPage() {
   const logoCanvases = useRef({});
   const dragRef = useRef(null);
 
-  useEffect(() => { writeStored(recipe); }, [recipe]);
+  useEffect(() => { writeStored(recipe, storeKeyRef.current); }, [recipe]);
+  // A member switching brand: the studio shows that brand's design, never the last one's.
+  const activeWorkspace = useWorkspaceStore((st) => st.activeId);
+  useEffect(() => {
+    const key = studioKey();
+    if (key === storeKeyRef.current) return;
+    storeKeyRef.current = key;
+    logoCanvases.current = {};
+    historyRef.current = emptyHistory();
+    setSelected(null);
+    setRecipeState(readStored(key) || { photo: '', zones: [], layers: [], logos: {} });
+  }, [activeWorkspace]);
 
   /** Replace the recipe outside the history (or as a fresh start). */
   const setRecipe = useCallback((next, { fresh = false } = {}) => {

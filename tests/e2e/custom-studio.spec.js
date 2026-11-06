@@ -14,7 +14,7 @@ const FAKE_PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" width="1638" height=
 
 test('exempelskon: hälfliken blir klubbens färg och loggan hamnar på sidan', async ({ page }) => {
   await page.addInitScript(() => {
-    try { localStorage.setItem('pl-analytics-consent', 'denied'); localStorage.removeItem('pl-custom-studio-v1'); } catch { /* blocked */ }
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
   });
   await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
     status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
@@ -56,7 +56,7 @@ test('exempelskon: hälfliken blir klubbens färg och loggan hamnar på sidan', 
 // genom studion, till ett nytt kort i katalogen med den anpassade bilden.
 test('högerklick på en produkt → custom edition → ny produkt i tabellen och katalogen', async ({ page }) => {
   await page.addInitScript(() => {
-    try { localStorage.setItem('pl-analytics-consent', 'denied'); localStorage.removeItem('pl-custom-studio-v1'); } catch { /* blocked */ }
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
   });
   await page.goto('/demo');
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
@@ -98,7 +98,7 @@ test('högerklick på en produkt → custom edition → ny produkt i tabellen oc
 // custom-zone-brush, custom-canvas-zoom och dörr 3 i custom-editions-menu.
 test('välj produkt, rätta konturen, ångra, måla, zooma — och högerklick på kortet', async ({ page }) => {
   await page.addInitScript(() => {
-    try { localStorage.setItem('pl-analytics-consent', 'denied'); localStorage.removeItem('pl-custom-studio-v1'); } catch { /* blocked */ }
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
   });
   await page.goto('/demo');
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
@@ -119,7 +119,7 @@ test('välj produkt, rätta konturen, ångra, måla, zooma — och högerklick p
   await panel.getByRole('button', { name: /^\+ (Ny yta|New area)$/ }).click();
   await panel.getByRole('button', { name: /rita konturen|draw the outline/i }).click();
 
-  const zone = () => page.evaluate(() => JSON.parse(localStorage.getItem('pl-custom-studio-v1')).zones[0]);
+  const zone = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))).zones[0]);
   const toScreen = async (x, y) => canvas.evaluate((c, [px, py]) => {
     const r = c.getBoundingClientRect();
     return [r.left + (px / c.width) * r.width, r.top + (py / c.height) * r.height];
@@ -168,7 +168,7 @@ test('välj produkt, rätta konturen, ångra, måla, zooma — och högerklick p
 // en logga som släpps på en annan zon följer med dit (Calle tappade sin SVG-logga).
 test('loggan följer draget, panelen fälls ihop, ⌘D kopierar', async ({ page }) => {
   await page.addInitScript(() => {
-    try { localStorage.setItem('pl-analytics-consent', 'denied'); localStorage.removeItem('pl-custom-studio-v1'); } catch { /* blocked */ }
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
   });
   await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
     status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
@@ -205,7 +205,7 @@ test('loggan följer draget, panelen fälls ihop, ⌘D kopierar', async ({ page 
   await logoRow.click();
   await expect(editor).toBeVisible();
 
-  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('pl-custom-studio-v1')));
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))));
   const toScreen = async (x, y) => canvas.evaluate((c, [px, py]) => {
     const r = c.getBoundingClientRect();
     return [r.left + (px / c.width) * r.width, r.top + (py / c.height) * r.height];
@@ -225,3 +225,30 @@ test('loggan följer draget, panelen fälls ihop, ⌘D kopierar', async ({ page 
   expect(after.layers[i + 1].kind).toBe('logo');
   expect(after.layers[i + 1].logo).toBe(after.layers[i].logo);
 });
+
+// Mätt 2026-11-06: studions öppna design låg under EN nyckel för hela webbläsaren,
+// så en klubbs logga följde med från ett demo till nästa varumärke (och in i ett konto).
+test('designen hör till varumärket: Majas sko syns inte i Nordbrenn', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => k.endsWith('pl-custom-studio-v1')))).toEqual(['demo-maja-pl-custom-studio-v1']);
+
+  // Byt demovarumärke (bannerns väljare laddar om sidan).
+  await page.getByRole('combobox', { name: 'Demo brand' }).selectOption('nordbrenn');
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('nordbrenn', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await expect(page.locator('[data-custom-studio]')).toBeVisible();
+  await expect(page.locator('[data-custom-canvas]')).toHaveCount(0); // ingen sko: Nordbrenn har ingen design än
+  const maja = await page.evaluate(() => JSON.parse(localStorage.getItem('demo-maja-pl-custom-studio-v1')));
+  expect(maja.layers.length).toBeGreaterThan(0); // Majas design finns kvar, i Majas utrymme
+});
+

@@ -1203,6 +1203,44 @@ created: 2026-11-06
 **End user:** klubbens tartan eller Goatlanes egen monogramruta laddas upp en gång och läggs som mönster på vilken yta som helst.
 
 ---
+id: custom-studio-per-brand
+status: done
+priority: P1
+tags: [custom, bug, guest, data]
+created: 2026-11-06
+---
+## [P1] Studions öppna design låg under EN nyckel för hela webbläsaren: en klubbs logga följde med mellan demon, gästens butik och ett konto
+**Calle 2026-11-06:** "is the data safe to share, and not getting saved into wrong brands?" **Mätt:** `pl-custom-studio-v1` (CustomStudioPage.jsx) var oprefixad, stod inte i `BASE_KEYS` och rensades därför inte vid registrering; samma design (foto, zoner, kundens logga som data-URL) syntes i Maja, Nordbrenn, gästens inlästa butik och ett inloggat konto i samma webbläsare, och "Spara som produkt" skrev den in i det varumärke som råkade vara aktivt (`planCustomEdition` skapar en ny rad när ursprungsraden saknas). Sparade editioner (`useCustomStore`) var redan rätt (wsKey).
+### Läge 2026-11-06 (Opus, produlog-4c)
+Fixat: `studioKey()` = `ws-<workspace>-…` (konto, gästens butik), i demot `demo-<demovarumärke>-…`; den gamla webbläsarvida nyckeln läses aldrig och tas bort vid start (en påbörjad design från före fixen försvinner, avsiktligt: den är läckan). Byter en medlem varumärke laddar studion det varumärkets design. E2e "designen hör till varumärket". **Kvar, inte gjort:** den öppna designen följer inte med vid registrering (gästens `ws-guest-…` → teamets id flyttar BASE_KEYS, inte studionyckeln); sparade editioner gör det. Litet, eget kort om det behövs.
+**End user:** en klubbs logga stannar i den butik den laddades upp i, och hamnar aldrig i någon annans katalog.
+
+---
+id: custom-deep-link-through-import
+status: todo
+priority: P1
+tags: [custom, guest, plg, url, goatlane]
+created: 2026-11-06
+---
+## En länk till studion tappar målet: en ny gäst landar i demoväljaren, och butiksinläsningen slutar i katalogen, inte i studion
+**Mätt i prod 2026-11-06 (färsk webbläsare, isolerad):** `getprodulog.com/demo/custom` → demoväljaren (bra: en ny gäst måste välja produkter först). Välj Maja → `/demo/custom`, studion öppnas (målet överlever). Klistra in `goatlane.com` → `/demo/onboarding?feed=https://goatlane.com` → läser 24 av 50 produkter, loggan, färger på ≈ 90 s → "Generera min katalog" → **`/demo/catalog`**: studion-målet är tappat. Går man sedan själv till `/demo/custom` finns Goatlanes skor i väljaren och överlever omladdning (gästens eget `ws-guest-…`). Alltså fungerar allt utom att länken leder dit.
+**Fix (hypotes, mät först):** demoväljarens butiksdörr och `/demo/onboarding` bär målet vidare (`?next=/custom`, vitlistat till appens egna sökvägar: `/`, `/catalog`, `/images`, `/custom`), och efter "Generera min katalog" navigerar den till `next` i stället för `/catalog`. En delad länk `getprodulog.com/demo/custom?store=goatlane.com` hoppar över väljaren och startar inläsningen direkt (samma kvot som i dag: 5 butiker/dygn/IP för gäst). Formen på URL:erna bestäms i `plg-invite-urls` (omdömesmodellen); bygg inte före den.
+**End user:** Gustav klickar på en länk och står i studion med Goatlanes egna skor, utan att välja något först.
+
+---
+id: plg-invite-urls
+status: todo
+priority: P1
+tags: [plg, url, guest, strategi, reflektion]
+created: 2026-11-06
+---
+## URL-strukturen för inbjudningar: låt en gäst prova VARJE förmåga med sina egna produkter, utan konto (reflektion, tas på omdömesmodellen)
+**Calle 2026-11-06, i sak:** "we need to thoroughly check this and make sure we have a clever and strategic URL structure that allows us to invite guests to try all features of the product with their products without signing up first", likt hur vi PLG-delar en katalogförhandsvisning till ICP-varumärken och grundare. Konkret fall: en sneak peek till Gustav (Goatlane) av custom-studion.
+**Mätt läge (Opus 2026-11-06):** gästen kan redan allt i studion med sina egna produkter (butiksinläsning → eget `ws-guest-…`, 30 dagar, följer med vid registrering; AI-finish 3/dygn för gäst; butiksinläsning 5/dygn/IP), men (1) länken tappar målet genom inläsningen (`custom-deep-link-through-import`), (2) det finns ingen förifylld länk ("din butik är redan inläst") som en säljare/Calle kan skicka, (3) gästens kvot räknas per IP, så Calle som testar länken äter mottagarens dagskvot om de sitter på samma nät, (4) gästens arbete bor i mottagarens webbläsare: inget att visa Fabian utan konto (delningslänk kräver konto). Befintliga dörrar: `/demo?feed=…`, `/demo/onboarding?feed=…`, landningssidans butiksfält, delningsvyn (`/s/…`-läsrummet) för medlemmar.
+**Att döma:** (a) EN URL-grammatik för alla förmågor, t.ex. `/try/<butik>/<förmåga>` eller `/demo/<förmåga>?store=<butik>` (läsbar, delbar, utan konto), (b) förinläst butik i länken (vi läser in den när vi skapar länken, mottagaren ser resultatet direkt = WOW utan väntan) vs live-inläsning vid klick, (c) vad gästen kan dela vidare utan konto (en läs-länk till sin design/katalog = smakprov enligt kommersiell modell §3, eller kräver delning konto = claim-gesten), (d) mätning per inbjudan (utm/invite-id → PostHog), (e) missbruk/kvot och vad som händer med ett varumärkes data som någon annan läst in (vi läser bara publik butik; ingen skrivning). Läs `specs/kommersiell-modell-2026-11-01.md` och `specs/mcp-server-2026-09.md` (claim-gesten) först.
+**End user:** en grundare får en länk, klickar, och ser sina egna produkter i Produlog på en gång, vilken del av produkten länken än pekar på.
+
+---
 id: custom-multiselect-align
 status: todo
 priority: P3
