@@ -34,6 +34,8 @@ async function openTableCatalog(page) {
   // (panelControls:195, `defaultOpen = false`) — fälla 4 i
   // reference_e2e_panel_traps: sektionen måste öppnas först, annars finns
   // kryssrutan inte i DOM:en alls.
+  // Editorn öppnar på Hela katalogen (kort `insp-root-as-start`): Gruppera efter bor i Produktsidor.
+  await page.locator('[data-ladder] [data-rung="page"]').click();
   await page.getByRole('button', { name: /^(Gruppera efter|Group by)$/i }).first().click();
   // force: en kontrollerad kryssruta togglas av React, och etiketten ligger
   // ovanpå rutan (fälla 2 i samma anteckning).

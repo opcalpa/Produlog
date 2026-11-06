@@ -51,10 +51,24 @@ test('Escape går ett steg ut: bild → kort → produktsidorna → hela katalog
   await expect(page.locator('[data-panel-edge="inspector"]')).toHaveAttribute('aria-expanded', 'true');
   await expect(title).toHaveText(/^(Whole catalog|Hela katalogen)$/i);
 
+  // Trappan visar bara sidorna (kort `insp-root-as-start`); barnen nås via Inuti.
   const ladder = page.locator('[data-ladder]');
   await expect(ladder).toBeVisible();
-  await expect(ladder.locator('[data-rung="page"]')).toBeVisible();
-  await expect(ladder.locator('[data-rung="productCard"]')).toBeVisible();
-  await ladder.locator('[data-rung="productCard"]').click();
+  await expect(ladder.locator('[data-rung="productCard"]')).toHaveCount(0);
+  await ladder.locator('[data-rung="page"]').click();
+  await expect(title).toContainText(/(Product pages|Produktsidor)/i);
+  await page.locator('[data-inside] [data-rung="productCard"]').click();
   await expect(title).toContainText(/(Product card|Produktkort)/i);
+});
+
+test('editorn öppnar på Hela katalogen, inget förvalt, och trappan är bara sidorna', async ({ page }) => {
+  await openDemoCatalog(page);
+  const title = page.locator('[data-panel-title="selection"]');
+  await expect(title).toHaveText(/^(Whole catalog|Hela katalogen)$/i, { timeout: 10_000 });
+  const rungs = page.locator('[data-ladder] [data-rung]');
+  // Omslagen ritas efter inspektorn: trappan måste läsa om dem (fanns inte vid start).
+  const covers = await page.locator('[data-role="cover"][data-element-id]').count();
+  await expect(page.locator('[data-ladder] [data-rung="cover"]')).toHaveCount(covers, { timeout: 10_000 });
+  await expect(page.locator('[data-ladder] [data-rung="page"]')).toHaveCount(1);
+  expect(await rungs.count()).toBeLessThanOrEqual(6);
 });

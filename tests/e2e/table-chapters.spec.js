@@ -26,6 +26,8 @@ async function openTableCatalog(page) {
   await page.locator('[data-layout-picker="mode"] [data-layout-option="table"]').click();
   await expect.poll(() => page.locator('[data-page] th[data-role="tableColumnHeader"]').count(), { timeout: 30_000 }).toBeGreaterThan(1);
 
+  // Editorn öppnar på Hela katalogen (kort `insp-root-as-start`): Gruppera efter bor i Produktsidor.
+  await page.locator('[data-ladder] [data-rung="page"]').click();
   await page.getByRole('button', { name: /^(Gruppera efter|Group by)$/i }).first().click();
   await page.locator('[data-groupby-col]').first().click({ force: true });
   await expect.poll(() => page.locator(BAND).count(), { timeout: 30_000 }).toBeGreaterThan(0);

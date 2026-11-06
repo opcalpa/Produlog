@@ -169,7 +169,7 @@ export function pickFirst(s, keys) {
 // specialsida har den som rot.
 export const PRODUCT_PAGES = { id: 'page::page', role: 'page' };
 
-function canvasRoot(doc) {
+export function canvasRoot(doc) {
   return doc.querySelector('.pl-design-canvas') || doc;
 }
 
@@ -241,24 +241,13 @@ export function childrenOf(id, doc = typeof document !== 'undefined' ? document 
   return out;
 }
 
-/** Hela trappan för tomt läge: [{item, depth}], härledd ur DOM:en. */
+/** Trappan för tomt läge: bara sidorna (omslagen + produktsidorna), härledd
+ *  ur DOM:en. Barnen nås via "Inuti:" när en sida är vald (kort
+ *  `insp-root-as-start`, Calle 2026-11-06: allt utfällt = ~30 rader, en vägg). */
 export function ladderOf(doc = typeof document !== 'undefined' ? document : null) {
   if (!doc) return [];
-  const out = [];
-  const covers = [...canvasRoot(doc).querySelectorAll('[data-role="cover"][data-element-id]')];
-  covers.forEach((c) => {
-    const it = asItem(c);
-    out.push({ item: it, depth: 0 });
-    childrenOf(it.id, doc).forEach((k) => out.push({ item: k, depth: 1 }));
-  });
-  const pageKids = childrenOf(PRODUCT_PAGES.id, doc);
-  if (pageKids.length) {
-    out.push({ item: PRODUCT_PAGES, depth: 0 });
-    pageKids.forEach((k) => {
-      out.push({ item: k, depth: 1 });
-      childrenOf(k.id, doc).forEach((g) => out.push({ item: g, depth: 2 }));
-    });
-  }
+  const out = [...canvasRoot(doc).querySelectorAll('[data-role="cover"][data-element-id]')].map(asItem);
+  if (childrenOf(PRODUCT_PAGES.id, doc).length) out.push(PRODUCT_PAGES);
   return out;
 }
 

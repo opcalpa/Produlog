@@ -530,15 +530,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
     setMode(m);
   }, [navigate, isDemo]);
 
-  // Discoverability for the Layout→Inspector move: entering Design with nothing
-  // selected, default-select the product page so its catalog-wide Layout +
-  // spacing controls show immediately (otherwise the user has to guess to click
-  // the page). Only fires on a mode change, so it never fights manual clears.
-  useEffect(() => {
-    if (mode !== 'design') return;
-    const sel = useCatalogSelectionStore.getState();
-    if (sel.selected.length === 0) sel.select('page::page', 'page');
-  }, [mode]);
+  // 🔑 BORTTAGEN 2026-11-06 (kort `insp-root-as-start`): Design-läget
+  // auto-markerade produktsidorna (7d3be1c) så att Layout syntes direkt. Roten
+  // "Hela katalogen" har nu egen Layout-rad, och ett förval användaren aldrig
+  // gjort ljög i brödsmulan. Editorn öppnar utan markering = roten.
 
   // Listen for Export button in top nav
   useEffect(() => {

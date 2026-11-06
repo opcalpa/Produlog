@@ -22,7 +22,7 @@ import { trackActivation } from '../../lib/activation';
 import { PANEL_TITLE_STYLE } from './PanelEdge';
 import AccessoryDisplayPanel from './AccessoryDisplayPanel';
 import ColorVariantsPanel from './ColorVariantsPanel';
-import { roleLabel, pageLocator, FREE_ROLES, ancestryOf, childrenOf, ladderOf, nodeOf } from './inspector/helpers';
+import { roleLabel, pageLocator, FREE_ROLES, ancestryOf, childrenOf, ladderOf, nodeOf, canvasRoot } from './inspector/helpers';
 import { ScopeToggle, ScopeResetRow, ProductFormatControl } from './inspector/controls';
 import { SelectedBody, DataModeBody, MultiBody, DocumentInspector } from './inspector/selectionBodies';
 
@@ -123,6 +123,19 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
     const r = requestAnimationFrame(() => setTick((n) => n + 1));
     return () => cancelAnimationFrame(r);
   }, [selected]);
+  // Tomt läge är startläget (kort `insp-root-as-start`): trappan läses innan
+  // omslagen hunnit ritas. Läs om när kanvasens sidor byts, bara utan markering.
+  const empty = selected.length === 0;
+  useEffect(() => {
+    if (!empty || typeof MutationObserver === 'undefined') return undefined;
+    let r = 0;
+    const mo = new MutationObserver(() => {
+      if (r) return;
+      r = requestAnimationFrame(() => { r = 0; setTick((n) => n + 1); });
+    });
+    mo.observe(canvasRoot(document), { childList: true, subtree: true });
+    return () => { mo.disconnect(); if (r) cancelAnimationFrame(r); };
+  }, [empty]);
   const onlyId = selected.length === 1 ? selected[0].id : null;
   const crumbs = useMemo(() => (onlyId ? ancestryOf(onlyId) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tick = läs om DOM:en efter ritning
@@ -303,11 +316,11 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
               {ladder.length > 0 && (
                 <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{t('inspLadderIntro')}</div>
               )}
-              {ladder.map(({ item, depth }) => (
-                <button key={`${item.id}-${depth}`} type="button" data-rung={item.role} onClick={() => step(item, 'ladder')}
+              {ladder.map((item) => (
+                <button key={item.id} type="button" data-rung={item.role} onClick={() => step(item, 'ladder')}
                   className="pl-mono"
-                  style={{ display: 'block', width: '100%', textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer', padding: '3px 0', paddingLeft: depth * 14, fontSize: 11, color: depth === 0 ? 'var(--fg)' : 'var(--fg-2)' }}>
-                  {depth > 0 && <span style={{ color: 'var(--fg-4)' }}>└ </span>}{labelFor(item)}
+                  style={{ display: 'block', width: '100%', textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer', padding: '3px 0', fontSize: 11, color: 'var(--fg)' }}>
+                  {labelFor(item)}
                 </button>
               ))}
             </div>
