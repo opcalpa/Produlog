@@ -161,6 +161,19 @@ async function albedoFor(layer, zoneHit, W, H, logos) {
 }
 
 /**
+ * Kort custom-panel-areas-with-fills: layers paint area by area (in the order
+ * of the areas), and within an area in their own order. A stable sort, so a
+ * recipe whose layers already follow the areas paints exactly as before.
+ */
+export function layersInDrawOrder(recipe) {
+  const at = new Map((recipe.zones || []).map((z, i) => [z.id, i]));
+  return (recipe.layers || [])
+    .map((l, i) => ({ l, i, z: at.has(l.zone) ? at.get(l.zone) : Infinity }))
+    .sort((a, b) => a.z - b.z || a.i - b.i)
+    .map((x) => x.l);
+}
+
+/**
  * Render the recipe. Returns a fresh ImageData (the cache's base is never
  * mutated). `logos` maps a logo id to a drawable (canvas/img).
  */
@@ -169,7 +182,7 @@ export async function renderDesign(cache, recipe, logos = {}, surface = null) {
   const W = base.width; const H = base.height;
   const out = { width: W, height: H, data: new Uint8ClampedArray(base.data) };
   const zonesById = Object.fromEntries((recipe.zones || []).map((z) => [z.id, z]));
-  for (const layer of recipe.layers || []) {
+  for (const layer of layersInDrawOrder(recipe)) {
     if (layer.hidden) continue;
     const z = zonesById[layer.zone];
     if (!z) continue;

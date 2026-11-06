@@ -12,6 +12,7 @@ import { useLang } from '../../i18n/useI18n';
 import { STRINGS } from './strings';
 import {
   loadImage, imageDataOf, canvasOf, createPhotoCache, renderDesign,
+  layersInDrawOrder,
 } from '../../lib/customizer/compose';
 import { keyOutBackground, trimTransparent, logoPalette } from '../../lib/customizer/logo';
 import { LAYOUTS, GENERIC_TILES } from '../../lib/customizer/pattern';
@@ -91,7 +92,7 @@ function Chevron({ open }) {
 }
 
 // Kort custom-panel-collapse: every section folds; the title is the button.
-function Section({ id, title, hint, children, right, open = true, onToggle, summary }) {
+function Section({ id, title, hint, info, children, right, open = true, onToggle, summary }) {
   return (
     <section className="border-b border-[var(--line)] py-3" data-custom-section={id} data-open={open ? 'true' : 'false'}>
       <div className={`flex items-center justify-between ${open ? 'mb-2' : ''}`}>
@@ -100,6 +101,7 @@ function Section({ id, title, hint, children, right, open = true, onToggle, summ
           <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--fg-2)]">{title}</h3>
           {!open && summary ? <span className="text-[11px] text-[var(--fg-3)] truncate">· {summary}</span> : null}
         </button>
+        {info && <span className="text-[11px] text-[var(--fg-3)] cursor-help ml-1 mr-auto" title={info} aria-label={info}>ⓘ</span>}
         {right}
       </div>
       {open && hint && <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug">{hint}</p>}
@@ -407,13 +409,13 @@ export default function CustomStudioPage() {
   }, []);
   const [openSecs, setOpenSecs] = useState({});
   const [bodyOpen, setBodyOpen] = useState(true);
-  const nextStep = !recipe.photo ? 'photo' : !recipe.zones.length ? 'zones' : !recipe.layers.length ? 'layers' : null;
-  const secOpen = (id) => openSecs[id] ?? (id === nextStep || (id === 'product' && !!recipe.origin?.rowId));
+  const nextStep = !recipe.photo ? 'photo' : !recipe.layers.length ? 'zones' : null;
+  const secOpen = (id) => openSecs[id] ?? (id === nextStep || (id === 'save' && !!recipe.origin?.rowId));
   const sec = (id) => ({ id, open: secOpen(id), onToggle: () => setOpenSecs((o) => ({ ...o, [id]: !secOpen(id) })) });
   useEffect(() => {
     if (!selected) return;
     setBodyOpen(true);
-    const id = selected.type === 'zone' ? 'zones' : 'layers';
+    const id = 'zones';
     setOpenSecs((o) => (o[id] ? o : { ...o, [id]: true }));
   }, [selected?.type, selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   /** A click on the selected row folds its settings; on another row it selects. */
@@ -424,6 +426,9 @@ export default function CustomStudioPage() {
   const selLayer = selected?.type === 'layer' ? recipe.layers.find((l) => l.id === selected.id) : null;
   const selZone = selected?.type === 'zone' ? recipe.zones.find((z) => z.id === selected.id) : null;
   const brushOn = !!selZone && (selZone.kind === 'paint' || brushFix);
+  const [openArea, setOpenArea] = useState(null);
+  const activeArea = selZone?.id || selLayer?.zone || openArea;
+  const logoInputRef = useRef(null);
   const nodeKey = (z) => (z.kind === 'poly' ? 'pts' : 'seeds');
 
   /** Photo pixels per screen pixel at the current zoom. */
@@ -748,7 +753,7 @@ export default function CustomStudioPage() {
         r.logos = { ...(r.logos || {}), [id]: { name: file.name, ...logo } };
         // Kort custom-logo-follows-drop: the selected zone, else the LARGEST one
         // (the first was the tiny heel tab, and a logo dragged out of it vanished).
-        const zone = (selZone && r.zones.find((z) => z.id === selZone.id))
+        const zone = (activeArea && r.zones.find((z) => z.id === activeArea))
           || (cache ? [...r.zones].sort((a, b) => maskArea(cache.zone(b).mask) - maskArea(cache.zone(a).mask))[0] : r.zones[0]);
         if (zone && cache) {
           const b = cache.zone(zone).bounds || { x: 0, y: 0, w: cache.base.width, h: cache.base.height };
@@ -768,8 +773,10 @@ export default function CustomStudioPage() {
     setSelected({ type: 'zone', id: z.id });
   };
 
-  const addLayer = (kind) => {
-    const zone = selZone || recipe.zones.find((z) => z.id === selLayer?.zone) || recipe.zones[0];
+  const addLayer = (kind, zoneId) => {
+    const zone = recipe.zones.find((z) => z.id === zoneId) || selZone || recipe.zones.find((z) => z.id === selLayer?.zone) || recipe.zones[0];
+    // "+ Logga" without a logo yet: the upload is the next step, open it.
+    if (kind === 'logo' && !Object.keys(recipe.logos || {}).length) { setOpenArea(zone?.id || null); logoInputRef.current?.click(); return; }
     if (!zone) { setStatus(s.needZoneFirst); return; }
     const cache = cacheRef.current;
     const b = cache?.zone(zone).bounds || { x: 0, y: 0, w: 400, h: 400 };
@@ -786,6 +793,7 @@ export default function CustomStudioPage() {
     }
     patch((r) => { r.layers.push(layer); return r; });
     setSelected({ type: 'layer', id: layer.id });
+    trackActivation(FUNNEL.CUSTOM_FILL_ADDED, { kind });
   };
 
   // A slider drag sends many changes: one undo step per control (same key).
@@ -946,7 +954,15 @@ export default function CustomStudioPage() {
     } catch (e) { setStatus(e.message || s.urlNoPhoto); } finally { setBusy(false); }
   };
   const removeZone = (id) => { patch((r) => { r.zones = r.zones.filter((z) => z.id !== id); r.layers = r.layers.filter((l) => l.zone !== id); return r; }); setSelected(null); };
-  const moveLayer = (id, d) => patch((r) => { const i = r.layers.findIndex((l) => l.id === id); const j = i + d; if (j < 0 || j >= r.layers.length) return r; [r.layers[i], r.layers[j]] = [r.layers[j], r.layers[i]]; return r; });
+  /** Kort custom-panel-areas-with-fills: +1 = one step towards the top (drawn later) within its area. */
+  const moveInArea = (id, d) => patch((r) => {
+    const i = r.layers.findIndex((l) => l.id === id); if (i < 0) return r;
+    let j = i + d;
+    while (j >= 0 && j < r.layers.length && r.layers[j].zone !== r.layers[i].zone) j += d;
+    if (j < 0 || j >= r.layers.length) return r;
+    [r.layers[i], r.layers[j]] = [r.layers[j], r.layers[i]];
+    return r;
+  });
 
   const saveAsProduct = async () => {
     const c = viewRef.current;
@@ -987,7 +1003,37 @@ export default function CustomStudioPage() {
 
   const palette = useMemo(() => [...new Set(Object.values(recipe.logos || {}).flatMap((l) => l.palette || []))], [recipe.logos]);
   const logoIds = Object.keys(recipe.logos || {});
-  const layerLabel = (l) => `${s.kind[l.kind]} · ${recipe.zones.find((z) => z.id === l.zone)?.name || '?'}`;
+  const layersOfArea = (id) => layersInDrawOrder(recipe).filter((l) => l.zone === id);
+  const isDrawn = (z) => (z.kind === 'paint' ? (z.strokes || []).length > 0 : ((z.kind === 'poly' ? z.pts : z.seeds) || []).length >= (z.kind === 'poly' ? 3 : 1));
+  /** Open an area: a drawn one shows what is on it, a new one opens its shape. */
+  const toggleArea = (id) => {
+    if (activeArea === id) { setOpenArea(null); setSelected(null); return; }
+    const z = recipe.zones.find((q) => q.id === id);
+    setOpenArea(id);
+    setSelected(z && !isDrawn(z) ? { type: 'zone', id } : null);
+  };
+  const fillLabel = (l) => {
+    const what = l.kind === 'logo' ? recipe.logos?.[l.logo]?.name
+      : l.kind === 'pattern' ? (l.tile === 'logo' ? s.tileLogo : s.tiles[l.tile]) : null;
+    return what ? `${s.kind[l.kind]} · ${what}` : s.kind[l.kind];
+  };
+  const fillSummary = (fills) => {
+    const shown = fills.filter((l) => !l.hidden);
+    if (!shown.length) return null;
+    const words = [...new Set(shown.filter((l) => l.kind !== 'color').map((l) => s.fillWords[l.kind]))];
+    return (
+      <>
+        <span>·</span>
+        {shown.filter((l) => l.kind === 'color').map((l) => <span key={l.id} className="inline-block w-2.5 h-2.5 rounded-full border border-[var(--line)]" style={{ background: l.color }} />)}
+        {words.length > 0 && <span className="truncate">{words.join(' + ')}</span>}
+      </>
+    );
+  };
+  const shapeSummary = (z) => {
+    const how = z.kind === 'paint' ? `${s.painted} · ${(z.strokes || []).length} ${s.strokes}`
+      : `${z.kind === 'poly' ? s.outline : s.wandShort} · ${((z.kind === 'poly' ? z.pts : z.seeds) || []).length} ${s.clicks}`;
+    return `${how} · ${s.edges[z.edge || 'soft']}`;
+  };
   const canvasHint = hover === 'node' ? s.nodeHover : hover === 'edge' ? s.edgeHover
     : selZone ? (brushOn ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.hintZone)
       : selLayer?.kind === 'logo' ? s.hintDrag : s.hintIdle;
@@ -1110,7 +1156,7 @@ export default function CustomStudioPage() {
         <Section {...sec('logo')} summary={logoIds.length ? String(logoIds.length) : null} title={s.secLogo} hint={s.logoHint}>
           <label className="pl-btn pl-btn-sm pl-btn-line cursor-pointer" data-custom-logo-input>
             {s.uploadLogo}
-            <input type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files[0] && addLogo(e.target.files[0])} />
+            <input ref={logoInputRef} type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" className="hidden" onChange={(e) => { if (e.target.files[0]) addLogo(e.target.files[0]); e.target.value = ''; }} />
           </label>
           {logoIds.length > 0 && (
             <div className="mt-2 flex flex-col gap-1.5">
@@ -1125,160 +1171,182 @@ export default function CustomStudioPage() {
           )}
         </Section>
 
-        <Section {...sec('zones')} summary={recipe.zones.length ? String(recipe.zones.length) : null} title={s.secZones} hint={s.zonesHint} right={<button type="button" className="text-[11px] underline text-[var(--fg-2)]" onClick={addZone} disabled={!recipe.photo}>{s.addZone}</button>}>
+        <Section {...sec('zones')} summary={recipe.zones.length ? String(recipe.zones.length) : null} title={s.secZones} info={s.zonesHint} right={<button type="button" className="text-[11px] underline text-[var(--fg-2)]" onClick={addZone} disabled={!recipe.photo}>{s.addZone}</button>}>
+          {!recipe.zones.length && <p className="text-[11px] text-[var(--fg-3)] leading-snug" data-custom-areas-empty>{recipe.photo ? s.areasEmpty : s.areasNeedPhoto}</p>}
           <div className="flex flex-col gap-1">
-            {recipe.zones.map((z) => (
-              <button key={z.id} type="button" onClick={() => pickListRow('zone', z.id)} aria-expanded={selZone?.id === z.id ? bodyOpen : undefined}
-                className={`text-left text-[12px] px-2 py-1.5 rounded ${selZone?.id === z.id ? 'bg-[var(--bg-3)] text-[var(--fg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)]'}`}>
-                {z.name} <span className="text-[var(--fg-4)]">· {z.kind === 'paint' ? `${s.painted} · ${(z.strokes || []).length} ${s.strokes}` : `${z.kind === 'poly' ? s.outline : s.wandShort} · ${((z.kind === 'poly' ? z.pts : z.seeds) || []).length} ${s.clicks}`}{z.kind !== 'paint' && z.strokes?.length ? ` + ${z.strokes.length} ${s.strokes}` : ''}</span>
-                {selZone?.id === z.id && <span className="ml-1.5 inline-block align-middle"><Chevron open={bodyOpen} /></span>}
-              </button>
-            ))}
-          </div>
-          {selZone && bodyOpen && (
-            <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
-              <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
-              <div className="pl-segmented mb-2 w-full" data-custom-zone-kind>
-                <button type="button" className={selZone.kind === 'wand' || !selZone.kind ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'wand' })}>{s.wandMode}</button>
-                <button type="button" className={selZone.kind === 'poly' ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'poly' })}>{s.polyMode}</button>
-                <button type="button" className={selZone.kind === 'paint' ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'paint' })} data-custom-zone-paint>{s.paintMode}</button>
-              </div>
-              <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug">{selZone.kind === 'paint' ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.wandHint}</p>
-              {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
-              {selZone.kind !== 'paint' && (
-                <div className="mb-2" data-custom-ai-zone>
-                  <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={aiBusy || !((selZone.kind === 'poly' ? selZone.pts : selZone.seeds) || []).length} onClick={aiZone}>
-                    {aiBusy ? s.aiFinding : s.aiFind}
+            {recipe.zones.map((z) => {
+              const open = activeArea === z.id;
+              const fills = layersOfArea(z.id);
+              return (
+                <div key={z.id} className={`rounded ${open ? 'bg-[var(--bg-2)]' : ''}`} data-custom-area={z.id}>
+                  <button type="button" onClick={() => toggleArea(z.id)} aria-expanded={open}
+                    className={`w-full flex items-center gap-1.5 text-left text-[12px] px-2 py-1.5 rounded ${open ? 'text-[var(--fg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)]'}`}>
+                    <Chevron open={open} />
+                    <span className="truncate">{z.name}</span>
+                    <span className="text-[var(--fg-3)] truncate flex items-center gap-1">{fillSummary(fills)}</span>
                   </button>
-                  <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{s.aiFindHint}</p>
-                </div>
-              )}
-              {selZone.kind !== 'paint' && (
-                <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" title={s.brushFixHint}>
-                  <input type="checkbox" checked={brushFix} onChange={(e) => setBrushFix(e.target.checked)} data-custom-brush-fix />{s.brushFix}
-                </label>
-              )}
-              {brushOn && (
-                <div className="mb-1.5" data-custom-brush>
-                  <div className="pl-segmented mb-1.5 w-full">
-                    <button type="button" className={!brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: false }))}>{s.brushAdd}</button>
-                    <button type="button" className={brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: true }))} data-custom-brush-erase>{s.brushErase}</button>
+                  {open && (
+                    <div className="px-2 pb-2">
+                      <div data-custom-area-shape className="mb-2">
+                        <button type="button" onClick={() => setSelected(selZone?.id === z.id ? null : { type: 'zone', id: z.id })} aria-expanded={selZone?.id === z.id}
+                          className="w-full flex items-center gap-1.5 text-left text-[11px] text-[var(--fg-2)] py-1">
+                          <Chevron open={selZone?.id === z.id} />
+                          <span className="font-semibold uppercase tracking-wide">{s.areaShape}</span>
+                          <span className="text-[var(--fg-3)] truncate">· {shapeSummary(z)}</span>
+                        </button>
+                        {selZone?.id === z.id && (
+                  <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
+                    <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
+                    <div className="pl-segmented mb-2 w-full" data-custom-zone-kind>
+                      <button type="button" className={selZone.kind === 'wand' || !selZone.kind ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'wand' })}>{s.wandMode}</button>
+                      <button type="button" className={selZone.kind === 'poly' ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'poly' })}>{s.polyMode}</button>
+                      <button type="button" className={selZone.kind === 'paint' ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'paint' })} data-custom-zone-paint>{s.paintMode}</button>
+                    </div>
+                    <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug">{selZone.kind === 'paint' ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.wandHint}</p>
+                    {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
+                    {selZone.kind !== 'paint' && (
+                      <div className="mb-2" data-custom-ai-zone>
+                        <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={aiBusy || !((selZone.kind === 'poly' ? selZone.pts : selZone.seeds) || []).length} onClick={aiZone}>
+                          {aiBusy ? s.aiFinding : s.aiFind}
+                        </button>
+                        <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{s.aiFindHint}</p>
+                      </div>
+                    )}
+                    {selZone.kind !== 'paint' && (
+                      <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" title={s.brushFixHint}>
+                        <input type="checkbox" checked={brushFix} onChange={(e) => setBrushFix(e.target.checked)} data-custom-brush-fix />{s.brushFix}
+                      </label>
+                    )}
+                    {brushOn && (
+                      <div className="mb-1.5" data-custom-brush>
+                        <div className="pl-segmented mb-1.5 w-full">
+                          <button type="button" className={!brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: false }))}>{s.brushAdd}</button>
+                          <button type="button" className={brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: true }))} data-custom-brush-erase>{s.brushErase}</button>
+                        </div>
+                        <Slider label={s.brushSize} value={brush.size} min={4} max={400} onChange={(v) => setBrush((b) => ({ ...b, size: v }))} suffix=" px" />
+                        <Slider label={s.brushSoft} value={brush.softness} min={0} max={1} step={0.05} onChange={(v) => setBrush((b) => ({ ...b, softness: v }))} />
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" data-custom-zone-edge>
+                      <span className="w-24 shrink-0">{s.edge}</span>
+                      <div className="pl-segmented flex-1">
+                        {['print', 'seam', 'soft'].map((k) => (
+                          <button key={k} type="button" title={s.edgeHints[k]} className={(selZone.edge || 'soft') === k ? 'active' : ''} onClick={() => { setZone(selZone.id, { edge: k }); trackActivation(FUNNEL.CUSTOM_EDGE_SET, { edge: k }); }}>{s.edges[k]}</button>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-[var(--fg-3)] mb-1.5 leading-snug">{s.edgeHints[selZone.edge || 'soft']}</p>
+                    {(selZone.edge || 'soft') === 'soft' && <Slider label={s.softEdge} value={selZone.feather ?? 1} min={0} max={4} onChange={(v) => setZone(selZone.id, { feather: v })} suffix=" px" />}
+                    <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-2"><input type="checkbox" checked={showZones} onChange={(e) => setShowZones(e.target.checked)} />{s.showZone}</label>
+                    <div className="flex gap-3 text-[11px]">
+                      <button type="button" className="underline text-[var(--fg-2)]" onClick={() => stepHistory(-1)} disabled={!canUndo}>{s.undo}</button>
+                      <button type="button" className="underline text-[var(--fg-2)]" onClick={() => setSelected(null)}>{s.doneZone}</button>
+                      <button type="button" className="underline text-red-500 ml-auto" onClick={() => removeZone(selZone.id)}>{s.remove}</button>
+                    </div>
                   </div>
-                  <Slider label={s.brushSize} value={brush.size} min={4} max={400} onChange={(v) => setBrush((b) => ({ ...b, size: v }))} suffix=" px" />
-                  <Slider label={s.brushSoft} value={brush.softness} min={0} max={1} step={0.05} onChange={(v) => setBrush((b) => ({ ...b, softness: v }))} />
-                </div>
-              )}
-              <div className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" data-custom-zone-edge>
-                <span className="w-24 shrink-0">{s.edge}</span>
-                <div className="pl-segmented flex-1">
-                  {['print', 'seam', 'soft'].map((k) => (
-                    <button key={k} type="button" title={s.edgeHints[k]} className={(selZone.edge || 'soft') === k ? 'active' : ''} onClick={() => { setZone(selZone.id, { edge: k }); trackActivation(FUNNEL.CUSTOM_EDGE_SET, { edge: k }); }}>{s.edges[k]}</button>
-                  ))}
-                </div>
-              </div>
-              <p className="text-[10px] text-[var(--fg-3)] mb-1.5 leading-snug">{s.edgeHints[selZone.edge || 'soft']}</p>
-              {(selZone.edge || 'soft') === 'soft' && <Slider label={s.softEdge} value={selZone.feather ?? 1} min={0} max={4} onChange={(v) => setZone(selZone.id, { feather: v })} suffix=" px" />}
-              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-2"><input type="checkbox" checked={showZones} onChange={(e) => setShowZones(e.target.checked)} />{s.showZone}</label>
-              <div className="flex gap-3 text-[11px]">
-                <button type="button" className="underline text-[var(--fg-2)]" onClick={() => stepHistory(-1)} disabled={!canUndo}>{s.undo}</button>
-                <button type="button" className="underline text-[var(--fg-2)]" onClick={() => setSelected(null)}>{s.doneZone}</button>
-                <button type="button" className="underline text-red-500 ml-auto" onClick={() => removeZone(selZone.id)}>{s.remove}</button>
-              </div>
-            </div>
-          )}
-        </Section>
+                        )}
+                      </div>
+                      <div data-custom-area-fills>
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--fg-2)] py-1">{s.areaFills}</p>
+                        {!fills.length && <p className="text-[11px] text-[var(--fg-3)] mb-1.5 leading-snug">{s.areaFillsEmpty}</p>}
+                        <div className="flex flex-col gap-0.5">
+                          {[...fills].reverse().map((l, i, arr) => (
+                            <div key={l.id}>
+                              <div className={`flex items-center gap-1 rounded ${selLayer?.id === l.id ? 'bg-[var(--bg-3)]' : ''}`}>
+                                <button type="button" onClick={() => pickListRow('layer', l.id)} aria-expanded={selLayer?.id === l.id ? bodyOpen : undefined} className="flex-1 min-w-0 text-left text-[12px] px-2 py-1.5 text-[var(--fg-2)] truncate">
+                                  {l.kind === 'color' && <span className="inline-block w-3 h-3 rounded-full mr-1.5 align-middle border border-[var(--line)]" style={{ background: l.color }} />}
+                                  {fillLabel(l)}
+                                  {selLayer?.id === l.id && <span className="ml-1.5 inline-block align-middle"><Chevron open={bodyOpen} /></span>}
+                                </button>
+                                <button type="button" title={s.up} className="text-[11px] px-1 text-[var(--fg-3)]" disabled={i === 0} onClick={() => moveInArea(l.id, 1)}>↑</button>
+                                <button type="button" title={s.down} className="text-[11px] px-1 text-[var(--fg-3)]" disabled={i === arr.length - 1} onClick={() => moveInArea(l.id, -1)}>↓</button>
+                                <button type="button" title={s.copyLayer} aria-label={s.copyLayer} className="text-[11px] px-1 text-[var(--fg-3)]" onClick={() => duplicateLayer(l.id)} data-custom-layer-copy>⧉</button>
+                                <button type="button" title={l.hidden ? s.showLayer : s.hideLayer} className="text-[11px] px-1 text-[var(--fg-3)] w-9 text-right" onClick={() => setLayer(l.id, { hidden: !l.hidden })}>{l.hidden ? s.showWord : s.hideWord}</button>
+                              </div>
+                              {selLayer?.id === l.id && bodyOpen && (
+                        <div className="mt-2 p-2 rounded bg-[var(--bg-2)]" data-custom-layer-editor>
+                          <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
+                            <span className="w-24 shrink-0">{s.zone}</span>
+                            <select value={selLayer.zone} onChange={(e) => setLayer(selLayer.id, { zone: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
+                              {recipe.zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+                            </select>
+                          </label>
 
-        <Section {...sec('layers')} summary={recipe.layers.length ? String(recipe.layers.length) : null} title={s.secLayers} hint={recipe.zones.length ? s.layersHint : s.needZoneFirst}>
-          <div className="flex gap-1.5 flex-wrap mb-2">
-            <button type="button" className="pl-btn pl-btn-sm pl-btn-line" disabled={!recipe.zones.length} onClick={() => addLayer('color')}>{s.addColor}</button>
-            <button type="button" className="pl-btn pl-btn-sm pl-btn-line" disabled={!recipe.zones.length || !logoIds.length} onClick={() => addLayer('logo')}>{s.addLogo}</button>
-            <button type="button" className="pl-btn pl-btn-sm pl-btn-line" disabled={!recipe.zones.length} onClick={() => addLayer('pattern')}>{s.addPattern}</button>
-          </div>
-          <div className="flex flex-col gap-1">
-            {recipe.layers.map((l, i) => (
-              <div key={l.id} className={`flex items-center gap-1 rounded ${selLayer?.id === l.id ? 'bg-[var(--bg-3)]' : ''}`}>
-                <button type="button" onClick={() => pickListRow('layer', l.id)} aria-expanded={selLayer?.id === l.id ? bodyOpen : undefined} className="flex-1 text-left text-[12px] px-2 py-1.5 text-[var(--fg-2)]">
-                  {l.kind === 'color' && <span className="inline-block w-3 h-3 rounded-full mr-1.5 align-middle border border-[var(--line)]" style={{ background: l.color }} />}
-                  {layerLabel(l)}
-                  {selLayer?.id === l.id && <span className="ml-1.5 inline-block align-middle"><Chevron open={bodyOpen} /></span>}
-                </button>
-                <button type="button" title={s.up} className="text-[11px] px-1 text-[var(--fg-3)]" disabled={i === 0} onClick={() => moveLayer(l.id, -1)}>↑</button>
-                <button type="button" title={s.down} className="text-[11px] px-1 text-[var(--fg-3)]" disabled={i === recipe.layers.length - 1} onClick={() => moveLayer(l.id, 1)}>↓</button>
-                <button type="button" title={s.copyLayer} aria-label={s.copyLayer} className="text-[11px] px-1 text-[var(--fg-3)]" onClick={() => duplicateLayer(l.id)} data-custom-layer-copy>⧉</button>
-                <button type="button" title={l.hidden ? s.showLayer : s.hideLayer} className="text-[11px] px-1 text-[var(--fg-3)] w-9 text-right" onClick={() => setLayer(l.id, { hidden: !l.hidden })}>{l.hidden ? s.showWord : s.hideWord}</button>
-              </div>
-            ))}
-          </div>
+                          {selLayer.kind === 'color' && (
+                            <>
+                              <ColorPick label={s.color} value={selLayer.color} onChange={(v) => setLayer(selLayer.id, { color: v })} palette={palette} />
+                              <Slider label={s.shine} value={selLayer.gloss ?? 0.6} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { gloss: v })} />
+                              <Slider label={s.texture} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
+                            </>
+                          )}
 
-          {selLayer && bodyOpen && (
-            <div className="mt-2 p-2 rounded bg-[var(--bg-2)]" data-custom-layer-editor>
-              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
-                <span className="w-24 shrink-0">{s.zone}</span>
-                <select value={selLayer.zone} onChange={(e) => setLayer(selLayer.id, { zone: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
-                  {recipe.zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
-                </select>
-              </label>
+                          {selLayer.kind === 'logo' && (
+                            <>
+                              {logoIds.length > 1 && (
+                                <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.logo}</span>
+                                  <select value={selLayer.logo} onChange={(e) => setLayer(selLayer.id, { logo: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
+                                    {logoIds.map((id) => <option key={id} value={id}>{recipe.logos[id].name}</option>)}
+                                  </select>
+                                </label>
+                              )}
+                              <Slider label={s.size} value={selLayer.width} min={10} max={1600} onChange={(v) => setLayer(selLayer.id, { width: v })} suffix=" px" />
+                              <Slider label={s.rotation} value={selLayer.rotation || 0} min={-180} max={180} onChange={(v) => setLayer(selLayer.id, { rotation: v })} suffix="°" />
+                              {recipe.surface?.depth
+                                ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
+                                : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
+                              <ColorPick label={s.oneColor} value={selLayer.tint || '#ffffff'} onChange={(v) => setLayer(selLayer.id, { tint: v })} palette={['#ffffff', '#1d1d1f', ...palette]} />
+                              {selLayer.tint && <button type="button" className="text-[11px] underline text-[var(--fg-3)] mb-1.5" onClick={() => setLayer(selLayer.id, { tint: '' })}>{s.ownColors}</button>}
+                              <Slider label={s.texture} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
+                              <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
+                            </>
+                          )}
 
-              {selLayer.kind === 'color' && (
-                <>
-                  <ColorPick label={s.color} value={selLayer.color} onChange={(v) => setLayer(selLayer.id, { color: v })} palette={palette} />
-                  <Slider label={s.shine} value={selLayer.gloss ?? 0.6} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { gloss: v })} />
-                  <Slider label={s.texture} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
-                </>
-              )}
-
-              {selLayer.kind === 'logo' && (
-                <>
-                  {logoIds.length > 1 && (
-                    <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.logo}</span>
-                      <select value={selLayer.logo} onChange={(e) => setLayer(selLayer.id, { logo: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
-                        {logoIds.map((id) => <option key={id} value={id}>{recipe.logos[id].name}</option>)}
-                      </select>
-                    </label>
+                          {selLayer.kind === 'pattern' && (
+                            <>
+                              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.motif}</span>
+                                <select value={selLayer.tile} onChange={(e) => setLayer(selLayer.id, { tile: e.target.value, gap: e.target.value === 'logo' ? (selLayer.gap || 10) : 0, ...(e.target.value === 'logo' ? { whole: true } : {}) })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
+                                  {logoIds.map((id) => <option key={id} value="logo">{s.tileLogo}</option>).slice(0, 1)}
+                                  {GENERIC_TILES.map((k) => <option key={k} value={k}>{s.tiles[k]}</option>)}
+                                </select>
+                              </label>
+                              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.layout}</span>
+                                <select value={selLayer.layout} onChange={(e) => setLayer(selLayer.id, { layout: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
+                                  {LAYOUTS.map((k) => <option key={k} value={k}>{s.layouts[k]}</option>)}
+                                </select>
+                              </label>
+                              <Slider label={s.size} value={selLayer.size} min={6} max={400} onChange={(v) => setLayer(selLayer.id, { size: v })} suffix=" px" />
+                              <Slider label={s.spacing} value={selLayer.gap} min={0} max={300} onChange={(v) => setLayer(selLayer.id, { gap: v })} suffix=" px" />
+                              <Slider label={s.rotation} value={selLayer.angle || 0} min={-90} max={90} onChange={(v) => setLayer(selLayer.id, { angle: v })} suffix="°" />
+                              <Slider label={s.alternate} value={selLayer.alternate || 0} min={0} max={180} step={15} onChange={(v) => setLayer(selLayer.id, { alternate: v })} suffix="°" />
+                              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><input type="checkbox" checked={!!selLayer.whole} onChange={(e) => setLayer(selLayer.id, { whole: e.target.checked })} data-custom-whole />{s.wholeOnly}</label>
+                              {recipe.surface?.depth
+                                ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
+                                : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
+                              {selLayer.tile === 'logo'
+                                ? <ColorPick label={s.oneColor} value={selLayer.tint || '#ffffff'} onChange={(v) => setLayer(selLayer.id, { tint: v })} palette={['#ffffff', '#1d1d1f', ...palette]} />
+                                : <ColorPick label={s.color} value={selLayer.colorA} onChange={(v) => setLayer(selLayer.id, { colorA: v })} palette={palette} />}
+                              {selLayer.tile !== 'logo' && <ColorPick label={s.ground} value={selLayer.colorB || '#ffffff'} onChange={(v) => setLayer(selLayer.id, { colorB: v })} palette={palette} />}
+                              <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
+                            </>
+                          )}
+                          <div className="flex text-[11px] mt-1"><button type="button" className="underline text-red-500 ml-auto" onClick={() => removeLayer(selLayer.id)}>{s.remove}</button></div>
+                        </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                        <div className="flex gap-1.5 flex-wrap mt-1.5" data-custom-area-add>
+                          <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => addLayer('color', z.id)}>{s.addColor}</button>
+                          <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => addLayer('logo', z.id)}>{s.addLogo}</button>
+                          <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => addLayer('pattern', z.id)}>{s.addPattern}</button>
+                        </div>
+                      </div>
+                    </div>
                   )}
-                  <Slider label={s.size} value={selLayer.width} min={10} max={1600} onChange={(v) => setLayer(selLayer.id, { width: v })} suffix=" px" />
-                  <Slider label={s.rotation} value={selLayer.rotation || 0} min={-180} max={180} onChange={(v) => setLayer(selLayer.id, { rotation: v })} suffix="°" />
-                  {recipe.surface?.depth
-                    ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
-                    : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
-                  <ColorPick label={s.oneColor} value={selLayer.tint || '#ffffff'} onChange={(v) => setLayer(selLayer.id, { tint: v })} palette={['#ffffff', '#1d1d1f', ...palette]} />
-                  {selLayer.tint && <button type="button" className="text-[11px] underline text-[var(--fg-3)] mb-1.5" onClick={() => setLayer(selLayer.id, { tint: '' })}>{s.ownColors}</button>}
-                  <Slider label={s.texture} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
-                  <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
-                </>
-              )}
-
-              {selLayer.kind === 'pattern' && (
-                <>
-                  <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.motif}</span>
-                    <select value={selLayer.tile} onChange={(e) => setLayer(selLayer.id, { tile: e.target.value, gap: e.target.value === 'logo' ? (selLayer.gap || 10) : 0, ...(e.target.value === 'logo' ? { whole: true } : {}) })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
-                      {logoIds.map((id) => <option key={id} value="logo">{s.tileLogo}</option>).slice(0, 1)}
-                      {GENERIC_TILES.map((k) => <option key={k} value={k}>{s.tiles[k]}</option>)}
-                    </select>
-                  </label>
-                  <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.layout}</span>
-                    <select value={selLayer.layout} onChange={(e) => setLayer(selLayer.id, { layout: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
-                      {LAYOUTS.map((k) => <option key={k} value={k}>{s.layouts[k]}</option>)}
-                    </select>
-                  </label>
-                  <Slider label={s.size} value={selLayer.size} min={6} max={400} onChange={(v) => setLayer(selLayer.id, { size: v })} suffix=" px" />
-                  <Slider label={s.spacing} value={selLayer.gap} min={0} max={300} onChange={(v) => setLayer(selLayer.id, { gap: v })} suffix=" px" />
-                  <Slider label={s.rotation} value={selLayer.angle || 0} min={-90} max={90} onChange={(v) => setLayer(selLayer.id, { angle: v })} suffix="°" />
-                  <Slider label={s.alternate} value={selLayer.alternate || 0} min={0} max={180} step={15} onChange={(v) => setLayer(selLayer.id, { alternate: v })} suffix="°" />
-                  <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><input type="checkbox" checked={!!selLayer.whole} onChange={(e) => setLayer(selLayer.id, { whole: e.target.checked })} data-custom-whole />{s.wholeOnly}</label>
-                  {recipe.surface?.depth
-                    ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
-                    : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
-                  {selLayer.tile === 'logo'
-                    ? <ColorPick label={s.oneColor} value={selLayer.tint || '#ffffff'} onChange={(v) => setLayer(selLayer.id, { tint: v })} palette={['#ffffff', '#1d1d1f', ...palette]} />
-                    : <ColorPick label={s.color} value={selLayer.colorA} onChange={(v) => setLayer(selLayer.id, { colorA: v })} palette={palette} />}
-                  {selLayer.tile !== 'logo' && <ColorPick label={s.ground} value={selLayer.colorB || '#ffffff'} onChange={(v) => setLayer(selLayer.id, { colorB: v })} palette={palette} />}
-                  <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
-                </>
-              )}
-              <div className="flex text-[11px] mt-1"><button type="button" className="underline text-red-500 ml-auto" onClick={() => removeLayer(selLayer.id)}>{s.remove}</button></div>
-            </div>
-          )}
+                </div>
+              );
+            })}
+          </div>
         </Section>
 
         {recipe.photo && (
@@ -1310,7 +1378,7 @@ export default function CustomStudioPage() {
           </Section>
         )}
 
-        <Section {...sec('product')} title={s.secProduct} hint={recipe.origin?.rowId && recipe.origin?.name ? s.productHintFrom.replace('{0}', recipe.origin.name)
+        <Section {...sec('save')} title={s.secSave} hint={recipe.origin?.rowId && recipe.origin?.name ? s.productHintFrom.replace('{0}', recipe.origin.name)
           : recipe.origin?.name ? s.productHintPage.replace('{0}', [recipe.origin.name, recipe.origin.sku].filter(Boolean).join(' · ')) : s.productHint}>
           <div data-custom-save-product>
             <input
@@ -1331,10 +1399,7 @@ export default function CustomStudioPage() {
               </div>
             )}
           </div>
-        </Section>
-
-        <Section {...sec('save')} title={s.secSave} hint={s.saveHint}>
-          <div className="flex gap-2 flex-wrap pb-4">
+          <div className="flex gap-2 flex-wrap pb-4 mt-3 pt-3 border-t border-[var(--line)]" title={s.saveHint}>
             <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={saveRecipe} disabled={!recipe.photo}>{s.saveRecipe}</button>
             <label className="pl-btn pl-btn-sm pl-btn-line cursor-pointer">{s.openRecipe}<input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && openRecipe(e.target.files[0])} /></label>
           </div>

@@ -78,7 +78,7 @@ test('högerklick på en produkt → custom edition → ny produkt i tabellen oc
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBeGreaterThan(100);
 
   const panel = page.locator('[data-custom-panel]');
-  await panel.getByRole('button', { name: /^\+ (Ny zon|New zone)$/ }).click();
+  await panel.getByRole('button', { name: /^\+ (Ny yta|New area)$/ }).click();
   const box = await canvas.boundingBox();
   await canvas.click({ position: { x: box.width / 2, y: box.height * 0.75 } });
   await panel.getByRole('button', { name: /^\+ (Färg|Colour)$/ }).click();
@@ -116,7 +116,7 @@ test('välj produkt, rätta konturen, ångra, måla, zooma — och högerklick p
   await expect.poll(() => canvas.evaluate((c) => !(c.width === 300 && c.height === 150) && c.width > 100), { timeout: 20_000 }).toBe(true);
 
   const panel = page.locator('[data-custom-panel]');
-  await panel.getByRole('button', { name: /^\+ (Ny zon|New zone)$/ }).click();
+  await panel.getByRole('button', { name: /^\+ (Ny yta|New area)$/ }).click();
   await panel.getByRole('button', { name: /rita konturen|draw the outline/i }).click();
 
   const zone = () => page.evaluate(() => JSON.parse(localStorage.getItem('pl-custom-studio-v1')).zones[0]);
@@ -183,14 +183,20 @@ test('loggan följer draget, panelen fälls ihop, ⌘D kopierar', async ({ page 
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
 
   // Allt är på plats → alla sektioner hopfällda, med antal i rubriken.
-  const layers = panel.locator('[data-custom-section="layers"]');
-  await expect(layers).toHaveAttribute('data-open', 'false');
-  await expect(panel.locator('[data-custom-section="zones"]')).toHaveAttribute('data-open', 'false');
-  await layers.getByRole('button', { name: /Det som läggs på|What goes on top/i }).click();
-  await expect(layers).toHaveAttribute('data-open', 'true');
+  const areas = panel.locator('[data-custom-section="zones"]');
+  await expect(areas).toHaveAttribute('data-open', 'false');
+  await expect(panel.locator('[data-custom-section]')).toHaveCount(5);
+  await areas.getByRole('button', { name: /^Ytor|^Areas/ }).click();
+  await expect(areas).toHaveAttribute('data-open', 'true');
+
+  // Kort custom-panel-areas-with-fills: ytan öppnas på plats, och det som ligger på den står i den.
+  const side = panel.locator('[data-custom-area="zone-side"]');
+  await side.locator('> button').click();
+  await expect(side.locator('[data-custom-area-fills]')).toBeVisible();
+  await expect(side.locator('[data-custom-area-shape]')).toContainText(/kontur|outline/i); // ritad yta: formen på en rad
 
   // Klick på raden väljer; klick igen fäller ihop inställningarna; igen fäller upp.
-  const logoRow = layers.getByRole('button', { name: /^(Logga|Logo) · Sidan|^(Logga|Logo) · Side/ }).first();
+  const logoRow = side.getByRole('button', { name: /^(Logga|Logo) · / }).first();
   await logoRow.click();
   const editor = page.locator('[data-custom-layer-editor]');
   await expect(editor).toBeVisible();

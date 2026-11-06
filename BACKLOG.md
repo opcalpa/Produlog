@@ -1176,7 +1176,7 @@ created: 2026-11-06
 
 ---
 id: custom-panel-areas-with-fills
-status: todo
+status: done
 priority: P1
 tags: [custom, ui, ia]
 created: 2026-11-06
@@ -1186,6 +1186,9 @@ created: 2026-11-06
 **Fix (CustomStudioPage.jsx, strings.js, example.js, e2e):** (1) sektioner i ordningen Produkten (`secPhoto` → "Produkten"/"Product") · Bilder (`secLogo` → "Bilder"/"Images") · Ytor (`secZones` → "Ytor"/"Areas", `addZone` → "+ Ny yta"/"+ New area") · Putsa (oförändrad) · Spara (produkt + recept i en sektion); "zon" → "yta" i alla strängar (`zone`, `kind`-etiketter, statusrader, `layerLabel`). (2) Ytans rad: namn + sammanfattning av fyllningarna ("Hälflik · navy", "Sidan · logga + mönster"), chevron, `data-custom-area`. (3) Ytans kropp = två `<details>`-block: **Ytan** (`data-custom-area-shape`: namnfält, Markera/Rita kontur/Måla, tolerans/pensel, "Låt AI hitta hela ytan", Kanten) som fälls ihop automatiskt till en rad när ytan har ≥ 3 punkter/ett drag, och **På ytan** (`data-custom-area-fills`: lagerraderna som hör till ytan, varje rad med sin kropp under sig när den är vald, "+ Lägg till ▾" med Färg · Logga · Mönster). Lagrets "Zon"-select finns kvar inne i lagerkroppen (flytta till annan yta). (4) Ordning: `renderDesign` ritar i yta-ordning, sedan lagerordning inom ytan; `normalizeRecipe()` (ren, i compose.js) sorterar befintliga lager stabilt per yta vid inläsning; listan inom ytan visas med översta raden överst (↑/↓ byter plats i samma riktning). Test: exempelskons pixlar identiska före/efter normalisering. (5) Tomvyer: Ytor utan ytor → "Rita första ytan: markera, rita konturen eller måla." som enda text; `zonesHint`/`layersHint` → ⓘ på rubriken. (6) E2e: byt selektorer till `data-custom-area*`, behåll flödena. Räkna synliga element före/efter i kortets Läge.
 **PLG:** ytan = Ytor; gesten = "+ Lägg till ▾" inne i ytan; tillstånd = receptet; mätning = `produlog_custom_fill_added` {kind}.
 **End user:** hon ritar en yta och lägger färg, logga eller mönster på den på samma ställe, utan att leta längre ned i panelen.
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Klart och verifierat i Chrome (mörkt, ljust, 390 px utan sidledsscroll). Panelen: **Produkten · Bilder · Ytor · Putsa ljus och material med AI (tillval) · Spara** (7 → 5 sektioner; "Spara som produkt" och receptet i samma sektion). Varje yta är en rad med sammanfattning (färgprick, "logga + mönster") som öppnas på plats: **Ytan** (en rad "kontur · 20 klick · Under söm" när ytan är ritad, kroppen med Markera/Rita kontur/Måla, AI, Kanten bakom klick; en NY yta öppnar formen direkt) och **På ytan** (fyllningarna, översta raden överst, kroppen under den valda raden, "+ Färg · + Logga · + Mönster" sist; tre knappar i stället för "+ Lägg till ▾": formen förklarar, knappbudgeten håller). "+ Logga" utan logga öppnar uppladdningen och loggan landar i den öppna ytan. Ritordning: `layersInDrawOrder` (compose.js, ren, testad: yta för yta, stabil inom ytan; exempelskons ordning oförändrad = samma pixlar). ↑/↓ flyttar bara inom ytan (`moveInArea`). "zon" → "yta"/"area" i alla strängar; `zonesHint` bakom ⓘ på rubriken, tomvyn "Rita första ytan: markera, rita konturen eller måla."; `layersHint` borta (konventionen bär sig själv). Recept och datamodell oförändrade. Mätning `produlog_custom_fill_added` {kind}. E2e uppdaterade (`data-custom-area*`) och gröna.
 
 ---
 id: custom-images-as-assets

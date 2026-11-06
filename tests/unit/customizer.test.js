@@ -480,3 +480,16 @@ describe('AI-finishen: påhittade loggor tas bort', () => {
   });
 });
 
+
+import { layersInDrawOrder } from '../../src/lib/customizer/compose.js';
+import { EXAMPLE_RECIPE } from '../../src/components/customizer/example.js';
+
+describe('ytorna bär sin fyllning: ritordningen (custom-panel-areas-with-fills)', () => {
+  it('paints area by area, in the areas\' order, and keeps the order within an area', () => {
+    const r = { zones: [{ id: 'a' }, { id: 'b' }], layers: [{ id: 1, zone: 'b' }, { id: 2, zone: 'a' }, { id: 3, zone: 'b' }, { id: 4, zone: 'a' }, { id: 5, zone: 'gone' }] };
+    expect(layersInDrawOrder(r).map((l) => l.id)).toEqual([2, 4, 1, 3, 5]);
+  });
+  it('the example shoe paints exactly as before (its layers already follow the areas)', () => {
+    expect(layersInDrawOrder(EXAMPLE_RECIPE).map((l) => l.id)).toEqual(EXAMPLE_RECIPE.layers.map((l) => l.id));
+  });
+});
