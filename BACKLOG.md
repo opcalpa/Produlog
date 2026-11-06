@@ -194,6 +194,59 @@ created: 2026-11-06
 **End user:** till vänster bara sidorna, i mitten katalogen, till höger inställningarna för det du klickat på. Vill du lägga in en bild trycker du på + och väljer den ur ditt bibliotek, precis som i Slides.
 
 ---
+id: ingest-versatility-findings-2026-11-06
+status: todo
+priority: P1
+tags: [ingest, outreach, bug, versatility]
+created: 2026-11-06
+---
+## Nio riktiga butiker, sex plattformar: vad importen klarade och var den gick sönder (outreach omgång 2)
+
+**Mätt 2026-11-06 på Calles konto, en butik i taget (Calle: "vill ju att den ska funka på annat än shopify").**
+
+| Butik | Plattform | Utfall |
+|---|---|---|
+| Blue Billie | Shopify | Felfri: 24 produkter, 4 kapitel, hel varumärkestext, SEK |
+| L:a Bruket | Shopify (bas EUR) | Bra efter omtag; EUR korrekt (deras bas) |
+| Fine Little Day, Klong | Shopify | USD i stället för SEK → kort `ingest-currency-param-fallback` (fixad, väntar edge-deploy) |
+| Sätila | Norce/Jetshop | Webbläsarvägen: 12 av 21, inga beskrivningar; startsidan gav 9 med "Tillverkad I 100% Merinoull" som produktnamn |
+| Maria Nilsdotter | Centra | Rikast data (SKU, färg, bilder) men varumärket döptes om till "1" |
+| Växbo Lin | egen | 12 av 16; varumärket döptes om till "Vaxbolin"; en produkt hette "Kampanj"; PDF 11,5 MB för 4 sidor |
+| Brita Sweden | Abicart | Varje storlek = egen produkt → 12 rader = 2 mattor. Ej skickad |
+
+**Buggar, i ordning:**
+1. **P1 Importen skriver över varumärkets namn** med butikens märkesfält: "1" (Centra, vendor-fältet) och "Vaxbolin" (domänen, utan ä). Omslagets titel följer med ("1 — The Collection"). Ett varumärke användaren själv döpt ska aldrig döpas om av en import; döp bara om ett namnlöst/standardnamn, och aldrig till ett värde som är en siffra.
+2. **P1 Byter man vy direkt efter Apply** (Design-fliken eller ny URL) avbryts efterarbetet tyst: L:a Bruket blev 3 sidor utan varumärkessida, kontakt, innehållsförteckning. Efterarbetet måste överleva navigering eller visa "bygger katalogen…" tills det är klart.
+3. **P2 Webbläsarvägen tar 12 produkter** (Sätila 12/21, Växbo 12/51, Brita 12/48) och saknar beskrivningar. Följ sidans paginering/produktlänkar för 24 som Shopify.
+4. **P2 Märkningstext blir produktnamn** ("Kampanj", "Tillverkad I 100% Merinoull"). Filtrera kort-etiketter (badge/ribbon) ur namnfältet.
+5. **P2 Storlekar som egna produkter** (Abicart, Brita): slå ihop rader med samma namn före " NNNxNNN cm" till en produkt med varianter (samma som `ProductGroup`-varianterna från byredo-roten).
+6. **P2 PDF:en skalar inte ner bilder**: Växbo 1600 px-bilder i 4 cm rutor = 11,5 MB för 4 sidor; PDFKit `optimizeImagesForScreenOption` gav 1,2 MB utan synlig skillnad. Hör ihop med kortet om kvalitetsval vid export.
+7. **P3 Fältet behåller förra adressen** efter "Ångra import"; skriver man i det hamnar texten efter (`satila.sehttps: /satila.com/se/nyheter`). Töm eller markera allt vid fokus.
+8. **P3 Sociala rader dubbleras** (samma @handle för IG/FB/TikTok/Pinterest) överallt; standard högst en per handle.
+
+Plus de redan kortade: 1200-teckensklippet och "Alla 2" (`story-cut-midword-and-contact-all`).
+
+**End user:** vilken plattform butiken än kör ska katalogen få butikens namn, rätt valuta, hela sortimentet i ordning och en PDF som går att mejla.
+
+---
+id: ingest-currency-param-fallback
+status: doing
+priority: P1
+tags: [ingest, currency, bug, outreach]
+created: 2026-11-06
+owner: produlog-a1 [d31dd5]
+claimed: 2026-11-06 14:13
+---
+## Svensk Shopify-butik importeras i USD: cookien räcker inte, `?currency=` gör det
+Rör: supabase/functions/_shared/storeCrawl.js supabase/functions/_shared/storeCascade.js tests/unit/storeCurrency.test.js
+
+**Mätt 2026-11-06 (outreach omgång 2, finelittleday.com):** meta.json säger SEK/SE, men products.json och cart.js svarar i USD (Shopify.currency active USD, rate 0.103). Omhämtningen med `localization=SE` (kort `ingest-price-currency-presentment`) ger fortfarande USD i den här butiken. `products.json?currency=SEK` ger 325/1195 (rätt, mot 27/121 USD) och `cart.js?currency=SEK` bekräftar SEK. Björk fungerar med båda vägarna.
+
+**Fix:** tredje steget i `storeCascade.js`: hjälpte inte cookien, hämta om med `?currency=<meta.currency>` på products.json och cart.js och verifiera mot kundvagnen som i dag. Testfall i `tests/unit/storeCurrency.test.js` för en butik där bara parametern fungerar.
+
+**End user:** en svensk butik får sina kronpriser i katalogen, var i världen vår server än står.
+
+---
 id: story-cut-midword-and-contact-all
 status: todo
 priority: P2
