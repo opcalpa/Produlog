@@ -493,3 +493,45 @@ describe('ytorna bär sin fyllning: ritordningen (custom-panel-areas-with-fills)
     expect(layersInDrawOrder(EXAMPLE_RECIPE).map((l) => l.id)).toEqual(EXAMPLE_RECIPE.layers.map((l) => l.id));
   });
 });
+
+import { keepColour } from '../../src/lib/customizer/paint.js';
+describe('keepColour: the AI brings light, never a new colour (Calle 2026-11-06)', () => {
+  const img = (rgb, n = 4) => ({ width: n, height: 1, data: new Uint8ClampedArray(Array.from({ length: n }, () => [...rgb, 255]).flat()) });
+  it('a navy area the AI painted white stays navy, only a little lighter', () => {
+    const ours = img([31, 58, 95]); const theirs = img([240, 240, 240]);
+    const out = keepColour(ours, theirs, new Uint8Array([255, 255, 255, 255]));
+    expect(out.data[2]).toBeLessThanOrEqual(Math.round(95 * 1.2) + 1);
+    expect(out.data[2]).toBeGreaterThan(95);
+    expect(out.data[0]).toBeLessThan(45);
+  });
+  it('a subtle shadow from the AI comes through', () => {
+    const ours = img([100, 100, 200]); const theirs = img([90, 90, 180]);
+    const out = keepColour(ours, theirs, new Uint8Array([255, 255, 255, 255]));
+    expect(out.data[2]).toBe(180);
+  });
+  it('outside the mask the AI picture is untouched', () => {
+    const ours = img([31, 58, 95]); const theirs = img([240, 240, 240]);
+    const out = keepColour(ours, theirs, new Uint8Array(4));
+    expect([...out.data.slice(0, 3)]).toEqual([240, 240, 240]);
+  });
+});
+
+import { productMask } from '../../src/lib/customizer/mask.js';
+import { PRODUCT_ZONE, allZones, zoneById } from '../../src/lib/customizer/compose.js';
+describe('the whole product is an area (kort custom-product-is-default-area)', () => {
+  const pic = (w, h, fill) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = fill(x, y); d.set([c, c, c, 255], (y * w + x) * 4); } return { width: w, height: h, data: d }; };
+  it('a light product on a lighter backdrop, with a hole the backdrop cannot reach', () => {
+    // backdrop 247, product 236 in the middle, a 247 "hole" inside the product
+    const img = pic(20, 20, (x, y) => (x >= 5 && x < 15 && y >= 5 && y < 15 ? (x >= 9 && x < 11 && y >= 9 && y < 11 ? 247 : 236) : 247));
+    const m = productMask(img);
+    expect(m[0]).toBe(0);
+    expect(m[6 * 20 + 6]).toBe(255);
+    expect(m[9 * 20 + 9]).toBe(255); // the hole stays product
+  });
+  it('every recipe has it, and it is never stored', () => {
+    const r = { zones: [{ id: 'z1' }] };
+    expect(allZones(r).map((z) => z.id)).toEqual(['z1', PRODUCT_ZONE.id]);
+    expect(zoneById(r, PRODUCT_ZONE.id)).toBe(PRODUCT_ZONE);
+    expect(r.zones).toHaveLength(1);
+  });
+});

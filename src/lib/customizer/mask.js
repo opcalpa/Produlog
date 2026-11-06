@@ -253,10 +253,44 @@ export function applyStrokes(mask, w, h, strokes) {
 }
 
 /** Build the mask a zone recipe describes. */
+/**
+ * Everything that is not background (kort custom-product-is-default-area): a
+ * flood fill from the picture's border through pixels close to the border's own
+ * colour. Studio photos on an even backdrop (all of Goatlane's) come out as the
+ * product; a hole inside the product is never reached, so it stays product.
+ */
+export function productMask(img, tol = 5) {
+  const { width: w, height: h, data: d } = img;
+  const bg = new Uint8Array(w * h);
+  const q = new Int32Array(w * h); let head = 0; let tail = 0;
+  const near = (p, r, g, b) => { const i = p * 4; return Math.abs(d[i] - r) <= tol && Math.abs(d[i + 1] - g) <= tol && Math.abs(d[i + 2] - b) <= tol; };
+  const seed = (p) => { if (!bg[p]) { bg[p] = 1; q[tail++] = p; } };
+  // Reference: the median-ish corner colour (the mean of the four corners).
+  const ref = [0, 0, 0];
+  for (const p of [0, w - 1, (h - 1) * w, h * w - 1]) for (let c = 0; c < 3; c++) ref[c] += d[p * 4 + c] / 4;
+  for (let x = 0; x < w; x++) { if (near(x, ...ref)) seed(x); const b = (h - 1) * w + x; if (near(b, ...ref)) seed(b); }
+  for (let y = 0; y < h; y++) { const l = y * w; if (near(l, ...ref)) seed(l); const r = l + w - 1; if (near(r, ...ref)) seed(r); }
+  while (head < tail) {
+    const p = q[head++]; const x = p % w; const i = p * 4;
+    const r = d[i]; const g = d[i + 1]; const b = d[i + 2];
+    // Step to a neighbour that is close to THIS pixel and to the backdrop (a soft
+    // shadow gradient is followed, a white shoe edge next to a grey wall is not).
+    const go = (n) => { if (!bg[n] && near(n, r, g, b) && near(n, ref[0], ref[1], ref[2])) { bg[n] = 1; q[tail++] = n; } };
+    if (x > 0) go(p - 1);
+    if (x < w - 1) go(p + 1);
+    if (p >= w) go(p - w);
+    if (p < w * (h - 1)) go(p + w);
+  }
+  const m = new Uint8Array(w * h);
+  for (let p = 0; p < m.length; p++) m[p] = bg[p] ? 0 : 255;
+  return m;
+}
+
 export function zoneMask(img, zone) {
   const { width: w, height: h } = img;
   let m;
-  if (zone.kind === 'poly') m = polygonMask(w, h, zone.pts);
+  if (zone.kind === 'product') m = productMask(img);
+  else if (zone.kind === 'poly') m = polygonMask(w, h, zone.pts);
   else if (zone.kind === 'paint') m = new Uint8Array(w * h);
   else m = closeHoles(wandUnion(img, zone.seeds || [], zone.tolerance ?? 24), w, h, 2);
   if (zone.subtract?.length) {

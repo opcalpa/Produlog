@@ -12,7 +12,7 @@ import { useLang } from '../../i18n/useI18n';
 import { STRINGS } from './strings';
 import {
   loadImage, imageDataOf, canvasOf, createPhotoCache, renderDesign,
-  layersInDrawOrder,
+  layersInDrawOrder, PRODUCT_ZONE, allZones, zoneById,
 } from '../../lib/customizer/compose';
 import { keyOutBackground, trimTransparent, logoPalette } from '../../lib/customizer/logo';
 import { LAYOUTS, GENERIC_TILES } from '../../lib/customizer/pattern';
@@ -27,10 +27,10 @@ import useWorkspaceStore from '../../store/useWorkspaceStore';
 import { getActiveWorkspaceId } from '../../lib/workspaceKey';
 import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
-import { hitNodes, zoneAtPoint, maskArea, growMask, featherMask } from '../../lib/customizer/mask';
+import { hitNodes, zoneAtPoint, growMask, featherMask } from '../../lib/customizer/mask';
 import { maskToPolygon } from '../../lib/customizer/contour';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
-import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks } from '../../lib/customizer/polish';
+import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour } from '../../lib/customizer/polish';
 import { nearestAspect, padToAspect, hexToRgb } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
@@ -98,6 +98,20 @@ async function processLogoFile(file) {
     const dataUrl = out ? await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(out); }) : c.toDataURL('image/png');
     return { dataUrl, palette: logoPalette(clean).map((p) => p.hex), w: clean.width, h: clean.height };
   } finally { URL.revokeObjectURL(url); }
+}
+
+/** While an AI step runs: a spinner and the seconds so far, so it never looks stuck
+ *  (Calle 2026-11-06: "en tydligare mus tänkare medan AI jobbar"). */
+function Working({ label }) {
+  const [sec, setSec] = useState(0);
+  useEffect(() => { const t0 = Date.now(); const id = setInterval(() => setSec(Math.floor((Date.now() - t0) / 1000)), 500); return () => clearInterval(id); }, []);
+  return (
+    <span className="inline-flex items-center gap-1.5" data-custom-working>
+      <span className="inline-block w-3 h-3 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden />
+      <span>{label}</span>
+      <span className="tabular-nums opacity-70">{sec} s</span>
+    </span>
+  );
 }
 
 function Chevron({ open }) {
@@ -577,11 +591,18 @@ export default function CustomStudioPage() {
   };
 
   /** Kort custom-logo-follows-drop: the logo moves to the zone its centre is dropped in. */
-  const dropLogo = (layerId, zoneId, x, y, session) => {
+  const dropLogo = (layerId, zoneId, x, y, session, origin = null) => {
     const cache = cacheRef.current; if (!cache) return;
     const { width: W, height: H } = cache.base;
-    const at = zoneAtPoint(recipe.zones.map((z) => ({ id: z.id, mask: cache.zone(z).mask })), W, H, x, y);
-    if (!at) { setStatus(s.logoOutside.replace('{0}', recipe.zones.find((z) => z.id === zoneId)?.name || '?')); return; }
+    // Drawn areas win (smallest first); anywhere else on the product = the product
+    // itself. Only a drop on the background is refused, and the logo goes back.
+    const at = zoneAtPoint(allZones(recipe).map((z) => ({ id: z.id, mask: cache.zone(z).mask })), W, H, x, y);
+    if (!at) {
+      const d = origin || {};
+      setStatus(s.logoOffProduct);
+      patch((r) => { const l = r.layers.find((q) => q.id === layerId); if (l && d.x != null) { l.x = d.x; l.y = d.y; l.zone = d.zone || zoneId; } return r; }, { key: session, windowMs: Infinity });
+      return;
+    }
     setStatus('');
     // The release point is the truth (the last render may lag a fast drag).
     patch((r) => { const l = r.layers.find((q) => q.id === layerId); if (l) { l.x = x; l.y = y; l.zone = at; } return r; }, { key: session, windowMs: Infinity });
@@ -637,7 +658,7 @@ export default function CustomStudioPage() {
     const grab = logoAt(x, y) || (selLayer?.kind === 'logo' ? selLayer : null);
     if (grab) {
       if (selLayer?.id !== grab.id) setSelected({ type: 'layer', id: grab.id });
-      dragRef.current = { layerId: grab.id, dx: x - grab.x, dy: y - grab.y, session: `drag:${grab.id}:${e.timeStamp}` };
+      dragRef.current = { layerId: grab.id, dx: x - grab.x, dy: y - grab.y, session: `drag:${grab.id}:${e.timeStamp}`, origin: { x: grab.x, y: grab.y, zone: grab.zone } };
       e.currentTarget.setPointerCapture(e.pointerId);
     }
   };
@@ -660,7 +681,8 @@ export default function CustomStudioPage() {
     }
     if (dragRef.current) {
       const d = dragRef.current;
-      patch((r) => { const l = r.layers.find((q) => q.id === d.layerId); if (l) { l.x = Math.round(x - d.dx); l.y = Math.round(y - d.dy); } return r; }, { key: d.session, windowMs: Infinity });
+      // While dragging the logo lies on the whole product, so it never vanishes under the hand.
+      patch((r) => { const l = r.layers.find((q) => q.id === d.layerId); if (l) { l.x = Math.round(x - d.dx); l.y = Math.round(y - d.dy); l.zone = PRODUCT_ZONE.id; } return r; }, { key: d.session, windowMs: Infinity });
       return;
     }
     if (selZone && !brushOn) {
@@ -685,7 +707,7 @@ export default function CustomStudioPage() {
     const dragged = d && recipeRef.current.layers.find((l) => l.id === d.layerId);
     if (dragged && e) {
       const [x, y] = toPhoto(e);
-      dropLogo(dragged.id, dragged.zone, Math.round(x - d.dx), Math.round(y - d.dy), d.session);
+      dropLogo(dragged.id, dragged.zone, Math.round(x - d.dx), Math.round(y - d.dy), d.session, d.origin);
     }
   };
   const onPointerLeave = () => { moveBrushCursor(null); setHover(null); };
@@ -809,8 +831,8 @@ export default function CustomStudioPage() {
         r.logos = { ...(r.logos || {}), [id]: { name: file.name, ...logo } };
         // Kort custom-logo-follows-drop: the selected zone, else the LARGEST one
         // (the first was the tiny heel tab, and a logo dragged out of it vanished).
-        const zone = (activeArea && r.zones.find((z) => z.id === activeArea))
-          || (cache ? [...r.zones].sort((a, b) => maskArea(cache.zone(b).mask) - maskArea(cache.zone(a).mask))[0] : r.zones[0]);
+        // The open area, else the whole product (kort custom-product-is-default-area).
+        const zone = (activeArea && zoneById(r, activeArea)) || PRODUCT_ZONE;
         if (zone && cache) {
           const b = cache.zone(zone).bounds || { x: 0, y: 0, w: cache.base.width, h: cache.base.height };
           const layer = { id: newId('layer'), kind: 'logo', zone: zone.id, logo: id, x: Math.round(b.x + b.w / 2), y: Math.round(b.y + b.h / 2), width: Math.round(Math.min(b.w, b.h) * 0.6), rotation: 0, opacity: 1, contrast: 1.8 };
@@ -830,7 +852,7 @@ export default function CustomStudioPage() {
   };
 
   const addLayer = (kind, zoneId) => {
-    const zone = recipe.zones.find((z) => z.id === zoneId) || selZone || recipe.zones.find((z) => z.id === selLayer?.zone) || recipe.zones[0];
+    const zone = zoneById(recipe, zoneId) || selZone || zoneById(recipe, selLayer?.zone) || PRODUCT_ZONE;
     // "+ Logga" without a logo yet: the upload is the next step, open it.
     if (kind === 'logo' && !Object.keys(recipe.logos || {}).length) { setOpenArea(zone?.id || null); logoInputRef.current?.click(); return; }
     if (!zone) { setStatus(s.needZoneFirst); return; }
@@ -941,7 +963,7 @@ export default function CustomStudioPage() {
       crop.getContext('2d').drawImage(answer, pad.x * sx, pad.y * sy, W * sx, H * sy, 0, 0, W, H);
       const theirs = crop.getContext('2d').getImageData(0, 0, W, H);
       const marked = recipe.layers.filter((l) => !l.hidden && l.kind !== 'color');
-      const zonesToCheck = (marked.length ? marked : recipe.layers.filter((l) => !l.hidden)).map((l) => recipe.zones.find((z) => z.id === l.zone)).filter(Boolean);
+      const zonesToCheck = (marked.length ? marked : recipe.layers.filter((l) => !l.hidden)).map((l) => zoneById(recipe, l.zone)).filter(Boolean);
       const mask = new Uint8Array(W * H);
       for (const z of zonesToCheck) { const m = cache.zone(z).mask; for (let p = 0; p < m.length; p++) if (m[p] > mask[p]) mask[p] = m[p]; }
       // Measured, no longer a gate: how far the AI moved the mark before we put it back.
@@ -958,19 +980,35 @@ export default function CustomStudioPage() {
       if (logoW) alpha = featherMask(growMask(alpha, W, H, Math.round(logoW * 0.12)), W, H, 2);
       for (const l of recipe.layers) {
         if (l.hidden || l.kind !== 'pattern') continue;
-        const z = recipe.zones.find((q) => q.id === l.zone); if (!z) continue;
+        const z = zoneById(recipe, l.zone); if (!z) continue;
         const m = featherMask(growMask(cache.zone(z).mask, W, H, Math.round((l.size || 40) * 0.6)), W, H, 2);
         for (let p = 0; p < m.length; p++) if (m[p] > alpha[p]) alpha[p] = m[p];
       }
-      // Logos the AI invented elsewhere (in the customer's colours) go too.
-      const pal = [...new Set(Object.values(recipe.logos || {}).flatMap((lg) => lg.palette || []))].map(hexToRgb);
-      const invented = inventedMarks(ours, theirs, alpha, pal);
+      // The colour is the customer's too (Calle 2026-11-06: the AI repainted half a
+      // navy panel white and left streaks at the heel). Inside a colour area the AI
+      // only brings light; see keepColour.
+      const cmask = new Uint8Array(W * H);
+      for (const l of recipe.layers) {
+        if (l.hidden || l.kind !== 'color') continue;
+        const z = zoneById(recipe, l.zone); if (!z) continue;
+        const m = cache.zone(z).mask; for (let p = 0; p < m.length; p++) if (m[p] > cmask[p]) cmask[p] = m[p];
+      }
+      const lit = keepColour(ours, theirs, cmask);
+      // Marks the AI invented elsewhere in the customer's colours (logo palettes and
+      // area colours, e.g. a blue panel it "completed" past the area) go too.
+      const pal = [...new Set([
+        ...Object.values(recipe.logos || {}).flatMap((lg) => lg.palette || []),
+        ...recipe.layers.filter((l) => !l.hidden && l.kind === 'color' && l.color).map((l) => l.color),
+      ])].map(hexToRgb);
+      const known = new Uint8Array(W * H);
+      for (let p = 0; p < known.length; p++) known[p] = Math.max(alpha[p], cmask[p]);
+      const invented = inventedMarks(ours, theirs, known, pal);
       const inventedPx = invented.reduce((n, v) => n + (v ? 1 : 0), 0);
       if (inventedPx) {
         const m = featherMask(growMask(invented, W, H, Math.max(6, Math.round(W / 120))), W, H, 2);
         for (let p = 0; p < m.length; p++) if (m[p] > alpha[p]) alpha[p] = m[p];
       }
-      const img = canvasOf(pasteBack(ours, theirs, alpha));
+      const img = canvasOf(pasteBack(ours, lit, alpha));
       setPolish({ key, img, drift: false, moved: drift || inventedPx > W * H * 0.0005, invented: inventedPx, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model });
       setShowAi(true);
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', drift, invented: inventedPx, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
@@ -1084,11 +1122,11 @@ export default function CustomStudioPage() {
   const palette = useMemo(() => [...new Set(Object.values(recipe.logos || {}).flatMap((l) => l.palette || []))], [recipe.logos]);
   const logoIds = Object.keys(recipe.logos || {});
   const layersOfArea = (id) => layersInDrawOrder(recipe).filter((l) => l.zone === id);
-  const isDrawn = (z) => (z.kind === 'paint' ? (z.strokes || []).length > 0 : ((z.kind === 'poly' ? z.pts : z.seeds) || []).length >= (z.kind === 'poly' ? 3 : 1));
+  const isDrawn = (z) => z.kind === 'product' || (z.kind === 'paint' ? (z.strokes || []).length > 0 : ((z.kind === 'poly' ? z.pts : z.seeds) || []).length >= (z.kind === 'poly' ? 3 : 1));
   /** Open an area: a drawn one shows what is on it, a new one opens its shape. */
   const toggleArea = (id) => {
     if (activeArea === id) { setOpenArea(null); setSelected(null); return; }
-    const z = recipe.zones.find((q) => q.id === id);
+    const z = zoneById(recipe, id);
     setOpenArea(id);
     setSelected(z && !isDrawn(z) ? { type: 'zone', id } : null);
   };
@@ -1117,7 +1155,8 @@ export default function CustomStudioPage() {
   const canvasHint = hover === 'node' ? s.nodeHover : hover === 'edge' ? s.edgeHover
     : selZone ? (brushOn ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.hintZone)
       : (selLayer?.kind === 'logo' || hover === 'logo') ? s.hintDrag : s.hintIdle;
-  const stageCursor = spaceHeld ? (panRef.current ? 'grabbing' : 'grab')
+  const stageCursor = (aiBusy || polishBusy) ? 'progress'
+    : spaceHeld ? (panRef.current ? 'grabbing' : 'grab')
     : brushOn ? 'none'
       : hover === 'node' ? 'pointer' : hover === 'edge' ? 'copy'
         : selZone ? 'crosshair' : (hover === 'logo' || dragRef.current) ? 'move' : 'default';
@@ -1161,7 +1200,7 @@ export default function CustomStudioPage() {
           onPointerDownCapture={onStagePointerDownCapture}
           onPointerMove={onStagePointerMove}
           onPointerUp={onStagePointerUp}
-          style={spaceHeld ? { cursor: stageCursor } : undefined}
+          style={(spaceHeld || aiBusy || polishBusy) ? { cursor: stageCursor } : undefined}
           data-custom-stage
         >
           {recipe.photo && !picking ? (
@@ -1256,8 +1295,9 @@ export default function CustomStudioPage() {
         <Section {...sec('zones')} summary={recipe.zones.length ? String(recipe.zones.length) : null} title={s.secZones} info={s.zonesHint} right={<button type="button" className="text-[11px] underline text-[var(--fg-2)]" onClick={addZone} disabled={!recipe.photo}>{s.addZone}</button>}>
           {!recipe.zones.length && <p className="text-[11px] text-[var(--fg-3)] leading-snug" data-custom-areas-empty>{recipe.photo ? s.areasEmpty : s.areasNeedPhoto}</p>}
           <div className="flex flex-col gap-1">
-            {recipe.zones.map((z) => {
+            {(recipe.photo ? [{ ...PRODUCT_ZONE, name: s.productArea }, ...recipe.zones] : []).map((z) => {
               const open = activeArea === z.id;
+              const isProduct = z.id === PRODUCT_ZONE.id;
               const fills = layersOfArea(z.id);
               return (
                 <div key={z.id} className={`rounded ${open ? 'bg-[var(--bg-2)]' : ''}`} data-custom-area={z.id}>
@@ -1269,6 +1309,7 @@ export default function CustomStudioPage() {
                   </button>
                   {open && (
                     <div className="px-2 pb-2">
+                      {isProduct ? <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug" data-custom-area-product>{s.productAreaHint}</p> : (
                       <div data-custom-area-shape className="mb-2">
                         <button type="button" onClick={() => setSelected(selZone?.id === z.id ? null : { type: 'zone', id: z.id })} aria-expanded={selZone?.id === z.id}
                           className="w-full flex items-center gap-1.5 text-left text-[11px] text-[var(--fg-2)] py-1">
@@ -1289,7 +1330,7 @@ export default function CustomStudioPage() {
                     {selZone.kind !== 'paint' && (
                       <div className="mb-2" data-custom-ai-zone>
                         <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={aiBusy || !((selZone.kind === 'poly' ? selZone.pts : selZone.seeds) || []).length} onClick={aiZone}>
-                          {aiBusy ? s.aiFinding : s.aiFind}
+                          {aiBusy ? <Working label={s.aiFinding} /> : s.aiFind}
                         </button>
                         <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{s.aiFindHint}</p>
                       </div>
@@ -1328,6 +1369,7 @@ export default function CustomStudioPage() {
                   </div>
                         )}
                       </div>
+                      )}
                       <div data-custom-area-fills>
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--fg-2)] py-1">{s.areaFills}</p>
                         {!fills.length && <p className="text-[11px] text-[var(--fg-3)] mb-1.5 leading-snug">{s.areaFillsEmpty}</p>}
@@ -1350,6 +1392,7 @@ export default function CustomStudioPage() {
                           <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
                             <span className="w-24 shrink-0">{s.zone}</span>
                             <select value={selLayer.zone} onChange={(e) => setLayer(selLayer.id, { zone: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
+                              <option value={PRODUCT_ZONE.id}>{s.productArea}</option>
                               {recipe.zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
                             </select>
                           </label>
@@ -1441,7 +1484,7 @@ export default function CustomStudioPage() {
                 </select>
               </label>
               <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={polishBusy || !recipe.layers.length} onClick={polishNow}>
-                {polishBusy ? s.polishBusy : polish ? s.polishAgain : s.polishBtn}
+                {polishBusy ? <Working label={s.polishBusy} /> : polish ? s.polishAgain : s.polishBtn}
               </button>
               {polish && polish.key !== designKey && <p className="text-[11px] text-[var(--fg-3)] mt-1.5 leading-snug">{s.polishStale}</p>}
               {polish && polish.key === designKey && (polishOk || polish.forced) && (

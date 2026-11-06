@@ -321,7 +321,7 @@ created: 2026-11-06
 
 **End user:** vi frågar riktiga varumärken vad de gör först när katalogen är klar, och bygger editorn efter det i stället för efter vår gissning.
 
----
+* * *
 ## ▶ OPUS-SVEPET — beslutat på Fable 2026-11-05 kväll, byggs i ett svep i nästa session (arbetshästen)
 
 **✅ KLART 2026-11-06 natt (Opus, produlog-4c): alla tio live och prodverifierade** (a944e7f, d14f3af, da14ee5, 925aa11, e6e3d1b, 2a591ad, 8c9ad39; hela e2e-sviten 166/167 grön, den sista lagad i 2a591ad; design-lint 13/13; conductor 31/31). Avvikelser från recepten: kategorirubrikens kropp har 18 reglage mot Fables mål på 16 (de sju miniatyrerna, tre växlar, fyra grupper och Dölj räknas, se testet). För att nå 16 måste Tunna kapitel flytta in i Presentation. Smulorna visar de yttre leden som "…" för att det valda inte ska klippas i 280 px. Tomläget med trappan syns bara när man själv öppnar Inspektorn, eftersom auto-läget fäller ihop den utan markering. Om den ska stå öppen tomt är det en egen fråga (Fable). Fynd på vägen: Try this-rutan flyter över Produktinfo i sidomenyn och fångar klick (e2e tystar den, men riktiga användare möter den).
@@ -13733,7 +13733,7 @@ created: 2026-11-06
 
 ---
 id: custom-product-is-default-area
-status: todo
+status: done
 priority: P1
 tags: [custom, ux, onboarding, goatlane]
 created: 2026-11-06
@@ -13744,14 +13744,20 @@ created: 2026-11-06
 **Exakt fix (hypotes, mät först):** (1) `mask.js`: `backgroundMask(base, {tol})` = flood fill från de fyra hörnen med färgtolerans (Goatlanes studiofoton har jämn bakgrund; mät på Tour vit, Contour sand och ett navy-foto). Produktmasken = inversen, fjädrad 1 px. (2) Recipe: `zones` får en implicit första post `{ id: 'zone-product', kind: 'auto', locked: true }` som compose löser via (1); gamla recept utan den får den vid inläsning (additivt). (3) `dropLogo`: `at || 'zone-product'`, aldrig `return`. Överlagret ritar loggan utan klipp under `dragRef`. (4) Panelen: Produkten står först under Ytor med låset och summan "hela skon", utan Rita-knappar. (5) e2e: dra loggan till kragen (utanför alla ritade ytor) → loggan syns och `layer.zone === 'zone-product'`. Strängen `logoOutside` stryks. Plg: första draget utan yta = gesten själv.
 **End user:** du drar loggan vart du vill på skon och den är kvar hela tiden.
 
+### Läge 2026-11-06
+Klart (Opus). `PRODUCT_ZONE` (compose.js) finns i varje recept utan att lagras; `productMask` = flood fill från kanten, tolerans 5, 102 ms på 1638×2048, hela Tour-skon inkl. tunga och snören (tol 14 läckte i tungan). Under draget ligger loggan på hela produkten; släpp i en ritad yta = den ytan, annars Produkten, på bakgrunden = tillbaka + "Loggan syns bara på produkten". Panelen: "Hela produkten" överst under Ytor. Samma commit: AI-putsen behåller kundens färg (`keepColour`, ljus ±20 %) efter Calles test där Gemini målade halva navy-panelen vit, och snurra + sekunder + progress-pekare medan AI jobbar.
+
 ---
 id: custom-area-brush-first
-status: todo
+status: doing
 priority: P1
 tags: [custom, ux, onboarding]
 created: 2026-11-06
+owner: produlog-4c [399bee]
+claimed: 2026-11-06 16:51
 ---
 ## Ny yta börjar med penseln, inte trollstaven: grov markering som inte kan bli fel
+Rör: src/components/customizer/*, src/lib/customizer/*, tests/unit/customizer.test.js, tests/e2e/custom-studio.spec.js
 **Mätt 2026-11-06 (Fable):** `addZone` skapar `kind: 'wand'` (tolerans 22). På Goatlanes vita Tour (mocka L≈205, läder L≈225) tar staven hela skon; Calle såg det på första försöket. Penseln (`paint`, 4–400 px) är Calles "rita ut med justerbar rund cirkel", den finns redan men ligger som tredje knapp.
 **Dom:** förstahandsval = pensel (kan inte bli fel, kräver ingen precision, är rätt indata till `custom-ai-snap-edge`). Kontur = andra (exakt). Stav = tredje (funkar på flerfärgade skor, t.ex. den marinblå hälen). Ingen ny form (cirkel/rektangel) behövs.
 **Exakt fix:** `addZone` → `kind: 'paint', strokes: []`, penseln öppen direkt med en lagom storlek relativt fotot (≈4 % av kortsidan), knappradens ordning pensel · kontur · stav, hjälpraden "Måla grovt över delen som får ändras. Kanten rättas i nästa steg." e2e `custom-studio.spec.js` som förutsätter stav som default uppdateras (mät vilka).
@@ -13759,12 +13765,15 @@ created: 2026-11-06
 
 ---
 id: custom-ai-snap-edge
-status: todo
+status: doing
 priority: P1
 tags: [custom, ai, ux, goatlane]
 created: 2026-11-06
+owner: produlog-4c [399bee]
+claimed: 2026-11-06 16:51
 ---
 ## "Låt AI dra kanten exakt längs sömmen": din grova målning är ledtråden, AI:n får bara finjustera
+Rör: src/components/customizer/*, src/lib/customizer/*, tests/unit/customizer.test.js, tests/e2e/custom-studio.spec.js
 **Mätt 2026-11-06 (Fable):** `aiZone` ger SlimSAM EN punkt (konturens mittpunkt eller stavens klick) och ingen gräns; på en enfärgad sko sväller masken över hela skon (IoU 0,75 på hälfliken mätt tidigare, och "täcker hela skon" i Calles test). SAM är byggd för en ruta plus punkter.
 **Dom (Calles idé, bekräftad):** rita grovt → en knapp på ytan, direkt under penseln: "Låt AI dra kanten exakt längs sömmen (≈1 s)". Ledtråd = rutan runt målningen + 3–5 positiva punkter inuti (masken eroderad) + 4 negativa punkter strax utanför rutan; resultat = SAM-mask ∩ målningen vuxen ~3 % av kortsidan (`growMask`). Då kan AI:n bara finjustera, aldrig rymma. Löser enfärgade skor på köpet. "Putsa hela skon" (alla ytor på en gång + varje pixel till EN yta) = steg två, eget kort när detta är mätt.
 **Exakt fix (hypotes, mät först):** (1) `segment.js`: `segmentAt(image, key, points, onProgress, { box, negatives })`; verifiera att transformers.js 4.3.2 SamProcessor tar `input_boxes` och `input_labels` (0 = negativ). (2) `aiZone`: om `selZone.kind === 'paint'` → ledtråd ur `cache.zone(z).mask` enligt ovan, resultat ∩ grown mask → `maskToPolygon` → poly-zon (som i dag, så den går att rätta punkt för punkt). (3) Mät IoU mot den handritade hälfliken (Tour vit) före/efter; målet ≥ 0,9. (4) Knapptexten säger vad som händer och tiden; mätning `produlog_custom_ai_zone` får `prompt: 'brush'|'point'`.

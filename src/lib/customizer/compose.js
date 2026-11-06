@@ -82,6 +82,16 @@ async function genericTile(kind, size, a, b) {
  * A cache for one photo: luminance once, a mask + shading per zone recipe.
  * Re-rendering after a colour change then costs only the paint pass.
  */
+/**
+ * The whole product as an area that always exists (kort custom-product-is-default-area,
+ * Calle 2026-11-06: a new tester drags the logo first, and it vanished outside the
+ * drawn areas). Never stored in a recipe: every recipe has it implicitly, so old
+ * recipes, try links and saved editions get it for free.
+ */
+export const PRODUCT_ZONE = Object.freeze({ id: 'zone-product', kind: 'product', edge: 'print' });
+export const allZones = (recipe) => [...(recipe?.zones || []), PRODUCT_ZONE];
+export const zoneById = (recipe, id) => (id === PRODUCT_ZONE.id ? PRODUCT_ZONE : (recipe?.zones || []).find((z) => z.id === id) || null);
+
 export function createPhotoCache(base) {
   const L = luminance(base);
   const zones = new Map();
@@ -181,7 +191,7 @@ export async function renderDesign(cache, recipe, logos = {}, surface = null) {
   const { base } = cache;
   const W = base.width; const H = base.height;
   const out = { width: W, height: H, data: new Uint8ClampedArray(base.data) };
-  const zonesById = Object.fromEntries((recipe.zones || []).map((z) => [z.id, z]));
+  const zonesById = Object.fromEntries(allZones(recipe).map((z) => [z.id, z]));
   for (const layer of layersInDrawOrder(recipe)) {
     if (layer.hidden) continue;
     const z = zonesById[layer.zone];

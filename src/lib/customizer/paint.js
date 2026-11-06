@@ -205,3 +205,25 @@ export function hexToRgb(hex) {
 export function rgbToHex([r, g, b]) {
   return '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 }
+
+/**
+ * The customer's colour stays theirs (Calle 2026-11-06: the AI painted half the
+ * navy side panel back to white and left blue streaks at the heel). Inside `mask`
+ * the AI may only bring light: our pixel times the AI's brightness relative to
+ * ours, held to a narrow band so it can shade but never repaint.
+ * Returns a copy of `theirs` with that applied.
+ */
+export function keepColour(ours, theirs, mask, { min = 0.8, max = 1.2 } = {}) {
+  const out = { width: theirs.width, height: theirs.height, data: new Uint8ClampedArray(theirs.data) };
+  const o = ours.data; const t = theirs.data; const d = out.data;
+  const lum = (a, i) => 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2];
+  for (let p = 0, i = 0; p < mask.length; p++, i += 4) {
+    const k = mask[p] / 255;
+    if (!k) continue;
+    const lo = lum(o, i);
+    let r = lo > 1 ? lum(t, i) / lo : 1;
+    r = r < min ? min : r > max ? max : r;
+    for (let c = 0; c < 3; c++) d[i + c] = t[i + c] + (Math.min(255, o[i + c] * r) - t[i + c]) * k;
+  }
+  return out;
+}

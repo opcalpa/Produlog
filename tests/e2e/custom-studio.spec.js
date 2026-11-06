@@ -281,5 +281,19 @@ test('klicka på loggan i bilden och dra: den flyttas utan att raden valts förs
   await expect.poll(async () => (await stored()).layers.find((l) => l.id === 'layer-logo').x).toBeGreaterThan(600);
   expect((await stored()).layers.find((l) => l.id === 'layer-logo').zone).toBe('zone-side');
   await expect(page.locator('[data-custom-layer-editor]')).toBeVisible(); // och den blev vald
+
+  // Kort custom-product-is-default-area: utanför alla ritade ytor men på skon →
+  // loggan ligger kvar där, på hela produkten (förut nekades släppet).
+  const [cx, cy] = await toScreen(630, 1030); const [dx, dy] = await toScreen(1300, 850);
+  await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(dx, dy, { steps: 8 }); await page.mouse.up();
+  await expect.poll(async () => (await stored()).layers.find((l) => l.id === 'layer-logo').zone).toBe('zone-product');
+  expect((await stored()).layers.find((l) => l.id === 'layer-logo').x).toBeGreaterThan(1200);
+  // Ut på bakgrunden: loggan går tillbaka och raden säger varför.
+  const [fx, fy] = await toScreen(800, 1700);
+  await page.mouse.move(dx, dy); await page.mouse.down(); await page.mouse.move(fx, fy, { steps: 8 }); await page.mouse.up();
+  await expect.poll(async () => (await stored()).layers.find((l) => l.id === 'layer-logo').y).toBeLessThan(900);
+  await expect(page.locator('[data-custom-topbar]')).toContainText(/bara på produkten|only shows on the product/);
+  // Panelen visar den under Hela produkten.
+  await expect(page.locator('[data-custom-area="zone-product"]')).toBeVisible();
 });
 
