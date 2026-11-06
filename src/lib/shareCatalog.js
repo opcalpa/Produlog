@@ -257,7 +257,7 @@ export async function getShareStats(id) {
 export async function getShareMeta(id) {
   const { data, error } = await supabase.rpc('get_shared_catalog_meta', { p_id: id });
   if (error) throw error;
-  return Array.isArray(data) ? data[0] : data; // { exists, expired, has_password, title, recipient_name, show_powered_by, og_title, og_description, og_image }
+  return Array.isArray(data) ? data[0] : data; // { row_exists, expired, has_password, title, recipient_name, show_powered_by, og_title, og_description, og_image }
 }
 
 // Public — fetch the snapshot. Verifies password + expiry server-side and

@@ -107,7 +107,9 @@ export async function runTryDoor(id, password = null) {
   // Step 1: check the link, make an empty brand for it, reload into it.
   let meta;
   try { meta = await getShareMeta(id); } catch { return { error: 'failed' }; }
-  if (!meta?.exists) return { error: 'gone' };
+  // The RPC answers `row_exists` (mätt i prod 2026-11-06; kommentaren i getShareMeta
+  // sa `exists`, och provlänken föll på det i första riktiga försöket).
+  if (!(meta?.row_exists ?? meta?.exists)) return { error: 'gone' };
   if (meta.expired) return { error: 'expired' };
   let row;
   try { row = await getSharedCatalog(id, password); } catch { return { error: 'failed' }; }

@@ -34,7 +34,7 @@ async function mockLink(page, { password = null } = {}) {
   let views = 0;
   await page.route(/\/rest\/v1\/rpc\/get_shared_catalog_meta/, (route) => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify([{ exists: true, expired: false, has_password: !!password, title: 'Goatlane' }]),
+    body: JSON.stringify([{ row_exists: true, expired: false, has_password: !!password, title: 'Goatlane' }]), // prod's real shape
   }));
   await page.route(/\/rest\/v1\/rpc\/get_shared_catalog$/, async (route) => {
     const body = route.request().postDataJSON() || {};
