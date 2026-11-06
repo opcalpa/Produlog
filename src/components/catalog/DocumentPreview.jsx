@@ -10,6 +10,7 @@ import SpacingOverlay from './SpacingOverlay';
 import CanvasElement from './CanvasElement';
 import BgCropOverlay from './BgCropOverlay';
 import { pickRenderer } from '../../lib/layoutNormalize';
+import { solidBackdrop } from '../../lib/backdropColor';
 import { HorizontalRuler, VerticalRuler } from './Rulers';
 import usePagination from './usePagination';
 import useCardPagination from './useCardPagination';
@@ -107,10 +108,33 @@ async function compressOne(img) {
     canvas.height = targetH;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(fresh, 0, 0, targetW, targetH);
-    // Genomskinlighet blir SVART i en JPEG (Garbo&Friends PDF, 2026-11-05):
-    // en bild med genomskinliga pixlar lämnas orörd, källan bäddas in.
+    // Genomskinlighet blir SVART i en JPEG (Garbo&Friends PDF, 2026-11-05).
+    // Att lämna bilden orörd bäddade in källan i full upplösning (37 MB för
+    // 24 produkter). Måla i stället den färg läsaren ser bakom bilden under de
+    // genomskinliga pixlarna och komprimera som vanligt (`solidBackdrop`).
     // Var 4:e pixel räcker — en genomskinlig bakgrund är tusentals pixlar.
-    try { const d = ctx.getImageData(0, 0, targetW, targetH).data; for (let i = 3; i < d.length; i += 16) if (d[i] < 255) return; } catch { return; }
+    let hasAlpha = false;
+    try {
+      const d = ctx.getImageData(0, 0, targetW, targetH).data;
+      for (let i = 3; i < d.length; i += 16) if (d[i] < 255) { hasAlpha = true; break; }
+    } catch { return; }
+    if (hasAlpha) {
+      // Bara i ett produktkort är det säkert att det som syns bakom är
+      // bildrutan. En genomskinlig logga på omslaget ligger över ett FOTO,
+      // som är en egen <img> och inte en bakgrund: där lämnas källan orörd.
+      if (!img.closest?.('[data-role="productCard"]')) return;
+      const chain = [];
+      for (let el = img; el; el = el.parentElement) {
+        chain.push(getComputedStyle(el));
+        if (el.hasAttribute?.('data-page')) break;
+      }
+      const backdrop = solidBackdrop(chain);
+      if (!backdrop) return; // en bild eller toning bakom: källan bäddas in
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.fillStyle = backdrop;
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.globalCompositeOperation = 'source-over';
+    }
     let dataUrl;
     try { dataUrl = canvas.toDataURL('image/jpeg', 0.85); } catch { return; }
     // Always swap — the original src is a URL/data-URL that headless Chrome
