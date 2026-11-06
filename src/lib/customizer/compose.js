@@ -1,7 +1,7 @@
 // Render a design recipe onto a product photo (browser: needs a canvas).
 //
 // recipe = {
-//   zones:  [{ id, name, kind: 'wand'|'poly'|'paint', seeds?, tolerance?, pts?, subtract?, feather?,
+//   zones:  [{ id, name, kind: 'wand'|'poly'|'paint', seeds?, tolerance?, pts?, subtract?, feather?, edge?: 'print'|'seam'|'soft',
 //              strokes?: [{ mode: 'add'|'erase', size, softness, pts }] }],
 //   layers: [
 //     { id, kind: 'color',   zone, color, opacity?, gloss? },
@@ -16,7 +16,7 @@
 // photo gives the same pixels, so a club's design can be saved, re-opened,
 // copied to the next shoe model and rendered again for the PDF.
 
-import { zoneMask, maskBounds } from './mask.js';
+import { zoneMask, maskBounds, seamShade } from './mask.js';
 import { luminance, zoneShading, paintLayer } from './paint.js';
 import { tileCenters, wholeTiles, genericTileSvg } from './pattern.js';
 import { warpAlbedo, shadeBySurface, bendPixels } from './surface.js';
@@ -88,7 +88,7 @@ export function createPhotoCache(base) {
   return {
     base, L,
     zone(z) {
-      const key = JSON.stringify([z.kind, z.seeds, z.tolerance, z.pts, z.subtract, z.feather, z.strokes]);
+      const key = JSON.stringify([z.kind, z.seeds, z.tolerance, z.pts, z.subtract, z.feather, z.strokes, z.edge]);
       let hit = zones.get(z.id);
       if (!hit || hit.key !== key) {
         const mask = zoneMask(base, z);
@@ -99,7 +99,15 @@ export function createPhotoCache(base) {
     },
     shading(z, contrast = 1) {
       const hit = this.zone(z);
-      if (!hit.shading.has(contrast)) hit.shading.set(contrast, zoneShading(L, hit.mask, { contrast }));
+      if (!hit.shading.has(contrast)) {
+        const S = zoneShading(L, hit.mask, { contrast });
+        if (z.edge === 'seam') {
+          // Kort custom-edge-treatment: the shadow where the panel folds under its seam.
+          const shade = hit.seam || (hit.seam = seamShade(hit.mask, base.width, base.height, Math.max(2, Math.round(base.width / 400))));
+          for (let p = 0; p < S.length; p++) S[p] *= shade[p];
+        }
+        hit.shading.set(contrast, S);
+      }
       return hit.shading.get(contrast);
     },
   };

@@ -1103,20 +1103,20 @@ created: 2026-11-06
 
 ---
 id: custom-edge-treatment
-status: doing
+status: done
 priority: P1
 tags: [custom, goatlane, render, edge]
 created: 2026-11-06
-owner: produlog-4c [399bee]
-claimed: 2026-11-06 12:03
 ---
 ## Kanten på en zon: "Tryckt" (hård), "Under söm" (skugga innanför kanten) eller "Mjuk" — så mönstret slutar som ett riktigt tryck, inte som färg som målats dit
-Rör: src/components/customizer/*, src/lib/customizer/*, tests (custom)
 **Fable-dom 2026-11-06 (strategikortet §1b):** det som ser "målat" ut är kanten, inte ljuset. Riktiga tryck (Trump-crest, Contour Monogram -10-1, blom-Contour) slutar hårt eller försvinner under en sydd läderkant; vår zon har feather 1–4 px och ingen söm.
 **Steg 0 (mät, en bild):** zooma 2× på Tour-fotot där en SAM-zon möter den sydda panelkanten; ligger SAM-kanten PÅ sömmen eller 2–3 px in/ut? Styr om "Under söm" behöver en liten dilation.
 **Fix:** per zon ett val `edge: 'print' | 'seam' | 'soft'` (default `print` för nya zoner; gamla recept utan nyckeln = `soft` = dagens). I `mask.js`: `print` → feather 0,5 px. `seam` → feather 0,5 px + ren funktion `seamShade(mask, w, h, px = 3)` som ger en 0..1-karta med mörkning som faller från kanten inåt (erosion i `px` steg, avstånd → 1 − 0,35·falloff), multiplicerad in i zonens shading i `compose.js` (samma väg som `shadeBySurface`), så sömmens ambient occlusion syns där trycket slutar. `soft` = dagens feather-reglage. UI: i zonens kropp, raden "Kanten" med tre ord, ersätter reglaget "Mjuk kant" som bara visas vid `soft` (Handarbetsgrinden: kontrollen på objektet, bland syskonen). Test: pixlar 0–2 px innanför konturen mörkare än zonens inre med ≥ 8 % vid `seam`; ingen skillnad vid `print`; recept utan nyckeln ger samma pixlar som i dag.
 **PLG:** ytan = zonens kropp; gesten = välj ett ord; tillstånd = receptet; mätning = `produlog_custom_edge_set`.
 **End user:** klubbens mönster ser ut att vara tryckt på panelen och sluta vid sömmen, inte som färg som spillt över kanten.
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Klart. Zonens kropp har raden "Kanten: Tryckt · Under söm · Mjuk" (förklaring under, reglaget "Mjuk kant" bara vid Mjuk). `crispEdge` (1 px antialiaserad kant ur feather 1) och `seamShade` (skugga mörkast vid kanten, borta ~4 px in vid 1638 px bredd, djup 0,35) i mask.js, inkopplade i fotocachens skuggning (`z.edge` i cachenyckeln). Nya zoner = Tryckt; recept utan nyckeln = exakt som förr (testat). Exempelskon: hälfliken Under söm, sidan Tryckt. Mätt i Chrome på hälfliken: mjuk = suddig kant, tryckt = skarp, under söm = skarp + tunn mörk rand. Steg 0 (SAM-kant mot verklig söm) inte mätt: exempelskons zoner är handritade; görs när en AI-zon används på riktigt. Mätning `produlog_custom_edge_set`.
 
 ---
 id: custom-polish-paste-back

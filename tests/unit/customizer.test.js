@@ -405,3 +405,30 @@ describe('loggan följer draget (custom-logo-follows-drop)', () => {
     expect(zoneAtPoint(entries, W, H, -5, 2)).toBe(null);
   });
 });
+
+import { seamShade, crispEdge } from '../../src/lib/customizer/mask.js';
+
+describe('kanten: tryckt, under söm, mjuk (custom-edge-treatment)', () => {
+  const W = 40; const H = 30;
+  const square = new Uint8Array(W * H);
+  for (let y = 5; y < 25; y++) for (let x = 5; x < 35; x++) square[y * W + x] = 255;
+  it('under söm: darkest at the edge, gone a few px in', () => {
+    const s = seamShade(square, W, H, 4, 0.35);
+    expect(s[15 * W + 5]).toBeLessThan(0.7);          // on the edge
+    expect(s[15 * W + 6]).toBeGreaterThan(s[15 * W + 5]); // one in: lighter
+    expect(s[15 * W + 20]).toBe(1);                     // the inside: untouched
+    expect(s[2 * W + 2]).toBe(1);                       // outside: untouched
+    expect(1 - s[15 * W + 5]).toBeGreaterThanOrEqual(0.08);
+  });
+  it('tryckt: the edge ramp is at most ~1 px, still not binary', () => {
+    const ramp = new Uint8Array([0, 60, 128, 200, 255]);
+    expect(Array.from(crispEdge(ramp))).toEqual([0, 0, 128, 255, 255]);
+  });
+  it('a zone without the key renders exactly as before', () => {
+    const img = { width: W, height: H, data: new Uint8ClampedArray(W * H * 4).fill(255) };
+    const z = { kind: 'poly', pts: [[5, 5], [35, 5], [35, 25], [5, 25]], feather: 1 };
+    expect(Array.from(zoneMask(img, z))).toEqual(Array.from(zoneMask(img, { ...z, edge: 'soft' })));
+    expect(Array.from(zoneMask(img, z))).not.toEqual(Array.from(zoneMask(img, { ...z, edge: 'print' })));
+  });
+});
+

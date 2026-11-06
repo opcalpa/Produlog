@@ -238,7 +238,56 @@ export function zoneMask(img, zone) {
   }
   // Brush strokes correct any base (paint zones are only strokes).
   if (zone.strokes?.length) applyStrokes(m, w, h, zone.strokes);
+  // Kort custom-edge-treatment: 'print' and 'seam' end hard like a real print
+  // (a 1 px antialiased edge); 'soft' or no key = the feather slider, as before.
+  if (zone.edge === 'print' || zone.edge === 'seam') return crispEdge(featherMask(m, w, h, 1));
   return featherMask(m, w, h, zone.feather ?? 1);
+}
+
+/** A blurred mask made crisp again: the ramp is squeezed to ~1 px, still antialiased. */
+export function crispEdge(mask) {
+  const out = new Uint8Array(mask.length);
+  for (let i = 0; i < mask.length; i++) out[i] = Math.max(0, Math.min(255, (mask[i] - 128) * 2.5 + 128));
+  return out;
+}
+
+/**
+ * Where a print meets a seam the leather folds under: a shadow that is darkest
+ * at the zone's edge and gone `px` pixels in. Returns a multiplier per pixel
+ * (1 = untouched) for the zone's shading. Distance = erosion steps, 4-neighbour.
+ */
+export function seamShade(mask, w, h, px = 3, depth = 0.35) {
+  const n = w * h;
+  const out = new Float32Array(n).fill(1);
+  const dist = new Uint8Array(n); // 0 = outside or not reached yet
+  const inside = (p) => mask[p] > 127;
+  let frontier = [];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x;
+      if (!inside(p)) continue;
+      const edge = x === 0 || y === 0 || x === w - 1 || y === h - 1
+        || !inside(p - 1) || !inside(p + 1) || !inside(p - w) || !inside(p + w);
+      if (edge) { dist[p] = 1; frontier.push(p); }
+    }
+  }
+  for (let d = 2; d <= px; d++) {
+    const next = [];
+    for (const p of frontier) {
+      for (const q of [p - 1, p + 1, p - w, p + w]) {
+        if (q < 0 || q >= n || dist[q] || !inside(q)) continue;
+        dist[q] = d; next.push(q);
+      }
+    }
+    frontier = next;
+  }
+  for (let p = 0; p < n; p++) {
+    const d = dist[p];
+    if (!d) continue;
+    const t = 1 - (d - 1) / px; // 1 at the edge → 1/px at the last ring
+    out[p] = 1 - depth * t * t;
+  }
+  return out;
 }
 
 /**

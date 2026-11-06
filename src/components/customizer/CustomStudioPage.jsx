@@ -763,7 +763,7 @@ export default function CustomStudioPage() {
   };
 
   const addZone = () => {
-    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind: 'wand', seeds: [], tolerance: 22, feather: 1 };
+    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind: 'wand', seeds: [], tolerance: 22, feather: 1, edge: 'print' };
     patch((r) => { r.zones.push(z); return r; });
     setSelected({ type: 'zone', id: z.id });
   };
@@ -1144,7 +1144,16 @@ export default function CustomStudioPage() {
                   <Slider label={s.brushSoft} value={brush.softness} min={0} max={1} step={0.05} onChange={(v) => setBrush((b) => ({ ...b, softness: v }))} />
                 </div>
               )}
-              <Slider label={s.softEdge} value={selZone.feather ?? 1} min={0} max={4} onChange={(v) => setZone(selZone.id, { feather: v })} suffix=" px" />
+              <div className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" data-custom-zone-edge>
+                <span className="w-24 shrink-0">{s.edge}</span>
+                <div className="pl-segmented flex-1">
+                  {['print', 'seam', 'soft'].map((k) => (
+                    <button key={k} type="button" title={s.edgeHints[k]} className={(selZone.edge || 'soft') === k ? 'active' : ''} onClick={() => { setZone(selZone.id, { edge: k }); trackActivation(FUNNEL.CUSTOM_EDGE_SET, { edge: k }); }}>{s.edges[k]}</button>
+                  ))}
+                </div>
+              </div>
+              <p className="text-[10px] text-[var(--fg-3)] mb-1.5 leading-snug">{s.edgeHints[selZone.edge || 'soft']}</p>
+              {(selZone.edge || 'soft') === 'soft' && <Slider label={s.softEdge} value={selZone.feather ?? 1} min={0} max={4} onChange={(v) => setZone(selZone.id, { feather: v })} suffix=" px" />}
               <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-2"><input type="checkbox" checked={showZones} onChange={(e) => setShowZones(e.target.checked)} />{s.showZone}</label>
               <div className="flex gap-3 text-[11px]">
                 <button type="button" className="underline text-[var(--fg-2)]" onClick={() => stepHistory(-1)} disabled={!canUndo}>{s.undo}</button>
