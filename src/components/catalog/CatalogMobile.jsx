@@ -1,4 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
+import { HomeLogo } from '../common/Logo';
 import { useNavigate } from 'react-router-dom';
 import DocumentPreview from './DocumentPreview';
 import SharePanel from './SharePanel';
@@ -88,7 +89,7 @@ export default function CatalogMobile({
       {/* Doc header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderBottom: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
         <button onClick={() => navigate('/')} className="pl-mono" style={{ width: 30, height: 30, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }}>←</button>
-        <span style={{ width: 26, height: 26, background: 'var(--accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700, flexShrink: 0 }}>P</span>
+        <HomeLogo height={24} style={{ flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-3)' }}>{brandName || 'Workspace'}</div>
           <div className="pl-display" style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{docName || 'Name your catalog'}</div>

@@ -9,7 +9,7 @@ import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
 import CustomThemeEditor from '../catalog/CustomThemeEditor';
 import BrandSwitcher from '../workspace/BrandSwitcher';
-import Logo from '../common/Logo';
+import { HomeLogo } from '../common/Logo';
 import FeedbackButton from './FeedbackButton';
 import SectionRail from './SectionRail';
 import IngestUndoBar from '../ingest/IngestUndoBar';
@@ -228,7 +228,7 @@ export default function Navigation() {
         {/* Slim top bar — just logo + sign out */}
         <nav className="px-4 py-2.5 flex items-center justify-between sticky top-0 z-[60]" style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)' }}>
           {isDemo ? (
-            <Logo height={20} style={{ color: 'var(--fg)' }} />
+            <HomeLogo height={26} />
           ) : (
             <BrandSwitcher />
           )}
@@ -309,7 +309,7 @@ export default function Navigation() {
     <nav className="pl-root" style={{ height: 48, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'stretch', flexShrink: 0, color: 'var(--fg)', position: 'sticky', top: 0, zIndex: 60 }}>
       {/* Workspace */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', borderRight: '1px solid var(--rule)' }}>
-        <span style={{ width: 24, height: 24, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
+        <HomeLogo height={26} />
         {isDemo ? (
           <div className="pl-mono" style={{ fontSize: 11 }}>
             <div className="pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>workspace</div>

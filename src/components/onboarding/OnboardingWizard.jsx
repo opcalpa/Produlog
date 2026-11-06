@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { HomeLogo } from '../common/Logo';
 import { useNavigate } from 'react-router-dom';
 import useTableStore from '../../store/useTableStore';
 import useImageStore from '../../store/useImageStore';
@@ -164,8 +165,7 @@ function TopBar({ onSkip }) {
   const t = useT();
   return (
     <div style={{ height: 48, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 24px', gap: 12, flexShrink: 0 }}>
-      <span style={{ width: 24, height: 24, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
-      <span className="pl-display" style={{ fontSize: 16, fontWeight: 700 }}>produlog</span>
+      <HomeLogo height={26} />
       <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, padding: '3px 6px', border: '1px solid var(--rule)', marginLeft: 6 }}>{t('obWelcomeBadge')}</span>
       <span style={{ flex: 1 }} />
       <button onClick={onSkip} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10 }}>{t('obSkipSetup')}</button>

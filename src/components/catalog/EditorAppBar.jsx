@@ -7,6 +7,7 @@
    event, Present calls the parent's presentation handler. */
 
 import { CAPS } from '../../lib/chromeMetrics';
+import { HomeLogo } from '../common/Logo';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
@@ -163,7 +164,7 @@ export default function EditorAppBar({
           the demo there is no real account, so show a static "Demo" label like
           Navigation does rather than a switcher that implies a signed-in team. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', borderRight: '1px solid var(--rule)' }}>
-        <span style={{ width: 24, height: 24, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
+        <HomeLogo height={26} />
         {isDemo ? (
           <div className="pl-mono" style={{ fontSize: 11 }}>
             <div className="pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>workspace</div>

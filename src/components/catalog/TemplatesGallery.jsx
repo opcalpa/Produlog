@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { HomeLogo } from '../common/Logo';
 import { CATALOG_TEMPLATES } from '../../data/catalogTemplates';
 import { templateApplyPatch } from '../../lib/applyTemplate';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
@@ -104,7 +105,7 @@ export default function TemplatesGallery({ workspaceName, onUseTemplate, onBlank
       {/* Top bar */}
       <div style={{ minHeight: 48, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'stretch', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', borderRight: '1px solid var(--rule)' }}>
-          <span style={{ width: 24, height: 24, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
+          <HomeLogo height={26} />
           <div className="pl-mono" style={{ fontSize: 11 }}>
             <div className="pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>workspace</div>
             <div>{workspaceName || 'Workspace'}</div>
