@@ -194,6 +194,65 @@ created: 2026-11-06
 **End user:** till vänster bara sidorna, i mitten katalogen, till höger inställningarna för det du klickat på. Vill du lägga in en bild trycker du på + och väljer den ur ditt bibliotek, precis som i Slides.
 
 ---
+id: brand-favicon-one-mark
+status: done
+priority: P3
+tags: [brand, favicon]
+created: 2026-11-06
+---
+## Fliksymbolen är samma överallt: lime-p:et med strecken, det blå P:et bort
+
+**Mätt 2026-11-06:** Chrome visar `public/brand/favicon-32.svg` (svart ruta, två limegröna streck, "p"), men Safari, bokmärken och iPhone-hemskärmen visar `favicon-16.png`, `favicon-32.png` och `apple-touch-icon.png`: ett blått kantigt P som inget annat i Produlog liknar. **Calle 2026-11-06:** kör lime-p:et.
+
+**Fix:** rendera om de tre PNG:erna ur samma geometri som SVG:erna (16/32/64), med JetBrains Mono, så att alla webbläsare visar samma märke.
+
+**End user:** fliken, bokmärket och hemskärmsikonen ser ut som Produlog.
+
+---
+id: insp-root-as-start
+status: done
+priority: P2
+tags: [ux, inspector, ia, wow]
+created: 2026-11-06
+---
+**KLART 2026-11-06 (Opus, produlog-a1):** auto-markeringen (7d3be1c, lagd för att Layout skulle synas när den flyttade till inspektorn) borttagen i CatalogPage; `ladderOf` returnerar bara sidorna. Fynd under vägen: trappan lästes innan omslagen ritats och visade då bara Produktsidor (syntes aldrig förut, eftersom roten aldrig var startvy). Nu läser en MutationObserver om kanvasen, bara utan markering. Fyra e2e-specar (category-band, uncategorized-rename, table-chapters, sidebar-group-by) förutsatte förvalet för att nå "Gruppera efter"; de väljer nu Produktsidor i trappan först. **Kvar som produkten ser:** under trappan ligger "Tips", "Dokument" och "Typografi · hoppa" (DocumentInspector) och hamnar nu i första intrycket = WOW-grinden borde döma dem. Omslagens namn ("Front page", "Collection page") är engelska i svenskt läge.
+
+## Editorn öppnar med Hela katalogen, inget förvalt; trappan visar bara sidorna, barnen nås via Inuti
+
+**Fable-dom 2026-11-06 (Calles öppna fråga från `insp-root-design`):** roten ska vara startläget. Tre skäl. (1) Brödsmulan "Hela katalogen › Produktsidor" påstår ett val användaren aldrig gjort; i Slides, Keynote och Figma är inget markerat när dokumentet öppnas, första markeringen är din egen. (2) Moonshot-ordningen (§ Strategisk riktning): agenten byggde katalogen, människans första handling är att döma HELHETEN (rätt mall? rätt varumärke?), inte produktsidornas avstånd. Mall och Varumärke ligger i roten och i inget annat scope. (3) Det enda som talade för Produktsidor som start var att roten är en vägg: 4 inställningar + ~30 trappsteg (mätt i prod 2026-11-06 på Björk: Front page 5, Contents 3, Collection page 4, Back page 4, Produktsidor 3 + Produktkort 7). Det löses av Calles andra reflektion, inte av att gömma roten.
+
+**Trappan (Calle 2026-11-06, skärpt):** hopfälld som standard, bara sidorna. Men INGEN ny expand/collapse-state: `ladderOf()` (inspector/helpers.js:245) returnerar depth 0/1/2 platt och EditorInspector.jsx:306 ritar alla. Rita bara depth 0 (Front page · Contents · Collection page · Back page · Produktsidor ≈ 5 rader). Klick = välj (som i dag), och barnen syns redan som **Inuti:**-chips i det valda scopet (mätt: "INUTI: Sidnummer · Huvudkategori · Produktkort"). Lins, inte lager; koppla före skapa. Roten blir 4 + 5 rader, under 20-radersgränsen med marginal.
+
+**Mät först (reference_cards_are_hypotheses):** (a) VAR auto-markeringen sker ("sidan auto-markerar sig själv vid montering", CatalogPage.jsx:1203 beskriver den, koden ligger i preview-/selection-hooken) och VARFÖR den lades till: rundturen, Kaisa eller ett e2e-antagande. (b) Vilka e2e som förutsätter Produktsidor vid start (2 spec-filer nämner scopet, 19 rader rör brödsmulan/roten); de får klicka Produktsidor själva, aldrig en testflagga i produktkoden. (c) Rundturens steg som pekar på `Markering · Produktsidor`.
+
+**Fix:** 1. Ta bort auto-markeringen vid montering; inget markerat = roten. 2. Trappan ritar depth 0. 3. Rundtur/Kaisa som behöver Produktsidor markerar det via befintligt `step(PRODUCT_PAGES)`. 4. Esc, tom canvas och brödsmulans rot oförändrade.
+
+**Känslotestet (Calle: "jag behöver förstå hur bra alternativen känns på riktigt"):** ändringen är en rad + en filterrad, helt reversibel, och Produktsidor-start finns kvar som ett klick. Shippa, låt den stå en vecka i prod, Cowork gör en känslorond i båda lägena. Ingen stor analys före; den stora frågan är kort `ux-editor-first-minute`.
+
+**WOW-grinden:** editorn efter import är en förstavy. EN promotad handling = Mall (accent, redan). Trappan krymper från ~30 till ~5 rader; inget nytt element. **PLG:** yta = inspektorn vid öppning · gest = ingen, den syns · tillstånd = oförändrat · mätning = första klicket i editorn (`activation`), jämför före/efter.
+
+**Skyddsräcke 1:** bara startmarkering och vad trappan ritar. Inga store-actions.
+
+**End user:** när katalogen öppnas ser du först katalogens egna inställningar till höger: mall, varumärke, format, och en kort lista över sidorna. Klickar du på en sida ser du dess inställningar och vad som finns inuti den.
+
+---
+id: ux-editor-first-minute
+status: todo
+priority: P2
+tags: [reflektion, user-research, ux, strategi]
+created: 2026-11-06
+---
+## Första minuten i editorn efter att agenten byggt katalogen: vad gör ICP:n först? (reflektion, omdömesmodellen + intervjufråga)
+
+**Calle 2026-11-06:** "vi kanske behöver se över dessa i större analysarbete givet hur vi strävar efter ICP desired use case och vår egna moonshot-upplevelse". **Fable-dom:** ja, men inte som ett designdokument om inspektorn. Frågan som avgör start-scope, trappa, vänstermeny och Infoga-raden på en gång är: **vad vill Gustav/Fabian GÖRA under första minuten efter att katalogen stått färdig?** Thor-domen gäller: det är en intervjufråga, inte en skrivbordsanalys. Tre delfrågor till nästa samtal (intervjukit §5): 1. Du får en färdig katalog av oss; vad tittar du på först, och vad vill du ändra först? 2. Vad skulle få dig att lita på att den är "din"? 3. Vad skulle få dig att stänga den? Mät i PostHog parallellt: första klicket i editorn per session (scope och kontroll), 30 dagar.
+
+**Moonshot-ramen (§ Strategisk riktning):** agent bygger, människa regisserar, UI:t är en kurationsyta. Då är första minuten en DOM, inte en redigering: "ja / nej / nästan". Bekräftar samtalen det är nästa steg inte fler inställningar utan en tydligare "nästan"-väg (byt mall, byt varumärkeskänsla, be Kaisa). Börjar de i stället pilla på produktsidorna direkt var Produktsidor-start rätt och `insp-root-as-start` vänds tillbaka (ett klick).
+
+**Beror på:** nästa användarsamtal. **Ger upphov till:** inga feature-kort förrän §5 i intervjukitet är uppdaterat.
+
+**End user:** vi frågar riktiga varumärken vad de gör först när katalogen är klar, och bygger editorn efter det i stället för efter vår gissning.
+
+---
 ## ▶ OPUS-SVEPET — beslutat på Fable 2026-11-05 kväll, byggs i ett svep i nästa session (arbetshästen)
 
 **✅ KLART 2026-11-06 natt (Opus, produlog-4c): alla tio live och prodverifierade** (a944e7f, d14f3af, da14ee5, 925aa11, e6e3d1b, 2a591ad, 8c9ad39; hela e2e-sviten 166/167 grön, den sista lagad i 2a591ad; design-lint 13/13; conductor 31/31). Avvikelser från recepten: kategorirubrikens kropp har 18 reglage mot Fables mål på 16 (de sju miniatyrerna, tre växlar, fyra grupper och Dölj räknas, se testet). För att nå 16 måste Tunna kapitel flytta in i Presentation. Smulorna visar de yttre leden som "…" för att det valda inte ska klippas i 280 px. Tomläget med trappan syns bara när man själv öppnar Inspektorn, eftersom auto-läget fäller ihop den utan markering. Om den ska stå öppen tomt är det en egen fråga (Fable). Fynd på vägen: Try this-rutan flyter över Produktinfo i sidomenyn och fångar klick (e2e tystar den, men riktiga användare möter den).
