@@ -1,0 +1,38 @@
+// AI finish on a custom picture (kort custom-ai-polish).
+//
+// Our deterministic picture is always the base; the AI version is an option
+// AFTER it. No image model keeps a logo pixel-exact, so every answer is
+// checked: inside the zones that carry a logo or a pattern, how far did the
+// colours move? Past the limit the studio keeps showing our picture and says
+// why. `logoDrift` is pure (tested); `requestPolish` talks to the edge function.
+
+import { supabase } from '../supabase';
+
+export { logoDrift, DRIFT_LIMIT } from './paint.js';
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+/**
+ * Send the rendered picture (a data URL) to the edge function.
+ * Returns { image } or { error, billing?, signup? }.
+ */
+export async function requestPolish(imageDataUrl, { material, aspectRatio } = {}) {
+  let token = ANON_KEY;
+  try { token = (await supabase.auth.getSession()).data.session?.access_token || ANON_KEY; } catch { /* guest */ }
+  let res;
+  try {
+    res = await fetch(`${SUPABASE_URL}/functions/v1/custom-polish`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: ANON_KEY },
+      body: JSON.stringify({ imageBase64: imageDataUrl, material, aspectRatio }),
+    });
+  } catch {
+    return { error: 'offline' };
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.image) {
+    return { error: String(data.error || res.status).replace(/^USER_FACING_/, ''), billing: !!data.billing, signup: !!data.signup };
+  }
+  return { image: data.image, model: data.model, ms: data.ms };
+}

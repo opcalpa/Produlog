@@ -27,6 +27,8 @@ import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../
 import { hitNodes } from '../../lib/customizer/mask';
 import { maskToPolygon } from '../../lib/customizer/contour';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
+import { requestPolish, logoDrift, DRIFT_LIMIT } from '../../lib/customizer/polish';
+import { nearestAspect, padToAspect } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
 import { trackActivation, FUNNEL } from '../../lib/activation';
@@ -203,6 +205,11 @@ export default function CustomStudioPage() {
   const [shapeBusy, setShapeBusy] = useState(false);
   const surfaceRef = useRef(null);
   const [surfaceReady, setSurfaceReady] = useState(0);
+  // AI finish (kort custom-ai-polish): { key, img, drift, frame } for the design it was made from.
+  const [polish, setPolish] = useState(null);
+  const [polishBusy, setPolishBusy] = useState(false);
+  const [showAi, setShowAi] = useState(true);
+  const [material, setMaterial] = useState('');
   const [urlOpen, setUrlOpen] = useState(false);
   const [url, setUrl] = useState('');
   const stageRef = useRef(null);
@@ -348,7 +355,10 @@ export default function CustomStudioPage() {
   }, [recipe.surface?.depth, photoReady]);
 
   // ── Render ──
-  const renderKey = JSON.stringify([recipe.zones, recipe.layers, photoReady, logosReady, compare, surfaceReady]);
+  const designKey = JSON.stringify([recipe.zones, recipe.layers, (recipe.photo || '').length, (recipe.surface?.depth || '').length]);
+  const polishOk = !!polish && polish.key === designKey && !polish.drift && !polish.frame;
+  const aiVisible = !!polish && polish.key === designKey && showAi && (polishOk || polish.forced);
+  const renderKey = JSON.stringify([recipe.zones, recipe.layers, photoReady, logosReady, compare, surfaceReady, aiVisible]);
   useEffect(() => {
     const cache = cacheRef.current;
     const canvas = viewRef.current;
@@ -363,6 +373,8 @@ export default function CustomStudioPage() {
       const id = ctx.createImageData(out.width, out.height);
       id.data.set(out.data);
       ctx.putImageData(id, 0, 0);
+      // The AI version sits on top of ours, same size, only while it matches the design.
+      if (!compare && aiVisible && polish?.img) ctx.drawImage(polish.img, 0, 0, out.width, out.height);
       setBusy(false);
     }, 60);
     return () => { alive = false; clearTimeout(t); };
@@ -742,6 +754,59 @@ export default function CustomStudioPage() {
     } finally { setShapeBusy(false); }
   };
 
+  const polishNow = async () => {
+    const c = viewRef.current; const cache = cacheRef.current;
+    if (!c || !cache || polishBusy) return;
+    setPolishBusy(true); setStatus(s.polishBusy);
+    const t0 = performance.now();
+    const key = designKey;
+    try {
+      // Our version, exactly as rendered (the canvas may show an older AI version).
+      const ours = await renderDesign(cache, recipe, logoCanvases.current, surfaceRef.current);
+      const W = ours.width; const H = ours.height;
+      // Pad to the model's nearest ratio (filled with the photo's corner colour),
+      // so the answer can be cropped back and lie exactly on ours.
+      const aspect = nearestAspect(W, H);
+      const pad = padToAspect(W, H, aspect);
+      const k = Math.min(1, 1536 / Math.max(pad.W, pad.H));
+      const send = document.createElement('canvas');
+      send.width = Math.round(pad.W * k); send.height = Math.round(pad.H * k);
+      const sctx = send.getContext('2d');
+      const corner = ours.data.slice(0, 3);
+      sctx.fillStyle = `rgb(${corner[0]},${corner[1]},${corner[2]})`;
+      sctx.fillRect(0, 0, send.width, send.height);
+      sctx.drawImage(canvasOf(ours), pad.x * k, pad.y * k, W * k, H * k);
+      const res = await requestPolish(send.toDataURL('image/jpeg', 0.9), { material: material || undefined, aspectRatio: aspect });
+      if (res.error) {
+        trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'polish', billing: !!res.billing, ms: Math.round(performance.now() - t0) });
+        setStatus(res.error === 'offline' ? s.polishOffline : res.signup ? res.error : res.billing ? s.polishUnavailable : s.polishFailed);
+        return;
+      }
+      const answer = await loadImage(res.image);
+      // Check: the model answered in the ratio we asked for (else it reframed).
+      const frame = Math.abs(answer.naturalWidth / answer.naturalHeight - pad.W / pad.H) > 0.02;
+      // Crop the padding back off: the AI picture at exactly our size.
+      const sx = answer.naturalWidth / pad.W; const sy = answer.naturalHeight / pad.H;
+      const crop = document.createElement('canvas'); crop.width = W; crop.height = H;
+      crop.getContext('2d').drawImage(answer, pad.x * sx, pad.y * sy, W * sx, H * sy, 0, 0, W, H);
+      const img = crop;
+      const theirs = crop.getContext('2d').getImageData(0, 0, W, H);
+      const marked = recipe.layers.filter((l) => !l.hidden && l.kind !== 'color');
+      const zonesToCheck = (marked.length ? marked : recipe.layers.filter((l) => !l.hidden)).map((l) => recipe.zones.find((z) => z.id === l.zone)).filter(Boolean);
+      const mask = new Uint8Array(W * H);
+      for (const z of zonesToCheck) { const m = cache.zone(z).mask; for (let p = 0; p < m.length; p++) if (m[p] > mask[p]) mask[p] = m[p]; }
+      const distance = logoDrift(ours, theirs, mask);
+      const drift = distance > DRIFT_LIMIT;
+      setPolish({ key, img, drift, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model });
+      setShowAi(true);
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', drift, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
+      setStatus(frame ? s.polishFrame : drift ? s.polishDrift : '');
+    } catch (e) {
+      console.warn('[custom] polish failed', e);
+      setStatus(s.polishFailed);
+    } finally { setPolishBusy(false); }
+  };
+
   const loadExample = () => { logoCanvases.current = {}; patch(() => structuredClone(EXAMPLE_RECIPE)); setSelected(null); setPicking(false); };
   const pickRow = (rowId) => { setPicking(false); navigate(`${base}/custom?row=${encodeURIComponent(rowId)}&via=picker`); };
 
@@ -1092,6 +1157,35 @@ export default function CustomStudioPage() {
             </div>
           )}
         </Section>
+
+        {recipe.photo && (
+          <Section title={s.secPolish} hint={s.polishHint}>
+            <div data-custom-polish data-custom-polish-distance={polish?.distance ?? ''} data-custom-polish-size={polish?.size || ''}>
+              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
+                <span className="w-24 shrink-0">{s.polishMaterial}</span>
+                <select value={material} onChange={(e) => setMaterial(e.target.value)} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
+                  {Object.entries(s.materials).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </label>
+              <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={polishBusy || !recipe.layers.length} onClick={polishNow}>
+                {polishBusy ? s.polishBusy : polish ? s.polishAgain : s.polishBtn}
+              </button>
+              {polish && polish.key !== designKey && <p className="text-[11px] text-[var(--fg-3)] mt-1.5 leading-snug">{s.polishStale}</p>}
+              {polish && polish.key === designKey && (polishOk || polish.forced) && (
+                <div className="pl-segmented mt-2 w-full" data-custom-polish-toggle>
+                  <button type="button" className={showAi ? 'active' : ''} onClick={() => setShowAi(true)}>{s.polishShowAi}</button>
+                  <button type="button" className={!showAi ? 'active' : ''} onClick={() => setShowAi(false)}>{s.polishShowMine}</button>
+                </div>
+              )}
+              {polish && polish.key === designKey && !polishOk && !polish.forced && (
+                <div className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug">
+                  <p>{polish.frame ? s.polishFrame : s.polishDrift}</p>
+                  <button type="button" className="underline text-[var(--fg-3)]" onClick={() => { setPolish((p) => ({ ...p, forced: true })); setShowAi(true); }}>{s.polishShowAnyway}</button>
+                </div>
+              )}
+            </div>
+          </Section>
+        )}
 
         <Section title={s.secProduct} hint={recipe.origin?.rowId && recipe.origin?.name ? s.productHintFrom.replace('{0}', recipe.origin.name)
           : recipe.origin?.name ? s.productHintPage.replace('{0}', [recipe.origin.name, recipe.origin.sku].filter(Boolean).join(' · ')) : s.productHint}>

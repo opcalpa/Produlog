@@ -82,6 +82,50 @@ export function paintLayer(dst, albedo, mask, shading, { opacity = 1, gloss = 0.
   return dst;
 }
 
+// Kort custom-ai-polish: did an AI version keep the customer's mark?
+/** Mean RGB distance (0..441) between two same-size images inside mask > 127. */
+export function logoDrift(ours, theirs, mask) {
+  const a = ours.data; const b = theirs.data;
+  let sum = 0; let n = 0;
+  for (let p = 0; p < mask.length; p++) {
+    if (mask[p] <= 127) continue;
+    const i = p * 4;
+    const dr = a[i] - b[i]; const dg = a[i + 1] - b[i + 1]; const db = a[i + 2] - b[i + 2];
+    sum += Math.sqrt(dr * dr + dg * dg + db * db); n++;
+  }
+  return n ? sum / n : 0;
+}
+
+/** Above this mean distance in the logo zones the AI changed the customer's mark. */
+export const DRIFT_LIMIT = 38;
+
+/**
+ * The image models' ratios and the pixel size they really answer in (mätt
+ * 2026-11-06: "4:5" comes back 896×1152 = 0.778, not 0.800). Padding to the
+ * REAL size makes the answer lie on ours with one uniform scale.
+ */
+export const MODEL_SIZES = {
+  '1:1': [1024, 1024], '2:3': [832, 1248], '3:2': [1248, 832], '3:4': [864, 1184], '4:3': [1184, 864],
+  '4:5': [896, 1152], '5:4': [1152, 896], '9:16': [768, 1344], '16:9': [1344, 768], '21:9': [1536, 672],
+};
+export const MODEL_ASPECTS = Object.keys(MODEL_SIZES);
+const ratioOf = (a) => MODEL_SIZES[a][0] / MODEL_SIZES[a][1];
+export function nearestAspect(w, h) {
+  const r = Math.log(w / h);
+  let best = MODEL_ASPECTS[0]; let d = Infinity;
+  for (const a of MODEL_ASPECTS) {
+    const dd = Math.abs(Math.log(ratioOf(a)) - r);
+    if (dd < d) { d = dd; best = a; }
+  }
+  return best;
+}
+/** Padding that turns w×h into exactly the model's answer ratio (centred): { W, H, x, y, ratio }. */
+export function padToAspect(w, h, aspect) {
+  const target = ratioOf(aspect);
+  if (w / h > target) { const H = Math.round(w / target); return { W: w, H, x: 0, y: Math.round((H - h) / 2), ratio: target }; }
+  const W = Math.round(h * target); return { W, H: h, x: Math.round((W - w) / 2), y: 0, ratio: target };
+}
+
 /** '#rrggbb' → [r, g, b]. */
 export function hexToRgb(hex) {
   const h = String(hex || '').replace('#', '');

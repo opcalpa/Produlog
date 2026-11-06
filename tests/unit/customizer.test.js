@@ -327,3 +327,36 @@ describe('formen: mönstret böjer sig efter djupkartan', () => {
     expect(Array.from(shadeBySurface(new Float32Array(4).fill(1), N, mask, 0))).toEqual([1, 1, 1, 1]);
   });
 });
+
+import { logoDrift, DRIFT_LIMIT } from '../../src/lib/customizer/paint.js';
+
+describe('AI-finishen: loggan kontrolleras efteråt', () => {
+  const img = (rgb) => { const d = new Uint8ClampedArray(4 * 4 * 4); for (let p = 0; p < 16; p++) d.set([...rgb, 255], p * 4); return { width: 4, height: 4, data: d }; };
+  const mask = new Uint8Array(16).fill(255);
+  it('a light change in the logo zone passes', () => {
+    expect(logoDrift(img([31, 58, 95]), img([40, 66, 101]), mask)).toBeLessThan(DRIFT_LIMIT);
+  });
+  it('a redrawn logo (navy → black) is caught', () => {
+    expect(logoDrift(img([31, 58, 95]), img([10, 10, 10]), mask)).toBeGreaterThan(DRIFT_LIMIT);
+  });
+  it('only the masked pixels count', () => {
+    const m = new Uint8Array(16); m[0] = 255;
+    const a = img([0, 0, 0]); const b = img([255, 255, 255]); b.data.set([0, 0, 0, 255], 0);
+    expect(logoDrift(a, b, m)).toBe(0);
+  });
+});
+
+import { nearestAspect, padToAspect } from '../../src/lib/customizer/paint.js';
+describe('AI-finishen: bilden skickas i modellens format och klipps tillbaka', () => {
+  it('picks the nearest model ratio', () => {
+    expect(nearestAspect(1638, 2048)).toBe('4:5');
+    expect(nearestAspect(1000, 1000)).toBe('1:1');
+    expect(nearestAspect(1920, 1000)).toBe('16:9');
+  });
+  it('pads to exactly that ratio, centred', () => {
+    const a = padToAspect(1638, 2048, '4:5');           // the shoe photo
+    expect(a.W / a.H).toBeCloseTo(896 / 1152, 3);        // the size Gemini really answers in
+    expect(a.W).toBe(1638); expect(a.y).toBeGreaterThan(0); // wider than 0.778 → padded top and bottom
+    expect(padToAspect(200, 100, '1:1')).toMatchObject({ W: 200, H: 200, x: 0, y: 50 });
+  });
+});
