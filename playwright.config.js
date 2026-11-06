@@ -13,7 +13,7 @@ export default defineConfig({
   // sitt eget värde (runnerns kärnor).
   workers: process.env.CI ? undefined : 2,
   retries: process.env.CI ? 1 : 0,
-  reporter: [['list']],
+  reporter: [['list'], ['./tests/e2e/progressReporter.js']],
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
