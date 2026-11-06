@@ -161,6 +161,10 @@ created: 2026-11-06
 
 **End user:** klickar du på en produktsida ser du först vilka produkter och fält som är med, sedan hur de ser ut. Allt om produktsidorna på ett ställe.
 
+### Läge 2026-11-07 (Opus, produlog-4c): stoppat på en designfråga, inget byggt
+Mätt i koden: Innehåll har tre kopplingar som kortet inte nämner. (1) **Canvas → meny** (`src/lib/selectionToMenu.js`, CatalogPage.jsx:452/1785, Calle 2026-08-26): klick på en cell/kolumnrubrik/kortdel öppnar Innehåll med Produkter + Produktinfo uppfällda och fältet markerat ("var ändrar jag det här?"), medan inspektorn samtidigt visar det markerade. Flyttar Innehåll in under scope Produktsidor finns inget mål kvar: inspektorn visar då cellen, inte Produktsidor. (2) Rundturen/Kaisa öppnar sektioner via `produlog:sidebar-tab`. (3) e2e `template-writes-panel.spec.js:66` siktar på `[data-sidebar-section="content"]`. **Fråga till omdömesmodellen:** ska ett klick på ett fält (a) visa fältets rad i inspektorns cellvy (Visa/Dölj, rubrik, etikett, alltså Produktinfo-raden för just det fältet), (b) hoppa scopet till Produktsidor med raden markerad (tappar cellens egna inställningar), eller (c) behålla en smal Innehåll-väg? Hänger ihop med den öppna frågan från insp-root-design om roten ska vara editorns startläge. `insp-insert-from-library` beror på det här kortet och väntar också.
+
+
 ---
 id: insp-insert-from-library
 status: todo
@@ -1451,6 +1455,18 @@ created: 2026-11-06
 ### Läge 2026-11-06
 Calles/Fabians dom på jamforelse-trump-tour.png; monogrammet (Contour) kräver Goatlanes monogramruta som fil + ett vitt Contour-grundfoto
 
+
+---
+id: custom-logo-ink-stays-black
+status: todo
+priority: P2
+tags: [custom, goatlane, logo, render]
+created: 2026-11-07
+---
+## Klubbloggans svarta förblir svart: tryck är matt bläck, inte en lackad panel
+**Fynd ur `custom-match-real-goatlane-custom` (glapp a, Trump-jämförelsen 2026-11-06):** crestens svarta blir grått och lite mjukt hos oss; Goatlanes tryck är skarpt svart. **Orsak läst i koden 2026-11-07 (Opus):** `paintLayer` (paint.js:75) lägger högdagern som ett fast tillskott `(s - 1) · gloss · 255` på varje kanal, lika mycket på svart bläck som på en ljus panel. På en vit sko normaliseras ljuset mot 95:e percentilen, så upplysta partier får s ≈ 1,1–1,3 → +15–45 på svart = grått. Loggskiktet ärver `gloss` 0,6 (samma som en färgad läderpanel).
+**Exakt fix (hypotes, mät först):** loggskikt och mönsterskikt med loggruta får standard `gloss` 0,15 (matt tryck) i stället för 0,6, och högdagern skalas med bläckets ljushet (`hi · (0,3 + 0,7 · albedoLum)`) så mörkt bläck tar mindre glans än ljust. Färgade paneler oförändrade. Mät: medel-L inuti crestens svarta i `jamforelse-trump-tour.png`-receptet före/efter (mål: inom 10 L av Goatlanes), och att hälflikens navy fortfarande fångar ljus på kanten. Mjukheten (b): kontrollera att loggan ritas i fotots upplösning och inte skalas upp från en liten canvas.
+**End user:** klubbens logga ser tryckt ut, svart som på riktiga skon, inte grå som en blek dekal.
 
 ---
 id: custom-whole-motifs
