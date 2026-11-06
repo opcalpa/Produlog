@@ -45,6 +45,22 @@ Två av sju zoner kräver riktig mockup; fem är kompositering vi redan kan gör
 på specialsidor. Det är den viktigaste mätningen att bekräfta med Fabian innan en rad kod skrivs
 (kortets fråga 3).
 
+### Mätt 2026-11-06 i Goatlanes eget Trackman-däck (sida 2–3): ribban är PLATT
+
+Tabellen ovan gissade att tunga och häl kräver fotorealism. Däcket Goatlane faktiskt skickar till
+klubbarna visar något annat: Tour Design 1 har Trackmans logga som en **platt orange ruta på
+sidan av skon, utan läderstruktur, skugga eller perspektiv**; Contour 1 har samma logga som ett
+platt upprepat mönster på sidopanelen; närbilden på tungan har loggan platt på lädret. Det enda
+som ser "äkta" ut är **panelernas omfärgning** (orange mocka och läder, med fotots ljus bevarat),
+alltså lager 2. Slutsats: **lager 1 (platt logga, gärna med multiply så lädrets ljus syns igenom)
++ lager 2 (omfärgade paneler ur masker) ÄR nivån klubbarna redan får och säger ja till.** Lager 3
+(displacement, generativ) är inte en förutsättning för januari; det är en förbättring att visa
+Fabian senare, om alls. Det sänker bygget till ren canvas/CSS i webbläsaren, 0 kr per däck, och
+gör frågan "ser det hyfsat verkligt ut?" besvarbar på en eftermiddag: återskapa Trackman-sidan
+ur det vita Tour-fotot + Trackmans logga + hälfliken omfärgad, lägg vår bild bredvid Fabians.
+Samma indata, två utfall, Gustav dömer. Det är också det starkaste nästa meddelandet till honom
+("jag lät datorn göra Trackman-sidan, så här blev den"), starkare än någon fråga.
+
 ## 3. Motorn: ett dokument med variabler, inte en bild per klubb
 
 Grundprincipen är densamma som Produlogs katalogmallar: **mallen är sparad en gång, klubben är
@@ -167,3 +183,7 @@ Varför inte bygga C först (det är "beställningen" Calle frågade om)? För a
   att tidsätta förrän §7 fråga 3 och 4 är svarade.
 - Backlog: kortet `ur-goatlane-custom-proposal-deck` behåller P1 och får en pekare hit. Inga
   byggkort förrän Gustav skickat mallen; det är kortets egen regel och Thors.
+
+## 9. Byggt 2026-11-06 (skiva 1): Custom-studion
+
+`/custom` och `/demo/custom`. Motorn (`src/lib/customizer/`) följer §3 men en nivå enklare än planerat: lager 1 och 2 är SAMMA operation (albedo × fotots ljus per zon), så omfärgning, logga och mönster delar en blandfunktion och en zonmask. Zoner är recept (klick + tolerans, eller kontur), inte pixlar. Mätt mot Fabians Trackman-Tour: `Goatlane Assets/custom-studio-2026-11-06/jamforelse-trackman-tour.png`. Lärdom: trollstaven räcker inte på vit sko med ljusgrå mocka (för lika i ljus), därav konturen och kortet `custom-auto-zones`. Ingen generativ AI behövdes för att nå Fabians nivå; finputsen är kort `custom-ai-polish`.

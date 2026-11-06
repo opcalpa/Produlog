@@ -14,6 +14,41 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
+## ▶ PARTNERLÄNKEN TAR EMOT FÖRFRÅGNINGAR 2026-11-06 — Calles idé, Fable-dom, inte byggt
+
+**Calle 2026-11-06:** två länkar är två produkter. *Ägarlänken* (`?owner=1`) är Calles outreach-verktyg: prospektet ska ta över katalogen. *Partnerlänken* (utan owner) är ICP:ns produkt: Vanessa skickar katalogen till en inköpare som ska läsa, inte redigera. Idén: låt partnern klicka på en produkt i partnerlänken och välja **Fråga** eller **Beställ**, som en extern version av editorns Review-läge, så att ordrar från partners som inte köper via B2C-butiken landar i en **Inkorg** hos varumärket.
+
+**Dom:** detta är den första idén sedan intervjukitet som pekar på en SMÄRTSTILLARE (alla värdestunder är vitamin i dag, mätt i `specs/intervjukit-2026-08-28.md` §6). Ordern är där pengarna föds, och en katalog som tar emot förfrågningar är något ett varumärke betalar för på ett sätt det inte gör för en vacker PDF. Men ordet är **Förfrågan, aldrig Order**. Den stund vi tar emot en order äger vi dess riktighet: storlekskurvor (Goatlane: 78 rader × en kolumn per storlek, `ur-goatlane-order-form-excel`), MOQ, valuta, villkor, bekräftelse. Det är Brandboom/NuORDER/Joor och en annan produkt. Förfrågan är en avsiktsförklaring per produkt som varumärket bekräftar i sin egen kanal, och det är exakt hålet mellan "såg linesheeten" och "fyllde i Excelen".
+
+**Grind före första kodraden (Thor-domen, `specs/anvandarfeedback-thor-2026-08-26.md`):** tre varumärken får frågan *"hur kommer en order från linesheeten in i dag, och var går det sönder?"* (Gustav först, han har redan beskrivit Excelen). En fråga läggs till i intervjukitets §2. Dessutom en gratis mätning som redan ligger i prod: `product_click` på partnerlänkar, läses när tio outreach-mejl gått ut (samma läsdatum som `door_click`). Noll produktklick från partners = ingen bygger på en knapp som sitter där.
+
+---
+id: share-partner-requests
+status: todo
+priority: P1
+tags: [share, wholesale, growth, inbox, reflektion]
+created: 2026-11-06
+---
+## Partnern klickar en produkt i delningslänken och skickar Fråga eller Jag vill beställa; varumärket får det i en Inkorg och ett mejl
+
+**Hypotes:** ett varumärkes partners utanför B2C-butiken (inköpare, återförsäljare, klubbar) uttrycker köpavsikt i mejl och Excel i dag; om de kan göra det direkt på produkten i katalogen försvinner ett byte, och varumärket får katalogen att "arbeta". Vitamin/smärtstillare avgörs av grinden ovan, inte av kortet.
+
+**Tunnaste skiva (när grinden är passerad):**
+1. **Gesten (partnerlänken, bara medlemmars delningar):** tryck på en produkt → ett litet ark över sidan med produktnamn + bild + två val: *Fråga om produkten* och *Jag vill beställa*. Beställ ger antal (heltal) + fritext ("storlekar, leverans, annat"); båda ger namn, företag, e-post. En knapp: *Skicka till <varumärket>*. Ingen inloggning. Arket återanvänder Review-lägets visuella språk (pin på produkten), inte dess komponent: `ReviewMode` är tre paneler för kuratorn, partnern får EN gest.
+2. **Lagring:** ny tabell `share_requests` (share_id → shared_catalogs, product_sku, product_name, kind `question|order`, qty, message, from_name, from_company, from_email, status `new|handled`, created_at). RLS: insert öppet med kvot per IP (samma mönster som gästkvoten, `reference_guest_quota_measurement`) + honungsfält; select bara ägaren via shared_catalogs.owner.
+3. **Mejlet:** databas-webhook på INSERT → ny edge-funktion `notify-share-request`, samma skelett som `notify-contact` (Resend). Ämne: "Förfrågan från <företag> om <produkt>". Utan mejlet ruttnar förfrågningar i en inkorg ingen öppnar (`reference_promised_retry_never_came`).
+4. **Inkorgen i appen:** en lista per varumärke (inte per katalog) på en befintlig yta, troligen Varumärke-vyn eller SharePanel-statistiken där `product_clicks` redan visas; rad = datum · företag · produkt · Fråga/Beställ · antal · Markera som hanterad. Ingen ny panel, inget nytt läge.
+5. **Mätning:** `share_events.kind` får `request_sent` (en migrering, samma fil-mönster som `20261105220000_share_events_door_pdf.sql`); SharePanel visar "N förfrågningar" bredvid produktklicken.
+
+**Medvetet utanför skivan:** storleksgrid per rad (Goatlanes form), prislista per partner, bekräftelse/orderstatus, export till fabrikens Excel, gästdelningar (gästen har ingen inkorg; förfrågningar kräver ett konto att landa i, vilket också är den första riktiga anledningen att skapa ett).
+
+**PLG-grinden:** yta = SharePanel vid publicering ("Partners kan fråga och säga att de vill beställa direkt i länken", på som standard, en växel att stänga) · gest = tryck på produkt i partnerlänken · tillstånd = växeln + `share_requests` · mätning = `request_sent` → första förfrågan som milstolpe. **WOW-grinden (partnerlänken är mottagarens förstavy):** promotad handling förblir att läsa; arket viskar (ingen knapp syns förrän man trycker på en produkt); ersätter ingenting. **Skyddsräcke 1:** editorn och PDF:en rörs inte alls.
+
+**Kommersiell modell (`specs/kommersiell-modell-2026-11-01.md`):** byggs gratis och mäts, ingen mätare, inget betalflöde. Men noteras: detta är den första förmågan vars värde går att räkna i kronor hos kunden, alltså kandidat nummer ett när läsdatumet för monetarisering kommer.
+
+**End user:** Vanessa skickar en länk till sina återförsäljare och får tillbaka "vi vill ha 24 av den här" i stället för ett tomt "snyggt!". Återförsäljaren slipper leta upp artikelnumret och skriva ett mejl.
+
+---
 ## ▶ OPUS-SVEPET — beslutat på Fable 2026-11-05 kväll, byggs i ett svep i nästa session (arbetshästen)
 
 **✅ KLART 2026-11-06 natt (Opus, produlog-4c): alla tio live och prodverifierade** (a944e7f, d14f3af, da14ee5, 925aa11, e6e3d1b, 2a591ad, 8c9ad39; hela e2e-sviten 166/167 grön, den sista lagad i 2a591ad; design-lint 13/13; conductor 31/31). Avvikelser från recepten: kategorirubrikens kropp har 18 reglage mot Fables mål på 16 (de sju miniatyrerna, tre växlar, fyra grupper och Dölj räknas, se testet). För att nå 16 måste Tunna kapitel flytta in i Presentation. Smulorna visar de yttre leden som "…" för att det valda inte ska klippas i 280 px. Tomläget med trappan syns bara när man själv öppnar Inspektorn, eftersom auto-läget fäller ihop den utan markering. Om den ska stå öppen tomt är det en egen fråga (Fable). Fynd på vägen: Try this-rutan flyter över Produktinfo i sidomenyn och fångar klick (e2e tystar den, men riktiga användare möter den).
@@ -750,12 +785,15 @@ välja dem själv (troligen ja, med förslag)?
 
 ---
 id: ur-goatlane-custom-proposal-deck
-status: todo
+status: doing
 priority: P1
 tags: [user-research, custom, strategy]
 created: 2026-09-11
+owner: produlog-4c [399bee]
+claimed: 2026-11-06 08:37
 ---
 ## Första mätta smärtstillaren: 100 custom-däck efter mässan i januari, ur logga + klubbfärg
+Rör: src/lib/customizer/*, src/components/customizer/*, specs/goatlane-custom-design-2026-11-02.md, BACKLOG.md
 **Gustav 2026-09-11:** *"Custom skor, skulle vilja bygga så slutkund direkt kan gå in på sida och
 skicka in sin logo så får dem snabbt hur det kan se ut. I USA älskar man custom delen."*
 
@@ -786,6 +824,15 @@ CSS/canvas-kompositering (platta zoner + perspektivtransform per fotomockup) ell
 mockup-filer per produkt. (4) Färgsättningen: ur klubbens logga eller vald för hand? Trackman fick
 orange (loggans färg), Trump vitt/navy.
 
+### Läge 2026-11-06 (Fable, Calles fråga "kan vi få en logga att se hyfsat verklig ut på skon?")
+Ja, och ribban är lägre än skissen antog: Goatlanes eget Trackman-däck (mätt sida 2–3) lägger loggan PLATT på fotot, utan struktur eller perspektiv; bara panelomfärgningen är "äkta". Alltså räcker lager 1 + 2 (platt logga med multiply + omfärgade paneler ur masker) för det klubbarna redan säger ja till; ingen generativ bildmodell behövs, och den vore fel (icke-deterministisk, stavar fel i loggor, kostar per bild, skyddsräcke 2). **Nästa steg är en MÄTNING, inte ett verktyg (Opus, en eftermiddag):** återskapa Trackman-Tour-sidan automatiskt ur det vita Tour-fotot + Trackmans logga (båda finns i `Goatlane Assets/TRACKMAN SHOE ARTWORK.pdf`) + hälfliken omfärgad, och lägg bilden bredvid Fabians. Det blir meddelandet till Gustav ("så här blev den när datorn gjorde den"), och hans svar avgör om lager 2:s masker ska komma från Fabian eller från segmentering. Loggan från partnern: PNG/SVG-uppladdning + tvätt (vit platta bort) är steg 2 i skissens §5; SVG är bäst (skalbar, kan färgas om till en färg på mörk panel). Uppdaterad skiss: §2 i `specs/goatlane-custom-design-2026-11-02.md`.
+
+### Läge 2026-11-06 förmiddag (Opus, produlog-4c): CUSTOM-STUDION BYGGD, skiva 1
+**Live på `/custom` och `/demo/custom` (ingen menyrad än, medvetet: WOW-grinden + pilotens ja först).** Motor i `src/lib/customizer/` (rena funktioner, 16 enhetstester): zoner som RECEPT (trollstav = klick + tolerans, eller kontur punkt för punkt; masken härleds ur fotot varje gång), och EN blandning för allt: albedo × fotots ljus per zon (`paint.js`), så omfärgning, logga och mönster tar lädrets struktur och skuggor. Logga: PNG/SVG/JPG, vit/svart platta bort från hörnen, beskärs till märket, färgerna läses (k-means) och blir förslag. Mönster: loggan eller ränder/rutor/prickar/romber, rakt/förskjuten kolumn/tegel, storlek, avstånd, vridning, vrid varannan. Recept sparas/öppnas som JSON (samma recept på nästa klubb). "Håll in = visa originalet", nedladdning PNG i full upplösning. E2e `tests/e2e/custom-studio.spec.js` (syntetiskt foto, inget nät).
+**Mätt mot Fabian:** Trackman-Tour återskapad ur Goatlanes vita Tour-foto + Trackmans logga ur hans PDF: `~/PA/Documents/Projekt/Produlog/Goatlane Assets/custom-studio-2026-11-06/jamforelse-trackman-tour.png`. Sida vid sida i princip samma bild; vår visar mockans struktur och Goatlanes prägling genom färgen. Ärligt om tiden: renderingen tar ~1 s, men ZONERNA (hälflik, hälkappa, sida) ritade jag för hand en gång per skofoto (~15 min). Det är engångsjobbet per modell och vinkel; varje klubb därefter är logga + färg.
+**🔑 Fynd:** trollstaven räcker inte på Goatlanes vita skor: mockan (L≈205) och lädret (L≈225) ligger för nära i färg. Konturverktyget löser det men är pilligt. Nästa förbättring är AUTOMATISKA zoner (kort `custom-auto-zones`).
+**Kvar (egna kort):** `custom-auto-zones` (SAM-segmentering), `custom-ai-polish` (valfri AI-finputs, kräver konto), `custom-into-catalog` (bilden in i Bilder/katalogen + produktens recept), sedan skissens §5 (däcket på en minut). PLG-/WOW-grind: ingen menyrad förrän Gustav sett jämförelsen.
+
 **Skiss 2026-11-02:** `specs/goatlane-custom-design-2026-11-02.md` (tre produkter A→B→C, tre lager i motorn, var AI behövs och inte, sex frågor till Gustav/Fabian före bygge).
 
 **Produlog-formen:** en katalogmall med variabler {klubbnamn, logga, klubbfärg}: sida 1 zoner + MOQ/
@@ -795,6 +842,40 @@ efter mässan, vilka som öppnats). Skyddsräcke 1: en ny mall + variabler, inge
 mockup-zonerna är bildobjekt på specialsidor. PLG: dörren är "Custom-däck" i generate-ytan för ett
 varumärke som har mallen; WOW-grinden gäller inte (inte en förstavy för gästen).
 
+
+---
+id: custom-auto-zones
+status: todo
+priority: P1
+tags: [custom, goatlane, ai]
+created: 2026-11-06
+---
+## Zonerna hittar sig själva: klicka på hälfliken, få hela hälfliken (segmentering i stället för kontur)
+**Mätt 2026-11-06:** på Goatlanes vita Tour skiljer sig mocka (L≈205) och läder (L≈225) för lite för trollstaven; hälfliken fick ritas som en kontur med 20 punkter för hand. Det är engångsjobbet per skofoto, men det är det som avgör om en säljare (inte Fabian) klarar att lägga in en ny modell.
+**Fix:** "Klicka på ytan" skickar fotot + klickpunkten till SAM 2 (segment-anything; i webbläsaren via transformers.js/ONNX om modellen är rimligt stor, annars fal.ai/Replicate, cent per bild, EN gång per foto och klick, sparas som polygon i receptet så den aldrig körs om). Resultatet blir en `poly`-zon som går att justera punkt för punkt. Mät först: storlek och laddtid för SAM 2 tiny i webbläsaren mot ett API-anrop.
+**End user:** säljaren klickar på hälfliken en gång i stället för att rita runt den.
+
+---
+id: custom-ai-polish
+status: todo
+priority: P2
+tags: [custom, ai, credits]
+created: 2026-11-06
+---
+## Valfri AI-finputs på custom-bilden ("gör den fotoverklig"), med loggkontroll och ångra
+**Calle 2026-11-06:** ok att använda API-krediter för användarna om det blir snyggt. **Research (samma dag):** ingen bildmodell håller en logga pixelexakt (Flux Kontext ≈ 0,04–0,08 USD/bild, Gemini-bild "Nano Banana" ≈ 0,08–0,15 USD, gpt-image/Ideogram samma problem). Därför: den deterministiska bilden är alltid grunden, AI är ett tillval EFTER.
+**Fix:** knapp "Låt AI finputsa ljuset (≈10 s, kostar en kredit)" → edge-funktion `custom-polish` med vår bild + en instruktion att behålla loggans form och färger exakt och bara förbättra ljus/material. Efteråt jämförs loggans område (SSIM eller färgavstånd) mot vår bild; driver loggan visas vår bild med en rad om varför. Alltid "Håll in = före". Kvot per konto (samma mönster som gästkvoten).
+**Blockerat på Calle:** det finns ingen nyckel till en bildmodell i projektet (bara Anthropic, som inte ritar bilder). Skapa konto + nyckel på fal.ai (rekommenderas: både Kontext och Gemini-bild bakom samma nyckel) och lägg den som `FAL_KEY` i Supabase-secrets. Mät först om finputsen syns i Fabians ögon; Goatlanes egna däck är platta i dag.
+
+---
+id: custom-into-catalog
+status: todo
+priority: P1
+tags: [custom, goatlane, catalog]
+created: 2026-11-06
+---
+## Custom-bilden ska in i katalogen utan nedladdning: "Lägg i Bilder" + receptet sparat per varumärke
+I dag slutar studion i en PNG-nedladdning och ett JSON-recept i localStorage. För däcket (skissens §5) behöver bilden landa i bildbiblioteket (och kunna kopplas till produkten), och recepten (zoner per skofoto) behöver sparas i varumärket så Goatlanes 100 klubbar återanvänder samma zoner. Skyddsräcke 1: bilden går in via befintlig bild-store-action, ingen ny bildväg. Läs `specs/bibliotek-produkt-forst-2026-11-03.md` först.
 ---
 id: ur-goatlane-order-form-excel
 status: todo
@@ -12573,7 +12654,7 @@ created: 2026-11-05
 id: share-owner-link-top-door
 status: todo
 priority: P1
-tags: [growth, plg, share, outreach]
+tags: [outreach, share]
 created: 2026-11-05
 ---
 ## Ägarlänken (?owner=1) har sin enda dörr längst ned efter elva sidor: ingen når den
@@ -12601,6 +12682,9 @@ created: 2026-11-05
 
 **Fable-dom:** båda, i den ordningen, och de gör olika jobb. Delningslänken är BEVISET ("så här ser er katalog ut", kurerad av Calle, fryst, vacker, fungerar på telefonen i mötet) och går först i mejlet med PDF:en bifogad. Demo-länken är HANDLINGEN ("vill ni ändra något? öppna den själv") och går som andra rad, eller tänds överst i ägarlänken (`share-owner-link-top-door`), så mejlet inte behöver två länkar. Att skicka BARA demo-länken är fel: mottagaren får en standardkatalog av 24 produkter i en mörk onboarding-yta i stället för det Calle lagt en kväll på, och första intrycket är produkten vi vill visa. Mäts: `badge_click {target:'top'}` → `guest_import {via:'owner'}` → `activation_signup`. Läsdatum: när tio mejl gått ut.
 
+
+### Läge 2026-11-06 (Fable-dom, Calles fråga)
+Två länkar är två produkter. **Partnerlänken** (utan `owner`) är ICP:ns: Vanessa → inköpare, som ska läsa, aldrig lockas in i verktyget; mottagaren är dessutom inte vår ICP, så den "virala loopen" via badgen är strukturellt svag, inte bara felplacerad. **Ägarlänken** (`?owner=1`) är Calles outreach-verktyg, ingen förmåga för Vanessa; den har ingen produktmotsvarighet förrän "bjud in en kollega" finns (parkerat under adopt-*). Hård regel: redigeringsdörren tänds BARA på `isOwnerLink`, partnerlänken får aldrig en. `share-owner-link-top-door` omtaggad från growth/plg till outreach: PLG- och WOW-grinden gäller inte den. Känd läcka, medvetet oläst: ett prospekt som vidarebefordrar ägarlänken till sin inköpare visar "det här är din katalog" för fel person. Partnerlänkens egen nästa form är `share-partner-requests` (Fråga/Beställ), se sektionen överst.
 ---
 id: catalog-bg-follows-product-images
 status: todo

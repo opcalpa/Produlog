@@ -64,6 +64,9 @@ gissat vem det är till. Jag vill bara förstå hur ni jobbar. Inget säljsamtal
 **7–12 min — mottagaren och pengarna (fråga 3 + 4).**
 - "Vem fick den? Vad gjorde de med den?"
 - "Har ni någon gång tappat en order eller en återförsäljare för att ni inte hade en färdig?"
+- "Senast en återförsäljare eller partner beställde från katalogen: hur kom ordern in, och var i
+  kedjan blev det pilligt?" *(tillagd 2026-11-06 för `share-partner-requests`; lyssna efter: mejl,
+  Excel, telefon, säljare emellan, omskrivning till fabrikens format)*
 - "Vem hos er hade bestämt om ni skulle köpa ett verktyg för det här? Vem betalar?"
 - "Vad betalar ni i dag för det ni använder?" *(Canva Pro, byråtimmar, InDesign-licens, egen tid)*
 
