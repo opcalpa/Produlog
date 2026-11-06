@@ -23,12 +23,15 @@ import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useCustomStore from '../../store/useCustomStore';
 import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
+import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
+import { hitNodes } from '../../lib/customizer/mask';
+import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
 import { trackActivation, FUNNEL } from '../../lib/activation';
 import { imageUrlsOf } from '../table/cellDisplay';
 
 /** The row's product photo: first image cell URL, else its library main image. */
-function rowPhoto(headers, row, folders) {
+function rowPhoto(headers, row, folders, liveImages = null) {
   for (let i = 0; i < headers.length; i++) {
     const h = headers[i];
     if (h?.type !== 'image' && h?.type !== 'image-library') continue;
@@ -38,7 +41,7 @@ function rowPhoto(headers, row, folders) {
   const skuIdx = skuIndexOf(headers);
   const sku = skuIdx >= 0 ? String(row.cells[skuIdx] || '').trim() : '';
   if (!sku) return '';
-  const imgs = liveImagesOf(folders).filter((im) => (im.tags?.skus || []).includes(sku));
+  const imgs = (liveImages || liveImagesOf(folders)).filter((im) => (im.tags?.skus || []).includes(sku));
   const main = imgs.find((im) => (im.tags?.roles || []).includes('main')) || imgs[0];
   return main?.src || '';
 }
@@ -112,10 +115,99 @@ function ColorPick({ label, value, onChange, palette }) {
   );
 }
 
+/** The imported row whose product link points at the pasted page, or null. */
+function rowForProductPage(headers, rows, pageUrl) {
+  const handleOf = (u) => {
+    try { return decodeURIComponent(new URL(/^[a-z]+:\/\//i.test(u) ? u : `https://${u}`).pathname).replace(/\/+$/, '').split('/').pop().toLowerCase(); } catch { return ''; }
+  };
+  const want = handleOf(pageUrl);
+  if (!want) return null;
+  const linkCols = headers.map((h, i) => (/länk|link|url/i.test(h?.name || '') && h?.type !== 'image' && h?.type !== 'image-library' ? i : -1)).filter((i) => i >= 0);
+  return rows.find((r) => linkCols.some((i) => handleOf(String(r.cells[i] || '')) === want)) || null;
+}
+
+const HIT_PX = 9; // node hit radius in SCREEN px (converted to photo px per zoom)
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const isField = (t) => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+
+/** Search the table's products; a click opens that product in the studio. */
+function ProductPicker({ s, onPick, autoFocus = false }) {
+  const headers = useTableStore((st) => st.headers);
+  const rows = useTableStore((st) => st.rows);
+  const folders = useImageStore((st) => st.folders);
+  const [q, setQ] = useState('');
+  const items = useMemo(() => {
+    const nameIdx = nameIndexOf(headers); const skuIdx = skuIndexOf(headers);
+    const needle = q.trim().toLowerCase();
+    const live = liveImagesOf(folders);
+    return rows
+      .filter((r) => !r._groupHeader)
+      .filter((r) => !needle || [nameIdx, skuIdx].some((i) => i >= 0 && String(r.cells[i] || '').toLowerCase().includes(needle)))
+      .slice(0, 8)
+      .map((r) => ({
+        id: r.id,
+        name: nameIdx >= 0 ? String(r.cells[nameIdx] || '') : r.id,
+        sku: skuIdx >= 0 ? String(r.cells[skuIdx] || '') : '',
+        photo: rowPhoto(headers, r, folders, live),
+      }));
+  }, [headers, rows, folders, q]);
+  if (!rows.length) return <p className="text-[12px] text-[var(--fg-3)]">{s.pickNoRows}</p>;
+  return (
+    <div className="w-full text-left" data-custom-picker>
+      <input
+        value={q}
+        autoFocus={autoFocus}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder={s.pickPh}
+        aria-label={s.pickPh}
+        className="w-full text-[13px] px-3 py-2 rounded border border-[var(--line)] bg-[var(--bg)] mb-1"
+      />
+      <div className="flex flex-col max-h-[300px] overflow-y-auto">
+        {items.map((it) => (
+          <button key={it.id} type="button" onClick={() => onPick(it.id)} data-custom-pick-row={it.id}
+            className="flex items-center gap-2 px-2 py-1.5 rounded text-left hover:bg-[var(--bg-3)]">
+            {it.photo
+              ? <img src={it.photo} alt="" className="w-9 h-9 object-cover rounded bg-white border border-[var(--line)] shrink-0" />
+              : <span className="w-9 h-9 rounded border border-dashed border-[var(--line)] text-[9px] text-[var(--fg-4)] flex items-center justify-center shrink-0">{s.pickNoPhoto}</span>}
+            <span className="flex-1 min-w-0">
+              <span className="block text-[12px] text-[var(--fg)] truncate">{it.name}</span>
+              {it.sku && <span className="block text-[10px] text-[var(--fg-3)] truncate">{it.sku}</span>}
+            </span>
+          </button>
+        ))}
+        {!items.length && <p className="text-[11px] text-[var(--fg-3)] px-2 py-1.5">{s.pickNone}</p>}
+      </div>
+    </div>
+  );
+}
+
 export default function CustomStudioPage() {
   const lang = useLang();
   const s = STRINGS[lang] || STRINGS.en;
-  const [recipe, setRecipe] = useState(() => readStored() || { photo: '', zones: [], layers: [], logos: {} });
+  const [recipe, setRecipeState] = useState(() => readStored() || { photo: '', zones: [], layers: [], logos: {} });
+  // History (kort custom-undo-redo-keys): whole recipes, local to the studio.
+  const recipeRef = useRef(recipe);
+  const historyRef = useRef(emptyHistory());
+  const [, setHistTick] = useState(0);
+  const [node, setNode] = useState(null); // { zoneId, index } — the point last touched
+  const [hover, setHover] = useState(null); // 'node' | 'edge' | null under the pointer
+  const [brush, setBrush] = useState({ size: 60, softness: 0.5, erase: false });
+  const [brushFix, setBrushFix] = useState(false);
+  const [view, setView] = useState({ z: 1, x: 0, y: 0 });
+  const viewRendered = useRef(view); viewRendered.current = view;
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [urlOpen, setUrlOpen] = useState(false);
+  const [url, setUrl] = useState('');
+  const stageRef = useRef(null);
+  const wrapRef = useRef(null);
+  const liveRef = useRef(null);
+  const cursorRef = useRef(null);
+  const strokeRef = useRef(null);
+  const nodeDragRef = useRef(null);
+  const panRef = useRef(null);
+  const spaceRef = useRef(false);
+  const maskImgRef = useRef(null);
   const [selected, setSelected] = useState(null); // { type: 'zone'|'layer', id }
   const [showZones, setShowZones] = useState(true);
   const [status, setStatus] = useState('');
@@ -129,6 +221,35 @@ export default function CustomStudioPage() {
   const dragRef = useRef(null);
 
   useEffect(() => { writeStored(recipe); }, [recipe]);
+
+  /** Replace the recipe outside the history (or as a fresh start). */
+  const setRecipe = useCallback((next, { fresh = false } = {}) => {
+    const value = typeof next === 'function' ? next(recipeRef.current) : next;
+    if (fresh) historyRef.current = emptyHistory();
+    recipeRef.current = value;
+    setRecipeState(value);
+    setHistTick((n) => n + 1);
+  }, []);
+  /** Change the recipe as ONE undoable step (same `key` within a moment = same step). */
+  const patch = useCallback((fn, opts = {}) => {
+    const prev = recipeRef.current;
+    const next = fn(structuredClone(prev));
+    historyRef.current = record(historyRef.current, prev, opts);
+    recipeRef.current = next;
+    setRecipeState(next);
+    setHistTick((n) => n + 1);
+  }, []);
+  const stepHistory = useCallback((dir) => {
+    const res = (dir < 0 ? undoStep : redoStep)(historyRef.current, recipeRef.current);
+    if (!res) return;
+    historyRef.current = res.history;
+    recipeRef.current = res.recipe;
+    setRecipeState(res.recipe);
+    setHistTick((n) => n + 1);
+    setNode(null);
+  }, []);
+  const canUndo = historyRef.current.past.length > 0;
+  const canRedo = historyRef.current.future.length > 0;
 
   // ── Opened from a product (?row=<id>): its photo + the zones last drawn on it ──
   const navigate = useNavigate();
@@ -156,9 +277,10 @@ export default function CustomStudioPage() {
       logos: { ...(remembered?.logos || {}), ...(r.logos || {}) },
       photo,
       origin: { rowId: row.id, name: nameIdx >= 0 ? String(row.cells[nameIdx] || '') : '' },
-    }));
+    }), { fresh: true });
     setSelected(null);
     setSaved(null);
+    setPicking(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rowParam]);
 
@@ -169,13 +291,13 @@ export default function CustomStudioPage() {
     return () => clearTimeout(tm);
   }, [recipe]);
 
-  const patch = useCallback((fn) => setRecipe((r) => fn(structuredClone(r))), []);
 
   // ── Photo → cache ──
   const [photoReady, setPhotoReady] = useState(0);
   useEffect(() => {
     let alive = true;
     cacheRef.current = null;
+    setView({ z: 1, x: 0, y: 0 });
     if (!recipe.photo) return undefined;
     setStatus(s.loadingPhoto);
     loadImage(recipe.photo).then((img) => {
@@ -224,6 +346,18 @@ export default function CustomStudioPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [renderKey]);
 
+  const selLayer = selected?.type === 'layer' ? recipe.layers.find((l) => l.id === selected.id) : null;
+  const selZone = selected?.type === 'zone' ? recipe.zones.find((z) => z.id === selected.id) : null;
+  const brushOn = !!selZone && (selZone.kind === 'paint' || brushFix);
+  const nodeKey = (z) => (z.kind === 'poly' ? 'pts' : 'seeds');
+
+  /** Photo pixels per screen pixel at the current zoom. */
+  const photoPerScreen = () => {
+    const c = viewRef.current; if (!c) return 1;
+    const r = c.getBoundingClientRect();
+    return r.width ? c.width / r.width : 1;
+  };
+
   // ── Zone overlay ──
   useEffect(() => {
     const cache = cacheRef.current; const ov = overlayRef.current;
@@ -232,54 +366,245 @@ export default function CustomStudioPage() {
     ov.width = W; ov.height = H;
     const ctx = ov.getContext('2d');
     ctx.clearRect(0, 0, W, H);
-    const zone = selected?.type === 'zone' ? recipe.zones.find((z) => z.id === selected.id) : null;
+    const zone = selZone;
     if (!showZones || !zone) return;
     const { mask } = cache.zone(zone);
-    const id = ctx.createImageData(W, H);
-    for (let p = 0; p < mask.length; p++) {
-      if (!mask[p]) continue;
-      id.data[p * 4] = 37; id.data[p * 4 + 1] = 99; id.data[p * 4 + 2] = 235; id.data[p * 4 + 3] = mask[p] * 0.45;
+    // Zooming redraws the points only: the blue mask is built once per mask.
+    if (maskImgRef.current?.mask !== mask) {
+      const id = ctx.createImageData(W, H);
+      for (let p = 0; p < mask.length; p++) {
+        if (!mask[p]) continue;
+        id.data[p * 4] = 37; id.data[p * 4 + 1] = 99; id.data[p * 4 + 2] = 235; id.data[p * 4 + 3] = mask[p] * 0.45;
+      }
+      maskImgRef.current = { mask, id };
     }
-    ctx.putImageData(id, 0, 0);
-    if (zone.kind === 'poly' && zone.pts?.length) {
+    ctx.putImageData(maskImgRef.current.id, 0, 0);
+    if (zone.kind === 'paint') return;
+    // Points keep their SCREEN size at every zoom level.
+    const k = photoPerScreen();
+    const pts = zone[nodeKey(zone)] || [];
+    if (zone.kind === 'poly' && pts.length) {
       ctx.beginPath();
-      zone.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-      ctx.closePath(); ctx.lineWidth = Math.max(2, W / 600); ctx.strokeStyle = '#2563eb'; ctx.stroke();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath(); ctx.lineWidth = 2 * k; ctx.strokeStyle = '#2563eb'; ctx.stroke();
     }
-    for (const [x, y] of (zone.kind === 'poly' ? zone.pts : zone.seeds) || []) {
-      ctx.beginPath(); ctx.arc(x, y, Math.max(6, W / 160), 0, Math.PI * 2);
-      ctx.fillStyle = '#2563eb'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
-    }
-  }, [selected, recipe.zones, showZones, photoReady]);
+    pts.forEach(([x, y], i) => {
+      const active = node?.zoneId === zone.id && node.index === i;
+      ctx.beginPath(); ctx.arc(x, y, (active ? 7 : 5.5) * k, 0, Math.PI * 2);
+      ctx.fillStyle = active ? '#ffffff' : '#2563eb'; ctx.fill();
+      ctx.lineWidth = 2 * k; ctx.strokeStyle = active ? '#2563eb' : '#ffffff'; ctx.stroke();
+    });
+  }, [selZone, showZones, photoReady, node, view]);
 
   const toPhoto = (e) => {
     const c = viewRef.current; const r = c.getBoundingClientRect();
     return [((e.clientX - r.left) / r.width) * c.width, ((e.clientY - r.top) / r.height) * c.height];
   };
 
-  const selLayer = selected?.type === 'layer' ? recipe.layers.find((l) => l.id === selected.id) : null;
-  const selZone = selected?.type === 'zone' ? recipe.zones.find((z) => z.id === selected.id) : null;
+  // ── Brush: the stroke being drawn lives on its own canvas until pointerup ──
+  const drawLiveStroke = () => {
+    const lc = liveRef.current; const c = viewRef.current; const st = strokeRef.current;
+    if (!lc || !c) return;
+    if (lc.width !== c.width || lc.height !== c.height) { lc.width = c.width; lc.height = c.height; }
+    const ctx = lc.getContext('2d');
+    ctx.clearRect(0, 0, lc.width, lc.height);
+    if (!st) return;
+    const { pts, size, mode } = st.stroke;
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    ctx.strokeStyle = mode === 'erase' ? '#ef4444' : '#2563eb';
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.lineWidth = size; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (pts.length === 1) { ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], size / 2, 0, Math.PI * 2); ctx.fill(); }
+    else { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); }
+    ctx.restore();
+  };
+  const moveBrushCursor = (e, erase) => {
+    const el = cursorRef.current; const stage = stageRef.current;
+    if (!el || !stage) return;
+    if (!brushOn || !e) { el.style.display = 'none'; return; }
+    const sr = stage.getBoundingClientRect();
+    const d = brush.size / photoPerScreen();
+    el.style.display = 'block';
+    el.style.width = `${d}px`; el.style.height = `${d}px`;
+    el.style.left = `${e.clientX - sr.left - d / 2}px`; el.style.top = `${e.clientY - sr.top - d / 2}px`;
+    el.style.borderColor = erase ? '#ef4444' : '#2563eb';
+  };
+
+  const removeLayer = (id) => { patch((r) => { r.layers = r.layers.filter((l) => l.id !== id); return r; }); setSelected(null); };
+  const removeNode = (zoneId, key, index) => {
+    patch((r) => { const z = r.zones.find((q) => q.id === zoneId); if (z) z[key] = (z[key] || []).filter((_, i) => i !== index); return r; });
+    setNode(null);
+  };
 
   const onPointerDown = (e) => {
-    if (!cacheRef.current) return;
+    if (!cacheRef.current || e.button !== 0) return;
     const [x, y] = toPhoto(e);
+    const k = photoPerScreen();
+    if (selZone && brushOn) {
+      const mode = brush.erase !== e.altKey ? 'erase' : 'add';
+      strokeRef.current = { zoneId: selZone.id, stroke: { mode, size: Math.round(brush.size), softness: brush.softness, pts: [[Math.round(x), Math.round(y)]] } };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      drawLiveStroke();
+      return;
+    }
     if (selZone) {
-      const key = selZone.kind === 'poly' ? 'pts' : 'seeds';
-      patch((r) => { const z = r.zones.find((q) => q.id === selZone.id); z[key] = [...(z[key] || []), [Math.round(x), Math.round(y)]]; return r; });
+      const key = nodeKey(selZone);
+      const list = selZone[key] || [];
+      let hit = hitNodes(list, x, y, HIT_PX * k, selZone.kind === 'poly');
+      if (hit?.type === 'edge' && selZone.kind !== 'poly') hit = null;
+      const session = `node:${selZone.id}:${e.timeStamp}`;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      if (hit?.type === 'node') {
+        // Logic-gesten: a click removes the point (on pointerup), a drag moves it.
+        nodeDragRef.current = { zoneId: selZone.id, key, index: hit.index, start: [x, y], moved: false, existed: true, session, slop: 3 * k };
+        setNode({ zoneId: selZone.id, index: hit.index });
+        return;
+      }
+      const pt = [Math.round(x), Math.round(y)];
+      const index = hit?.type === 'edge' ? hit.index : list.length;
+      patch((r) => { const z = r.zones.find((q) => q.id === selZone.id); const arr = [...(z[key] || [])]; arr.splice(index, 0, pt); z[key] = arr; return r; }, { key: session, windowMs: Infinity });
+      nodeDragRef.current = { zoneId: selZone.id, key, index, start: [x, y], moved: true, existed: false, session, slop: 0 };
+      setNode({ zoneId: selZone.id, index });
       return;
     }
     if (selLayer?.kind === 'logo') {
-      dragRef.current = { dx: x - selLayer.x, dy: y - selLayer.y };
+      dragRef.current = { dx: x - selLayer.x, dy: y - selLayer.y, session: `drag:${selLayer.id}:${e.timeStamp}` };
       e.currentTarget.setPointerCapture(e.pointerId);
-      patch((r) => { const l = r.layers.find((q) => q.id === selLayer.id); l.x = Math.round(x - dragRef.current.dx); l.y = Math.round(y - dragRef.current.dy); return r; });
     }
   };
   const onPointerMove = (e) => {
-    if (!dragRef.current || selLayer?.kind !== 'logo') return;
+    moveBrushCursor(e, brush.erase !== e.altKey);
+    if (!cacheRef.current || panRef.current) return;
     const [x, y] = toPhoto(e);
-    patch((r) => { const l = r.layers.find((q) => q.id === selLayer.id); l.x = Math.round(x - dragRef.current.dx); l.y = Math.round(y - dragRef.current.dy); return r; });
+    const st = strokeRef.current;
+    if (st) {
+      const last = st.stroke.pts[st.stroke.pts.length - 1];
+      if (Math.hypot(x - last[0], y - last[1]) >= Math.max(1, st.stroke.size / 8)) { st.stroke.pts.push([Math.round(x), Math.round(y)]); drawLiveStroke(); }
+      return;
+    }
+    const nd = nodeDragRef.current;
+    if (nd) {
+      if (!nd.moved && Math.hypot(x - nd.start[0], y - nd.start[1]) < nd.slop) return;
+      nd.moved = true;
+      patch((r) => { const z = r.zones.find((q) => q.id === nd.zoneId); const arr = [...(z[nd.key] || [])]; arr[nd.index] = [Math.round(x), Math.round(y)]; z[nd.key] = arr; return r; }, { key: nd.session, windowMs: Infinity });
+      return;
+    }
+    if (dragRef.current && selLayer?.kind === 'logo') {
+      const d = dragRef.current;
+      patch((r) => { const l = r.layers.find((q) => q.id === selLayer.id); l.x = Math.round(x - d.dx); l.y = Math.round(y - d.dy); return r; }, { key: d.session, windowMs: Infinity });
+      return;
+    }
+    if (selZone && !brushOn) {
+      const hit = hitNodes(selZone[nodeKey(selZone)] || [], x, y, HIT_PX * photoPerScreen(), selZone.kind === 'poly');
+      setHover(hit && (hit.type === 'node' || selZone.kind === 'poly') ? hit.type : null);
+    } else if (hover) setHover(null);
   };
-  const onPointerUp = () => { dragRef.current = null; };
+  const onPointerUp = () => {
+    const st = strokeRef.current; strokeRef.current = null;
+    if (st) {
+      patch((r) => { const z = r.zones.find((q) => q.id === st.zoneId); if (z) z.strokes = [...(z.strokes || []), st.stroke]; return r; });
+      // The live stroke stays until the zone overlay has the new mask.
+      setTimeout(drawLiveStroke, 120);
+      return;
+    }
+    const nd = nodeDragRef.current; nodeDragRef.current = null;
+    if (nd && nd.existed && !nd.moved) removeNode(nd.zoneId, nd.key, nd.index);
+    dragRef.current = null;
+  };
+  const onPointerLeave = () => { moveBrushCursor(null); setHover(null); };
+
+  // ── Zoom & pan (kort custom-canvas-zoom): a transform on the picture's own box ──
+  const zoomAt = useCallback((cx, cy, factor) => {
+    const w = wrapRef.current; if (!w) return;
+    const r = w.getBoundingClientRect();
+    const rv = viewRendered.current;
+    // Layout origin of the box (without our transform), from the rendered state.
+    const ox = r.left - rv.x; const oy = r.top - rv.y;
+    setView((v) => {
+      const z = clamp(v.z * factor, 0.5, 16);
+      const ux = (cx - ox - v.x) / v.z; const uy = (cy - oy - v.y) / v.z;
+      return { z, x: cx - ox - z * ux, y: cy - oy - z * uy };
+    });
+  }, []);
+  const zoomCenter = (factor) => {
+    const st = stageRef.current; if (!st) return;
+    const r = st.getBoundingClientRect();
+    zoomAt(r.left + r.width / 2, r.top + r.height / 2, factor);
+  };
+  const zoomFit = () => setView({ z: 1, x: 0, y: 0 });
+  useEffect(() => {
+    const el = stageRef.current; if (!el) return undefined;
+    const onWheel = (e) => {
+      if (!recipeRef.current.photo) return;
+      if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.01)); }
+      else if (viewRendered.current.z > 1.01) { e.preventDefault(); setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY })); }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [zoomAt]);
+  const onStagePointerDownCapture = (e) => {
+    if (!(spaceRef.current || e.button === 1) || !recipe.photo) return;
+    e.stopPropagation(); e.preventDefault();
+    panRef.current = { sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onStagePointerMove = (e) => {
+    const p = panRef.current; if (!p) return;
+    setView((v) => ({ ...v, x: p.vx + e.clientX - p.sx, y: p.vy + e.clientY - p.sy }));
+  };
+  const onStagePointerUp = () => { panRef.current = null; };
+
+  // ── Keys (kort custom-undo-redo-keys) ──
+  const keyHandler = useRef(null);
+  keyHandler.current = (e) => {
+    if (e.type === 'keyup') {
+      if (e.key === ' ') { spaceRef.current = false; setSpaceHeld(false); }
+      return;
+    }
+    if (isField(e.target)) return;
+    const mod = e.metaKey || e.ctrlKey;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (mod && k === 'z') { e.preventDefault(); stepHistory(e.shiftKey ? 1 : -1); return; }
+    if (mod && k === 'y') { e.preventDefault(); stepHistory(1); return; }
+    if (mod && k === '0') { e.preventDefault(); zoomFit(); return; }
+    if (mod && (k === '=' || k === '+')) { e.preventDefault(); zoomCenter(1.25); return; }
+    if (mod && k === '-') { e.preventDefault(); zoomCenter(0.8); return; }
+    if (mod) return;
+    if (k === ' ' && recipe.photo) { e.preventDefault(); if (!spaceRef.current) { spaceRef.current = true; setSpaceHeld(true); } return; }
+    if (k === 'Escape') {
+      if (strokeRef.current) { strokeRef.current = null; drawLiveStroke(); return; }
+      if (node) { setNode(null); return; }
+      setSelected(null); return;
+    }
+    if (k === 'Delete' || k === 'Backspace') {
+      if (selZone && node?.zoneId === selZone.id && selZone.kind !== 'paint') { e.preventDefault(); removeNode(selZone.id, nodeKey(selZone), node.index); return; }
+      if (selLayer) { e.preventDefault(); removeLayer(selLayer.id); }
+      return;
+    }
+    const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (arrows[k]) {
+      const step = e.shiftKey ? 10 : 1;
+      const [dx, dy] = arrows[k];
+      if (selZone && node?.zoneId === selZone.id && selZone.kind !== 'paint') {
+        e.preventDefault();
+        const key = nodeKey(selZone);
+        patch((r) => { const z = r.zones.find((q) => q.id === selZone.id); const p = z[key]?.[node.index]; if (p) z[key][node.index] = [p[0] + dx * step, p[1] + dy * step]; return r; }, { key: `nudge-node:${selZone.id}:${node.index}` });
+      } else if (selLayer?.kind === 'logo') {
+        e.preventDefault();
+        patch((r) => { const l = r.layers.find((q) => q.id === selLayer.id); l.x += dx * step; l.y += dy * step; return r; }, { key: `nudge:${selLayer.id}` });
+      }
+    }
+  };
+  useEffect(() => {
+    const on = (e) => keyHandler.current?.(e);
+    const blur = () => { spaceRef.current = false; setSpaceHeld(false); };
+    window.addEventListener('keydown', on);
+    window.addEventListener('keyup', on);
+    window.addEventListener('blur', blur);
+    return () => { window.removeEventListener('keydown', on); window.removeEventListener('keyup', on); window.removeEventListener('blur', blur); };
+  }, []);
+  useEffect(() => { setNode(null); setHover(null); }, [selected]);
 
   // ── Actions ──
   const pickPhoto = async (file) => {
@@ -342,9 +667,37 @@ export default function CustomStudioPage() {
     setSelected({ type: 'layer', id: layer.id });
   };
 
-  const setLayer = (id, fields) => patch((r) => { Object.assign(r.layers.find((l) => l.id === id), fields); return r; });
-  const setZone = (id, fields) => patch((r) => { Object.assign(r.zones.find((z) => z.id === id), fields); return r; });
-  const removeLayer = (id) => { patch((r) => { r.layers = r.layers.filter((l) => l.id !== id); return r; }); setSelected(null); };
+  // A slider drag sends many changes: one undo step per control (same key).
+  const setLayer = (id, fields) => patch((r) => { Object.assign(r.layers.find((l) => l.id === id), fields); return r; }, { key: `layer:${id}:${Object.keys(fields).join(',')}` });
+  const setZone = (id, fields) => patch((r) => { Object.assign(r.zones.find((z) => z.id === id), fields); return r; }, { key: `zone:${id}:${Object.keys(fields).join(',')}` });
+  const loadExample = () => { logoCanvases.current = {}; patch(() => structuredClone(EXAMPLE_RECIPE)); setSelected(null); setPicking(false); };
+  const pickRow = (rowId) => { setPicking(false); navigate(`${base}/custom?row=${encodeURIComponent(rowId)}&via=picker`); };
+
+  /** A pasted product page → its picture, name and SKU (butiksimportens kaskad, one product). */
+  const fetchProductPage = async () => {
+    const clean = url.trim(); if (!clean) return;
+    setStatus(s.urlBusy); setBusy(true);
+    try {
+      const res = await importStoreAsTable(clean);
+      if (res.error || !res.rows?.length) { setStatus(res.error || s.urlNoPhoto); return; }
+      // The import reads the whole shop (a product page is "this shop" there,
+      // scope:product-page is only noted), so the pasted product is picked out
+      // by its product link: the last path segment is the product's handle.
+      const row = res.rows.length === 1 ? res.rows[0] : rowForProductPage(res.headers, res.rows, clean);
+      if (!row) { setStatus(s.urlNotOne); return; }
+      const photo = rowPhoto(res.headers, row, []);
+      if (!photo) { setStatus(s.urlNoPhoto); return; }
+      const ni = nameIndexOf(res.headers); const si = skuIndexOf(res.headers);
+      logoCanvases.current = {};
+      setRecipe((r) => ({
+        zones: [], layers: [], logos: r.logos || {}, photo,
+        origin: { rowId: null, name: ni >= 0 ? String(row.cells[ni] || '') : '', sku: si >= 0 ? String(row.cells[si] || '') : '', url: clean },
+      }), { fresh: true });
+      setSelected(null); setSaved(null); setUrlOpen(false); setPicking(false);
+      if (rowParam) navigate(`${base}/custom?via=url`, { replace: true });
+      setStatus('');
+    } catch (e) { setStatus(e.message || s.urlNoPhoto); } finally { setBusy(false); }
+  };
   const removeZone = (id) => { patch((r) => { r.zones = r.zones.filter((z) => z.id !== id); r.layers = r.layers.filter((l) => l.zone !== id); return r; }); setSelected(null); };
   const moveLayer = (id, d) => patch((r) => { const i = r.layers.findIndex((l) => l.id === id); const j = i + d; if (j < 0 || j >= r.layers.length) return r; [r.layers[i], r.layers[j]] = [r.layers[j], r.layers[i]]; return r; });
 
@@ -362,7 +715,10 @@ export default function CustomStudioPage() {
     try {
       const res = applyCustomEdition(
         { table: useTableStore, images: useImageStore, prefs: useUiPrefsStore, custom: useCustomStore },
-        { originRowId: recipe.origin?.rowId || null, customerName: name, imageDataUrl, recipe },
+        {
+          originRowId: recipe.origin?.rowId || null, customerName: name, imageDataUrl, recipe,
+          source: !recipe.origin?.rowId && recipe.origin?.name ? { name: recipe.origin.name, sku: recipe.origin.sku } : null,
+        },
       );
       setSaved(res);
       trackActivation(FUNNEL.CUSTOM_EDITION_SAVED, { fromRow: !!recipe.origin?.rowId, layers: recipe.layers.length });
@@ -379,13 +735,25 @@ export default function CustomStudioPage() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'custom-design.json'; a.click();
   };
   const openRecipe = async (file) => {
-    try { const r = JSON.parse(await file.text()); if (r.zones && r.layers) { logoCanvases.current = {}; setRecipe(r); setSelected(null); } } catch { setStatus(s.badRecipe); }
+    try { const r = JSON.parse(await file.text()); if (r.zones && r.layers) { logoCanvases.current = {}; patch(() => r); setSelected(null); } } catch { setStatus(s.badRecipe); }
   };
 
   const palette = useMemo(() => [...new Set(Object.values(recipe.logos || {}).flatMap((l) => l.palette || []))], [recipe.logos]);
   const logoIds = Object.keys(recipe.logos || {});
   const layerLabel = (l) => `${s.kind[l.kind]} · ${recipe.zones.find((z) => z.id === l.zone)?.name || '?'}`;
-  const canvasHint = selZone ? (selZone.kind === 'poly' ? s.polyHint : s.hintZone) : selLayer?.kind === 'logo' ? s.hintDrag : s.hintIdle;
+  const canvasHint = hover === 'node' ? s.nodeHover : hover === 'edge' ? s.edgeHover
+    : selZone ? (brushOn ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.hintZone)
+      : selLayer?.kind === 'logo' ? s.hintDrag : s.hintIdle;
+  const stageCursor = spaceHeld ? (panRef.current ? 'grabbing' : 'grab')
+    : brushOn ? 'none'
+      : hover === 'node' ? 'pointer' : hover === 'edge' ? 'copy'
+        : selZone ? 'crosshair' : selLayer?.kind === 'logo' ? 'move' : 'default';
+  const zoomPct = (() => {
+    // offsetWidth is the layout size, untouched by our zoom transform, so the
+    // number follows `view` in the same render (a rect would lag one step).
+    const c = viewRef.current; if (!c || !c.width || !c.offsetWidth) return 100;
+    return Math.round((100 * c.offsetWidth * view.z) / c.width);
+  })();
 
   return (
     <div className="h-full flex flex-col md:flex-row min-h-0" data-custom-studio>
@@ -395,53 +763,91 @@ export default function CustomStudioPage() {
           <span className="font-semibold text-[var(--fg)]">{s.title}</span>
           <span className="text-[var(--fg-3)] truncate">{status || (busy ? s.rendering : canvasHint)}</span>
           <div className="ml-auto flex items-center gap-2">
+            <div className="flex items-center gap-0.5" data-custom-history>
+              <button type="button" className="pl-btn pl-btn-sm pl-btn-line px-2" title={s.undo} aria-label={s.undo} disabled={!canUndo} onClick={() => stepHistory(-1)} data-custom-undo>↶</button>
+              <button type="button" className="pl-btn pl-btn-sm pl-btn-line px-2" title={s.redo} aria-label={s.redo} disabled={!canRedo} onClick={() => stepHistory(1)} data-custom-redo>↷</button>
+            </div>
+            {recipe.photo && (
+              <div className="flex items-center gap-0.5" title={s.zoomHelp} data-custom-zoom>
+                <button type="button" className="pl-btn pl-btn-sm pl-btn-line px-2" title={s.zoomOut} aria-label={s.zoomOut} onClick={() => zoomCenter(0.8)}>−</button>
+                <button type="button" className="pl-btn pl-btn-sm pl-btn-line tabular-nums min-w-[52px]" title={s.zoomFit} aria-label={s.zoomFit} onClick={zoomFit} data-custom-zoom-pct>{zoomPct} %</button>
+                <button type="button" className="pl-btn pl-btn-sm pl-btn-line px-2" title={s.zoomIn} aria-label={s.zoomIn} onClick={() => zoomCenter(1.25)}>+</button>
+              </div>
+            )}
             {recipe.photo && (
               <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => setCompare(false)}>{s.holdToCompare}</button>
             )}
             {recipe.photo && <button type="button" className="pl-btn pl-btn-sm" onClick={download} data-custom-download>{s.download}</button>}
           </div>
         </div>
-        <div className="flex-1 min-h-0 overflow-auto flex items-center justify-center p-4">
-          {recipe.photo ? (
-            <div className="relative max-w-full max-h-full" style={{ lineHeight: 0 }}>
+        <div
+          ref={stageRef}
+          className="relative flex-1 min-h-0 overflow-hidden flex items-center justify-center p-4"
+          onPointerDownCapture={onStagePointerDownCapture}
+          onPointerMove={onStagePointerMove}
+          onPointerUp={onStagePointerUp}
+          style={spaceHeld ? { cursor: stageCursor } : undefined}
+          data-custom-stage
+        >
+          {recipe.photo && !picking ? (
+            <div
+              ref={wrapRef}
+              className="relative max-w-full max-h-full"
+              style={{ lineHeight: 0, transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})`, transformOrigin: '0 0' }}
+              data-custom-zoom-box
+            >
               <canvas
                 ref={viewRef}
                 data-custom-canvas
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
+                onPointerLeave={onPointerLeave}
                 className="max-w-full max-h-[calc(100vh-140px)] w-auto h-auto bg-white shadow"
-                style={{ cursor: selZone ? 'crosshair' : selLayer?.kind === 'logo' ? 'move' : 'default', touchAction: 'none' }}
+                style={{ cursor: stageCursor, touchAction: 'none' }}
               />
               <canvas ref={overlayRef} className="absolute inset-0 w-full h-full pointer-events-none" />
+              <canvas ref={liveRef} className="absolute inset-0 w-full h-full pointer-events-none" />
             </div>
           ) : (
-            <div className="max-w-sm text-center">
+            <div className="w-full max-w-md text-center">
               <p className="text-[15px] font-semibold text-[var(--fg)] mb-2">{s.emptyTitle}</p>
               <p className="text-[12px] text-[var(--fg-3)] mb-4">{s.emptyBody}</p>
-              <div className="flex flex-col gap-2 items-center">
-                <label className="pl-btn pl-btn-acid cursor-pointer">
-                  {s.choosePhoto}
+              {/* EN promotad handling: välj ur sortimentet. Resten viskar. */}
+              <ProductPicker s={s} onPick={pickRow} autoFocus />
+              <div className="flex flex-col gap-1.5 items-center mt-4 text-[12px] text-[var(--fg-2)]">
+                <label className="underline cursor-pointer">
+                  {s.orUpload}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files[0] && pickPhoto(e.target.files[0])} />
                 </label>
-                <button type="button" className="text-[12px] underline text-[var(--fg-2)]" onClick={() => { logoCanvases.current = {}; setRecipe(structuredClone(EXAMPLE_RECIPE)); setSelected(null); }}>
-                  {s.tryExample}
-                </button>
+                {urlOpen ? (
+                  <form className="flex gap-1.5 w-full" onSubmit={(e) => { e.preventDefault(); fetchProductPage(); }} data-custom-url-form>
+                    <input value={url} autoFocus onChange={(e) => setUrl(e.target.value)} placeholder={s.urlPh} aria-label={s.orUrl}
+                      className="flex-1 min-w-0 text-[12px] px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)]" />
+                    <button type="submit" className="pl-btn pl-btn-sm pl-btn-line" disabled={!url.trim() || busy}>{s.urlGo}</button>
+                  </form>
+                ) : (
+                  <button type="button" className="underline" onClick={() => setUrlOpen(true)} data-custom-url-open>{s.orUrl}</button>
+                )}
+                <button type="button" className="underline text-[var(--fg-3)]" onClick={loadExample}>{s.tryExample}</button>
+                {picking && <button type="button" className="mt-2 text-[var(--fg-3)]" onClick={() => setPicking(false)}>✕ {s.doneZone}</button>}
               </div>
             </div>
           )}
+          <div ref={cursorRef} className="absolute pointer-events-none rounded-full border-2 hidden" style={{ boxShadow: '0 0 0 1px rgba(255,255,255,.8)' }} data-custom-brush-cursor />
         </div>
       </div>
 
       {/* Panel */}
       <aside className="w-full md:w-[320px] shrink-0 border-l border-[var(--line)] overflow-y-auto px-4 bg-[var(--bg)]" data-custom-panel>
-        <Section title={s.secPhoto}>
+        <Section title={s.secPhoto} hint={recipe.origin?.name || null}>
           <div className="flex gap-2 flex-wrap">
+            {recipe.photo && <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => setPicking((v) => !v)} data-custom-open-picker>{s.pickProduct}</button>}
             <label className="pl-btn pl-btn-sm pl-btn-line cursor-pointer">
               {recipe.photo ? s.changePhoto : s.choosePhoto}
               <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files[0] && pickPhoto(e.target.files[0])} />
             </label>
-            <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => { logoCanvases.current = {}; setRecipe(structuredClone(EXAMPLE_RECIPE)); setSelected(null); }}>{s.example}</button>
+            <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={loadExample}>{s.example}</button>
           </div>
         </Section>
 
@@ -468,23 +874,39 @@ export default function CustomStudioPage() {
             {recipe.zones.map((z) => (
               <button key={z.id} type="button" onClick={() => setSelected({ type: 'zone', id: z.id })}
                 className={`text-left text-[12px] px-2 py-1.5 rounded ${selZone?.id === z.id ? 'bg-[var(--bg-3)] text-[var(--fg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)]'}`}>
-                {z.name} <span className="text-[var(--fg-4)]">· {z.kind === 'poly' ? s.outline : s.wandShort} · {((z.kind === 'poly' ? z.pts : z.seeds) || []).length} {s.clicks}</span>
+                {z.name} <span className="text-[var(--fg-4)]">· {z.kind === 'paint' ? `${s.painted} · ${(z.strokes || []).length} ${s.strokes}` : `${z.kind === 'poly' ? s.outline : s.wandShort} · ${((z.kind === 'poly' ? z.pts : z.seeds) || []).length} ${s.clicks}`}{z.kind !== 'paint' && z.strokes?.length ? ` + ${z.strokes.length} ${s.strokes}` : ''}</span>
               </button>
             ))}
           </div>
           {selZone && (
             <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
-              <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)]" />
+              <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
               <div className="pl-segmented mb-2 w-full" data-custom-zone-kind>
-                <button type="button" className={selZone.kind !== 'poly' ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'wand' })}>{s.wandMode}</button>
+                <button type="button" className={selZone.kind === 'wand' || !selZone.kind ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'wand' })}>{s.wandMode}</button>
                 <button type="button" className={selZone.kind === 'poly' ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'poly' })}>{s.polyMode}</button>
+                <button type="button" className={selZone.kind === 'paint' ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'paint' })} data-custom-zone-paint>{s.paintMode}</button>
               </div>
-              <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug">{selZone.kind === 'poly' ? s.polyHint : s.wandHint}</p>
-              {selZone.kind !== 'poly' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
+              <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug">{selZone.kind === 'paint' ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.wandHint}</p>
+              {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
+              {selZone.kind !== 'paint' && (
+                <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" title={s.brushFixHint}>
+                  <input type="checkbox" checked={brushFix} onChange={(e) => setBrushFix(e.target.checked)} data-custom-brush-fix />{s.brushFix}
+                </label>
+              )}
+              {brushOn && (
+                <div className="mb-1.5" data-custom-brush>
+                  <div className="pl-segmented mb-1.5 w-full">
+                    <button type="button" className={!brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: false }))}>{s.brushAdd}</button>
+                    <button type="button" className={brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: true }))} data-custom-brush-erase>{s.brushErase}</button>
+                  </div>
+                  <Slider label={s.brushSize} value={brush.size} min={4} max={400} onChange={(v) => setBrush((b) => ({ ...b, size: v }))} suffix=" px" />
+                  <Slider label={s.brushSoft} value={brush.softness} min={0} max={1} step={0.05} onChange={(v) => setBrush((b) => ({ ...b, softness: v }))} />
+                </div>
+              )}
               <Slider label={s.softEdge} value={selZone.feather ?? 1} min={0} max={4} onChange={(v) => setZone(selZone.id, { feather: v })} suffix=" px" />
               <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-2"><input type="checkbox" checked={showZones} onChange={(e) => setShowZones(e.target.checked)} />{s.showZone}</label>
               <div className="flex gap-3 text-[11px]">
-                <button type="button" className="underline text-[var(--fg-2)]" onClick={() => { const k = selZone.kind === 'poly' ? 'pts' : 'seeds'; setZone(selZone.id, { [k]: (selZone[k] || []).slice(0, -1) }); }}>{s.undoClick}</button>
+                <button type="button" className="underline text-[var(--fg-2)]" onClick={() => stepHistory(-1)} disabled={!canUndo}>{s.undo}</button>
                 <button type="button" className="underline text-[var(--fg-2)]" onClick={() => setSelected(null)}>{s.doneZone}</button>
                 <button type="button" className="underline text-red-500 ml-auto" onClick={() => removeZone(selZone.id)}>{s.remove}</button>
               </div>
@@ -576,7 +998,8 @@ export default function CustomStudioPage() {
           )}
         </Section>
 
-        <Section title={s.secProduct} hint={recipe.origin?.name ? s.productHintFrom.replace('{0}', recipe.origin.name) : s.productHint}>
+        <Section title={s.secProduct} hint={recipe.origin?.rowId && recipe.origin?.name ? s.productHintFrom.replace('{0}', recipe.origin.name)
+          : recipe.origin?.name ? s.productHintPage.replace('{0}', [recipe.origin.name, recipe.origin.sku].filter(Boolean).join(' · ')) : s.productHint}>
           <div data-custom-save-product>
             <input
               value={customerName}

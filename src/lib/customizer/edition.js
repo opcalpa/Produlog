@@ -37,10 +37,11 @@ export function skuSuffix(name) {
  * insertAfter is the origin row's index (or -1 to append), or null when
  * there is nothing to plan from.
  *  - origin row present: copy of its cells, image cells emptied
- *  - no origin (a photo uploaded in the studio): an empty row
+ *  - no origin (a photo uploaded in the studio): an empty row; `source`
+ *    ({ name, sku } read from a pasted product page) names it
  * The SKU is `<origin SKU or CUSTOM>-<NAME>`, made unique against the table.
  */
-export function planCustomEdition({ headers = [], rows = [], originRowId = null, customerName = '' }) {
+export function planCustomEdition({ headers = [], rows = [], originRowId = null, customerName = '', source = null }) {
   if (!headers.length) return null;
   const idx = originRowId ? rows.findIndex((r) => r.id === originRowId) : -1;
   const origin = idx >= 0 ? rows[idx] : null;
@@ -51,13 +52,16 @@ export function planCustomEdition({ headers = [], rows = [], originRowId = null,
   headers.forEach((h, i) => { if (isImageHeader(h)) cells[i] = ''; });
 
   const label = String(customerName || '').trim();
-  const baseSku = (skuIdx >= 0 && origin ? String(origin.cells[skuIdx] || '').trim() : '') || 'CUSTOM';
+  // No origin row but a product read from a shop page: its SKU and name lead.
+  const baseSku = (skuIdx >= 0 && origin ? String(origin.cells[skuIdx] || '').trim() : '')
+    || String(source?.sku || '').trim() || 'CUSTOM';
   const taken = new Set(skuIdx >= 0 ? rows.map((r) => String(r.cells[skuIdx] || '').trim()) : []);
   let sku = `${baseSku}-${skuSuffix(label)}`;
   for (let n = 2; taken.has(sku); n++) sku = `${baseSku}-${skuSuffix(label)}-${n}`;
   if (skuIdx >= 0) cells[skuIdx] = sku;
 
-  const originName = nameIdx >= 0 && origin ? String(origin.cells[nameIdx] || '').trim() : '';
+  const originName = (nameIdx >= 0 && origin ? String(origin.cells[nameIdx] || '').trim() : '')
+    || String(source?.name || '').trim();
   const name = originName && label ? `${originName} · ${label}` : (originName || label || 'Custom edition');
   if (nameIdx >= 0) cells[nameIdx] = name;
 
@@ -69,9 +73,9 @@ export function planCustomEdition({ headers = [], rows = [], originRowId = null,
  * ({ table, images, prefs, custom } — each a zustand store) so the function
  * has no import cycle with the UI. Returns { rowId, sku, name }.
  */
-export function applyCustomEdition(stores, { originRowId, customerName, imageDataUrl, recipe, folderName = 'Custom editions' }) {
+export function applyCustomEdition(stores, { originRowId, customerName, imageDataUrl, recipe, source = null, folderName = 'Custom editions' }) {
   const table = stores.table.getState();
-  const plan = planCustomEdition({ headers: table.headers, rows: table.rows, originRowId, customerName });
+  const plan = planCustomEdition({ headers: table.headers, rows: table.rows, originRowId, customerName, source });
   if (!plan) throw new Error('no-table');
   const rowId = `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
   const newRow = { id: rowId, cells: plan.cells };

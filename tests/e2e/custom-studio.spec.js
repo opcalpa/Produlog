@@ -93,3 +93,72 @@ test('högerklick på en produkt → custom edition → ny produkt i tabellen oc
   await expect(card).toContainText(new RegExp(originName.split(' ')[0], 'i'));
   await expect.poll(() => card.locator('img').first().getAttribute('src')).toMatch(/^data:image\/jpeg/);
 });
+
+// Korten custom-pick-product-first, custom-zone-node-edit, custom-undo-redo-keys,
+// custom-zone-brush, custom-canvas-zoom och dörr 3 i custom-editions-menu.
+test('välj produkt, rätta konturen, ångra, måla, zooma — och högerklick på kortet', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); localStorage.removeItem('pl-custom-studio-v1'); } catch { /* blocked */ }
+  });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+
+  // Studion börjar i sortimentet: sök, välj.
+  await page.goto('/demo/custom');
+  const picker = page.locator('[data-custom-picker]');
+  await picker.locator('input').fill('ML-103');
+  await expect(picker.locator('[data-custom-pick-row]')).toHaveCount(1);
+  await picker.locator('[data-custom-pick-row]').click();
+  await expect(page).toHaveURL(/\/demo\/custom\?row=.*ML-103.*via=picker/);
+  const canvas = page.locator('[data-custom-canvas]');
+  // A fresh canvas is 300×150 before the photo is drawn: wait for the photo.
+  await expect.poll(() => canvas.evaluate((c) => !(c.width === 300 && c.height === 150) && c.width > 100), { timeout: 20_000 }).toBe(true);
+
+  const panel = page.locator('[data-custom-panel]');
+  await panel.getByRole('button', { name: /^\+ (Ny zon|New zone)$/ }).click();
+  await panel.getByRole('button', { name: /rita konturen|draw the outline/i }).click();
+
+  const zone = () => page.evaluate(() => JSON.parse(localStorage.getItem('pl-custom-studio-v1')).zones[0]);
+  const toScreen = async (x, y) => canvas.evaluate((c, [px, py]) => {
+    const r = c.getBoundingClientRect();
+    return [r.left + (px / c.width) * r.width, r.top + (py / c.height) * r.height];
+  }, [x, y]);
+  const clickAt = async (x, y) => { const [sx, sy] = await toScreen(x, y); await page.mouse.click(sx, sy); };
+
+  for (const [x, y] of [[100, 100], [400, 100], [400, 600], [100, 600]]) await clickAt(x, y);
+  await expect.poll(async () => (await zone()).pts.length).toBe(4);
+  // Klick på kanten = ny punkt där; klick på en punkt = bort.
+  await clickAt(250, 101);
+  await expect.poll(async () => (await zone()).pts[1]).toEqual([250, 101]);
+  await clickAt(400, 600);
+  await expect.poll(async () => (await zone()).pts.length).toBe(4);
+  // Ångra/gör om med tangenterna.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(async () => (await zone()).pts.length).toBe(5);
+  await page.keyboard.press('ControlOrMeta+Shift+z');
+  await expect.poll(async () => (await zone()).pts.length).toBe(4);
+
+  // Måla: en tredje sorts zon, dragen sparas som recept.
+  await panel.locator('[data-custom-zone-paint]').click();
+  const [ax, ay] = await toScreen(150, 300); const [bx, by] = await toScreen(350, 300);
+  await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(bx, by, { steps: 10 }); await page.mouse.up();
+  await expect.poll(async () => (await zone()).strokes?.length).toBe(1);
+  expect((await zone()).kind).toBe('paint');
+
+  // Zoom: bara bilden växer, och procenten följer.
+  const before = (await canvas.boundingBox()).width;
+  await page.locator('[data-custom-zoom]').getByRole('button', { name: /zooma in|zoom in/i }).click();
+  await expect.poll(async () => (await canvas.boundingBox()).width).toBeGreaterThan(before * 1.2);
+  await page.keyboard.press('ControlOrMeta+0');
+  await expect.poll(async () => Math.round((await canvas.boundingBox()).width)).toBe(Math.round(before));
+
+  // Dörr 3: högerklick på produktkortet i katalogen.
+  await page.locator('a, button').filter({ hasText: /^DESIGN$/i }).first().hover();
+  await page.locator('[data-rail-custom-editions]').locator('xpath=..').getByText(/katalogen|catalog/i).first().click().catch(async () => { await page.goto('/demo/catalog'); });
+  const card = page.locator('[data-page] [data-role="productCard"]').first();
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await card.locator('[data-role="productImage"]').first().click({ button: 'right' });
+  await page.locator('[data-card-custom-menu] button').click();
+  await expect(page).toHaveURL(/\/demo\/custom\?row=.*via=canvas/);
+});

@@ -143,15 +143,108 @@ export function maskArea(mask) {
   return n;
 }
 
+/**
+ * Coverage (0..1) of a round brush of radius r with a soft edge at distance d
+ * from the stroke's centre line. softness 0 = hard edge, 1 = soft all the way in.
+ */
+export function brushCoverage(d, r, softness = 0) {
+  if (d >= r) return 0;
+  const hard = r * (1 - Math.min(1, Math.max(0, softness)));
+  if (d <= hard) return 1;
+  return (r - d) / (r - hard);
+}
+
+function distToSegment(px, py, ax, ay, bx, by) {
+  const dx = bx - ax; const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  let t = len2 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  const qx = ax + t * dx - px; const qy = ay + t * dy - py;
+  return Math.sqrt(qx * qx + qy * qy);
+}
+
+/**
+ * Apply brush strokes to a mask, in order, in place. A stroke is the GESTURE
+ * (centre line + size), not pixels: { mode: 'add'|'erase', size, softness, pts }.
+ * `size` is the diameter in photo pixels.
+ */
+export function applyStrokes(mask, w, h, strokes) {
+  for (const st of strokes || []) {
+    const pts = st.pts || [];
+    if (!pts.length) continue;
+    const r = Math.max(0.5, (st.size || 20) / 2);
+    const soft = st.softness ?? 0.5;
+    const erase = st.mode === 'erase';
+    // Per-stroke coverage first (so overlapping segments don't double up).
+    const x0 = Math.max(0, Math.floor(Math.min(...pts.map((p) => p[0])) - r));
+    const x1 = Math.min(w - 1, Math.ceil(Math.max(...pts.map((p) => p[0])) + r));
+    const y0 = Math.max(0, Math.floor(Math.min(...pts.map((p) => p[1])) - r));
+    const y1 = Math.min(h - 1, Math.ceil(Math.max(...pts.map((p) => p[1])) + r));
+    if (x1 < x0 || y1 < y0) continue;
+    const bw = x1 - x0 + 1;
+    const cov = new Float32Array(bw * (y1 - y0 + 1));
+    const segs = pts.length === 1 ? [[pts[0], pts[0]]] : pts.slice(1).map((p, i) => [pts[i], p]);
+    for (const [[ax, ay], [bx, by]] of segs) {
+      const sx0 = Math.max(x0, Math.floor(Math.min(ax, bx) - r)); const sx1 = Math.min(x1, Math.ceil(Math.max(ax, bx) + r));
+      const sy0 = Math.max(y0, Math.floor(Math.min(ay, by) - r)); const sy1 = Math.min(y1, Math.ceil(Math.max(ay, by) + r));
+      for (let y = sy0; y <= sy1; y++) {
+        for (let x = sx0; x <= sx1; x++) {
+          const c = brushCoverage(distToSegment(x + 0.5, y + 0.5, ax, ay, bx, by), r, soft);
+          const k = (y - y0) * bw + (x - x0);
+          if (c > cov[k]) cov[k] = c;
+        }
+      }
+    }
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const c = cov[(y - y0) * bw + (x - x0)];
+        if (!c) continue;
+        const p = y * w + x;
+        if (erase) mask[p] = Math.round(mask[p] * (1 - c));
+        else mask[p] = Math.max(mask[p], Math.round(255 * c));
+      }
+    }
+  }
+  return mask;
+}
+
 /** Build the mask a zone recipe describes. */
 export function zoneMask(img, zone) {
   const { width: w, height: h } = img;
   let m;
   if (zone.kind === 'poly') m = polygonMask(w, h, zone.pts);
+  else if (zone.kind === 'paint') m = new Uint8Array(w * h);
   else m = closeHoles(wandUnion(img, zone.seeds || [], zone.tolerance ?? 24), w, h, 2);
   if (zone.subtract?.length) {
     const cut = polygonMask(w, h, zone.subtract);
     for (let i = 0; i < m.length; i++) if (cut[i]) m[i] = 0;
   }
+  // Brush strokes correct any base (paint zones are only strokes).
+  if (zone.strokes?.length) applyStrokes(m, w, h, zone.strokes);
   return featherMask(m, w, h, zone.feather ?? 1);
+}
+
+/**
+ * Hit-test a point list for node editing. `r` is the hit radius in photo px
+ * (the caller converts from screen px). Returns { type: 'node', index } for a
+ * point, { type: 'edge', index } to insert BEFORE `index` (closed polygon when
+ * `closed`), or null.
+ */
+export function hitNodes(pts, x, y, r, closed = true) {
+  if (!pts?.length) return null;
+  let best = null; let bd = r;
+  pts.forEach(([px, py], i) => {
+    const d = Math.hypot(px - x, py - y);
+    if (d <= bd) { bd = d; best = { type: 'node', index: i }; }
+  });
+  if (best || pts.length < 2) return best;
+  const n = pts.length;
+  const last = closed && n >= 3 ? n : n - 1;
+  bd = r;
+  for (let i = 0; i < last; i++) {
+    const [ax, ay] = pts[i]; const [bx, by] = pts[(i + 1) % n];
+    const d = distToSegment(x, y, ax, ay, bx, by);
+    if (d <= bd) { bd = d; best = { type: 'edge', index: i + 1 }; }
+  }
+  return best;
 }

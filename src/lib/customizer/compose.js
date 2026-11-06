@@ -1,7 +1,8 @@
 // Render a design recipe onto a product photo (browser: needs a canvas).
 //
 // recipe = {
-//   zones:  [{ id, name, kind: 'wand'|'poly', seeds?, tolerance?, pts?, subtract?, feather? }],
+//   zones:  [{ id, name, kind: 'wand'|'poly'|'paint', seeds?, tolerance?, pts?, subtract?, feather?,
+//              strokes?: [{ mode: 'add'|'erase', size, softness, pts }] }],
 //   layers: [
 //     { id, kind: 'color',   zone, color, opacity?, gloss? },
 //     { id, kind: 'logo',    zone, logo, x, y, width, rotation?, tint?, opacity?, contrast? },
@@ -84,7 +85,7 @@ export function createPhotoCache(base) {
   return {
     base, L,
     zone(z) {
-      const key = JSON.stringify([z.kind, z.seeds, z.tolerance, z.pts, z.subtract, z.feather]);
+      const key = JSON.stringify([z.kind, z.seeds, z.tolerance, z.pts, z.subtract, z.feather, z.strokes]);
       let hit = zones.get(z.id);
       if (!hit || hit.key !== key) {
         const mask = zoneMask(base, z);

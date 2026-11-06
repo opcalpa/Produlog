@@ -16,6 +16,7 @@ import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, isDescriptionHeader, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldSlots } from '../../utils/cardColumns';
 import useImageFailures from '../../store/useImageFailures';
+import CardCustomMenu from '../customizer/CardCustomMenu';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -100,6 +101,13 @@ const PreviewCards = forwardRef(function PreviewCards(
   ref
 ) {
   const ds = documentStyles || {};
+  // Right-click on a card (not on one of its fields, those have their own
+  // menu): custom edition of the product. Editor only (onFieldContextMenu is
+  // the editor's signal; the share view and the PDF don't pass it).
+  const [cardMenu, setCardMenu] = useState(null);
+  const cardContextMenu = (rowId) => (onFieldContextMenu
+    ? (e) => { e.preventDefault(); setCardMenu({ rowId, x: e.clientX, y: e.clientY }); }
+    : undefined);
   const cardsPerRow = ds.cardsPerRow ?? 3;
   const categoryImgSize = ds.categoryImageSize ?? 32;
   const isMinimal = ds.cardDensity === 'minimal';
@@ -376,6 +384,7 @@ const PreviewCards = forwardRef(function PreviewCards(
               key={row.id}
               data-element-id={cardEid}
               data-role={ROLE.card}
+              onContextMenu={cardContextMenu(row.id)}
               style={applyStyle({
                 gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 14,
                 padding: '8px 0', borderBottom: `1px solid ${ds.borderColor || '#e5e7eb'}`,
@@ -438,6 +447,7 @@ const PreviewCards = forwardRef(function PreviewCards(
             key={row.id}
             data-element-id={cardEid}
             data-role={ROLE.card}
+            onContextMenu={cardContextMenu(row.id)}
             style={applyStyle({
               ...cardStyle,
               // Kortets ruta på DOKUMENTNIVÅ ("Alla kort"). Saknas nycklarna
@@ -626,6 +636,7 @@ const PreviewCards = forwardRef(function PreviewCards(
           —
         </div>
       )}
+      {cardMenu && <CardCustomMenu {...cardMenu} onClose={() => setCardMenu(null)} />}
     </div>
   );
 });

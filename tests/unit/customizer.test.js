@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { magicWand, polygonMask, featherMask, maskBounds, maskArea, zoneMask } from '../../src/lib/customizer/mask.js';
+import { magicWand, polygonMask, featherMask, maskBounds, maskArea, zoneMask, applyStrokes, brushCoverage, hitNodes } from '../../src/lib/customizer/mask.js';
+import { emptyHistory, record, undo, redo, HISTORY_LIMIT } from '../../src/lib/customizer/history.js';
 import { luminance, zoneShading, paintLayer, hexToRgb, rgbToHex } from '../../src/lib/customizer/paint.js';
 import { keyOutBackground, trimTransparent, logoPalette } from '../../src/lib/customizer/logo.js';
 import { tileCenters, genericTileSvg } from '../../src/lib/customizer/pattern.js';
@@ -149,6 +150,10 @@ describe('custom edition = a product row', () => {
     expect(p.cells).toEqual(['CUSTOM-ARE-GK', 'Åre GK', '', '']);
     expect(p.insertAfter).toBe(-1);
   });
+  it('from a pasted product page: the page\'s name and SKU lead', () => {
+    const p = planCustomEdition({ headers, rows, customerName: 'Trackman', source: { name: 'Tour Mid Navy', sku: 'TM-N' } });
+    expect(p.cells).toEqual(['TM-N-TRACKMAN', 'Tour Mid Navy · Trackman', '', '']);
+  });
   it('sku suffix is plain A–Z0–9', () => {
     expect(skuSuffix('Trump International Scotland')).toBe('TRUMP-INTERNATIO');
     expect(skuSuffix('')).toBe('CUSTOM');
@@ -161,5 +166,90 @@ describe('mätningarna finns i kartan de anropas ur', () => {
     expect(FUNNEL.CUSTOM_OPENED).toBe('produlog_custom_opened');
     expect(FUNNEL.CUSTOM_EDITION_SAVED).toBe('produlog_custom_edition_saved');
     expect(FUNNEL.GROUP_BY_CHANGED).toBe('produlog_group_by_changed');
+  });
+});
+
+describe('pensel: en zon är dragen, inte pixlarna', () => {
+  it('coverage is full inside the hard core and fades to the edge', () => {
+    expect(brushCoverage(0, 10, 0.5)).toBe(1);
+    expect(brushCoverage(5, 10, 0.5)).toBe(1);
+    expect(brushCoverage(7.5, 10, 0.5)).toBeCloseTo(0.5);
+    expect(brushCoverage(10, 10, 0.5)).toBe(0);
+    expect(brushCoverage(9.9, 10, 0)).toBe(1);
+  });
+  it('an add stroke paints a band, an erase stroke cuts it again', () => {
+    const w = 40; const h = 20;
+    const m = new Uint8Array(w * h);
+    applyStrokes(m, w, h, [{ mode: 'add', size: 8, softness: 0, pts: [[5, 10], [35, 10]] }]);
+    expect(m[10 * w + 20]).toBe(255);
+    expect(m[2 * w + 20]).toBe(0);
+    applyStrokes(m, w, h, [{ mode: 'erase', size: 8, softness: 0, pts: [[20, 10]] }]);
+    expect(m[10 * w + 20]).toBe(0);
+    expect(m[10 * w + 30]).toBe(255);
+  });
+  it('a paint zone is only its strokes; a wand zone is corrected by them', () => {
+    const img = photo(30, 30);
+    rect(img, 5, 5, 14, 14, [120, 120, 120, 255]);
+    const paint = zoneMask(img, { kind: 'paint', feather: 0, strokes: [{ mode: 'add', size: 6, softness: 0, pts: [[22, 22]] }] });
+    expect(paint[22 * 30 + 22]).toBe(255);
+    expect(paint[10 * 30 + 10]).toBe(0);
+    const wand = zoneMask(img, { kind: 'wand', seeds: [[10, 10]], tolerance: 10, feather: 0,
+      strokes: [{ mode: 'erase', size: 4, softness: 0, pts: [[10, 10]] }, { mode: 'add', size: 4, softness: 0, pts: [[22, 22]] }] });
+    expect(wand[10 * 30 + 10]).toBe(0);     // erased hole
+    expect(wand[6 * 30 + 6]).toBe(255);     // rest of the wand area stays
+    expect(wand[22 * 30 + 22]).toBe(255);   // painted outside the wand
+  });
+  it('same strokes = same mask (recipe stays deterministic)', () => {
+    const img = photo(20, 20);
+    const z = { kind: 'paint', feather: 1, strokes: [{ mode: 'add', size: 7, softness: 0.6, pts: [[3, 3], [16, 12]] }] };
+    expect(Array.from(zoneMask(img, z))).toEqual(Array.from(zoneMask(img, structuredClone(z))));
+  });
+});
+
+describe('punkterna: klick tar bort, kant lägger till', () => {
+  const pts = [[0, 0], [100, 0], [100, 100], [0, 100]];
+  it('hits a point within the radius', () => {
+    expect(hitNodes(pts, 103, 2, 8)).toEqual({ type: 'node', index: 1 });
+  });
+  it('hits an edge between two points, inserting before the second', () => {
+    expect(hitNodes(pts, 50, 3, 8)).toEqual({ type: 'edge', index: 1 });
+    expect(hitNodes(pts, 2, 50, 8)).toEqual({ type: 'edge', index: 4 }); // closing edge 3→0
+  });
+  it('an open list has no closing edge, and empty space is null', () => {
+    expect(hitNodes(pts, 2, 50, 8, false)).toBeNull();
+    expect(hitNodes(pts, 50, 50, 8)).toBeNull();
+  });
+});
+
+describe('ångra/gör om', () => {
+  it('records, undoes and redoes whole recipes', () => {
+    let h = emptyHistory();
+    h = record(h, { v: 1 }, { now: 0 });
+    h = record(h, { v: 2 }, { now: 1000 });
+    let r = undo(h, { v: 3 });
+    expect(r.recipe).toEqual({ v: 2 });
+    r = undo(r.history, r.recipe);
+    expect(r.recipe).toEqual({ v: 1 });
+    expect(undo(r.history, r.recipe)).toBeNull();
+    const f = redo(r.history, r.recipe);
+    expect(f.recipe).toEqual({ v: 2 });
+  });
+  it('a slider drag (same key, quick) is one step; a new change clears redo', () => {
+    let h = emptyHistory();
+    h = record(h, { v: 0 }, { key: 'layer:a:size', now: 0 });
+    h = record(h, { v: 1 }, { key: 'layer:a:size', now: 100 });
+    h = record(h, { v: 2 }, { key: 'layer:a:size', now: 200 });
+    expect(h.past).toEqual([{ v: 0 }]);
+    h = record(h, { v: 3 }, { key: 'layer:a:size', now: 2000 }); // a later drag = a new step
+    expect(h.past.length).toBe(2);
+    const u = undo(h, { v: 4 });
+    const h2 = record(u.history, u.recipe, { now: 3000 });
+    expect(h2.future).toEqual([]);
+  });
+  it('keeps at most HISTORY_LIMIT steps', () => {
+    let h = emptyHistory();
+    for (let i = 0; i < HISTORY_LIMIT + 10; i++) h = record(h, { v: i }, { now: i * 1000 });
+    expect(h.past.length).toBe(HISTORY_LIMIT);
+    expect(h.past[0]).toEqual({ v: 10 });
   });
 });
