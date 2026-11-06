@@ -1240,6 +1240,28 @@ created: 2026-11-06
 **Att döma:** (a) EN URL-grammatik för alla förmågor, t.ex. `/try/<butik>/<förmåga>` eller `/demo/<förmåga>?store=<butik>` (läsbar, delbar, utan konto), (b) förinläst butik i länken (vi läser in den när vi skapar länken, mottagaren ser resultatet direkt = WOW utan väntan) vs live-inläsning vid klick, (c) vad gästen kan dela vidare utan konto (en läs-länk till sin design/katalog = smakprov enligt kommersiell modell §3, eller kräver delning konto = claim-gesten), (d) mätning per inbjudan (utm/invite-id → PostHog), (e) missbruk/kvot och vad som händer med ett varumärkes data som någon annan läst in (vi läser bara publik butik; ingen skrivning). Läs `specs/kommersiell-modell-2026-11-01.md` och `specs/mcp-server-2026-09.md` (claim-gesten) först.
 **End user:** en grundare får en länk, klickar, och ser sina egna produkter i Produlog på en gång, vilken del av produkten länken än pekar på.
 
+### Dom 2026-11-06 (Fable 5.1, produlog-4c): första skivan = provlänken, bara för medlemmar
+Calles avgränsning samma dag: "doesn't need to be a fully served sharing feature for all, but at least for me now": Gustav och Fabian ska landa i Custom Design med sin produkt förifylld från start. **Dom: bygg inte en ny URL-grammatik, bygg EN dörr på det som redan finns.** `shared_catalogs` bär redan hela ögonblicksbilden (rader, bildmappar som URL:er, varumärke, kataloger) per länk med lösenord, utgång och öppningsstatistik; `restoreIngestSnapshot` skriver redan en sådan bild in i butikerna via publika actions; `startOwnStoreBrand` ger gästen ett eget `ws-guest-…`; studion öppnar redan `?row=<id>` med receptet ur `useCustomStore.byOrigin`. Provlänken = en delningslänk vars ögonblicksbild hydreras in i MOTTAGARENS gästutrymme i stället för att visas som läsrum, och som sedan går dit avsändaren pekade. Ingen inläsning, ingen väntan, ingen IP-kvot, inget konto. Kortet: `plg-try-link` (P1). Den fulla grammatiken (`/try/<butik>/<förmåga>` för kalla leads utan avsändare) väntar tills provlänken har använts mot Gustav/Fabian och vi vet vad de gjorde; `custom-deep-link-through-import` förblir dörren för den som INTE fått en länk av någon.
+
+### Läge 2026-11-06
+Dom skriven (första skivan = plg-try-link); hela grammatiken väntar på utfallet mot Gustav/Fabian
+
+
+---
+id: plg-try-link
+status: todo
+priority: P1
+tags: [plg, growth, guest, share, custom, goatlane]
+created: 2026-11-06
+---
+## Provlänken: en delningslänk som öppnar en EGEN kopia hos mottagaren, rakt in i studion med hens produkt och vår design förifylld (`/try/<id>`)
+**Fable-dom 2026-11-06 (`plg-invite-urls`):** återanvänd `shared_catalogs` + snapshot-hydrering + gästens eget varumärke. Bara medlemmar kan skapa (RLS på `publishCatalog` finns); mottagaren behöver inget.
+**Skiva 1, dörren (`src/components/share/TryInvite.jsx`, route `/try/:id` i main.jsx före `/*`):** (1) hämta `getSharedCatalog(id, password)` (samma RPC, samma lösenordsvy som ShareViewer, samma notfound/expired); (2) om webbläsaren redan har ett gästvarumärke med `sid === id` (i `pl-guest-claim` meta): aktivera det och gå vidare UTAN att hydrera om (mottagarens ändringar vinner, avbrottsregeln); annars `startOwnStoreBrand(host ur snapshot.profile.websiteUrl, annars brandSlug(title))`, skriv ögonblicksbilden med SAMMA actions som `restoreIngestSnapshot` (bryt ut `applySnapshotToStores(snapshot)` ur ingestSnapshot.js, ren återanvändning, ingen ny laddare); (3) `snapshot.custom?.byOrigin` → `useCustomStore` (`rememberForOrigin` per rad); (4) `markGuestWork('try', { sid: id })`; (5) `navigate('/demo' + (snapshot.try?.next || '/'))`, där `next` vitlistas till `/`, `/catalog`, `/images`, `/custom` (+ querystring med `row=`/`via=try`). Mätning: öppningen loggas som i dag (`logShareEvent(id, 'open')`) och studion får `produlog_custom_opened {via:'try'}` gratis via `?via=try`. `/share/<id>` fortsätter vara läsrummet för samma rad.
+**Skiva 2, skapandet:** i delningsdialogen (medlem) en kryssruta "Mottagaren får prova själv i en egen kopia (inget konto behövs)" → `publishCatalog({ ..., try: { next } })` och adressen som visas blir `/try/<id>`; ögonblicksbilden får `custom: { byOrigin }` ur `useCustomStore` (bara recepten, fotot kommer från raden, loggor som data-URL följer med i receptet). I studions Spara-sektion, bara för medlemmar, en rad "Skicka som provlänk →" som öppnar dialogen med kryssrutan på och `next = /custom?row=<öppen rad>&via=try`. Gäster ser ingen av raderna (gästens egen delning är `create-guest-share`, rörs inte).
+**Säkerhet/omfång:** samma exponering som en delningslänk i dag (publik butiks rader och bild-URL:er, lösenord och utgång valfria); mottagarens kopia bor i hens webbläsare (30 dagar, följer med vid registrering, `sid` i claimen gör registreringen spårbar till länken); inget skriver tillbaka till avsändarens varumärke; avsändarens och mottagarens kvoter rörs inte (ingen inläsning). Receptets logga som data-URL: mät storleken på Goatlane-bilden (crest ≈ 100–300 kB) innan skiva 2 lovar fler.
+**Test:** e2e som mockar `get_shared_catalog` med en bild av exempelskon + `try.next=/custom?row=<id>` + `custom.byOrigin[id]`: `/try/x` → `/demo/custom?row=…&via=try`, canvas 1638 px, lager > 0, "Din butik · …" i bannern; omladdning behåller; `/share/x` är läsrum. **Mät först (Calle):** gör Goatlane-designen i ditt konto, skicka länken till dig själv i en inkognitoflik, ta tid från klick till sko på skärmen.
+**End user:** Gustav klickar på Calles länk och står i studion med Goatlanes Tour Classic och klubbvapnet redan på plats, utan att ha laddat upp eller registrerat något; Fabian får samma länk och sin egen kopia.
+
 ---
 id: custom-multiselect-align
 status: todo
