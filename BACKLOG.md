@@ -13730,3 +13730,42 @@ created: 2026-11-06
 **Läst i koden 2026-11-06 (Opus, inför provlänken med Goatlanes logga):** aktivt varumärke ligger i `localStorage['produlog-active-team-id']`, som alla flikar delar. Nycklarna räknas fram vid VARJE sparning (`src/store/useTableStore.js:90` `wsKey(...)` i `persist`), men innehållet ligger kvar i flikens minne. Flik A visar Fine Little Day, flik B byter till Goatlane: nästa ändring i flik A skriver Fine Little Days tabell in under Goatlanes nyckel, lokalt och via `saveStore` till molnet. Ingen `storage`-lyssnare på nyckeln i dag (bara `IngestUndoBar`). Kan vara samma mekanism som Goatlane-överskrivningen 2026-11-05 (kort ovan), inte mätt.
 **Exakt fix (hypotes, mät först):** en `storage`-lyssnare i appskalet: ändras `produlog-active-team-id` i en annan flik → frys sparningen i den här fliken och visa "Du bytte till <varumärke> i en annan flik. Ladda om för att fortsätta här." med en knapp. e2e med två sidor i samma kontext.
 **End user:** den som har två varumärken öppna i två flikar blandar aldrig ihop dem.
+
+---
+id: custom-product-is-default-area
+status: todo
+priority: P1
+tags: [custom, ux, onboarding, goatlane]
+created: 2026-11-06
+---
+## Loggan försvinner aldrig: produkten själv är standardytan, de utritade ytorna ger kant och färg
+**Mätt 2026-11-06 (Fable, Calles första test):** loggan ritas alltid klippt till en yta. Släpps den utanför alla ytor nekas släppet (`dropLogo` i CustomStudioPage.jsx, status "Dra in den på en yta"), men under draget renderas den klippt → den försvinner under handen så fort pekaren lämnar ytan. En ny testare drar loggan FÖRST, och det första hon ser är att den försvinner.
+**Dom:** hela produkten (allt som inte är bakgrund) är en inbyggd yta "Produkten" som alltid finns, inte går att ta bort och är fallback-ytan för loggor. Loggan syns överallt på skon, platt med fotots ljus (= Goatlanes eget Trackman-däck, mätt 2026-11-06). Utritade ytor behåller sin roll: färg, kant (tryck/söm), hela motiv; en logga inuti en utritad yta ärver dess kant. Draget visar loggan oklippt hela tiden; vid släpp gäller ytan under släppunkten, annars Produkten.
+**Exakt fix (hypotes, mät först):** (1) `mask.js`: `backgroundMask(base, {tol})` = flood fill från de fyra hörnen med färgtolerans (Goatlanes studiofoton har jämn bakgrund; mät på Tour vit, Contour sand och ett navy-foto). Produktmasken = inversen, fjädrad 1 px. (2) Recipe: `zones` får en implicit första post `{ id: 'zone-product', kind: 'auto', locked: true }` som compose löser via (1); gamla recept utan den får den vid inläsning (additivt). (3) `dropLogo`: `at || 'zone-product'`, aldrig `return`. Överlagret ritar loggan utan klipp under `dragRef`. (4) Panelen: Produkten står först under Ytor med låset och summan "hela skon", utan Rita-knappar. (5) e2e: dra loggan till kragen (utanför alla ritade ytor) → loggan syns och `layer.zone === 'zone-product'`. Strängen `logoOutside` stryks. Plg: första draget utan yta = gesten själv.
+**End user:** du drar loggan vart du vill på skon och den är kvar hela tiden.
+
+---
+id: custom-area-brush-first
+status: todo
+priority: P1
+tags: [custom, ux, onboarding]
+created: 2026-11-06
+---
+## Ny yta börjar med penseln, inte trollstaven: grov markering som inte kan bli fel
+**Mätt 2026-11-06 (Fable):** `addZone` skapar `kind: 'wand'` (tolerans 22). På Goatlanes vita Tour (mocka L≈205, läder L≈225) tar staven hela skon; Calle såg det på första försöket. Penseln (`paint`, 4–400 px) är Calles "rita ut med justerbar rund cirkel", den finns redan men ligger som tredje knapp.
+**Dom:** förstahandsval = pensel (kan inte bli fel, kräver ingen precision, är rätt indata till `custom-ai-snap-edge`). Kontur = andra (exakt). Stav = tredje (funkar på flerfärgade skor, t.ex. den marinblå hälen). Ingen ny form (cirkel/rektangel) behövs.
+**Exakt fix:** `addZone` → `kind: 'paint', strokes: []`, penseln öppen direkt med en lagom storlek relativt fotot (≈4 % av kortsidan), knappradens ordning pensel · kontur · stav, hjälpraden "Måla grovt över delen som får ändras. Kanten rättas i nästa steg." e2e `custom-studio.spec.js` som förutsätter stav som default uppdateras (mät vilka).
+**End user:** du målar grovt över hälfliken med fingret eller musen, klart.
+
+---
+id: custom-ai-snap-edge
+status: todo
+priority: P1
+tags: [custom, ai, ux, goatlane]
+created: 2026-11-06
+---
+## "Låt AI dra kanten exakt längs sömmen": din grova målning är ledtråden, AI:n får bara finjustera
+**Mätt 2026-11-06 (Fable):** `aiZone` ger SlimSAM EN punkt (konturens mittpunkt eller stavens klick) och ingen gräns; på en enfärgad sko sväller masken över hela skon (IoU 0,75 på hälfliken mätt tidigare, och "täcker hela skon" i Calles test). SAM är byggd för en ruta plus punkter.
+**Dom (Calles idé, bekräftad):** rita grovt → en knapp på ytan, direkt under penseln: "Låt AI dra kanten exakt längs sömmen (≈1 s)". Ledtråd = rutan runt målningen + 3–5 positiva punkter inuti (masken eroderad) + 4 negativa punkter strax utanför rutan; resultat = SAM-mask ∩ målningen vuxen ~3 % av kortsidan (`growMask`). Då kan AI:n bara finjustera, aldrig rymma. Löser enfärgade skor på köpet. "Putsa hela skon" (alla ytor på en gång + varje pixel till EN yta) = steg två, eget kort när detta är mätt.
+**Exakt fix (hypotes, mät först):** (1) `segment.js`: `segmentAt(image, key, points, onProgress, { box, negatives })`; verifiera att transformers.js 4.3.2 SamProcessor tar `input_boxes` och `input_labels` (0 = negativ). (2) `aiZone`: om `selZone.kind === 'paint'` → ledtråd ur `cache.zone(z).mask` enligt ovan, resultat ∩ grown mask → `maskToPolygon` → poly-zon (som i dag, så den går att rätta punkt för punkt). (3) Mät IoU mot den handritade hälfliken (Tour vit) före/efter; målet ≥ 0,9. (4) Knapptexten säger vad som händer och tiden; mätning `produlog_custom_ai_zone` får `prompt: 'brush'|'point'`.
+**End user:** du målar slarvigt över hälfliken, trycker på knappen och kanten lägger sig längs sömmen.
