@@ -8,7 +8,7 @@ import useProfileDrawer from '../../../store/useProfileDrawer';
 import { ROW, LABEL, FIELD, HintMark } from '../panelControls';
 import { COVER_COMPANY_OBJECTS, COVER_SOCIAL_OBJECTS } from '../../../lib/coverObjects';
 import { pickRenderer } from '../../../lib/layoutNormalize';
-import { roleLabel, rowIdFromElementId, categoryRowIds, cardIdOf, findFreeElement } from './helpers';
+import { roleLabel, rowIdFromElementId, categoryRowIds, cardIdOf, findFreeElement, contactFieldTargets } from './helpers';
 import { useT } from '../../../i18n/useI18n';
 
 // Räckvidden som ETT segment på domraden (kort `insp-scope-one-line`, Calle
@@ -316,7 +316,7 @@ export function PageTextField({ label, value, placeholder, multiline, onChange }
 // the top of the contact-block inspector (role `pageContact`) so picking the
 // fields and styling them live in one place. Writes per-field via setCoverField
 // (merges one flag — never clobbers the rest).
-export function ContactFieldsControl({ single, onSnapshot }) {
+export function ContactFieldsControl({ single, scope = 'global', onSnapshot }) {
   const t = useT();
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const setCoverField = useCatalogPageStore((s) => s.setCoverField);
@@ -325,7 +325,15 @@ export function ContactFieldsControl({ single, onSnapshot }) {
   const openProfile = useProfileDrawer((s) => s.openProfile);
   const pageId = single.id.startsWith('back') ? 'page_back' : 'page_front';
   const coverFields = specialPages?.[pageId]?.coverFields || {};
-  const toggle = (source, on) => { onSnapshot?.(); setCoverField(pageId, source, on); };
+  // 🔑 RÄCKVIDDEN GÄLLER ÄVEN VILKA FÄLT SOM VISAS (kort
+  // `story-cut-midword-and-contact-all`). MÄTT 2026-11-06 i Drakenberg: "Alla 2"
+  // stod på domraden, men × på Facebook ändrade bara framsidan, baksidan behöll
+  // alla sju. Typografin följde räckvidden, fälten skrevs bara på egen sida.
+  // Nu: "Alla" skriver på båda omslagen, "Bara den här" på den markerade.
+  const toggle = (source, on) => {
+    onSnapshot?.();
+    contactFieldTargets(scope, pageId, specialPages).forEach((id) => setCoverField(id, source, on));
+  };
 
   // The contact VALUES live in the Profile (one source of truth). The toggle
   // decides which show; an inline field lets the user fill the value without

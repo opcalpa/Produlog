@@ -256,3 +256,13 @@ export function parentOf(id, doc = typeof document !== 'undefined' ? document : 
   const chain = ancestryOf(id, doc);
   return chain.length ? chain[chain.length - 1] : null;
 }
+
+/**
+ * Vilka omslag ett kontaktfält skrivs på (kort `story-cut-midword-and-contact-all`).
+ * Räckvidden "Alla" = båda omslagen som finns; "Bara den här" = det markerade.
+ */
+export function contactFieldTargets(scope, pageId, specialPages = {}) {
+  if (scope === 'override') return [pageId];
+  const all = ['page_front', 'page_back'].filter((id) => specialPages?.[id]);
+  return all.length ? all : [pageId];
+}

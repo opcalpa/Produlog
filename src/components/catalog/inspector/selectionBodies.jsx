@@ -128,7 +128,7 @@ export function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnap
     // The cover contact block adds WHICH fields to show above its typography —
     // honouring "click the block → choose details + style it" in one place.
     body = role === 'pageContact'
-      ? (<><ContactFieldsControl single={single} onSnapshot={onSnapshot} />{text}</>)
+      ? (<><ContactFieldsControl single={single} scope={scope} onSnapshot={onSnapshot} />{text}</>)
       : text;
   } else if (role === 'productImage') {
     body = <ImageBody single={single} extraIds={extraIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />;
