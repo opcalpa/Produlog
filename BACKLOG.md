@@ -1150,6 +1150,18 @@ created: 2026-11-06
 Klart: ⧉ på raden, ⌘D, ⌘C/⌘V (lagret i ett ref; ⌘C lämnas åt markerad text). Kopian hamnar direkt efter originalet, en logga 4 % åt sidan, markerad. Samtidigt: ●/○ blev orden "Dölj"/"Visa" (Calle frågade om man kan dölja loggan — knappen fanns men sa inget).
 
 ---
+id: custom-panel-ia-assets-areas
+status: todo
+priority: P1
+tags: [custom, ui, ia, reflektion]
+created: 2026-11-06
+---
+## Studions panel omgrupperad: "Assets" (produktbild, logga, mönster, valfria bilder) och varje Custom Area med sin fyllning inuti (reflektion, tas på omdömesmodellen)
+**Calle 2026-11-06, i sak:** (1) Produktfoto och Kundens logga samlas under EN sektion "Assets": först produktbilden (kanske flera varianter av samma produkt), sedan loggan som ett exempel på nästa asset, och tillåt andra valfria bilder och mönster där. (2) "Ytor som får ändras"/"Areas that may change" låter AI-aktigt; kanske bara "Custom Areas". (3) "Det som läggs på"/"What goes on top" kanske också flyttas: första delen heter Custom Areas, andra "Area Fillings"/"Area Design" eller liknande. (4) Kanske ska fyllningen inte vara en separat sektion alls utan en undernivå under varje Custom Area: först ritar/väljer man ytan, sedan i undernivån vad som ska vara där. Det är bättre än i dag, där man ritar ut och sedan måste hitta sektionen igen längre ned. (5) Vid en sådan flytt behöver grupperade funktioner samlas och döljas mer: "Rita ut / Markera" som ett steg, sedan "Välj mönster" (eller liknande).
+**Att döma (omdömesmodellen):** IA:n (Assets · Areas med fyllning inuti · Spara/AI), namnen på svenska och engelska (copywriter + ui-proffs), vad som händer med lager som ligger över flera zoner och ordningen mellan zoner (lagerordningen är i dag global: "översta raden ritas först"), flera produktbilder per produkt (kopplar till `custom-recipe-per-angle`), och om mönster/valfria bilder är assets (en tile-fil) eller fyllningar. WOW-grinden: tomvyns EN handling. Handarbetsgrinden: inga kontroller försvinner, de flyttar.
+**End user:** hon ritar en yta och väljer direkt vad som ska vara där, på samma ställe, och hittar alla sina bilder på ett ställe.
+
+---
 id: custom-multiselect-align
 status: todo
 priority: P3
