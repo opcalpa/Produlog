@@ -100,6 +100,21 @@ export function startOwnStoreBrand(host) {
 }
 
 /**
+ * Ett eget varumärke för en PROVLÄNK (kort `plg-try-link`). Alltid nytt: en
+ * provlänk är någon annans katalog, aldrig en fortsättning på butiken hon står
+ * på. `sid` knyter varumärket till länken, så ett andra klick på samma länk
+ * går tillbaka till HENNES kopia i stället för att skriva över den.
+ */
+export function startTryBrand(host, sid, next = '/') {
+  const clean = String(host || '').replace(/^www\./i, '').trim();
+  const entry = { id: newGuestId(), host: clean, at: Date.now(), sid, next };
+  writeRegistry([...readRegistry(), entry]);
+  setGuestWorkspaceId(entry.id);
+  try { window.dispatchEvent(new Event(GUEST_BRANDS_EVENT)); } catch { /* ingen DOM */ }
+  return entry;
+}
+
+/**
  * Förnya ett eget varumärkes ålder: hon arbetade i det eller kom tillbaka till
  * det. Utan det räknades horisonten från första importen, och en butik hon
  * ändrade i går kunde försvinna ur väljaren. Tyst no-op för okänt id.

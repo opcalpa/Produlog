@@ -35,6 +35,7 @@ import { nearestAspect, padToAspect, hexToRgb } from '../../lib/customizer/paint
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
 import { trackActivation, FUNNEL } from '../../lib/activation';
+import { publishTryLink } from '../../lib/shareCatalog';
 import { imageUrlsOf } from '../table/cellDisplay';
 
 /** The row's product photo: first image cell URL, else its library main image. */
@@ -438,7 +439,9 @@ export default function CustomStudioPage() {
   const [openSecs, setOpenSecs] = useState({});
   const [bodyOpen, setBodyOpen] = useState(true);
   const nextStep = !recipe.photo ? 'photo' : !recipe.layers.length ? 'zones' : null;
-  const secOpen = (id) => openSecs[id] ?? (id === nextStep || (id === 'save' && !!recipe.origin?.rowId));
+  // A visitor from a try link came to play: the areas are open, not the save form.
+  const cameToPlay = viaParam === 'try';
+  const secOpen = (id) => openSecs[id] ?? (id === nextStep || (cameToPlay ? id === 'zones' : (id === 'save' && !!recipe.origin?.rowId)));
   const sec = (id) => ({ id, open: secOpen(id), onToggle: () => setOpenSecs((o) => ({ ...o, [id]: !secOpen(id) })) });
   useEffect(() => {
     if (!selected) return;
@@ -992,6 +995,30 @@ export default function CustomStudioPage() {
     return r;
   });
 
+  // Kort plg-try-link: bara DEN HÄR produktens design följer med, aldrig andra
+  // klubbars recept från samma konto. Mottagaren landar i studion med den öppen.
+  const [tryLink, setTryLink] = useState({ state: 'idle', url: '', copied: false });
+  const copyTryLink = async (url) => {
+    try { await navigator.clipboard.writeText(url); setTryLink((t) => ({ ...t, copied: true })); } catch { setTryLink((t) => ({ ...t, copied: false })); }
+  };
+  const makeTryLink = async () => {
+    const rowId = recipe.origin?.rowId;
+    if (!rowId) { setTryLink({ state: 'needsRow', url: '', copied: false }); return; }
+    setTryLink({ state: 'busy', url: '', copied: false });
+    try {
+      const { photo, ...design } = recipe; // eslint-disable-line no-unused-vars
+      useCustomStore.getState().rememberForOrigin(rowId, recipe);
+      const { url } = await publishTryLink({
+        next: `/custom?row=${encodeURIComponent(rowId)}&via=try`,
+        title: recipe.origin?.name || undefined,
+        recipes: { [rowId]: { recipe: design } },
+      });
+      setTryLink({ state: 'done', url, copied: false });
+      trackActivation(FUNNEL.CUSTOM_TRY_LINK, { layers: recipe.layers.length });
+      copyTryLink(url);
+    } catch { setTryLink({ state: 'failed', url: '', copied: false }); }
+  };
+
   const saveAsProduct = async () => {
     const c = viewRef.current;
     if (!c || !recipe.photo) return;
@@ -1431,6 +1458,23 @@ export default function CustomStudioPage() {
             <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={saveRecipe} disabled={!recipe.photo}>{s.saveRecipe}</button>
             <label className="pl-btn pl-btn-sm pl-btn-line cursor-pointer">{s.openRecipe}<input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && openRecipe(e.target.files[0])} /></label>
           </div>
+          {!isDemo && (
+            <div className="pb-4" data-custom-try-link>
+              <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={!recipe.photo || tryLink.state === 'busy'} onClick={makeTryLink}>
+                {tryLink.state === 'busy' ? s.tryLinkBusy : s.tryLinkBtn}
+              </button>
+              <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{tryLink.state === 'needsRow' ? s.tryLinkNeedsRow : tryLink.state === 'failed' ? s.tryLinkFailed : s.tryLinkHint}</p>
+              {tryLink.url && (
+                <div className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug">
+                  <p className="mb-1">{tryLink.copied ? s.tryLinkDone : s.tryLinkReady}</p>
+                  <div className="flex gap-2 items-center">
+                    <input readOnly value={tryLink.url} onFocus={(e) => e.target.select()} className="flex-1 min-w-0 text-[11px] px-1.5 py-1 rounded border border-[var(--line)] bg-[var(--bg)]" data-custom-try-url />
+                    <button type="button" className="underline" onClick={() => copyTryLink(tryLink.url)}>{s.tryLinkCopy}</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </Section>
       </aside>
     </div>

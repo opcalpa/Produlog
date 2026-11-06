@@ -86,6 +86,7 @@ export const FUNNEL = {
   CUSTOM_AI_ZONE: 'produlog_custom_ai_zone', // "Låt AI hitta hela ytan" {ok, points, ms}
   CUSTOM_EDGE_SET: 'produlog_custom_edge_set', // zonens kant: tryckt/under söm/mjuk {edge}
   CUSTOM_FILL_ADDED: 'produlog_custom_fill_added', // färg/logga/mönster lagd på en yta {kind}
+  CUSTOM_TRY_LINK: 'produlog_custom_try_link', // provlänk skapad ur studion {layers}
 };
 
 export function trackActivation(event, props = {}) {

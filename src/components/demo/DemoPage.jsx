@@ -28,6 +28,7 @@ import DemoBanner from './DemoBanner';
 import DemoBrandPicker from './DemoBrandPicker';
 import GuestSignupModal from './GuestSignupModal';
 import useWorkspaceStore from '../../store/useWorkspaceStore';
+import { runTryDoor, tryIdFromPath } from '../../lib/tryLink';
 import useAppTheme from '../../hooks/useAppTheme';
 import PanelBoundary from '../common/PanelBoundary';
 
@@ -107,6 +108,9 @@ export default function DemoPage() {
   const backupRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [brand, setBrand] = useState(null); // chosen demo brand (A.4 picker)
+  const [tryError, setTryError] = useState(null); // kort plg-try-link: gone | expired | password | failed
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
 
   useEffect(() => {
     // 1. Back up current localStorage
@@ -129,6 +133,26 @@ export default function DemoPage() {
         // sandbox — no demo-brand identity/cover to bleed into the generated
         // catalog (cowork fynd 2). Unknown seed id → enterGuestMode just flips
         // isGuest without hydrating any brand.
+        // Provlänken (kort `plg-try-link`): /demo/try/<id> lägger en delad
+        // katalog i besökarens EGET gästvarumärke och går dit avsändaren
+        // pekade. Före allt annat: den bestämmer själv vilket utrymme som gäller.
+        const tryId = tryIdFromPath(window.location.pathname);
+        if (tryId) {
+          await useWorkspaceStore.getState().enterGuestMode('__onboarding_blank__');
+          const res = await runTryDoor(tryId, new URLSearchParams(window.location.search).get('p'));
+          if (res.reload) { window.location.reload(); return; }
+          if (res.reloadTo) { window.location.replace(`/demo${res.next}`); return; }
+          if (res.next) {
+            setBrand('__onboarding__');
+            setLoading(false);
+            try { window.__produlog_data_synced = true; } catch { /* ignore */ }
+            navigateRef.current(`/demo${res.next}`, { replace: true });
+            return;
+          }
+          setTryError(res.error || 'failed');
+          setLoading(false);
+          return;
+        }
         const path = window.location.pathname.replace(/^\/demo/, '').replace(/\/$/, '');
         if (path === '/onboarding') {
           await useWorkspaceStore.getState().enterGuestMode('__onboarding_blank__');
@@ -286,6 +310,10 @@ export default function DemoPage() {
     };
   }, []);
 
+  if (tryError) {
+    return <TryDoorProblem kind={tryError} />;
+  }
+
   if (loading) {
     return (
       <div className="h-screen flex items-center justify-center bg-gray-50">
@@ -358,3 +386,32 @@ export default function DemoPage() {
     </DemoProvider>
   );
 }
+
+// Kort plg-try-link: när provlänken inte går att öppna säger vi varför och vad
+// som händer nu, och lösenordet skrivs här (länken bär det som ?p=).
+function TryDoorProblem({ kind }) {
+  const [pw, setPw] = useState('');
+  const sv = (typeof navigator !== 'undefined' && /^sv/i.test(navigator.language || '')) || /\/sv\b/.test(window.location.search);
+  const T = sv
+    ? { gone: 'Den här provlänken finns inte längre.', expired: 'Den här provlänken har gått ut.', failed: 'Provlänken gick inte att öppna just nu. Försök igen om en stund.', password: 'Provlänken är skyddad. Skriv lösenordet du fick.', open: 'Öppna', demo: 'Prova Produlog med exempeldata i stället →' }
+    : { gone: 'This try link no longer exists.', expired: 'This try link has expired.', failed: 'The try link could not be opened right now. Try again in a moment.', password: 'This try link is protected. Enter the password you were given.', open: 'Open', demo: 'Try Produlog with sample data instead →' };
+  const submit = (e) => {
+    e.preventDefault();
+    const u = new URL(window.location.href); u.searchParams.set('p', pw); window.location.replace(u.toString());
+  };
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6" style={{ background: 'var(--bg)' }} data-try-problem={kind}>
+      <div className="max-w-sm w-full text-center">
+        <p className="text-[15px] mb-4" style={{ color: 'var(--fg)' }}>{T[kind] || T.failed}</p>
+        {kind === 'password' && (
+          <form onSubmit={submit} className="flex gap-2 mb-4">
+            <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus className="flex-1 px-3 py-2 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
+            <button type="submit" className="pl-btn pl-btn-sm pl-btn-acid" disabled={!pw}>{T.open}</button>
+          </form>
+        )}
+        <a href="/demo" className="text-[13px] underline" style={{ color: 'var(--fg-2)' }}>{T.demo}</a>
+      </div>
+    </div>
+  );
+}
+

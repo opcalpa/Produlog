@@ -1265,21 +1265,25 @@ Dom skriven (första skivan = plg-try-link); hela grammatiken väntar på utfall
 
 ---
 id: plg-try-link
-status: doing
+status: todo
 priority: P1
 tags: [plg, growth, guest, share, custom, goatlane]
 created: 2026-11-06
-owner: produlog-4c [399bee]
-claimed: 2026-11-06 13:42
 ---
 ## Provlänken: en delningslänk som öppnar en EGEN kopia hos mottagaren, rakt in i studion med hens produkt och vår design förifylld (`/try/<id>`)
-Rör: src/components/share/TryInvite.jsx (ny), src/main.jsx, src/components/demo/DemoPage.jsx, src/lib/ingestSnapshot.js, src/lib/shareCatalog.js, delningsdialogen, CustomStudioPage.jsx, tests
 **Fable-dom 2026-11-06 (`plg-invite-urls`):** återanvänd `shared_catalogs` + snapshot-hydrering + gästens eget varumärke. Bara medlemmar kan skapa (RLS på `publishCatalog` finns); mottagaren behöver inget.
 **Skiva 1, dörren (`src/components/share/TryInvite.jsx`, route `/try/:id` i main.jsx före `/*`):** (1) hämta `getSharedCatalog(id, password)` (samma RPC, samma lösenordsvy som ShareViewer, samma notfound/expired); (2) om webbläsaren redan har ett gästvarumärke med `sid === id` (i `pl-guest-claim` meta): aktivera det och gå vidare UTAN att hydrera om (mottagarens ändringar vinner, avbrottsregeln); annars `startOwnStoreBrand(host ur snapshot.profile.websiteUrl, annars brandSlug(title))`, skriv ögonblicksbilden med SAMMA actions som `restoreIngestSnapshot` (bryt ut `applySnapshotToStores(snapshot)` ur ingestSnapshot.js, ren återanvändning, ingen ny laddare); (3) `snapshot.custom?.byOrigin` → `useCustomStore` (`rememberForOrigin` per rad); (4) `markGuestWork('try', { sid: id })`; (5) `navigate('/demo' + (snapshot.try?.next || '/'))`, där `next` vitlistas till `/`, `/catalog`, `/images`, `/custom` (+ querystring med `row=`/`via=try`). Mätning: öppningen loggas som i dag (`logShareEvent(id, 'open')`) och studion får `produlog_custom_opened {via:'try'}` gratis via `?via=try`. `/share/<id>` fortsätter vara läsrummet för samma rad.
 **Skiva 2, skapandet:** i delningsdialogen (medlem) en kryssruta "Mottagaren får prova själv i en egen kopia (inget konto behövs)" → `publishCatalog({ ..., try: { next } })` och adressen som visas blir `/try/<id>`; ögonblicksbilden får `custom: { byOrigin }` ur `useCustomStore` (bara recepten, fotot kommer från raden, loggor som data-URL följer med i receptet). I studions Spara-sektion, bara för medlemmar, en rad "Skicka som provlänk →" som öppnar dialogen med kryssrutan på och `next = /custom?row=<öppen rad>&via=try`. Gäster ser ingen av raderna (gästens egen delning är `create-guest-share`, rörs inte).
 **Säkerhet/omfång:** samma exponering som en delningslänk i dag (publik butiks rader och bild-URL:er, lösenord och utgång valfria); mottagarens kopia bor i hens webbläsare (30 dagar, följer med vid registrering, `sid` i claimen gör registreringen spårbar till länken); inget skriver tillbaka till avsändarens varumärke; avsändarens och mottagarens kvoter rörs inte (ingen inläsning). Receptets logga som data-URL: mät storleken på Goatlane-bilden (crest ≈ 100–300 kB) innan skiva 2 lovar fler.
 **Test:** e2e som mockar `get_shared_catalog` med en bild av exempelskon + `try.next=/custom?row=<id>` + `custom.byOrigin[id]`: `/try/x` → `/demo/custom?row=…&via=try`, canvas 1638 px, lager > 0, "Din butik · …" i bannern; omladdning behåller; `/share/x` är läsrum. **Mät först (Calle):** gör Goatlane-designen i ditt konto, skicka länken till dig själv i en inkognitoflik, ta tid från klick till sko på skärmen.
 **End user:** Gustav klickar på Calles länk och står i studion med Goatlanes Tour Classic och klubbvapnet redan på plats, utan att ha laddat upp eller registrerat något; Fabian får samma länk och sin egen kopia.
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Skiva 1 + studions del av skiva 2 byggda. **Dörren:** `/try/<id>` → `/demo/try/<id>` (DemoPage, före allt annat) → `src/lib/tryLink.js`: steg 1 hämtar länken (`get_shared_catalog_meta` + `get_shared_catalog`, samma RPC och lösenordskontroll), skapar ett tomt eget gästvarumärke med `sid`/`next` (`startTryBrand` i guestBrands.js) och laddar om; steg 2 skriver in ögonblicksbilden med publika actions (`applyTrySnapshot`: loadSeedTable, loadCatalogState, setField, setPrefs, loadSeedFolders + guestMode, rememberForOrigin) och går till `next` (vitlistat: `/`, `/catalog`, `/images`, `/custom` med `row`/`via`). Omladdningen emellan är skyddet: varje store startar tomt i rätt utrymme, inget följer med från demot eller en annan butik. Andra klicket på samma länk → tillbaka till HENNES kopia, ingen överskrivning. Lösenordsskyddad länk → liten ruta "Provlänken är skyddad…" (`data-try-problem`), borttagen/utgången → en rad + "Prova med exempeldata i stället". En provlänksbesökare landar med Ytor öppen. Inloggad som öppnar en provlänk: allt sker i demots gästutrymme, kontot rörs inte. **Skapandet (bara medlemmar):** studions Spara-sektion har "Skicka som provlänk →" (`publishTryLink` i shareCatalog.js, samma `publish_shared_catalog`) som bara bär DEN öppna produktens recept, kopierar `/try/<id>` till urklipp och visar den. Kräver att produkten öppnats ur sortimentet (annars säger raden det). Mätning `produlog_custom_try_link`; mottagarens öppning syns som `produlog_custom_opened {via:'try'}` och i delningsstatistiken. E2e `try-link.spec.js` (2 tester, mockad server) + Chrome: isolerad ny webbläsare → studion med Tour Classic, vapnet, "Din butik · goatlane.com". **Kvar:** kryssrutan i katalogens delningspanel (SharePanel) för provlänkar utan studion; öppningen räknas två gånger i `view_count` (steg 1 + 2); den riktiga provan i prod med Calles konto (kräver inloggning, kan inte göras av Claude).
+
+### Läge 2026-11-06
+SharePanel-kryssrutan + view_count räknas två gånger; skiva 1 och studioknappen klara
+
 
 ---
 id: custom-multiselect-align

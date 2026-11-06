@@ -168,6 +168,34 @@ export async function publishCatalog(settings = {}) {
   return { id, url: `${window.location.origin}/share/${id}` };
 }
 
+// Provlänken (kort `plg-try-link`): samma rad i shared_catalogs, samma RPC och
+// samma lösenord/utgång/statistik som en delningslänk. Ögonblicksbilden bär
+// dessutom vart mottagaren ska (`try.next`, vitlistas av dörren) och
+// studions recept (`custom.byOrigin`: zoner, lager och loggor per produkt;
+// fotot kommer från raden). Adressen är /try/<id>; /share/<id> visar samma
+// katalog som läsrum.
+export async function publishTryLink({ next = '/', title, password, expiresAt, recipes = {} } = {}) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('not-authenticated');
+  const id = genShareId(useProfileStore.getState().brandName);
+  const snapshot = { ...buildCatalogSnapshot(), try: { next }, custom: { byOrigin: plain(recipes) } };
+  const { error } = await supabase.rpc('publish_shared_catalog', {
+    p_id: id,
+    p_team_id: getActiveWorkspaceId() || null,
+    p_title: title || useProfileStore.getState().brandName || 'Catalog',
+    p_snapshot: snapshot,
+    p_password: password || null,
+    p_expires_at: expiresAt || null,
+    p_recipient_name: null,
+    p_show_powered_by: true,
+    p_og_title: null,
+    p_og_description: null,
+    p_og_image: null,
+  });
+  if (error) throw error;
+  return { id, url: `${window.location.origin}/try/${id}` };
+}
+
 // Update settings (and optionally re-snapshot) for a link the caller owns.
 export async function updateShareSettings(id, settings = {}, reSnapshot = false) {
   const { error } = await supabase.rpc('update_shared_catalog', {

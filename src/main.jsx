@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
 import App from './App';
 import AuthGuard from './components/auth/AuthGuard';
 import OnboardingWizard from './components/onboarding/OnboardingWizard';
@@ -15,6 +15,13 @@ import ConsentBanner from './components/common/ConsentBanner';
 import UpdateToast from './components/common/UpdateToast';
 import { installGlobalErrorReporting } from './lib/errorReporting';
 import './index.css';
+
+// Kort plg-try-link: /try/<id> är adressen man skickar; dörren bor i demot.
+function TryRedirect() {
+  const { id } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`/demo/try/${encodeURIComponent(id)}${search}`} replace />;
+}
 import { lazy, Suspense } from 'react';
 
 // Dev-only: bare catalog render + store handles on window, so headless
@@ -41,6 +48,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         {/* Frame-friendly Kaisa hero for carlpalmquist.com (iframe). Zero backend. */}
         <Route path="/embed/kaisa" element={<EmbedKaisa />} />
         <Route path="/demo/*" element={<DemoPage />} />
+        {/* Provlänken (kort plg-try-link): kort adress att skicka, dörren bor i demot. */}
+        <Route path="/try/:id" element={<TryRedirect />} />
         <Route path="/share/:id" element={<ShareViewer />} />
         {/* Dev-only previews of auth-gated surfaces (visual verification
             without an account). import.meta.env.DEV is false in prod builds. */}
