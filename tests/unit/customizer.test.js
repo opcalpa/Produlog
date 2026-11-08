@@ -555,6 +555,19 @@ describe('recolouredMask: the AI may change the light, never the colour (custom-
   });
 });
 
+import { keepInk } from '../../src/lib/customizer/paint.js';
+describe('keepInk: recolour a logo, keep its outline (custom-logo-recolour-by-colour)', () => {
+  it('the darkest colour stays, the rest takes the new colour, transparency is kept', () => {
+    // black outline ×2, gold fill ×6, navy ring ×2, one transparent pixel
+    const px = [[10, 10, 10, 255], [10, 10, 10, 255], ...Array(6).fill([200, 160, 40, 255]), [31, 58, 95, 255], [31, 58, 95, 255], [0, 0, 0, 0]];
+    const img = { width: px.length, height: 1, data: new Uint8ClampedArray(px.flat()) };
+    const out = keepInk(img, [255, 255, 255]);
+    expect([...out.data.slice(0, 3)]).toEqual([10, 10, 10]);        // ink stays
+    expect([...out.data.slice(8, 11)]).toEqual([255, 255, 255]);    // gold → white
+    expect(out.data[10 * 4 + 3]).toBe(0);                            // transparent stays transparent
+  });
+});
+
 import { productMask } from '../../src/lib/customizer/mask.js';
 import { PRODUCT_ZONE, allZones, zoneById } from '../../src/lib/customizer/compose.js';
 describe('the whole product is an area (kort custom-product-is-default-area)', () => {

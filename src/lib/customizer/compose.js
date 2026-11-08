@@ -17,7 +17,7 @@
 // copied to the next shoe model and rendered again for the PDF.
 
 import { zoneMask, maskBounds, seamShade } from './mask.js';
-import { luminance, zoneShading, paintLayer } from './paint.js';
+import { luminance, zoneShading, paintLayer, keepInk, hexToRgb } from './paint.js';
 import { tileCenters, wholeTiles, genericTileSvg } from './pattern.js';
 import { warpAlbedo, shadeBySurface, bendPixels } from './surface.js';
 
@@ -54,6 +54,32 @@ export function canvasOf(img) {
   id.data.set(img.data);
   ctx.putImageData(id, 0, 0);
   return c;
+}
+
+/**
+ * The logo in the colours the customer chose (kort custom-logo-recolour-by-colour):
+ * no tint = its own colours; `tintMode: 'keepInk'` = the outline stays, the rest
+ * takes the colour; else one colour (a silhouette). Cached per source and choice.
+ */
+const recolourCache = new WeakMap();
+function recoloured(source, layer) {
+  if (!layer.tint) return source;
+  const mode = layer.tintMode === 'keepInk' ? 'keepInk' : 'one';
+  let per = recolourCache.get(source);
+  if (!per) { per = new Map(); recolourCache.set(source, per); }
+  const key = `${mode}:${layer.tint}`;
+  if (!per.has(key)) {
+    if (mode === 'one') per.set(key, tinted(source, layer.tint));
+    else {
+      const w = source.width; const h = source.height;
+      const c = makeCanvas(w, h); const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(source, 0, 0);
+      const out = keepInk(ctx.getImageData(0, 0, w, h), hexToRgb(layer.tint));
+      const id = ctx.createImageData(w, h); id.data.set(out.data); ctx.putImageData(id, 0, 0);
+      per.set(key, c);
+    }
+  }
+  return per.get(key);
 }
 
 /** A single-colour version of a drawable (a white logo on a navy panel). */
@@ -133,7 +159,7 @@ async function albedoFor(layer, zoneHit, W, H, logos) {
   } else if (layer.kind === 'logo') {
     let src = logos[layer.logo];
     if (!src) return null;
-    if (layer.tint) src = tinted(src, layer.tint);
+    src = recoloured(src, layer);
     const w = layer.width; const h = (w * src.height) / src.width;
     ctx.translate(layer.x, layer.y);
     ctx.rotate(((layer.rotation || 0) * Math.PI) / 180);
@@ -148,7 +174,7 @@ async function albedoFor(layer, zoneHit, W, H, logos) {
     if (layer.tile === 'logo') {
       src = logos[layer.logo];
       if (!src) return null;
-      if (layer.tint) src = tinted(src, layer.tint);
+      src = recoloured(src, layer);
     } else {
       src = await genericTile(layer.tile, Math.max(4, Math.round(layer.size)), layer.colorA || '#1d1d1f', 'none');
     }

@@ -155,6 +155,32 @@ function Info({ text, align = 'left' }) {
   );
 }
 
+/**
+ * How a logo is coloured (kort custom-logo-recolour-by-colour): its own colours,
+ * the outline kept with a new fill, or one colour. All three visible, so going
+ * back to the logo's own colours is one click in the same row.
+ */
+function RecolourRow({ layer, setLayer, palette, s }) {
+  const mode = !layer.tint ? 'own' : layer.tintMode === 'keepInk' ? 'keepInk' : 'one';
+  const pick = (m) => {
+    if (m === 'own') setLayer(layer.id, { tint: '', tintMode: undefined });
+    else setLayer(layer.id, { tint: layer.tint || '#ffffff', tintMode: m });
+  };
+  return (
+    <div className="mb-1.5" data-custom-recolour={mode}>
+      <div className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
+        <span className="w-24 shrink-0">{s.colours}</span>
+        <div className="pl-segmented flex-1">
+          {['own', 'keepInk', 'one'].map((m) => (
+            <button key={m} type="button" title={s.recolourHints[m]} className={mode === m ? 'active' : ''} onClick={() => pick(m)}>{s.recolourModes[m]}</button>
+          ))}
+        </div>
+      </div>
+      {mode !== 'own' && <ColorPick label={s.color} value={layer.tint} onChange={(v) => setLayer(layer.id, { tint: v })} palette={['#ffffff', '#1d1d1f', ...palette]} />}
+    </div>
+  );
+}
+
 function Section({ id, title, hint, info, note, children, right, open = true, onToggle, summary }) {
   return (
     <section className="border-b border-[var(--line)] py-3" data-custom-section={id} data-open={open ? 'true' : 'false'}>
@@ -1620,8 +1646,7 @@ export default function CustomStudioPage() {
                               {recipe.surface?.depth
                                 ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
                                 : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
-                              <ColorPick label={s.oneColor} value={selLayer.tint || '#ffffff'} onChange={(v) => setLayer(selLayer.id, { tint: v })} palette={['#ffffff', '#1d1d1f', ...palette]} />
-                              {selLayer.tint && <button type="button" className="text-[11px] underline text-[var(--fg-3)] mb-1.5" onClick={() => setLayer(selLayer.id, { tint: '' })}>{s.ownColors}</button>}
+                              <RecolourRow layer={selLayer} setLayer={setLayer} palette={palette} s={s} />
                               <Slider label={s.texture} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
                               <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
                             </>
@@ -1649,7 +1674,7 @@ export default function CustomStudioPage() {
                                 ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
                                 : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
                               {selLayer.tile === 'logo'
-                                ? <ColorPick label={s.oneColor} value={selLayer.tint || '#ffffff'} onChange={(v) => setLayer(selLayer.id, { tint: v })} palette={['#ffffff', '#1d1d1f', ...palette]} />
+                                ? <RecolourRow layer={selLayer} setLayer={setLayer} palette={palette} s={s} />
                                 : <ColorPick label={s.color} value={selLayer.colorA} onChange={(v) => setLayer(selLayer.id, { colorA: v })} palette={palette} />}
                               {selLayer.tile !== 'logo' && <ColorPick label={s.ground} value={selLayer.colorB || '#ffffff'} onChange={(v) => setLayer(selLayer.id, { colorB: v })} palette={palette} />}
                               <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />

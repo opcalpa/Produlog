@@ -13920,7 +13920,7 @@ Rör: functions/api/fetch-image.js src/components/customizer/CustomStudioPage.js
 
 ---
 id: custom-logo-recolour-by-colour
-status: todo
+status: done
 priority: P1
 tags: [custom, ux, logo, goatlane]
 created: 2026-11-08

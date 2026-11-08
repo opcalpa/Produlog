@@ -246,3 +246,32 @@ export function recolouredMask(ours, theirs, mask, { maxDelta = 12 } = {}) {
   }
   return out;
 }
+
+/**
+ * Recolour a logo but keep its ink (kort custom-logo-recolour-by-colour): the
+ * darkest colour (the outline, the lettering) stays, every other colour becomes
+ * `rgb`. A crest in white on navy keeps its black lines. Antialiased edges blend.
+ * Pure over { width, height, data }; returns a new image.
+ */
+export function keepInk(img, rgb) {
+  const { data } = img;
+  const out = { width: img.width, height: img.height, data: new Uint8ClampedArray(data) };
+  const L = (i) => (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+  const ls = [];
+  for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200) ls.push(L(i));
+  if (!ls.length) return out;
+  ls.sort((a, b) => a - b);
+  // The ink = the darkest tone in the logo, if it is clearly darker than the rest.
+  const dark = ls[Math.floor(ls.length * 0.05)];
+  const cut = dark + 0.15;
+  const d = out.data;
+  for (let i = 0; i < data.length; i += 4) {
+    if (!data[i + 3]) continue;
+    const l = L(i);
+    const t = Math.min(1, Math.max(0, (l - (cut - 0.06)) / 0.12)); // 0 = ink, 1 = recolour
+    d[i] = data[i] + (rgb[0] - data[i]) * t;
+    d[i + 1] = data[i + 1] + (rgb[1] - data[i + 1]) * t;
+    d[i + 2] = data[i + 2] + (rgb[2] - data[i + 2]) * t;
+  }
+  return out;
+}
