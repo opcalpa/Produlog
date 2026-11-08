@@ -200,11 +200,19 @@ async function albedoFor(layer, zoneHit, W, H, logos) {
  * Kort custom-panel-areas-with-fills: layers paint area by area (in the order
  * of the areas), and within an area in their own order. A stable sort, so a
  * recipe whose layers already follow the areas paints exactly as before.
+ *
+ * Kort custom-whole-product-draws-first: the whole product is the ground, so its
+ * colours and patterns paint FIRST and the drawn areas sit on top of them; its
+ * logos paint LAST (a logo is always on top).
  */
 export function layersInDrawOrder(recipe) {
   const at = new Map((recipe.zones || []).map((z, i) => [z.id, i]));
+  const rank = (l) => {
+    if (l.zone === PRODUCT_ZONE.id) return l.kind === 'logo' ? Infinity : -1;
+    return at.has(l.zone) ? at.get(l.zone) : Infinity;
+  };
   return (recipe.layers || [])
-    .map((l, i) => ({ l, i, z: at.has(l.zone) ? at.get(l.zone) : Infinity }))
+    .map((l, i) => ({ l, i, z: rank(l) }))
     .sort((a, b) => a.z - b.z || a.i - b.i)
     .map((x) => x.l);
 }

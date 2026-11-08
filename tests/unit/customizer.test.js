@@ -636,3 +636,22 @@ describe('colourAgreement (kort custom-ai-snap-edge)', () => {
     expect(mask).toBe(answer);
   });
 });
+
+describe('Hela produkten är grunden (custom-whole-product-draws-first)', () => {
+  it('helproduktens färg ritas först, ytans färg ovanpå, helproduktens logga sist', () => {
+    const recipe = {
+      zones: [{ id: 'side-r', kind: 'poly', pts: [] }],
+      layers: [
+        { id: 'navy', kind: 'color', zone: 'side-r', color: '#001f5b' },
+        { id: 'gul', kind: 'color', zone: PRODUCT_ZONE.id, color: '#ffd400' },
+        { id: 'logga', kind: 'logo', zone: PRODUCT_ZONE.id, logo: 'x' },
+        { id: 'monster', kind: 'pattern', zone: PRODUCT_ZONE.id, tile: 'dots' },
+      ],
+    };
+    expect(layersInDrawOrder(recipe).map((l) => l.id)).toEqual(['gul', 'monster', 'navy', 'logga']);
+  });
+  it('ett recept utan helproduktslager ritas som förut', () => {
+    const recipe = { zones: [{ id: 'a' }, { id: 'b' }], layers: [{ id: '1', zone: 'b' }, { id: '2', zone: 'a' }, { id: '3', zone: 'b' }] };
+    expect(layersInDrawOrder(recipe).map((l) => l.id)).toEqual(['2', '1', '3']);
+  });
+});

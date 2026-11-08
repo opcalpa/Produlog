@@ -582,8 +582,12 @@ export default function CustomStudioPage() {
       }
     }
     // A marked colour or pattern shows WHICH area it is: its outline, not the filled mask.
-    if (selLayer && selLayer.kind !== 'logo' && !selZone) {
-      const z = zoneById(recipeRef.current, selLayer.zone);
+    // Kort custom-whole-product-draws-first: so does an area opened in the panel with
+    // nothing marked (the whole product gets none, it IS the photo).
+    const outlined = selLayer && selLayer.kind !== 'logo' && !selZone ? selLayer.zone
+      : (!selLayer && !selZone && openArea && openArea !== PRODUCT_ZONE.id ? openArea : null);
+    if (outlined) {
+      const z = zoneById(recipeRef.current, outlined);
       if (z) {
         const { mask } = cache.zone(z);
         const t = Math.max(2, Math.round(2 * photoPerScreen()));
@@ -628,7 +632,7 @@ export default function CustomStudioPage() {
       ctx.fillStyle = active ? '#ffffff' : '#2563eb'; ctx.fill();
       ctx.lineWidth = 2 * k; ctx.strokeStyle = active ? '#2563eb' : '#ffffff'; ctx.stroke();
     });
-  }, [selZone, selLayer, showZones, photoReady, node, view, logosReady]);
+  }, [selZone, selLayer, openArea, showZones, photoReady, node, view, logosReady]);
 
   const toPhoto = (e) => {
     const c = viewRef.current; const r = c.getBoundingClientRect();
