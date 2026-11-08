@@ -201,6 +201,9 @@ function Section({ id, title, hint, info, note, children, right, open = true, on
   );
 }
 
+/** What a polish was made from: a newer design makes the AI version stale. */
+const designKeyOf = (r) => JSON.stringify([r.zones, r.layers, r.material || '', (r.photo || '').length, (r.surface?.depth || '').length]);
+
 function Slider({ label, value, min, max, step = 1, onChange, suffix = '', title }) {
   return (
     <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" title={title}>
@@ -486,7 +489,7 @@ export default function CustomStudioPage() {
   const polishNote = recipe.polishNote || '';
   const setPolishNote = (v) => setRecipe((r) => ({ ...r, polishNote: v.slice(0, 200) || undefined }));
   const [noteOpen, setNoteOpen] = useState(false);
-  const designKey = JSON.stringify([recipe.zones, recipe.layers, recipe.material || '', (recipe.photo || '').length, (recipe.surface?.depth || '').length]);
+  const designKey = designKeyOf(recipe);
   const polishOk = !!polish && polish.key === designKey && !polish.drift && !polish.frame;
   const aiVisible = !!polish && polish.key === designKey && showAi && (polishOk || polish.forced);
   const renderKey = JSON.stringify([recipe.zones, recipe.layers, recipe.material || '', photoReady, logosReady, compare, surfaceReady, aiVisible]);
@@ -1175,6 +1178,38 @@ export default function CustomStudioPage() {
    * cut to the painting grown a little, so the AI can refine but never run off
    * over the whole (one-coloured) shoe.
    */
+  /**
+   * The sketch → the edge the AI sees (no save): { poly } or { poly: [], reason }.
+   * Shared by "Låt AI dra kanten" and "Gör den till en riktig produkt".
+   */
+  const snapPolyOf = async (z, { quiet = false } = {}) => {
+    const cache = cacheRef.current; const { width: W, height: H } = cache.base;
+    const brushMask = cache.zone(z).mask;
+    const product = cache.zone(PRODUCT_ZONE).mask;
+    const { pos, neg, limit } = snapPrompt(brushMask, W, H, product);
+    if (!pos.length) return { poly: [], reason: 'empty' };
+    const t0 = performance.now();
+    const { segmentAt } = await import('../../lib/customizer/segment');
+    const photo = recipeRef.current.photo || '';
+    const key = `${photo.length}:${photo.slice(0, 120)}:${photo.slice(-60)}`;
+    const { mask, width, height } = await segmentAt(cache.base, key, [...pos, ...neg], (p) => { if (!quiet) setStatus(
+      p.phase === 'download' ? s.aiDownloading.replace('{0}', Math.round(p.fraction * 100))
+        : p.phase === 'encode' ? s.aiEncoding : s.aiFinding,
+    ); }, [...pos.map(() => 1), ...neg.map(() => 0)], brushMask);
+    for (let p = 0; p < mask.length; p++) if (!(limit[p] > 127)) mask[p] = 0;
+    const agree = colourAgreement(cache.base, mask, brushMask);
+    if (agree.applied) mask.set(agree.mask);
+    const r = Math.max(2, Math.round(Math.min(W, H) * 0.005));
+    const inv = new Uint8Array(mask.length); for (let p = 0; p < mask.length; p++) inv[p] = mask[p] ? 0 : 255;
+    const eroded = growMask(inv, W, H, r); for (let p = 0; p < eroded.length; p++) eroded[p] = eroded[p] ? 0 : 255;
+    const opened = growMask(eroded, W, H, r);
+    for (let p = 0; p < mask.length; p++) mask[p] = mask[p] && opened[p] ? 255 : 0;
+    let got = 0; let painted = 0;
+    for (let p = 0; p < mask.length; p++) { if (mask[p]) got++; if (brushMask[p] > 127) painted++; }
+    const poly = got > painted * 0.1 ? maskToPolygon(mask, width, height, pos) : [];
+    trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: poly.length >= 3, prompt: quiet ? 'make-real' : 'brush', colourKept: +agree.kept.toFixed(2), colourCut: agree.applied, points: poly.length, ratio: painted ? +(got / painted).toFixed(2) : 0, ms: Math.round(performance.now() - t0) });
+    return { poly };
+  };
   const snapEdge = async (z) => {
     const cache = cacheRef.current; const { width: W, height: H } = cache.base;
     const brushMask = cache.zone(z).mask;
@@ -1357,9 +1392,11 @@ export default function CustomStudioPage() {
   const polishNow = async () => {
     const c = viewRef.current; const cache = cacheRef.current;
     if (!c || !cache || polishBusy) return;
+    // The latest recipe, not this render's: "Gör den till en riktig produkt" changes it just before.
+    const recipe = recipeRef.current;
     setPolishBusy(true); setStatus(s.polishBusy);
     const t0 = performance.now();
-    const key = designKey;
+    const key = designKeyOf(recipe);
     try {
       // Our version, exactly as rendered (the canvas may show an older AI version).
       const ours = await renderDesign(cache, recipe, logoCanvases.current, surfaceRef.current);
@@ -1478,6 +1515,71 @@ export default function CustomStudioPage() {
     } finally { setPolishBusy(false); }
   };
 
+  /**
+   * Kort custom-make-it-real-button (skyddsräcke v2: skissen är en avsikt, loggan är
+   * kundens, resten är produktens). One button: the sketch's edges snap to the seams,
+   * the product's shape is read, patterns and logos follow it, then the AI finish.
+   * Everything before the finish is ONE undo step.
+   */
+  const [realBusy, setRealBusy] = useState(false);
+  const makeReal = async () => {
+    const cache = cacheRef.current;
+    if (!cache || realBusy || polishBusy || aiBusy) return;
+    setRealBusy(true); setSelected(null);
+    const t0 = performance.now();
+    const r0 = recipeRef.current;
+    const used = new Set(r0.layers.filter((l) => !l.hidden).map((l) => l.zone));
+    const sketchy = (z) => used.has(z.id) && !z.aiFrom && (z.kind === 'paint' || (z.kind === 'poly' && (z.pts?.length || 0) <= 12));
+    const snapped = {};
+    let failed = 0;
+    try {
+      const todo = r0.zones.filter(sketchy);
+      for (const [i, z] of todo.entries()) {
+        setStatus(s.realEdges.replace('{0}', i + 1).replace('{1}', todo.length));
+        try { const { poly } = await snapPolyOf(z, { quiet: true }); if (poly.length >= 3) snapped[z.id] = poly; else failed++; } catch { failed++; }
+      }
+      let depth = r0.surface?.depth || null;
+      if (!depth) {
+        const { estimateDepth } = await import('../../lib/customizer/segment');
+        depth = await estimateDepth(cache.base, (p) => setStatus(
+          p.phase === 'download' ? s.realShapeDownload.replace('{0}', Math.round(p.fraction * 100)) : s.realShape,
+        ));
+      }
+      setStatus(s.realBend);
+      // The normals now, so the finish renders with the bend (the effect catches up later).
+      const { width: W, height: H } = cache.base;
+      const D = depthFromGray(imageDataOf(await loadImage(depth), W, H));
+      surfaceRef.current = { normals: normalsFromDepth(D, W, H) };
+      let moved = 0;
+      patch((r) => {
+        for (const z of r.zones) {
+          if (!snapped[z.id]) continue;
+          z.kind = 'poly'; z.pts = snapped[z.id]; z.strokes = []; if (z.combine) z.seeds = []; z.aiFrom = 'make-real';
+        }
+        r.surface = { ...(r.surface || {}), depth };
+        for (const l of r.layers) {
+          if ((l.kind === 'pattern' || l.kind === 'logo') && l.bend == null) l.bend = 0.5;
+          // A logo whose area moved away from under it comes back onto the area.
+          if (l.kind === 'logo' && snapped[l.zone]) {
+            const hit = cache.zone(r.zones.find((z) => z.id === l.zone));
+            const inside = hit.mask[Math.round(l.y) * W + Math.round(l.x)] > 127;
+            if (!inside && hit.bounds) { l.x = Math.round(hit.bounds.x + hit.bounds.w / 2); l.y = Math.round(hit.bounds.y + hit.bounds.h / 2); moved++; }
+          }
+        }
+        return r;
+      });
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'make-real', snapped: Object.keys(snapped).length, failed, moved, ms: Math.round(performance.now() - t0) });
+      if (moved) setStatus(s.realLogoMoved);
+    } catch (e) {
+      console.warn('[custom] make real failed', e);
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'make-real', error: String(e?.message || e).slice(0, 80) });
+      setStatus(s.aiFailed);
+      setRealBusy(false);
+      return;
+    }
+    setRealBusy(false);
+    await polishNow();
+  };
   const loadExample = () => { logoCanvases.current = {}; patch(() => structuredClone(EXAMPLE_RECIPE)); setSelected(null); setPicking(false); };
   const pickRow = (rowId) => { setPicking(false); navigate(`${base}/custom?row=${encodeURIComponent(rowId)}&via=picker`); };
 
@@ -1958,6 +2060,11 @@ export default function CustomStudioPage() {
         {recipe.photo && (
           <Section {...sec('polish')} title={s.secPolish} hint={s.polishHint}>
             <div data-custom-polish data-custom-polish-distance={polish?.distance ?? ''} data-custom-polish-size={polish?.size || ''}>
+              {/* Kort custom-make-it-real-button: THE promoted action of the panel. */}
+              <button type="button" className="pl-btn pl-btn-sm w-full mb-1" disabled={realBusy || polishBusy || aiBusy || !recipe.layers.length} onClick={makeReal} data-custom-make-real>
+                {realBusy || polishBusy ? <Working label={s.realWorking} /> : s.realBtn}
+              </button>
+              <p className="text-[10px] text-[var(--fg-3)] leading-snug mb-2">{recipe.surface?.depth ? s.realHint : s.realHintFirst}</p>
               <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
                 <span className="w-24 shrink-0">{s.polishMaterial}</span>
                 <select value={material} onChange={(e) => setMaterial(e.target.value)} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
