@@ -14125,7 +14125,7 @@ created: 2026-11-08
 
 ---
 id: custom-guardrail-v2-logo-is-the-customers
-status: todo
+status: done
 priority: P1
 tags: [custom, strategi, ai, polish]
 created: 2026-11-08
@@ -14136,9 +14136,12 @@ created: 2026-11-08
 **Fix:** uppdatera räckets text i BACKLOG-strategikortet och i `polish.js`-huvudet; korten nedan bygger det. Ingen kod i det här kortet.
 **End user:** du slarvar fram var mönstret ska sitta, trycker på en knapp, och skon ser ut som om fabriken gjort den. Loggan sitter exakt där du satte den.
 
+### Läge 2026-11-08 (produlog-4c, Opus)
+KLAR. Räcket står i `polish.js`-huvudet och styr koden i 25052a1 (märket = logolager + loggmönster läggs tillbaka exakt; generiska mönster får AI:ns geometri i egna färger; ytfärger behåller AI:ns ljus). Detta kort är räckets text.
+
 ---
 id: custom-make-it-real-button
-status: todo
+status: done
 priority: P1
 tags: [custom, ai, polish, ux, plg]
 created: 2026-11-08
@@ -14148,17 +14151,26 @@ created: 2026-11-08
 **Exakt fix (hypotes, mät först):** (1) en knapp överst i putsens sektion, promotad (den enda fyllda knappen i panelen när det finns minst en fyllning): "✨ Gör den till en riktig produkt (≈30 s)", med stegen som statusrad medan det pågår: "Rättar kanterna mot sömmarna…" → "Läser skons form…" → "Böjer mönstret…" → "Bakar in designen i materialet…". (2) Kedjan: för varje yta utan `aiFrom` som är handritad (paint eller poly med ≤ 12 punkter): `snapEdge(z)` (den har redan skissen som prompt och klipper till skiss + marginal); sedan `readShape()` om `recipe.surface` saknas; sedan `bend` = 0,5 på varje mönster och logga som saknar eget värde (skriv värdet i lagret, så det syns i reglaget och kan ändras); sedan `polishNow()`. Allt som ETT ångra-steg (`patch` med gemensam key). (3) En fyllning som efter snäppningen hamnar utanför sin yta (loggans mittpunkt utanför masken) flyttas in till ytans mittpunkt, statusrad "Loggan flyttades in på ytan". (4) Första gången: djupmodellen är 27 MB, så raden under knappen säger "Första gången hämtas AI:n (≈27 MB), sedan går det på några sekunder". (5) PLG: knappen ersätter inget, men de fyra delstegen flyttar bakom "Avancerat" i respektive sektion (grinden: EN promotad handling). (6) Mät: Tour-fotot med Calles skiss → bild före/efter, bedömd av domaren i `custom-real-product-judge`.
 **End user:** rita slarvigt, släpp loggan, välj mönster, tryck på en knapp. Trettio sekunder senare ser skon fabriksgjord ut.
 
+### Läge 2026-11-08 (produlog-4c, Opus)
+KLAR i 94e8faa. Promotad knapp överst i putsens sektion, statusraden visar stegen. `snapPolyOf()` (ur `snapEdge`), djupet läses om det saknas, `bend` 0,5 där inget eget värde finns, logga utanför rättad yta flyttas in, ETT ångra-steg, sedan `polishNow` (läser nu `recipeRef` + `designKeyOf`). Mätt på Maja-skon: 31 s; sidan 6 → 26 punkter längs kragens och tåhättans söm, hälkappan oförändrad (AI:n hittade ingen del). Domaren: deterministiska halvan slår skissen 6–0 (`specs/custom-puts-dom-2026-11.md`). Före/efter: /Users/calpa/PA/l/gor-den-riktig.png. **Avvikelse:** delstegen (dra kanten, läs formen, Böjning) ligger kvar där de var i stället för bakom Avancerat; de är redan inne i underpaneler, inte promotade. **Sett:** underkanten mot sulan blir lite taggig efter snäppningen.
+
 ---
 id: custom-polish-pattern-follows-surface
-status: todo
+status: doing
 priority: P1
 tags: [custom, ai, polish]
 created: 2026-11-08
+owner: produlog-4c [399bee]
+claimed: 2026-11-08 19:22
 ---
 ## Putsen får forma MÖNSTRET efter skon, bara loggan läggs tillbaka exakt
+Rör: src/lib/customizer/ src/components/customizer/ supabase/functions/custom-polish/ tests/unit/customizer.test.js tests/e2e/custom-studio.spec.js evals/custom-real/ specs/custom-puts-dom-2026-11.md
 **Mätt i koden (Fable 2026-11-08):** `polishNow` lägger tillbaka vår mönsterpanel (relight behåller vår geometri, bandet runt klistras platt) och klipper varje förändring AI:n gjort i mönstrets flöde. Det var rätt när räcket var "rör inget", och fel under skyddsräcke v2: ett rutmönster måste få bågna över vristen och försvinna in under sömmen, och det kan bara den som ser skon göra.
 **Exakt fix (hypotes, mät först):** (1) I `polishNow`: paste-back/relight gäller bara LOGGOR (`inkAlpha` räknad mot ett recept utan logolager, inte utan alla icke-färglager), och påhittade märken (`inventedMarks`) som förut. (2) Inuti en mönsterpanel: AI:ns pixlar, men med `keepColour` mot vår rendering i ett brett band (0,6–1,4) så kulörerna förblir klubbens; mönstret får alltså flytta sig, inte byta färg. Mönster med `tile: 'logo'` räknas som logga (kundens märke) och behåller dagens relight. (3) Prompten får panelmasken som tredje bild ("the printed area; let the print follow the material's surface and disappear under the seams; keep the print's colours") och meningen "the pattern may bend with the shoe's shape". (4) Drift-mätningen (`logoDrift`) körs bara på loggorna; för panelen mäts i stället "pattern follows surface": korrelation mellan AI:ns och vår panel i lågupplöst (blur 2 %), som ska vara hög (samma mönster) medan högfrekvensen får skilja. (5) A/B i samma sele: Gemini 2.5 Flash Image (finns) mot FLUX Kontext via fal.ai (`FAL_KEY` finns i planen för `custom-surface-maps`); samma prompt, samma bilder, domaren avgör. Först då är "fal.ai i stället?" en fråga med svar.
 **End user:** rutorna följer skons form och viker in under sömmen, i exakt klubbens färger, och vapnet står stilla.
+
+### Läge 2026-11-08 (produlog-4c, Opus)
+Klient KLAR i 25052a1: `snapToPalette()` (paint.js, testad) behåller AI:ns mönstergeometri och snäpper färgerna till mönstrets egna; bara märket (logga + loggmönster) relightas på plats; drift mäts bara där. Prompten (PROMPT_TWO) säger att mönster får följa ytan och sluta vid sömmen, logga/vapen exakt. **EJ DRIFTSATT** (Calle: `supabase functions deploy custom-polish --remote=ouobcxtqrpwilwoscqsq --yes`). Provat mot gamla prompten: färgerna rätt, mönstret rakt (prompten bad om det). **Kvar:** driftsätt → ny puts på Maja-rutorna (inloggad, gästkvoten 3/dygn är slut i dag) → lägg bilden som `evals/custom-real/shots/maja-checks/gemini.png` och kör domaren. fal.ai-varianten kräver `FAL_KEY` (finns inte i koden i dag) + en edge-väg.
 
 ---
 id: custom-real-product-judge
@@ -14171,3 +14183,11 @@ created: 2026-11-08
 **Varför:** utan ett mått är varje puts en smaksak, och frågan "byta modell?" går inte att besvara. Katalogevalerna har redan en VLM-domare (`project_catalog_quality_evals`); samma sele får en ny fråga.
 **Exakt fix:** (1) `evals/custom-real/`: en uppsättning om 6 bilder (Tour-fotot med Calles skiss 2026-11-08, Maja-skon med rutmönster, en keps eller väska ur demodatan) × varianterna {vår rendering, vår + rättad kant + böjning, Gemini-puts, fal.ai-puts}. (2) Domarfrågan, blind och parvis: "Två bilder av samma produkt. Vilken ser ut som ett riktigt foto av en färdig produkt, och vilken ser ut som en mockup med pålagd grafik? Svara A eller B och en mening varför." Tre körningar per par, majoritet. (3) Loggkontroll per bild: `logoDrift` ≤ 38 och antal loggor oförändrat, annars diskad oavsett dom. (4) Resultatet skrivs i `specs/custom-puts-dom-2026-11.md` med bilderna; tröskel för väg 3 (AI äger mönstret): vinner i ≥ 4 av 6 par mot vår bästa deterministiska variant. (5) Calle ser samma par och svarar själv: domaren kalibreras mot honom (smak är vallgraven).
 **End user:** när vi säger "ser ut som en riktig produkt" har någon utan vår stolthet i spelet tittat och hållit med.
+
+### Läge 2026-11-08 (produlog-4c, Opus)
+Selen KLAR i f0afe1e: `node evals/custom-real/run.mjs` (blind parvis, båda ordningar × 3, loggdrift > 38 diskar, cache per bildhash, `claude-opus-5-5`). 1 av 6 fall: `maja-checks` (skiss vs deterministisk) → 6–0 för deterministisk. **Kvar:** fem fall till (Tour med Calles skiss behöver Goatlane-fotot; en keps/väska), Gemini-varianten efter driftsättning, fal.ai-varianten, och Calles egna domar på samma par.
+
+
+### Läge 2026-11-08
+Fem fall till, Gemini- och fal.ai-varianter, Calles egna domar
+
