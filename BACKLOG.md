@@ -13955,7 +13955,7 @@ Kvar: fråga Fabian vilka av frågorna ovan som faktiskt ställs (smärtstillare
 
 ---
 id: custom-fair-next-club-swap
-status: todo
+status: done
 priority: P1
 tags: [custom, goatlane, ux]
 created: 2026-11-08
@@ -13965,9 +13965,12 @@ created: 2026-11-08
 **Fix (hypotes, mät först):** finns redan exakt EN logga i receptet när en ny klistras in eller laddas upp: byt `logo`-id i alla lager som pekar på den (logolager OCH mönster med `tile: 'logo'`), behåll x/y/width/rotation/tint, behåll den gamla i `recipe.logos` så ⌘Z tar tillbaka den (ett ångra-steg). Statusrad: "Loggan bytt på 2 ställen. ⌘Z = tillbaka." Fler loggor än en: som i dag. Kundens namn tas från den nya filen (det gör det redan när fältet är tomt; töm fältet vid bytet).
 **End user:** nästa klubbchef ställer sig vid montern, Fabian trycker ⌘V och skon bär deras vapen där det förra satt.
 
+### Läge 2026-11-08 (produlog-4c, Opus)
+KLAR i e1517e2. `swapLogo()` i `src/lib/customizer/club.js`: exakt en logga i bruk + en ny (⌘V, bildadress, uppladdning) = byte i logolager och loggmönster, samma x/y/width/rotation, ett ångra-steg, kundens namn ur nya filen, gamla loggan bort ur listan när inget pekar dit. **Hypotesen föll på en punkt:** att behålla `tint` gjorde nya vapnets guld vitt (förra klubbens "Behåll kontur, vitt"); bytet nollställer `tint`/`tintMode`, så nya loggan visas i sina egna färger. Verifierat i Chrome på Maja-skon, ⌘Z återställer helt. Fler loggor än en: läggs till som förut.
+
 ---
 id: custom-fair-colours-from-logo
-status: todo
+status: done
 priority: P1
 tags: [custom, goatlane, ux]
 created: 2026-11-08
@@ -13977,9 +13980,12 @@ created: 2026-11-08
 **Fix:** en rad under loggan när den byts eller laddas upp: "🎨 Ge ytorna klubbens färger" → varje befintligt färglager får palettens färg i ordning (största ytan den dominanta, nästa ytan nästa), ett ångra-steg; inga färglager = ett på varje ritad yta. Visar prickarna som läggs på i raden, så resultatet syns före klicket.
 **End user:** loggan in, ett klick, skon är i klubbens färger.
 
+### Läge 2026-11-08 (produlog-4c, Opus)
+KLAR i e1517e2. `clubColours()` (club.js) + raden "🎨 Färga ytorna i loggans färger" med prickarna under loggan i Bilder (syns när det finns ritade ytor). Största färgade ytan får loggans huvudfärg (palettens ordning: färger före neutrala, störst andel först), nästa yta nästa; inga färglager = ett per ritad yta, under loggor/mönster. Paletten tas från loggan som sitter på produkten. Verifierat: röd/gul klubblogga → hälflik röd, hälkappa gul, ⌘Z tillbaka.
+
 ---
 id: custom-try-link-qr
-status: todo
+status: done
 priority: P1
 tags: [custom, goatlane, share]
 created: 2026-11-08
@@ -13988,6 +13994,9 @@ created: 2026-11-08
 **Mätt 2026-11-08:** provlänken kopieras till urklipp; på en mässa finns ingen väg till klubbchefens telefon utan att fråga efter nummer/mejl. Länken finns bara inloggad och kräver produkt ur sortimentet (rätt för Fabian).
 **Fix:** när länken är klar: en QR-kod (klientgenererad, liten lib från cdnjs eller 2 kB egen, ingen tjänst) stor nog att skannas på en armlängd, med "Skanna med kameran" och Kopiera kvar bredvid; helskärm vid klick. Spåra `custom_try_link` med `qr: true` när QR visats.
 **End user:** klubbchefen håller upp telefonen, och designen ligger i hens hand innan hen gått vidare.
+
+### Läge 2026-11-08 (produlog-4c, Opus)
+KLAR i 9f90dd5. `TryLinkQr.jsx` under provlänken: 112 px QR + "Skanna med telefonens kamera…", klick = helskärm (över samtyckesrutan, Esc/klick stänger), spåras `custom_try_link {qr:true}`. `qrcode-generator` (MIT, 0 beroenden) i egen chunk 7,7 kB gz, laddas först när en länk finns. Avläst med jsQR → exakt länken. Skaparens sida kräver inloggning, så komponenten verifierades monterad i dev (ingen e2e). ⚠️ En dev-server som startats före `npm install` hittar inte paketet: starta om den.
 
 ---
 id: custom-mobile-studio-sticky
