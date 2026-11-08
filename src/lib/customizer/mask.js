@@ -441,7 +441,7 @@ export function snapPrompt(brush, w, h, product = null, { inset = 0.02, margin =
 // answer, the painted part is several colours (a print, a two-tone panel) and
 // the answer is returned untouched.
 
-function srgbToLab(r, g, b) {
+export function srgbToLab(r, g, b) {
   const f = (c) => { c /= 255; return c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92; };
   const R = f(r); const G = f(g); const B = f(b);
   const k = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);

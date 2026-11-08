@@ -11,6 +11,8 @@
 //
 // Pure functions over ImageData-like { width, height, data }.
 
+import { srgbToLab } from './mask.js';
+
 /** Rec. 709 luma of every pixel, 0..1. */
 export function luminance(img) {
   const { data } = img;
@@ -224,6 +226,23 @@ export function keepColour(ours, theirs, mask, { min = 0.8, max = 1.2 } = {}) {
     let r = lo > 1 ? lum(t, i) / lo : 1;
     r = r < min ? min : r > max ? max : r;
     for (let c = 0; c < 3; c++) d[i + c] = t[i + c] + (Math.min(255, o[i + c] * r) - t[i + c]) * k;
+  }
+  return out;
+}
+
+/**
+ * Where the AI changed the COLOUR, not the light (kort custom-polish-keeps-photo-colours,
+ * Calle 2026-11-08: Gemini painted the photo's own navy heel tab white, outside
+ * every area the customer drew). Compares a/b in Lab and ignores L, so shadows and
+ * gloss stay the AI's. Returns a 0/255 mask inside `mask`.
+ */
+export function recolouredMask(ours, theirs, mask, { maxDelta = 12 } = {}) {
+  const out = new Uint8Array(mask.length);
+  const o = ours.data; const t = theirs.data;
+  for (let p = 0, i = 0; p < mask.length; p++, i += 4) {
+    if (mask[p] < 128) continue;
+    const a = srgbToLab(o[i], o[i + 1], o[i + 2]); const b = srgbToLab(t[i], t[i + 1], t[i + 2]);
+    if (Math.hypot(a[1] - b[1], a[2] - b[2]) > maxDelta) out[p] = 255;
   }
   return out;
 }

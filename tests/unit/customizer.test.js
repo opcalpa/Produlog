@@ -541,6 +541,20 @@ describe('keepColour: the AI brings light, never a new colour (Calle 2026-11-06)
   });
 });
 
+import { recolouredMask } from '../../src/lib/customizer/paint.js';
+describe('recolouredMask: the AI may change the light, never the colour (custom-polish-keeps-photo-colours)', () => {
+  const px = (...rgbs) => ({ width: rgbs.length, height: 1, data: new Uint8ClampedArray(rgbs.flatMap((c) => [...c, 255])) });
+  it('flags a navy part painted white, not a navy part made darker or a white part shaded grey', () => {
+    const ours = px([31, 58, 95], [31, 58, 95], [235, 235, 232]);
+    const theirs = px([240, 240, 240], [20, 38, 64], [170, 170, 168]);
+    expect(Array.from(recolouredMask(ours, theirs, new Uint8Array([255, 255, 255])))).toEqual([255, 0, 0]);
+  });
+  it('only looks inside the mask', () => {
+    const ours = px([31, 58, 95]); const theirs = px([240, 240, 240]);
+    expect(Array.from(recolouredMask(ours, theirs, new Uint8Array([0])))).toEqual([0]);
+  });
+});
+
 import { productMask } from '../../src/lib/customizer/mask.js';
 import { PRODUCT_ZONE, allZones, zoneById } from '../../src/lib/customizer/compose.js';
 describe('the whole product is an area (kort custom-product-is-default-area)', () => {

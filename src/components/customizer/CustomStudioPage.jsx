@@ -30,7 +30,7 @@ import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../
 import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts } from '../../lib/customizer/mask';
 import { maskToPolygon } from '../../lib/customizer/contour';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
-import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour } from '../../lib/customizer/polish';
+import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask } from '../../lib/customizer/polish';
 import { nearestAspect, padToAspect, hexToRgb } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
@@ -1082,7 +1082,16 @@ export default function CustomStudioPage() {
         const z = zoneById(recipe, l.zone); if (!z) continue;
         const m = cache.zone(z).mask; for (let p = 0; p < m.length; p++) if (m[p] > cmask[p]) cmask[p] = m[p];
       }
-      const lit = keepColour(ours, theirs, cmask);
+      // Soft rim: a hard stop at the area's edge left a dark patch with a sharp
+      // border where the AI had laid its own material over it (Calle 2026-11-08).
+      let lit = keepColour(ours, theirs, featherMask(cmask, W, H, 3));
+      // The rest of the product is the customer's too: where the AI changed the
+      // COLOUR of a part nobody drew (the photo's navy heel tab painted white),
+      // our colour comes back with the AI's light on it.
+      const productMask = cache.zone(PRODUCT_ZONE).mask;
+      const recol = recolouredMask(ours, lit, productMask);
+      let recoloured = 0; for (let p = 0; p < recol.length; p++) if (recol[p]) recoloured++;
+      if (recoloured) lit = keepColour(ours, lit, featherMask(growMask(recol, W, H, 2), W, H, 3));
       // Marks the AI invented elsewhere in the customer's colours (logo palettes and
       // area colours, e.g. a blue panel it "completed" past the area) go too.
       const pal = [...new Set([
@@ -1100,7 +1109,7 @@ export default function CustomStudioPage() {
       const img = canvasOf(pasteBack(ours, lit, alpha));
       setPolish({ key, img, drift: false, moved: drift || inventedPx > W * H * 0.0005, invented: inventedPx, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model });
       setShowAi(true);
-      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', drift, invented: inventedPx, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', drift, invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
       setStatus(frame ? s.polishFrame : (drift || inventedPx > W * H * 0.0005) ? s.polishPutBack : '');
     } catch (e) {
       console.warn('[custom] polish failed', e);

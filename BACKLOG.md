@@ -13841,7 +13841,7 @@ Byggt. Komponenten `Info` (CustomStudioPage.jsx): ⓘ med tooltip vid hover, pop
 
 ---
 id: custom-polish-keeps-photo-colours
-status: todo
+status: done
 priority: P1
 tags: [custom, ai, polish, goatlane]
 created: 2026-11-08
@@ -13849,4 +13849,57 @@ created: 2026-11-08
 ## AI-putsen får inte byta kulör någonstans på produkten, inte bara inne i dina ytor
 **Fynd (Calle 2026-11-08, skärmbilder):** på Tour-skon med navy sida + navy hälkappa blev fotots egen hälflik (navy mocka) vit i AI-versionen, och hälkappan fick en mörkare plätt med hård kant och ljus rand ytterst. **Orsak läst i koden (Opus 2026-11-07):** `keepColour` (paint.js:216) skyddar bara pixlar i `cmask` = dina färgade ytor, och släpper 0,8–1,2 × ljushet där. Allt som redan fanns i fotot (hälflikens mocka) har inget skydd alls, så Gemini målade om den. Plätten är AI:ns navy mocka på kappan, klippt exakt vid ytans mask (hård kant), med vår färg tillbaka innanför.
 **Exakt fix (hypotes, mät först):** (1) samma regel över HELA produktmasken (`cache.zone(PRODUCT_ZONE).mask`), inte bara `cmask`: där AI:n bytt kulör (Lab-avstånd utan L, tröskel ~12) läggs vår bild tillbaka, där den bara ändrat ljus (L inom 0,8–1,2) får den stå. Lab-kulörjämförelse finns redan som `srgbToLab` i mask.js (kort `custom-ai-snap-edge`). (2) Masken för tillbakaläggningen fjädras (`featherMask`, ~6 px) så ingen hård kant uppstår. (3) Mät på exempelskon med en målad häl: andel produktpixlar vars kulör AI:n ändrat före/efter (mål < 1 %), och att skuggor och glans fortfarande kommer från AI:n (medel-L-skillnad kvar). (4) `trackActivation` får `recoloured` (antal pixlar) så vi ser hur ofta Gemini gör det.
+### Läge 2026-11-08 (Opus, produlog-4c)
+Byggt. `recolouredMask(ours, theirs, mask)` (paint.js): pixlar i produktmasken där AI:n flyttat kulören (Lab a/b-avstånd > 12, L ignoreras). I `polishNow`: (1) skyddet i dina färgytor går nu genom en fjädrad mask (`featherMask` 3 px), så ingen hård kant; (2) över HELA produkten: där kulören flyttats läggs vår färg tillbaka med AI:ns ljus (`keepColour` på den växta + fjädrade masken), så fotots egen navy hälflik inte kan bli vit. `trackActivation` får `recoloured` (antal pixlar). `srgbToLab` exporteras ur mask.js. **Mätt i Chrome på exempelskon (fejkat AI-svar: allt 8 % ljusare + fotots navy-rand målad vit):** 9 876 av 9 921 vitmålade navy-pixlar flaggade, ljusändringen inte flaggad, 91 ms på 1638×2048. Unit-tester: navy→vit flaggas, navy→mörkare och vit→grå skugga gör det inte. **Inte gjort:** ett riktigt Gemini-anrop på Calles foto (fotot finns bara i hans webbläsare): kör putsen på samma sko och se att hälfliken står kvar navy.
 **End user:** AI-versionen ger ljus och material. Den byter aldrig färg på en del av skon du inte rört, och den lämnar ingen skarp fläck.
+
+---
+id: custom-select-on-canvas
+status: todo
+priority: P1
+tags: [custom, ux, canvas]
+created: 2026-11-08
+---
+## Klicka på det du ser: färgen, loggan eller mönstret på bilden blir markerat, och raden i panelen tänds och rullas fram
+**Calle 2026-11-08:** "klicka mig till de olika lagren och placerade färger/objekt och få dem markerade i verktyget, kanske dubbelklick är säkrare, och se tydligt i lagerlistan vilken som blivit markerad." **Mätt i koden (Fable):** en logga går att klicka och dra (`logoAt`, Calle 2026-11-06). En färg eller ett mönster går INTE att klicka: `onPointerDown` känner bara loggor, allt annat på bilden gör ingenting. Markerad rad får bakgrund (`bg-3`) men rullas inte fram (`scrollIntoView` finns inte i filen), så en markering långt ned i listan syns inte. När en yta är vald med ett verktyg i handen går varje klick till verktyget (ny punkt eller penseldrag), så man kan inte "klicka sig vidare" förrän man tryckt Klar.
+**Dom:** enkelklick markerar, dubbelklick öppnar. Markering är aldrig förstörande (den ändrar inget, bara vad panelen visar), så den behöver inget dubbelklick som skydd; Figma, Canva och Keynote markerar på ett klick och går djupare på dubbelklick. Det som KAN gå fel är verktyget i handen, och det löses med en regel, inte ett dubbelklick: ett klick på bilden när inget verktyg är i handen markerar; Esc eller Klar lägger ifrån sig verktyget.
+**Exakt fix (hypotes, mät först):** (1) `fillAt(x, y)`: loggan överst (som i dag), annars den minsta ytan vars mask täcker punkten (`zoneAtPoint`, finns) och dess översta synliga fyllning i ritordning; ingen fyllning → ytan själv; bakgrund → avmarkera. (2) Enkelklick utan verktyg i handen → `setSelected` på fyllningen; ytan den ligger i öppnas (sker redan via `activeArea`). Dubbelklick → `bodyOpen = true` (lagrets inställningar). (3) Markerad fyllning syns på bilden: ytans kontur i en tunn streckad linje (samma blå som loggramen, inte den fyllda masken som i ritläget), så man ser VAD som markerades. (4) Panelraden: `ref` + `scrollIntoView({ block: 'nearest' })` när `selected` byter, och en tydligare markör än bakgrund (vänsterkant i accentfärgen, som inspektorn). (5) Esc avmarkerar/lägger ifrån sig verktyget (finns delvis: kontrollera `keydown`). (6) Hover: pekaren blir en hand över något klickbart, statusraden säger "Klicka = markera · dubbelklick = inställningar" bara när något finns under pekaren. Mät i Chrome: klicka på hälkappans navy → raden "Färg" under Hälkappa bak tänds och syns utan att rulla för hand; klicka på bakgrunden → inget markerat. E2e: ett klick-fall i custom-studio.spec.js.
+**End user:** du pekar på det du vill ändra i bilden, och panelen visar just det. Dubbelklick öppnar inställningarna.
+
+---
+id: custom-logo-transform-handles
+status: todo
+priority: P1
+tags: [custom, ux, canvas, logo]
+created: 2026-11-08
+---
+## Loggan ändrar storlek och vrids direkt på bilden: hörnhandtag och en vridknopp, som i katalogen
+**Calle 2026-11-08:** "på utritad logo kunna ändra storlek och vrida runt ute på canvasytan." **Mätt i koden (Fable):** storlek och vinkel finns bara som reglage i panelen (`Slider` för width och rotation, CustomStudioPage.jsx ~1510); på bilden finns draget och en streckad ram runt markerad logga (överlägget ritar den vridna rektangeln). Katalogens omslag HAR redan handtag: `CoverTransformFrame.jsx` (sex handtag för loggor, hörn för text, vridknopp, läge per roll), men den är bunden till DOM-noder och katalogens markeringsstore, medan studions logga är en canvas-pixelbild med `x, y, width, rotation` i fotots px. Koppla före skapa: gesten är densamma, ritningen är det inte.
+**Exakt fix (hypotes, mät först):** (1) lyft gestmatten ur `CoverTransformFrame` till `src/lib/transformGesture.js` (ren, testbar): skala kring mitten från ett hörn (bevarar proportion; Alt = kring motsatt hörn), vrid från knoppen med vinkeln mot mitten (Shift = steg om 15°), minsta bredd. (2) Överlägget ritar handtagen på den redan ritade ramen: fyra hörn + en knopp ovanför överkanten, i SKÄRM-storlek per zoom (som punkterna gör i dag). (3) `onPointerDown` träffar handtagen före `logoAt` (`hitNodes`-liknande, 9 skärm-px), draget uppdaterar `width`/`rotation` via `patch` med samma session som loggdraget (ETT ångra-steg), och panelens reglage följer med live. (4) Pekare per handtag (nwse-resize osv., grab på knoppen). (5) Mönster: ingen ram (det fyller ytan); vinkel kvar som reglage. Mät i Chrome: dra ett hörn → bredden ändras proportionellt, vrid knoppen → vinkeln i panelen följer, ⌘Z tar tillbaka båda i ett steg. E2e: ett hörndrag i custom-studio.spec.js.
+**End user:** ta i hörnet och dra så blir loggan större, ta i knoppen så vrids den. Inga reglage att leta efter.
+
+---
+id: custom-images-library
+status: todo
+priority: P2
+tags: [custom, ux, images, library]
+created: 2026-11-08
+---
+## Bilder är en riktig lista: klicka en bild, se var den sitter, lägg den på en yta, hämta fler ur kontots bibliotek eller från en URL
+**Calle 2026-11-08:** "Ska Images vara en egen del eller en dold funktion i Areas? Addera med +, dra under ett lager eller fritt över alla; hämta ur kontots bibliotek per kategori (primärt loggor), PNG/SVG-URL eller upload. Dagens Images är bra men man tror att man kan göra mer när man förstorat den: den visar bara en bild och inget går att klicka." **Mätt (Fable):** sektionen Bilder = "Ladda upp logga" + rader med namn och palettprickar, inget klickbart (CustomStudioPage.jsx ~1336). Kontots bibliotek har redan kategorin `logo` (`assetCategories.js`: mood · logo · banner · texture · frame, lagrade i `image.tags.tags`), men studion ser det inte. Lagerordningen i studion är global ritordning och varje fyllning hör till EN yta; "fritt över alla lager" = ytan Hela produkten.
+**Dom:** Bilder förblir en egen sektion (domen 2026-11-06 står: en bild används på flera ytor, så den är inte en egenskap hos en yta), men den ska bete sig som en lista och inte som en kvittorad. Tre sorters "mer" ska finnas när den förstorats: vad bilden ÄR (namn, sort), VAR den sitter, och hur man får in FLER.
+**Exakt fix (hypotes, mät först):** (1) Raden är klickbar: markerar bilden, visar "sitter på: Sidan, Hälfliken" (klick på ett namn = markera det lagret), en rad med handlingar: "Lägg på <aktiv yta>" (= `addLayer('logo')` med den bilden), byt sort (logo · mönsterruta · bild, kortet `custom-images-as-assets`), döp om, ta bort (bara när oanvänd, annars säger raden var den används). (2) "+" vid rubriken öppnar tre val: Ladda upp · Klistra in en bildadress (PNG/SVG, hämtas via samma proxy som produktfoton, `photoCorsHint`-vägen) · Hämta ur biblioteket (varumärkets bilder, kategorin Logos först, sedan övriga; `ASSET_CATEGORIES`, `primaryCategory`). (3) Dra en bild från Bilder till bilden = ny loggfyllning i den minsta ytan under släpp-punkten (`dropLogo` finns), på Hela produkten om ingen yta. (4) Lagerordning: "dra under ett specifikt lager" = dra en fyllningsrad mellan ytor i panelen eller ⋯ → "Flytta till yta ▾"; egen skiva efter 1–3, för i dag flyttar man bara loggor genom att dra dem i bilden. Mät: tom-vyn för Bilder säger EN handling ("Släpp loggan här eller tryck +"), WOW-grinden på nya knappar (en promotad: +). E2e: hämta ur biblioteket med en seedad logga.
+**End user:** dina loggor och bilder är en lista du kan jobba i: klicka en, se var den används, lägg den på en yta, och hämta nya från kontots bibliotek utan att leta upp filen igen.
+
+---
+id: custom-area-body-no-headings
+status: todo
+priority: P1
+tags: [custom, ux, copy]
+created: 2026-11-08
+---
+## En öppnad yta har inga underrubriker: raden är rubriken, fyllningarna är listan, formen är sista raden
+**Calle 2026-11-08 (skärmbild):** "otydligt när man förstorar en yta: Shape minimerad med massa saker inuti, sen On this area som inte går att minimera. Språket håller inte Apple/Canva-nivå. Ska On this area ingå i Shape och rubriken tas bort, man väljer ju en yta och ser allt för den?" **Mätt (Fable):** kroppen under en yta har två nivåer med olika beteende: en hopfällbar rad "Ytan/Shape · kontur · 9 klick" och en fast versalrubrik "På ytan/On this area" följd av fyllningarna och tre +-knappar. Två rubriker för ett objekt med 1–3 rader innehåll, varav den ena bär en sammanfattning och den andra inte, och ordet "klick" beskriver hur ytan gjordes, inte vad den är.
+**Dom (så gör Keynote och Figma):** det markerade objektet ÄR rubriken; inuti finns bara rader. Keynote visar inga "Shape"-rubriker för en markerad form, bara egenskaperna. Figma har sektionsrubriker, men varje rubrik är en kontrollrad ("Fill  +") och tomma sektioner är en rad. Formen är en engångshandling (man ritar ytan en gång), fyllningarna är vardagen (byta färg, flytta logga), så vardagen står först och formen sist. Ingen rubrik tas bort som funktion: båda blir rader.
+**Exakt fix (hypotes, mät först):** kroppen under en öppnad yta blir en lista, uppifrån: (1) fyllningarna som rader (Färg ●, Logga · Pine Hollow, …), markerad rad med markör; (2) EN rad med de tre tilläggen som i dag ("+ Färg · + Logga · + Mönster"), ingen rubrik över; tom yta visar bara den raden (tom-vyn ÄR handlingen, "Tomt än…" bort); (3) sist en rad som ser ut som fyllningsraderna: "Formen · kontur, 9 punkter ›" / "Shape · outline, 9 points ›" som öppnar ritläget (verktygsraden, AI-knappen, kanten, Klar/Ta bort), med samma chevron som lagerraderna. Ny yta öppnar ritläget direkt som i dag. Hela produkten: samma lista utan formrad, dess ⓘ bär "syns var som helst på produkten, aldrig på bakgrunden". Ord: "klick" → "punkter"/"points" (det är vad de är när ytan är klar), "Ytan"/"Shape" → "Formen"/"Shape", "På ytan"/"On this area" försvinner som rubrik. Mått före/efter på en öppnad yta med en färg: textrader och versalrubriker (nu 2 rubriker + 1 sammanfattning; mål 0 rubriker). Test: e2e `data-custom-area-shape` och `data-custom-area-fills` behålls som fästen på de nya raderna.
+**End user:** öppnar du hälkappan ser du vad som ligger på den, en rad för att lägga till mer, och sist formen om du vill rita om. Inga mellanrubriker att läsa.

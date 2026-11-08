@@ -8,7 +8,7 @@
 
 import { supabase } from '../supabase';
 
-export { logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour } from './paint.js';
+export { logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask } from './paint.js';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
