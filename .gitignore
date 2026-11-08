@@ -40,3 +40,7 @@ evals/design-judge/anchors/**/.DS_Store
 
 # Claude Code: statusradens progress-fil, runtime-artefakt (Calle 2026-10-20)
 .claude/progress.json
+
+# custom-real-product-judge: bilderna och domcachen är lokala
+evals/custom-real/shots/
+evals/custom-real/cache/
