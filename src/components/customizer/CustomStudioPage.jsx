@@ -31,6 +31,7 @@ import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from 
 import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea } from '../../lib/customizer/mask';
 import { maskToPolygon, pickParts } from '../../lib/customizer/contour';
 import { logosInUse, swapLogo, clubColours } from '../../lib/customizer/club';
+import TryLinkQr from './TryLinkQr';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight } from '../../lib/customizer/polish';
 import { nearestAspect, padToAspect, hexToRgb } from '../../lib/customizer/paint';
@@ -2036,6 +2037,7 @@ export default function CustomStudioPage() {
                     <input readOnly value={tryLink.url} onFocus={(e) => e.target.select()} className="flex-1 min-w-0 text-[11px] px-1.5 py-1 rounded border border-[var(--line)] bg-[var(--bg)]" data-custom-try-url />
                     <button type="button" className="underline" onClick={() => copyTryLink(tryLink.url)}>{s.tryLinkCopy}</button>
                   </div>
+                  <TryLinkQr url={tryLink.url} s={s} />
                 </div>
               )}
             </div>

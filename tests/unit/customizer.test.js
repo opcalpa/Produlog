@@ -745,3 +745,13 @@ describe('nästa klubb på mässan (custom-fair-next-club-swap + custom-fair-col
     expect(r.layers).toHaveLength(4);
   });
 });
+
+import { qrDataUrl } from '../../src/lib/qr.js';
+describe('provlänken som QR (custom-try-link-qr)', () => {
+  it('ger en SVG som bär länken', async () => {
+    const d = await qrDataUrl('https://getprodulog.com/t/abc123');
+    expect(d.startsWith('data:image/svg+xml')).toBe(true);
+    const svg = decodeURIComponent(d.split(',')[1]);
+    expect(svg).toMatch(/<svg[\s\S]*<path/);
+  });
+});
