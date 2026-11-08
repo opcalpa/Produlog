@@ -275,3 +275,67 @@ export function keepInk(img, rgb) {
   }
   return out;
 }
+
+/** Separable box blur of a w×h Float32Array (radius r), clamped at the edges. */
+export function boxBlur(src, w, h, r) {
+  if (r < 1) return Float32Array.from(src);
+  const tmp = new Float32Array(w * h); const out = new Float32Array(w * h);
+  const n = 2 * r + 1;
+  for (let y = 0; y < h; y++) {
+    const row = y * w; let s = 0;
+    for (let k = -r; k <= r; k++) s += src[row + Math.min(w - 1, Math.max(0, k))];
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = s / n;
+      s += src[row + Math.min(w - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let s = 0;
+    for (let k = -r; k <= r; k++) s += tmp[Math.min(h - 1, Math.max(0, k)) * w + x];
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = s / n;
+      s += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+    }
+  }
+  return out;
+}
+
+/**
+ * Kort custom-polish-relight-not-replace (Calle 2026-11-08: "mönstret förblir en
+ * platt dekal"): inside `alpha` keep OUR albedo (shape, colour, motif geometry)
+ * and take the AI's LIGHT. ratio = blur(L theirs) / blur(L ours), held to
+ * [min, max]; the blur (≈1 % of the width) keeps a motif the AI nudged from
+ * leaking in as a ghost edge. `grain` adds the AI's fine detail (creases, the
+ * material's grain), each pixel's offset clipped to ±`grainClip` so a moved
+ * motif edge (high contrast) never comes through, only texture (low contrast).
+ * Returns a copy of `onto` (default `theirs`) with ours-relit blended in by alpha.
+ */
+export function relight(ours, theirs, alpha, { min = 0.6, max = 1.3, blur, grain = 0.3, grainClip = 10, onto = theirs } = {}) {
+  const { width: w, height: h } = theirs;
+  const o = ours.data; const t = theirs.data;
+  const out = { width: w, height: h, data: new Uint8ClampedArray(onto.data) };
+  const d = out.data;
+  const n = w * h;
+  const Lo = new Float32Array(n); const Lt = new Float32Array(n);
+  for (let p = 0, i = 0; p < n; p++, i += 4) {
+    Lo[p] = 0.299 * o[i] + 0.587 * o[i + 1] + 0.114 * o[i + 2];
+    Lt[p] = 0.299 * t[i] + 0.587 * t[i + 1] + 0.114 * t[i + 2];
+  }
+  const r = Math.max(1, Math.round(blur ?? w * 0.01));
+  const Bo = boxBlur(Lo, w, h, r); const Bt = boxBlur(Lt, w, h, r);
+  // Fine detail = the AI's luminance minus a small blur of it (a few px).
+  const Ft = grain ? boxBlur(Lt, w, h, Math.max(1, Math.round(r / 4))) : null;
+  for (let p = 0, i = 0; p < n; p++, i += 4) {
+    const k = alpha[p] / 255;
+    if (!k) continue;
+    let ratio = Bo[p] > 1 ? Bt[p] / Bo[p] : 1;
+    ratio = ratio < min ? min : ratio > max ? max : ratio;
+    let g = 0;
+    if (Ft) { g = (Lt[p] - Ft[p]) * grain; g = g < -grainClip ? -grainClip : g > grainClip ? grainClip : g; }
+    for (let c = 0; c < 3; c++) {
+      const v = o[i + c] * ratio + g;
+      d[i + c] = d[i + c] + (v - d[i + c]) * k;
+    }
+  }
+  return out;
+}

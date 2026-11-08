@@ -118,6 +118,14 @@ export const PRODUCT_ZONE = Object.freeze({ id: 'zone-product', kind: 'product',
 export const allZones = (recipe) => [...(recipe?.zones || []), PRODUCT_ZONE];
 export const zoneById = (recipe, id) => (id === PRODUCT_ZONE.id ? PRODUCT_ZONE : (recipe?.zones || []).find((z) => z.id === id) || null);
 
+/**
+ * Kort custom-material-neutral-terms: a colour's shine follows the material the
+ * customer picked for the AI finish (velour and knit are matte, glass is glossy).
+ * Unset = 0.6, as before. Stored in the recipe, so the same recipe gives the same pixels.
+ */
+export const GLOSS_BY_MATERIAL = Object.freeze({ knit: 0.2, paper: 0.2, textile: 0.3, leather: 0.6, plastic: 0.9, glass: 0.9, metal: 0.9 });
+export const defaultGloss = (recipe) => GLOSS_BY_MATERIAL[recipe?.material] ?? 0.6;
+
 export function createPhotoCache(base) {
   const L = luminance(base);
   const zones = new Map();
@@ -242,7 +250,7 @@ export async function renderDesign(cache, recipe, logos = {}, surface = null) {
     }
     paintLayer(out, albedo, hit.mask, shading, {
       opacity: layer.opacity ?? 1,
-      gloss: layer.gloss ?? (layer.kind === 'color' ? 0.6 : 0.25),
+      gloss: layer.gloss ?? (layer.kind === 'color' ? defaultGloss(recipe) : 0.25),
     });
   }
   return out;

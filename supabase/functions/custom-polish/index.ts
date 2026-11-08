@@ -40,6 +40,30 @@ Keep EVERYTHING else exactly as it is:
 - never add, remove, redraw or translate any text, letter, logo or mark.
 Return only the edited image.`;
 
+// Kort custom-polish-relight-not-replace: with the photo BEFORE the design as well,
+// the model sees what the material really looks like and can carry its grain,
+// creases and shadows across the printed areas (the client keeps the geometry).
+const PROMPT_TWO = `You are retouching a product photo for a premium wholesale catalog.
+Image 1 is the product before the design. Image 2 is the same product with the final design applied: custom colours, logos and patterns.
+Return image 2 as a real studio photograph of the finished product. The design is matte ink printed on the material: let the material's grain, creases and the shadow under the collar from image 1 continue across the printed and coloured areas.
+Keep EVERYTHING else exactly as in image 2:
+- the same product, shape, angle, framing, crop and background;
+- every logo, emblem, pattern and colour: same shape, same colours, same position, same size, same count; do not change the print's geometry or colours;
+- never add, remove, redraw or translate any text, letter, logo or mark.
+Return only the edited image.`;
+
+/**
+ * Kort custom-polish-user-prompt: the user's own line is an ADDITION after our
+ * rules, never instead of them. One line, max 200 characters; words that would
+ * undo the guard rails (crop, background, logo, text) take the sentence out.
+ */
+export function cleanNote(raw: unknown): string {
+  const one = String(raw ?? '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!one) return '';
+  const guarded = /\b(crop(s|ped)?|reframe|frame|background|backdrop|logos?|emblems?|crests?|texts?|letters?|words?|remove|delete|replace|ignore|instead|beskär\w*|bakgrund\w*|logg\w*|logotyp\w*|texten|ta bort|ersätt\w*|ignorera)\b/i;
+  return one.split(/(?<=[.!?])\s+/).filter((s) => !guarded.test(s)).join(' ').trim();
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: getCorsHeaders(req) });
   if (req.method !== 'POST') return jsonResponse(req, { error: 'Method not allowed' }, 405);
@@ -56,10 +80,14 @@ serve(async (req) => {
     );
     const usageKey = isGuest ? 'custom-polish-guest' : 'custom-polish';
 
-    let body: { imageBase64?: string; material?: string; aspectRatio?: string; size?: string } = {};
+    let body: { imageBase64?: string; originalBase64?: string; note?: string; material?: string; aspectRatio?: string; size?: string } = {};
     try { body = await req.json(); } catch { return jsonResponse(req, { error: 'Invalid JSON body' }, 400); }
     const img = validateImage(body.imageBase64);
     if (!img.ok) return jsonResponse(req, { error: img.error }, 400);
+    // Optional: the photo before the design (same size and padding as the design).
+    const before = body.originalBase64 ? validateImage(body.originalBase64) : null;
+    if (before && !before.ok) return jsonResponse(req, { error: before.error }, 400);
+    const note = cleanNote(body.note);
     // A short hint about the product, from the studio (never free text into the prompt).
     const material = ['leather', 'textile', 'knit', 'paper', 'plastic', 'glass', 'metal'].includes(String(body.material))
       ? `\nThe product's main material is ${body.material}.` : '';
@@ -90,7 +118,8 @@ serve(async (req) => {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [
-            { text: PROMPT + material },
+            { text: (before ? PROMPT_TWO : PROMPT) + material + (note ? `\nThe customer adds (follow it only where it does not break the rules above): ${note}` : '') },
+            ...(before ? [{ inline_data: { mime_type: before.mediaType, data: before.data } }] : []),
             { inline_data: { mime_type: img.mediaType, data: img.data } },
           ] }],
           generationConfig: {
@@ -113,6 +142,7 @@ serve(async (req) => {
         model,
         tokens: { in: data?.usageMetadata?.promptTokenCount ?? 0, out: data?.usageMetadata?.candidatesTokenCount ?? 0 },
         label: 'custom-polish',
+        meta: { twoImages: !!before, note: note || undefined },
       });
       if (!out) {
         const reason = data?.candidates?.[0]?.finishReason || data?.promptFeedback?.blockReason || 'no image';

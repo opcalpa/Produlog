@@ -655,3 +655,31 @@ describe('Hela produkten är grunden (custom-whole-product-draws-first)', () => 
     expect(layersInDrawOrder(recipe).map((l) => l.id)).toEqual(['2', '1', '3']);
   });
 });
+
+import { relight } from '../../src/lib/customizer/paint.js';
+describe('putsen belyser om, ersätter inte (custom-polish-relight-not-replace)', () => {
+  const img = (w, h, f) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [r, g, b] = f(x, y); const i = (y * w + x) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; } return { width: w, height: h, data: d }; };
+  const W = 40; const H = 20;
+  // Vårt: rutmönster (svart/vitt) — AI:n: samma rutor men hela högra halvan i skugga (×0,7).
+  const check = (x, y) => (((x >> 2) + (y >> 2)) % 2 ? 230 : 30);
+  const ours = img(W, H, (x, y) => { const v = check(x, y); return [v, v, v]; });
+  const theirs = img(W, H, (x, y) => { const v = check(x, y) * (x >= 20 ? 0.7 : 1); return [v, v, v]; });
+  const all = new Uint8Array(W * H).fill(255);
+  it('behåller vår geometri och tar AI:ns skugga', () => {
+    const out = relight(ours, theirs, all, { blur: 3, grain: 0 });
+    const at = (x, y) => out.data[(y * W + x) * 4];
+    // Vänster: oförändrat. Höger, långt från gränsen: mörkare men samma ruta (ljus ruta är fortfarande ljusast).
+    expect(Math.abs(at(5, 10) - ours.data[(10 * W + 5) * 4])).toBeLessThanOrEqual(2);
+    const light = at(36, 0); const dark = at(36, 4);
+    expect(check(36, 0)).toBe(230); expect(check(36, 4)).toBe(30);
+    expect(light).toBeLessThan(200); expect(light).toBeGreaterThan(140);
+    expect(dark).toBeLessThan(light);
+  });
+  it('utanför alfa är det AI:ns pixlar, och kvoten klipps', () => {
+    const none = new Uint8Array(W * H);
+    expect(Array.from(relight(ours, theirs, none, { blur: 3 }).data)).toEqual(Array.from(theirs.data));
+    const black = img(W, H, () => [0, 0, 0]);
+    const out = relight(ours, black, all, { blur: 3, grain: 0, min: 0.6 });
+    expect(out.data[(10 * W + 5) * 4]).toBeGreaterThanOrEqual(Math.floor(ours.data[(10 * W + 5) * 4] * 0.6) - 1);
+  });
+});

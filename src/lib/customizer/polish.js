@@ -8,7 +8,7 @@
 
 import { supabase } from '../supabase';
 
-export { logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask } from './paint.js';
+export { logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight } from './paint.js';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -17,7 +17,7 @@ const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
  * Send the rendered picture (a data URL) to the edge function.
  * Returns { image } or { error, billing?, signup? }.
  */
-export async function requestPolish(imageDataUrl, { material, aspectRatio } = {}) {
+export async function requestPolish(imageDataUrl, { material, aspectRatio, originalDataUrl, note } = {}) {
   let token = ANON_KEY;
   try { token = (await supabase.auth.getSession()).data.session?.access_token || ANON_KEY; } catch { /* guest */ }
   let res;
@@ -25,7 +25,7 @@ export async function requestPolish(imageDataUrl, { material, aspectRatio } = {}
     res = await fetch(`${SUPABASE_URL}/functions/v1/custom-polish`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: ANON_KEY },
-      body: JSON.stringify({ imageBase64: imageDataUrl, material, aspectRatio }),
+      body: JSON.stringify({ imageBase64: imageDataUrl, originalBase64: originalDataUrl, note: note || undefined, material, aspectRatio }),
     });
   } catch {
     return { error: 'offline' };

@@ -12,7 +12,7 @@ import { useLang } from '../../i18n/useI18n';
 import { STRINGS } from './strings';
 import {
   loadImage, imageDataOf, canvasOf, createPhotoCache, renderDesign,
-  layersInDrawOrder, PRODUCT_ZONE, allZones, zoneById,
+  layersInDrawOrder, PRODUCT_ZONE, allZones, zoneById, defaultGloss,
 } from '../../lib/customizer/compose';
 import { keyOutBackground, trimTransparent, logoPalette } from '../../lib/customizer/logo';
 import { LAYOUTS, GENERIC_TILES } from '../../lib/customizer/pattern';
@@ -31,7 +31,7 @@ import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from 
 import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea } from '../../lib/customizer/mask';
 import { maskToPolygon } from '../../lib/customizer/contour';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
-import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask } from '../../lib/customizer/polish';
+import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight } from '../../lib/customizer/polish';
 import { nearestAspect, padToAspect, hexToRgb } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
@@ -199,9 +199,9 @@ function Section({ id, title, hint, info, note, children, right, open = true, on
   );
 }
 
-function Slider({ label, value, min, max, step = 1, onChange, suffix = '' }) {
+function Slider({ label, value, min, max, step = 1, onChange, suffix = '', title }) {
   return (
-    <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
+    <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" title={title}>
       <span className="w-24 shrink-0">{label}</span>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="flex-1" />
       <span className="w-10 text-right tabular-nums">{Math.round(value * 10) / 10}{suffix}</span>
@@ -314,7 +314,6 @@ export default function CustomStudioPage() {
   const [polish, setPolish] = useState(null);
   const [polishBusy, setPolishBusy] = useState(false);
   const [showAi, setShowAi] = useState(true);
-  const [material, setMaterial] = useState('');
   const [urlOpen, setUrlOpen] = useState(false);
   const [url, setUrl] = useState('');
   const stageRef = useRef(null);
@@ -475,10 +474,17 @@ export default function CustomStudioPage() {
   }, [recipe.surface?.depth, photoReady]);
 
   // ── Render ──
-  const designKey = JSON.stringify([recipe.zones, recipe.layers, (recipe.photo || '').length, (recipe.surface?.depth || '').length]);
+  // The material (AI finish + a colour's default shine) and the finish's own line live in
+  // the recipe: saved with the design, never an undo step.
+  const material = recipe.material || '';
+  const setMaterial = (v) => setRecipe((r) => ({ ...r, material: v || undefined }));
+  const polishNote = recipe.polishNote || '';
+  const setPolishNote = (v) => setRecipe((r) => ({ ...r, polishNote: v.slice(0, 200) || undefined }));
+  const [noteOpen, setNoteOpen] = useState(false);
+  const designKey = JSON.stringify([recipe.zones, recipe.layers, recipe.material || '', (recipe.photo || '').length, (recipe.surface?.depth || '').length]);
   const polishOk = !!polish && polish.key === designKey && !polish.drift && !polish.frame;
   const aiVisible = !!polish && polish.key === designKey && showAi && (polishOk || polish.forced);
-  const renderKey = JSON.stringify([recipe.zones, recipe.layers, photoReady, logosReady, compare, surfaceReady, aiVisible]);
+  const renderKey = JSON.stringify([recipe.zones, recipe.layers, recipe.material || '', photoReady, logosReady, compare, surfaceReady, aiVisible]);
   useEffect(() => {
     const cache = cacheRef.current;
     const canvas = viewRef.current;
@@ -1221,7 +1227,15 @@ export default function CustomStudioPage() {
       sctx.fillStyle = `rgb(${corner[0]},${corner[1]},${corner[2]})`;
       sctx.fillRect(0, 0, send.width, send.height);
       sctx.drawImage(canvasOf(ours), pad.x * k, pad.y * k, W * k, H * k);
-      const res = await requestPolish(send.toDataURL('image/jpeg', 0.9), { material: material || undefined, aspectRatio: aspect });
+      const designUrl = send.toDataURL('image/jpeg', 0.9);
+      // Kort custom-polish-relight-not-replace: the photo before the design, padded the
+      // same way, so the AI sees the real material and carries it across the print.
+      sctx.fillRect(0, 0, send.width, send.height);
+      sctx.drawImage(canvasOf(cache.base), pad.x * k, pad.y * k, W * k, H * k);
+      const res = await requestPolish(designUrl, {
+        material: material || undefined, aspectRatio: aspect,
+        originalDataUrl: send.toDataURL('image/jpeg', 0.9), note: polishNote.trim() || undefined,
+      });
       if (res.error) {
         trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'polish', billing: !!res.billing, ms: Math.round(performance.now() - t0) });
         setStatus(res.error === 'offline' ? s.polishOffline : res.signup ? res.error : res.billing ? s.polishUnavailable : s.polishFailed);
@@ -1248,15 +1262,25 @@ export default function CustomStudioPage() {
       const bare = await renderDesign(cache, { ...recipe, layers: recipe.layers.filter((l) => l.kind === 'color') }, logoCanvases.current, surfaceRef.current);
       // Mätt 2026-11-06: the AI drew the cut top row as whole logos ABOVE the zone,
       // so a band one motif wide around the mark goes back too (soft at its rim).
-      let alpha = inkAlpha(ours, bare);
+      // Kort custom-polish-relight-not-replace: inside the logos and the pattern panel
+      // our pixels come back RELIT (our albedo × the AI's light), not flat; the band
+      // around a panel, where the AI drew motifs that are not ours, comes back flat.
+      let inkA = inkAlpha(ours, bare);
       const logoW = Math.max(0, ...recipe.layers.filter((l) => !l.hidden && l.kind === 'logo').map((l) => l.width || 0));
-      if (logoW) alpha = featherMask(growMask(alpha, W, H, Math.round(logoW * 0.12)), W, H, 2);
+      if (logoW) inkA = featherMask(growMask(inkA, W, H, Math.round(logoW * 0.12)), W, H, 2);
+      const alpha = new Uint8Array(W * H); // flat paste-back: the band beyond a pattern panel + invented marks
+      const panel = new Uint8Array(W * H); // relit: inside the pattern panels
       for (const l of recipe.layers) {
         if (l.hidden || l.kind !== 'pattern') continue;
         const z = zoneById(recipe, l.zone); if (!z) continue;
-        const m = featherMask(growMask(cache.zone(z).mask, W, H, Math.round((l.size || 40) * 0.6)), W, H, 2);
-        for (let p = 0; p < m.length; p++) if (m[p] > alpha[p]) alpha[p] = m[p];
+        const zm = cache.zone(z).mask;
+        const m = featherMask(growMask(zm, W, H, Math.round((l.size || 40) * 0.6)), W, H, 2);
+        for (let p = 0; p < m.length; p++) {
+          if (m[p] > alpha[p]) alpha[p] = m[p];
+          if (zm[p] > panel[p]) panel[p] = zm[p];
+        }
       }
+      const panelSoft = featherMask(panel, W, H, 2);
       // The colour is the customer's too (Calle 2026-11-06: the AI repainted half a
       // navy panel white and left streaks at the heel). Inside a colour area the AI
       // only brings light; see keepColour.
@@ -1283,17 +1307,21 @@ export default function CustomStudioPage() {
         ...recipe.layers.filter((l) => !l.hidden && l.kind === 'color' && l.color).map((l) => l.color),
       ])].map(hexToRgb);
       const known = new Uint8Array(W * H);
-      for (let p = 0; p < known.length; p++) known[p] = Math.max(alpha[p], cmask[p]);
+      for (let p = 0; p < known.length; p++) known[p] = Math.max(alpha[p], inkA[p], cmask[p]);
       const invented = inventedMarks(ours, theirs, known, pal);
       const inventedPx = invented.reduce((n, v) => n + (v ? 1 : 0), 0);
       if (inventedPx) {
         const m = featherMask(growMask(invented, W, H, Math.max(6, Math.round(W / 120))), W, H, 2);
         for (let p = 0; p < m.length; p++) if (m[p] > alpha[p]) alpha[p] = m[p];
       }
-      const img = canvasOf(pasteBack(ours, lit, alpha));
+      let baked = pasteBack(ours, lit, alpha);
+      if (panelSoft.some((v) => v)) baked = relight(ours, lit, panelSoft, { onto: baked });
+      // Logos: a narrower band (the AI's light may only shade the customer's mark).
+      baked = relight(ours, lit, inkA, { min: 0.8, max: 1.2, grain: 0.15, onto: baked });
+      const img = canvasOf(baked);
       setPolish({ key, img, drift: false, moved: drift || inventedPx > W * H * 0.0005, invented: inventedPx, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model });
       setShowAi(true);
-      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', drift, invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', relit: true, note: !!polishNote.trim(), drift, invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
       setStatus(frame ? s.polishFrame : (drift || inventedPx > W * H * 0.0005) ? s.polishPutBack : '');
     } catch (e) {
       console.warn('[custom] polish failed', e);
@@ -1321,7 +1349,7 @@ export default function CustomStudioPage() {
       const ni = nameIndexOf(res.headers); const si = skuIndexOf(res.headers);
       logoCanvases.current = {};
       setRecipe((r) => ({
-        zones: [], layers: [], logos: r.logos || {}, photo,
+        zones: [], layers: [], logos: r.logos || {}, photo, material: r.material, polishNote: r.polishNote,
         origin: { rowId: null, name: ni >= 0 ? String(row.cells[ni] || '') : '', sku: si >= 0 ? String(row.cells[si] || '') : '', url: clean },
       }), { fresh: true });
       setSelected(null); setSaved(null); setUrlOpen(false); setPicking(false);
@@ -1631,8 +1659,8 @@ export default function CustomStudioPage() {
                           {selLayer.kind === 'color' && (
                             <>
                               <ColorPick label={s.color} value={selLayer.color} onChange={(v) => setLayer(selLayer.id, { color: v })} palette={palette} />
-                              <Slider label={s.shine} value={selLayer.gloss ?? 0.6} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { gloss: v })} />
-                              <Slider label={s.texture} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
+                              <Slider label={s.shine} value={selLayer.gloss ?? defaultGloss(recipe)} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { gloss: v })} />
+                              <Slider label={s.texture} title={s.textureTip} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
                             </>
                           )}
 
@@ -1651,7 +1679,7 @@ export default function CustomStudioPage() {
                                 ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
                                 : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
                               <RecolourRow layer={selLayer} setLayer={setLayer} palette={palette} s={s} />
-                              <Slider label={s.texture} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
+                              <Slider label={s.texture} title={s.textureTip} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
                               <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
                             </>
                           )}
@@ -1768,6 +1796,20 @@ export default function CustomStudioPage() {
               <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={polishBusy || !recipe.layers.length} onClick={polishNow}>
                 {polishBusy ? <Working label={s.polishBusy} /> : polish ? s.polishAgain : s.polishBtn}
               </button>
+              {/* Kort custom-polish-user-prompt: one line of the user's own, after our rules. */}
+              <div className="mt-1.5" data-custom-polish-note>
+                <button type="button" className="text-[11px] text-[var(--fg-3)] hover:text-[var(--fg-1)]" aria-expanded={noteOpen || !!polishNote} onClick={() => setNoteOpen((v) => !v)}>
+                  ⋯ {s.polishNoteToggle}{polishNote && !noteOpen ? `: “${polishNote.slice(0, 32)}${polishNote.length > 32 ? '…' : ''}”` : ''}
+                </button>
+                {noteOpen && (
+                  <div className="mt-1">
+                    <input value={polishNote} onChange={(e) => setPolishNote(e.target.value)} maxLength={200}
+                      placeholder={s.polishNotePh} aria-label={s.polishNoteToggle}
+                      className="w-full text-[11px] px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)]" />
+                    <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{s.polishNoteSent}</p>
+                  </div>
+                )}
+              </div>
               {polish && polish.key !== designKey && <p className="text-[11px] text-[var(--fg-3)] mt-1.5 leading-snug">{s.polishStale}</p>}
               {polish && polish.key === designKey && (polishOk || polish.forced) && (
                 <div className="pl-segmented mt-2 w-full" data-custom-polish-toggle>
