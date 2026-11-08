@@ -13932,7 +13932,7 @@ created: 2026-11-08
 
 ---
 id: custom-fair-pitch-flow
-status: todo
+status: done
 priority: P1
 tags: [custom, goatlane, user-research, ux]
 created: 2026-11-08
@@ -13942,6 +13942,76 @@ created: 2026-11-08
 **Frågorna han får (att verifiera med Fabian, inte gissa):** "Kan ni göra den i våra färger?" · "Loggan i vitt/enfärgad?" (→ `custom-logo-recolour-by-colour`) · "Hur ser den ut från andra sidan/ovanifrån?" (→ `custom-recipe-per-angle`, `custom-3d-turntable`) · "Kan du skicka mig den nu?" (→ provlänken + QR) · "Vad kostar det, hur många måste vi ta?" (MOQ och pris på delningssidan) · "Kan ni göra kepsen också?" (produktväljaren).
 **Att mäta (Opus, i Chrome på mobilbredd OCH laptop):** klocka flödet från /custom till delad länk: (1) välj Tour ur sortimentet (2) klistra in loggan från klubbens sajt (`custom-paste-image`) (3) färg på hälflik + sida ur loggans palett (4) putsa med AI (5) provlänk + QR på skärmen. Räkna klick, sekunder och varje ställe där Fabian måste lämna skärmen (fil på disk, konto, laddning). Mål: under 60 s och noll filer. Skriv luckorna som kort. Sedan: fråga Fabian vilka av frågorna ovan som faktiskt ställs (smärtstillare kräver ett känt svar).
 **End user:** klubbchefen ser sin klubbs sko i sin färg innan hen hunnit gå vidare till nästa monter, och har länken i telefonen.
+
+### Läge 2026-11-08 (produlog-4c, Opus) — mätt i Chrome, laptop 1240 px + mobil 390 px, demot som gäst
+Stegen räknade som klick och maskintid (en riktig stoppur med Calles hand återstår; känslan mäts inte i headless):
+1. **Välj Tour:** 2 klick (Produkten → Välj ur sortimentet → rad). Ytorna följer med (`byOrigin[rowId]`), så de görs EN gång per modell före mässan; i dag 0 s på mässan.
+2. **Loggan från klubbens sajt:** högerklick → Kopiera bild → ⌘V (eller bildadressen; mobil: "eller klistra in en bildadress" finns). Lämnar skärmen EN gång (klubbens sajt i en annan flik). **Lucka:** en ny logga LÄGGS TILL bredvid förra klubbens; den gamla måste letas upp och tas bort (`addLogo` pushar ett nytt lager) → `custom-fair-next-club-swap`.
+3. **Klubbens färg på hälflik + sida:** 3 klick per yta (öppna yta → + Färg → färgprick ur loggans palett) = 6. **Lucka:** → `custom-fair-colours-from-logo`.
+4. **Baka in:** 1 klick + ≈15 s (Gemini).
+5. **Länk i partnerns telefon:** provlänken finns bara inloggad (`!isDemo`), kräver produkt ur sortimentet, kopieras till urklipp. **Ingen QR** → klubbchefen kan inte ta den med telefonen → `custom-try-link-qr`.
+Summa i dag: ≈12 klick + ≈17 s väntan + en flikväxling, plus att ta bort förra loggan och skicka länken manuellt. Under 60 s är rimligt först med de två P1-korten nedan. **Mobil:** sidan rullar inte i sidled, men verktygsraden klipps ("Ladda ner bilden" går inte att nå) och bilden rullar bort när man väljer färg → `custom-mobile-studio-sticky`.
+Kvar: fråga Fabian vilka av frågorna ovan som faktiskt ställs (smärtstillare kräver ett känt svar).
+
+---
+id: custom-fair-next-club-swap
+status: todo
+priority: P1
+tags: [custom, goatlane, ux]
+created: 2026-11-08
+---
+## Nästa klubb: en ny logga BYTER förra klubbens logga på samma plats, i samma storlek
+**Mätt 2026-11-08 (`custom-fair-pitch-flow`):** Tour öppnas med förra klubbens design (ytorna är förberedda per modell, bra), men ⌘V lägger nya loggan BREDVID den gamla (`addLogo` pushar ett nytt lager mitt i den öppna ytan, 60 % av ytan). Fabian måste hitta och ta bort förra loggan och dra den nya på plats: tre till fem gester mitt i pitchen.
+**Fix (hypotes, mät först):** finns redan exakt EN logga i receptet när en ny klistras in eller laddas upp: byt `logo`-id i alla lager som pekar på den (logolager OCH mönster med `tile: 'logo'`), behåll x/y/width/rotation/tint, behåll den gamla i `recipe.logos` så ⌘Z tar tillbaka den (ett ångra-steg). Statusrad: "Loggan bytt på 2 ställen. ⌘Z = tillbaka." Fler loggor än en: som i dag. Kundens namn tas från den nya filen (det gör det redan när fältet är tomt; töm fältet vid bytet).
+**End user:** nästa klubbchef ställer sig vid montern, Fabian trycker ⌘V och skon bär deras vapen där det förra satt.
+
+---
+id: custom-fair-colours-from-logo
+status: todo
+priority: P1
+tags: [custom, goatlane, ux]
+created: 2026-11-08
+---
+## "Klubbens färger": loggans palett läggs på ytornas färger med ett klick
+**Mätt 2026-11-08:** att ge hälflik + sida klubbens färg är 6 klick (öppna yta → + Färg → prick) per klubb. Paletten finns redan (`recipe.logos[id].palette`, mörkast först).
+**Fix:** en rad under loggan när den byts eller laddas upp: "🎨 Ge ytorna klubbens färger" → varje befintligt färglager får palettens färg i ordning (största ytan den dominanta, nästa ytan nästa), ett ångra-steg; inga färglager = ett på varje ritad yta. Visar prickarna som läggs på i raden, så resultatet syns före klicket.
+**End user:** loggan in, ett klick, skon är i klubbens färger.
+
+---
+id: custom-try-link-qr
+status: todo
+priority: P1
+tags: [custom, goatlane, share]
+created: 2026-11-08
+---
+## Provlänken som QR-kod på skärmen, så klubbchefen tar den med sin telefon
+**Mätt 2026-11-08:** provlänken kopieras till urklipp; på en mässa finns ingen väg till klubbchefens telefon utan att fråga efter nummer/mejl. Länken finns bara inloggad och kräver produkt ur sortimentet (rätt för Fabian).
+**Fix:** när länken är klar: en QR-kod (klientgenererad, liten lib från cdnjs eller 2 kB egen, ingen tjänst) stor nog att skannas på en armlängd, med "Skanna med kameran" och Kopiera kvar bredvid; helskärm vid klick. Spåra `custom_try_link` med `qr: true` när QR visats.
+**End user:** klubbchefen håller upp telefonen, och designen ligger i hens hand innan hen gått vidare.
+
+---
+id: custom-mobile-studio-sticky
+status: todo
+priority: P2
+tags: [custom, mobile, ux]
+created: 2026-11-08
+---
+## Studion på telefon: bilden står kvar medan man väljer, och verktygsraden når allt
+**Mätt 2026-11-08 (390 px):** ingen sidledsrullning, men verktygsraden klipps ("Håll in = visa ori…", "Ladda ner bilden" går inte att nå) och panelen ligger under bilden, så bilden rullar ur bild när man väljer färg.
+**Fix:** på smal skärm: bilden `sticky top` med ≈45 % av höjden, panelen rullar under; verktygsraden radbryts inte men rullar i sidled, eller samlar Zoom/Ladda ner bakom ⋯.
+**End user:** Fabian ändrar färgen på telefonen och ser skon ändras samtidigt.
+
+---
+id: custom-product-mask-includes-shadow
+status: todo
+priority: P2
+tags: [custom, render, bugfix]
+created: 2026-11-08
+---
+## Hela produkten tar med skuggan under skon
+**Mätt 2026-11-08:** en gul färg på Hela produkten färgar också slagskuggan under sulan, och "Låt AI hitta delarna" föreslår skuggan som en egen del (`productMask` tol 5 tar med den grå skuggan mot vit bakgrund).
+**Fix (hypotes, mät först):** skuggan är låg mättnad + mjuk gradient mot bakgrunden: klipp produktmasken där luminansen ligger nära bakgrundens och gradienten är svag, eller låt SAM:s största del (produkten utan skugga) avgöra; mät på Maja-skon och Tour att sulans kant står kvar.
+**End user:** en färg på hela skon färgar skon, inte golvet under den.
 
 ---
 id: custom-3d-turntable
@@ -13958,7 +14028,7 @@ created: 2026-11-08
 
 ---
 id: custom-whole-product-draws-first
-status: todo
+status: done
 priority: P1
 tags: [custom, bugfix, render, ux]
 created: 2026-11-08
@@ -13968,9 +14038,12 @@ created: 2026-11-08
 **Exakt fix:** (1) `layersInDrawOrder`: Hela produkten får index −1 (ritas först), ytorna därefter i sin ordning, lagerordningen inom en yta som i dag. Test: en gul färg på Hela produkten + navy på en yta → ytans pixlar är navy. Loggor på Hela produkten: ritas de först hamnar de UNDER en ytfärg som råkar täcka dem; därför ritas Hela produktens FÄRG- och MÖNSTERlager först, men dess LOGGOR sist (en logga är alltid överst). (2) Överlägget ritar den öppna ytans kontur (samma tunna ring som för en markerad fyllning, `outlineRef`) när `openArea` pekar på en ritad yta och inget annat är markerat; Hela produkten får ingen kontur (den ÄR bilden). (3) Statusraden när en yta öppnas utan fyllning: inget (konturen räcker).
 **End user:** färgen på hälfliken syns även när hela skon fått en grundfärg, och när du öppnar en yta i listan ser du var på skon den sitter.
 
+### Läge 2026-11-08 (produlog-4c, Opus)
+KLAR i 6e0e24d. `layersInDrawOrder`: Hela produktens färg/mönster rang −1 (först), dess loggor Infinity (sist). Öppnad yta utan markering ritar sin kontur (`outlined` i overlay-effekten), Hela produkten ingen. Verifierat i Chrome: gul grund + navy hälflik → hälfliken navy, loggan överst; öppna "Sidan" → blå kontur. Två enhetstester. Sidofynd → kort `custom-product-mask-includes-shadow`.
+
 ---
 id: custom-material-neutral-terms
-status: todo
+status: done
 priority: P2
 tags: [custom, copy, ux]
 created: 2026-11-08
@@ -13980,9 +14053,12 @@ created: 2026-11-08
 **Fix:** (1) Ord: "Lädrets struktur" → "Materialets struktur" (tooltip: "hur mycket av materialets egna korn, veck och strån som syns igenom färgen"), "som ett tryck på lädret" → "som ett tryck på materialet". (2) Glansens standard följer putsens materialval när det är satt (velour/stickat/papper 0,2, tyg 0,3, läder 0,6, plast/glas 0,9) och annars 0,6 som i dag; valet står redan i panelen, så inget nytt reglage. (3) Loggans "Lädrets struktur" (contrast) heter samma sak och behåller sin skala. Ingen funktionsändring i motorn.
 **End user:** samma verktyg för en pälsväska som för en läderskо, och orden stämmer på båda.
 
+### Läge 2026-11-08 (produlog-4c, Opus)
+KLAR i ba2c3a0. "Materialets struktur" + tooltip, "som ett tryck på materialet", tomvyns "ljuset och materialet". Materialvalet bor nu i receptet (`recipe.material`, aldrig ett ångra-steg) och `defaultGloss(recipe)` (compose.js) ger färgens glans: stickat/papper 0,2, tyg 0,3, läder 0,6, plast/glas/metall 0,9; ett lager med egen glans behåller den.
+
 ---
 id: custom-ai-find-all-areas
-status: todo
+status: done
 priority: P1
 tags: [custom, ai, zones, ux]
 created: 2026-11-08
@@ -13992,26 +14068,42 @@ created: 2026-11-08
 **Exakt fix (hypotes, mät först):** (1) `segment.js`: `segmentAll(image, key, productMask, onProgress)`: 12×12 punkter inom produktmasken (inte bakgrunden), batchade decoder-anrop (en punkt per anrop i dag, mät tiden: ~50 ms × 144 ≈ 7 s på M-serien), masker ∩ produktmask, NMS på IoU 0,8, storleksfilter, sortera störst först, `maskToPolygon` per mask. (2) Knapp vid rubriken Ytor: "✨ Låt AI hitta delarna (≈10 s)". (3) Förslagsläge på bilden: alla kandidater ritas som tunna konturer i olika toner; hover tänder en, klick lägger till den som yta (grön), klick igen tar bort, ⇧-klick på två slår ihop dem; "Klar" sparar de valda som ytor med `combine: true` och kontur (`pts`), så de går att rätta med penseln efteråt. Tvetydigt = två kandidater överlappar mer än 30 %: visa båda, den mindre överst. (4) Tillval efter Klar: "Ge dem namn med AI" (Gemini, en bild + konturnummer → namn). (5) Mät på Tour-skon: hur många av {hälflik, hälkappa, sida, sula, nos, tunga} hittas utan handpåläggning (mål ≥ 4 av 6), och på ett icke-sko-foto (en väska eller en keps ur demodatan) att det ger rimliga delar. Spåra `produlog_custom_ai_zone` med `prompt: 'all'`, antal kandidater och antal valda.
 **End user:** ladda upp fotot, tryck på knappen, klicka på de delar du vill kunna färga. Klart på tio sekunder, för en sko lika väl som för en väska.
 
+### Läge 2026-11-08 (produlog-4c, Opus)
+KLAR i c42cf27. `segmentAll` (8×8 punkter, SAM:s 256×256-logits direkt), `pickParts` (klipp till produkt, 1–60 %, NMS 0,7, tröskel 0,8; 0,85 tappade sidan varannan körning). Knappen överst i Ytor: "✨ Låt AI hitta produktens delar (≈20 s)"; förslag = streckade konturer, klick = välj (grön), minsta delen under pekaren vinner; "Spara n som ytor" ritar om varje vald i full upplösning (segmentAt med förslaget som prefer) → ytor "Del n" (poly, combine). Mätt i headless Chrome utan GPU: 11 s kodning + 12 s för 47 punkter; hälflik, krage, sida, tå och sula föreslås (5/6, tungan syns inte). Sparade sidans kontur följer sömmen. **Ej byggt:** ⇧-klick slår ihop två, Gemini-namn (tillval), icke-sko-foto omätt (demodatan saknar väska/keps med foto i studion).
+
 ---
 id: custom-polish-relight-not-replace
-status: todo
+status: doing
 priority: P1
 tags: [custom, ai, polish, goatlane]
 created: 2026-11-08
+owner: produlog-4c [399bee]
+claimed: 2026-11-08 15:09
 ---
 ## AI-putsen bakar in designen i materialet: vår form och våra färger, AI:ns ljus, veck och korn ÖVER mönstret
+Rör: src/lib/customizer/ src/components/customizer/ supabase/functions/custom-polish/ tests/unit/customizer.test.js tests/e2e/custom-studio.spec.js
 **Calle 2026-11-08 (skärmbilder, rutmönster på sidan):** "jag vill ha en som anpassar alla edits med målet att de känns verkliga på originalprodukten, med minimal påverkan på originalbilden utöver att inkorporera det man adderat. Nu känns det som att den justerar originalbilden så den ändrar lite karaktär, men låter min halvsnygga påmålning vara precis som den är. Jag vill ha en funktion som mergar originalet med all edit och får det att kännas som en verklig modifierad produkt." **Orsak läst i koden (Fable):** prompten ber redan om exakt det ("how the printed areas sit in the material: shading, folds, grain", `custom-polish/index.ts:36`), och Gemini gör det troligen också. Men klienten kastar bort det: `pasteBack` (polishNow) lägger tillbaka VÅR platta rendering över hela mönsterpanelen (zonen vuxen 0,6 × motivstorlek) och över varje logga med en bård, pixel för pixel, 100 %. Det byggdes 2026-11-06 för att AI:n ritade om och flyttade loggor (drift), och det var rätt då, men det är binärt: antingen AI:ns pixlar eller våra. Resultatet är precis det Calle ser: skon runt omkring blir "AI-fotograferad", mönstret förblir en platt dekal. "Let the AI see for itself" påverkar inte detta.
 **Dom:** skyddsräcket står (loggans form och färger är kundens, AI:n får inte rita om dem), men skyddet ska vara **återbelysning, inte ersättning**: inuti det vi lägger tillbaka behåller vi vår albedo (form, färg, motivgeometri) och tar AI:ns LJUS. Då följer vecken, kornet och skuggan under kragen över trycket, utan att ett enda motiv flyttar sig. Det är samma princip som motorn redan bygger på (färg × ljus), bara att ljuset nu kommer från AI:n i stället för från originalfotot.
 **Exakt fix (hypotes, mät först):** (1) `relight(ours, theirs, alpha)` i paint.js: per pixel `ratio = L(theirs) / L(ours)`, lågpassfiltrerad (blur ≈ 1 % av bildens bredd, så AI:ns eventuellt förskjutna motivkanter inte läcker in som spökkanter), klippt till 0,6–1,3; `out = ours × ratio` inuti `alpha`, mjuk övergång vid kanten; ersätter `pasteBack` för mönster- och loggområden (loggor med snävare klipp 0,8–1,2). (2) Materialets korn: AI:ns högfrekventa detalj (theirs − blur(theirs)) adderas med låg amplitud (≈ 0,3) inuti panelen; mät om det ger "tryck på läder"-känslan eller bara brus. (3) Prompten får TVÅ bilder: originalfotot först ("the product before the design") och vår rendering ("the same product with the design applied"), med texten "the design is matte ink printed on the material: let the material's grain, creases and the shadow under the collar continue across the printed areas; do not change the print's geometry or colours". Gemini 2.5 Flash Image tar flera bilder. (4) Mät på Tour med rutmönstret: luminansens standardavvikelse inuti panelen (AI-version vs vår; målet är att den närmar sig originalfotots läders), och `logoDrift`/`inventedMarks` oförändrade (geometrin rörs inte, så de ska bli 0). Visa Calle före/efter. (5) Knapptexten säger vad som händer: "✨ Baka in designen i materialet (≈15 s)".
 **End user:** mönstret ser tryckt på lädret ut, med veck och skugga, inte som en klisterdekal, och loggan sitter exakt där du satte den.
 
+### Läge 2026-11-08 (produlog-4c, Opus)
+Klient KLAR i ba2c3a0: `relight()` (paint.js) ersätter platt återklistring inuti mönsterpanelen (0,6–1,3, korn 0,3 klippt ±10) och loggorna (0,8–1,2, korn 0,15); bandet runt panelen och påhittade märken klistras fortfarande platt. Knappen heter "✨ Baka in designen i materialet (≈15 s)". Mätt i Chrome mot Gemini (Maja-skon + rutmönster, Läder): luminansens sd i de mörkblå rutorna 2,33 → 3,91, 100 % av rutornas pixlar kvar. Tvåbildsprompten (`originalBase64` → PROMPT_TWO) är skriven och deno-checkad men **EJ DRIFTSATT**: `supabase functions deploy custom-polish` nekades av behörighetsspärren (Production Deploy). Bakåtkompatibelt: gamla funktionen ignorerar fälten. **Kvar:** driftsätt, mät igen med två bilder, visa Calle före/efter.
+
 ---
 id: custom-polish-user-prompt
-status: todo
+status: doing
 priority: P2
 tags: [custom, ai, polish, ux]
 created: 2026-11-08
+owner: produlog-4c [399bee]
+claimed: 2026-11-08 15:09
 ---
 ## Avancerat: egen rad till AI-putsen ("gör lädret mattare"), som TILLÄGG till vår prompt, aldrig i stället för
+Rör: src/lib/customizer/ src/components/customizer/ supabase/functions/custom-polish/ tests/unit/customizer.test.js tests/e2e/custom-studio.spec.js
 **Calle 2026-11-08:** "kanske ska användarna kunna justera prompten själva också (advanced users)?" **Dom (Fable):** ja, men som ett tillägg, inte en ersättning. Vår prompt bär skyddsräckena (samma produkt, samma beskärning, rör inte loggan) och mätningen bygger på dem; en fri prompt som ersätter den ger en bild som varken ligger på vår eller går att lägga tillbaka. Det användaren vill styra är det vi inte kan gissa: "mattare läder", "hårdare skugga under kragen", "trycket ska se broderat ut". Det är en rad, inte en prompt. Bakom ⋯ på putsen (Avancerat), tom som standard, minns senaste raden per varumärke. Edge-funktionen tar den som `note` (max 200 tecken, strippad från radbrytningar och från ord som rör beskärning/bakgrund/logga, loggas i spårningen) och lägger den som sista mening efter våra regler. Visa alltid vad som skickas: raden under fältet "Skickas som: …din rad… efter våra regler om vad som inte får ändras".
 **End user:** den som vet vad hen vill säga till AI:n får säga det på en rad, utan att det kan förstöra loggan eller beskärningen.
+
+### Läge 2026-11-08 (produlog-4c, Opus)
+Klient KLAR i ba2c3a0: "⋯ Säg något eget till AI:n" under putsknappen, fält (max 200), raden "Skickas sist, efter våra regler. Ord om loggan, texten, bakgrunden eller beskärningen tas bort…". Sparas i receptet (`polishNote`, per varumärke, aldrig ett ångra-steg, gör inte AI-versionen inaktuell; verifierat i Chrome). Edge: `cleanNote()` strippar meningar med logga/text/bakgrund/beskärning (sv+en, hela ord: "texture" passerar), läggs sist; spåras som `meta.note`. **EJ DRIFTSATT** (samma spärr som `custom-polish-relight-not-replace`), så raden når inte AI:n förrän funktionen driftsätts.
+
