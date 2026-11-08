@@ -14110,3 +14110,15 @@ created: 2026-11-08
 ### Läge 2026-11-08 (produlog-4c, Opus)
 Klient KLAR i ba2c3a0: "⋯ Säg något eget till AI:n" under putsknappen, fält (max 200), raden "Skickas sist, efter våra regler. Ord om loggan, texten, bakgrunden eller beskärningen tas bort…". Sparas i receptet (`polishNote`, per varumärke, aldrig ett ångra-steg, gör inte AI-versionen inaktuell; verifierat i Chrome). Edge: `cleanNote()` strippar meningar med logga/text/bakgrund/beskärning (sv+en, hela ord: "texture" passerar), läggs sist; spåras som `meta.note`. Driftsatt 2026-11-08 av Calle. Klienten skickar `note` (verifierat: fältet följer med i anropet). KLAR; att raden faktiskt styr resultatet ("mattare") är omätt.
 
+
+---
+id: custom-polish-real-shoe-reflection
+status: todo
+priority: P1
+tags: [custom, ai, polish, reflektion]
+created: 2026-11-08
+---
+## [reflektion] Putsen ser fortfarande pålagd ut: kanterna är kantiga och mönstret böjer sig inte. Gemini, fal.ai eller vår egen väg?
+**Calle 2026-11-08 18:09 (skärmbild: rött/lila rutmönster på sidan, trästock i skon):** "tyvärr är ai putsningen alldeles för bristfällig fortfarande, är det att vi behöver köra via fal.ai istället? … ser detta ut som en verklig sko? jag vill att kanterna från min utritning ska justeras och formas efter vad gemini ser i linjerna i skon, det ser fortfarande kantigt ut, ett pålagt mönster måste ju också forma och böja sig en anings efter skons riktiga form. men kanske är inte gemini kapabel till detta?!"
+**Fakta ur koden (Opus, ingen dom):** kanterna och den platta geometrin är VÅRA, inte Geminis: `polishNow` lägger tillbaka vår form (relight behåller vår albedo inuti panelen, bandet runt panelen klistras platt), så Gemini kan per konstruktion aldrig flytta en kant eller böja mönstret, oavsett modell. Kanten kommer från användarens polygon (6 punkter på "Sidan" i Maja-receptet). Böjning finns redan men är avslagen som standard: "✨ Låt AI läsa produktens form" (djupkarta) + reglaget `bend` per logga/mönster (0 som standard). Skyddsräcket "AI:n får aldrig rita om kundens design" och önskan "AI:n ska forma kanter och böja mönstret" står alltså i direkt konflikt; det är frågan att döma.
+**Att ta på omdömesmodellen:** (1) var går gränsen: får AI:n flytta en kant några pixlar mot sömmen den ser och böja mönstret, om loggan förblir exakt? (2) deterministisk väg först (SAM-kant mot sömmen, djupkarta + bend på som standard, sömskugga) eller en annan modell (fal.ai: FLUX Kontext/inpainting med mask, vår design som referens)? (3) hur mäter vi "ser ut som en verklig sko"?
