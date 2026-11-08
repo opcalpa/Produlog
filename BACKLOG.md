@@ -13893,7 +13893,7 @@ created: 2026-11-08
 
 ---
 id: custom-area-body-no-headings
-status: todo
+status: done
 priority: P1
 tags: [custom, ux, copy]
 created: 2026-11-08

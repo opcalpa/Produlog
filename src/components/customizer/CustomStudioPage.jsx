@@ -1248,7 +1248,7 @@ export default function CustomStudioPage() {
   const shapeSummary = (z) => {
     // What the area is made of, all tools together ("kontur · 3 klick · 2 drag").
     const p = zoneParts(z);
-    const how = [p.pts && s.outline, p.seeds && `${p.seeds} ${s.clicks}`, p.strokes && `${p.strokes} ${s.strokes}`].filter(Boolean);
+    const how = [p.pts && `${s.outline}, ${p.pts} ${s.points}`, p.seeds && `${s.wandShort}, ${p.seeds} ${s.points}`, p.strokes && `${p.strokes} ${s.strokes}`].filter(Boolean);
     return [...(how.length ? how : [s.notDrawn]), s.edges[z.edge || 'soft']].join(' · ');
   };
   const canvasHint = hover === 'node' ? s.nodeHover : hover === 'edge' ? s.edgeHover
@@ -1402,7 +1402,7 @@ export default function CustomStudioPage() {
               const fills = layersOfArea(z.id);
               return (
                 <div key={z.id} className={`rounded ${open ? 'bg-[var(--bg-2)]' : ''}`} data-custom-area={z.id}>
-                  <button type="button" onClick={() => toggleArea(z.id)} aria-expanded={open}
+                  <button type="button" onClick={() => toggleArea(z.id)} aria-expanded={open} title={isProduct ? s.productAreaHint : undefined}
                     className={`w-full flex items-center gap-1.5 text-left text-[12px] px-2 py-1.5 rounded ${open ? 'text-[var(--fg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)]'}`}>
                     <Chevron open={open} />
                     <span className="truncate">{z.name}</span>
@@ -1410,61 +1410,7 @@ export default function CustomStudioPage() {
                   </button>
                   {open && (
                     <div className="px-2 pb-2">
-                      {isProduct ? <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug" data-custom-area-product>{s.productAreaHint}</p> : (
-                      <div data-custom-area-shape className="mb-2">
-                        <button type="button" onClick={() => setSelected(selZone?.id === z.id ? null : { type: 'zone', id: z.id })} aria-expanded={selZone?.id === z.id}
-                          className="w-full flex items-center gap-1.5 text-left text-[11px] text-[var(--fg-2)] py-1">
-                          <Chevron open={selZone?.id === z.id} />
-                          <span className="font-semibold uppercase tracking-wide">{s.areaShape}</span>
-                          <span className="text-[var(--fg-3)] truncate">· {shapeSummary(z)}</span>
-                        </button>
-                        {selZone?.id === z.id && (
-                  <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
-                    <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
-                    <div className="pl-segmented mb-2 w-full" data-custom-zone-kind>
-                      <button type="button" className={selZone.kind === 'paint' ? 'active' : ''} title={s.paintHint} onClick={() => setZone(selZone.id, chooseTool(selZone, 'paint'))} data-custom-zone-paint>{s.paintMode}</button>
-                      <button type="button" className={selZone.kind === 'poly' ? 'active' : ''} title={s.polyHint} onClick={() => setZone(selZone.id, chooseTool(selZone, 'poly'))}>{s.polyMode}</button>
-                      <button type="button" className={selZone.kind === 'wand' || !selZone.kind ? 'active' : ''} title={s.wandHint} onClick={() => setZone(selZone.id, chooseTool(selZone, 'wand'))}>{s.wandMode}</button>
-                    </div>
-                    {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
-                    <div className="mb-2 flex items-center gap-1" data-custom-ai-zone>
-                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={aiBusy || !isDrawn(selZone)} onClick={aiZone} data-custom-ai-snap={aiSnaps(selZone) ? '' : undefined}>
-                        {aiBusy ? <Working label={s.aiFinding} /> : aiSnaps(selZone) ? s.aiSnap : s.aiFind}
-                      </button>
-                      <Info text={aiSnaps(selZone) ? s.aiSnapHint : s.aiFindHint} align="right" />
-                    </div>
-                    {brushOn && (
-                      <div className="mb-1.5" data-custom-brush>
-                        <div className="pl-segmented mb-1.5 w-full">
-                          <button type="button" className={!brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: false }))}>{s.brushAdd}</button>
-                          <button type="button" className={brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: true }))} data-custom-brush-erase>{s.brushErase}</button>
-                        </div>
-                        <Slider label={s.brushSize} value={brush.size} min={4} max={400} onChange={(v) => setBrush((b) => ({ ...b, size: v }))} suffix=" px" />
-                        <Slider label={s.brushSoft} value={brush.softness} min={0} max={1} step={0.05} onChange={(v) => setBrush((b) => ({ ...b, softness: v }))} />
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" data-custom-zone-edge>
-                      <span className="w-24 shrink-0">{s.edge}</span>
-                      <div className="pl-segmented flex-1">
-                        {['print', 'seam', 'soft'].map((k) => (
-                          <button key={k} type="button" title={s.edgeHints[k]} className={(selZone.edge || 'soft') === k ? 'active' : ''} onClick={() => { setZone(selZone.id, { edge: k }); trackActivation(FUNNEL.CUSTOM_EDGE_SET, { edge: k }); }}>{s.edges[k]}</button>
-                        ))}
-                      </div>
-                    </div>
-                    {(selZone.edge || 'soft') === 'soft' && <Slider label={s.softEdge} value={selZone.feather ?? 1} min={0} max={4} onChange={(v) => setZone(selZone.id, { feather: v })} suffix=" px" />}
-                    <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-2"><input type="checkbox" checked={showZones} onChange={(e) => setShowZones(e.target.checked)} />{s.showZone}</label>
-                    <div className="flex gap-3 text-[11px]">
-                      <button type="button" className="underline text-[var(--fg-2)]" onClick={() => stepHistory(-1)} disabled={!canUndo}>{s.undo}</button>
-                      <button type="button" className="underline text-[var(--fg-2)]" onClick={() => setSelected(null)}>{s.doneZone}</button>
-                      <button type="button" className="underline text-red-500 ml-auto" onClick={() => removeZone(selZone.id)}>{s.remove}</button>
-                    </div>
-                  </div>
-                        )}
-                      </div>
-                      )}
                       <div data-custom-area-fills>
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--fg-2)] py-1">{s.areaFills}</p>
-                        {!fills.length && <p className="text-[11px] text-[var(--fg-3)] mb-1.5 leading-snug">{s.areaFillsEmpty}</p>}
                         <div className="flex flex-col gap-0.5">
                           {[...fills].reverse().map((l, i, arr) => (
                             <div key={l.id}>
@@ -1557,6 +1503,58 @@ export default function CustomStudioPage() {
                           <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => addLayer('logo', z.id)}>{s.addLogo}</button>
                           <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => addLayer('pattern', z.id)}>{s.addPattern}</button>
                         </div>
+                      {!isProduct && (
+                      <div data-custom-area-shape className="mt-1 pt-1 border-t border-[var(--line)]">
+                        <button type="button" onClick={() => setSelected(selZone?.id === z.id ? null : { type: 'zone', id: z.id })} aria-expanded={selZone?.id === z.id}
+                          className={`w-full flex items-center gap-1.5 text-left text-[12px] px-2 py-1.5 rounded ${selZone?.id === z.id ? 'bg-[var(--bg-3)] text-[var(--fg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-3)]'}`}>
+                          <span>{s.areaShape}</span>
+                          <span className="text-[var(--fg-3)] truncate flex-1">· {shapeSummary(z)}</span>
+                          <Chevron open={selZone?.id === z.id} />
+                        </button>
+                        {selZone?.id === z.id && (
+                  <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
+                    <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
+                    <div className="pl-segmented mb-2 w-full" data-custom-zone-kind>
+                      <button type="button" className={selZone.kind === 'paint' ? 'active' : ''} title={s.paintHint} onClick={() => setZone(selZone.id, chooseTool(selZone, 'paint'))} data-custom-zone-paint>{s.paintMode}</button>
+                      <button type="button" className={selZone.kind === 'poly' ? 'active' : ''} title={s.polyHint} onClick={() => setZone(selZone.id, chooseTool(selZone, 'poly'))}>{s.polyMode}</button>
+                      <button type="button" className={selZone.kind === 'wand' || !selZone.kind ? 'active' : ''} title={s.wandHint} onClick={() => setZone(selZone.id, chooseTool(selZone, 'wand'))}>{s.wandMode}</button>
+                    </div>
+                    {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
+                    <div className="mb-2 flex items-center gap-1" data-custom-ai-zone>
+                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={aiBusy || !isDrawn(selZone)} onClick={aiZone} data-custom-ai-snap={aiSnaps(selZone) ? '' : undefined}>
+                        {aiBusy ? <Working label={s.aiFinding} /> : aiSnaps(selZone) ? s.aiSnap : s.aiFind}
+                      </button>
+                      <Info text={aiSnaps(selZone) ? s.aiSnapHint : s.aiFindHint} align="right" />
+                    </div>
+                    {brushOn && (
+                      <div className="mb-1.5" data-custom-brush>
+                        <div className="pl-segmented mb-1.5 w-full">
+                          <button type="button" className={!brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: false }))}>{s.brushAdd}</button>
+                          <button type="button" className={brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: true }))} data-custom-brush-erase>{s.brushErase}</button>
+                        </div>
+                        <Slider label={s.brushSize} value={brush.size} min={4} max={400} onChange={(v) => setBrush((b) => ({ ...b, size: v }))} suffix=" px" />
+                        <Slider label={s.brushSoft} value={brush.softness} min={0} max={1} step={0.05} onChange={(v) => setBrush((b) => ({ ...b, softness: v }))} />
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" data-custom-zone-edge>
+                      <span className="w-24 shrink-0">{s.edge}</span>
+                      <div className="pl-segmented flex-1">
+                        {['print', 'seam', 'soft'].map((k) => (
+                          <button key={k} type="button" title={s.edgeHints[k]} className={(selZone.edge || 'soft') === k ? 'active' : ''} onClick={() => { setZone(selZone.id, { edge: k }); trackActivation(FUNNEL.CUSTOM_EDGE_SET, { edge: k }); }}>{s.edges[k]}</button>
+                        ))}
+                      </div>
+                    </div>
+                    {(selZone.edge || 'soft') === 'soft' && <Slider label={s.softEdge} value={selZone.feather ?? 1} min={0} max={4} onChange={(v) => setZone(selZone.id, { feather: v })} suffix=" px" />}
+                    <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-2"><input type="checkbox" checked={showZones} onChange={(e) => setShowZones(e.target.checked)} />{s.showZone}</label>
+                    <div className="flex gap-3 text-[11px]">
+                      <button type="button" className="underline text-[var(--fg-2)]" onClick={() => stepHistory(-1)} disabled={!canUndo}>{s.undo}</button>
+                      <button type="button" className="underline text-[var(--fg-2)]" onClick={() => setSelected(null)}>{s.doneZone}</button>
+                      <button type="button" className="underline text-red-500 ml-auto" onClick={() => removeZone(selZone.id)}>{s.remove}</button>
+                    </div>
+                  </div>
+                        )}
+                      </div>
+                      )}
                       </div>
                     </div>
                   )}
