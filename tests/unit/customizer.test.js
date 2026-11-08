@@ -683,3 +683,26 @@ describe('putsen belyser om, ersätter inte (custom-polish-relight-not-replace)'
     expect(out.data[(10 * W + 5) * 4]).toBeGreaterThanOrEqual(Math.floor(ours.data[(10 * W + 5) * 4] * 0.6) - 1);
   });
 });
+
+import { pickParts } from '../../src/lib/customizer/contour.js';
+describe('AI hittar delarna (custom-ai-find-all-areas)', () => {
+  const W = 20; const H = 10;
+  const rect = (x0, y0, x1, y1) => { const m = new Uint8Array(W * H); for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) m[y * W + x] = 1; return m; };
+  const product = rect(0, 0, 20, 10);
+  it('slår ihop dubbletter, kastar för små och hela produkten, största först', () => {
+    const parts = pickParts([
+      { mask: rect(0, 0, 20, 10), score: 0.99 }, // hela produkten: bort
+      { mask: rect(0, 0, 5, 10), score: 0.9 }, // hälen
+      { mask: rect(0, 0, 5, 9), score: 0.8 }, // samma häl igen: dubblett
+      { mask: rect(5, 0, 15, 5), score: 0.85 }, // sidan
+      { mask: rect(19, 9, 20, 10), score: 0.95 }, // en pixel: bort
+    ], product, { min: 0.01 });
+    expect(parts.map((p) => p.area)).toEqual([50, 50]);
+    expect(parts.map((p) => p.score)).toEqual([0.9, 0.85]);
+  });
+  it('klipper till produkten', () => {
+    const half = rect(0, 0, 10, 10);
+    const [p] = pickParts([{ mask: rect(5, 0, 15, 10), score: 1 }], half);
+    expect(p.area).toBe(50);
+  });
+});

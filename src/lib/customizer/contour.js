@@ -115,3 +115,43 @@ export function maskToPolygon(mask, w, h, seeds = [], { maxPts = 60, minEps = 1.
   while (poly.length > maxPts) { eps *= 1.4; poly = simplifyClosed(ring, eps); }
   return poly.map(([x, y]) => [Math.round(x), Math.round(y)]);
 }
+
+/**
+ * Kort custom-ai-find-all-areas: SAM's answers for a grid of points over the
+ * product → the parts worth proposing. Pure, on low-res masks (gw×gh, 0/1).
+ * Each mask is cut to the product; too small (< `min` of the product) or too
+ * large (> `max`, that is the whole product) goes; of two masks overlapping by
+ * IoU > `iou`, the one with the better score stays. Sorted largest first.
+ * cands: [{ mask: Uint8Array, score, point }]; product: Uint8Array (0/1).
+ */
+export function pickParts(cands, product, { iou = 0.8, min = 0.005, max = 0.7 } = {}) {
+  let prodArea = 0; for (let i = 0; i < product.length; i++) if (product[i]) prodArea++;
+  if (!prodArea) return [];
+  const live = [];
+  for (const c of cands) {
+    const m = new Uint8Array(c.mask.length); let area = 0;
+    for (let i = 0; i < m.length; i++) if (c.mask[i] && product[i]) { m[i] = 1; area++; }
+    const share = area / prodArea;
+    if (share < min || share > max) continue;
+    live.push({ ...c, mask: m, area, share });
+  }
+  live.sort((a, b) => b.score - a.score || b.area - a.area);
+  const kept = [];
+  for (const c of live) {
+    let dup = false;
+    for (const k of kept) {
+      let inter = 0;
+      for (let i = 0; i < c.mask.length; i++) if (c.mask[i] && k.mask[i]) inter++;
+      if (inter / (c.area + k.area - inter) > iou) { dup = true; break; }
+    }
+    if (!dup) kept.push(c);
+  }
+  return kept.sort((a, b) => b.area - a.area);
+}
+
+/** Overlap of the smaller with the larger (0..1): > 0.3 = an ambiguous pair, show both. */
+export function overlapShare(a, b) {
+  let inter = 0; let aa = 0; let bb = 0;
+  for (let i = 0; i < a.length; i++) { if (a[i]) aa++; if (b[i]) bb++; if (a[i] && b[i]) inter++; }
+  return Math.min(aa, bb) ? inter / Math.min(aa, bb) : 0;
+}

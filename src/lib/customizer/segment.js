@@ -55,16 +55,8 @@ function load(onProgress) {
  * @returns {Promise<Uint8Array>} a w*h 0/255 mask
  */
 export async function segmentAt(image, key, points, onProgress, labels = null, prefer = null) {
-  const { model, processor, RawImage } = await load(onProgress);
-  if (!cached || cached.key !== key) {
-    onProgress?.({ phase: 'encode' });
-    const raw = new RawImage(new Uint8ClampedArray(image.data), image.width, image.height, 4).rgb();
-    const inputs = await processor(raw);
-    const emb = await model.get_image_embeddings(inputs);
-    cached = { key, raw, inputs, emb };
-  }
+  const { model, processor, inputs, emb } = await encoded(image, key, onProgress);
   onProgress?.({ phase: 'decode' });
-  const { inputs, emb } = cached;
   // The point helpers live on the image processor (the processor only forwards some).
   const ip = processor.image_processor || processor;
   const input_points = ip.reshape_input_points([points], inputs.original_sizes, inputs.reshaped_input_sizes);
@@ -91,6 +83,65 @@ export async function segmentAt(image, key, points, onProgress, labels = null, p
   const mask = new Uint8Array(W * H);
   for (let i = 0; i < mask.length; i++) mask[i] = plane[i] ? 255 : 0;
   return { mask, width: W, height: H, score: scores[best] };
+}
+
+/** Encode the photo once per key (shared by segmentAt and segmentAll). */
+async function encoded(image, key, onProgress) {
+  const { model, processor, RawImage } = await load(onProgress);
+  if (!cached || cached.key !== key) {
+    onProgress?.({ phase: 'encode' });
+    const raw = new RawImage(new Uint8ClampedArray(image.data), image.width, image.height, 4).rgb();
+    const inputs = await processor(raw);
+    const emb = await model.get_image_embeddings(inputs);
+    cached = { key, raw, inputs, emb };
+  }
+  return { model, processor, ...cached };
+}
+
+/**
+ * Kort custom-ai-find-all-areas: SAM's "everything" mode. A grid of single-point
+ * prompts over the product, decoded `batch` at a time; each gives three masks.
+ * Read straight from SAM's 256×256 low-res logits (the padded 1024 square / 4), so
+ * a hundred prompts stay cheap: no upsampling to the photo's size here.
+ * Returns { cands: [{ mask (gw×gh, 0/1), score, point }], gw, gh, cell } where a
+ * grid cell is `cell` photo pixels; product: the photo-sized 0/255 product mask.
+ */
+export async function segmentAll(image, key, product, onProgress, { grid = 12, batch = 16 } = {}) {
+  const { model, processor, inputs, emb } = await encoded(image, key, onProgress);
+  const W = image.width; const H = image.height;
+  const scale = 1024 / Math.max(W, H);           // photo → SAM's 1024 square
+  const cell = 4 / scale;                          // one low-res cell in photo px
+  const gw = Math.ceil(W / cell); const gh = Math.ceil(H / cell);
+  // Grid points inside the product's bounding box that land on the product.
+  let x0 = W; let y0 = H; let x1 = 0; let y1 = 0;
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (product[y * W + x] > 127) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const points = [];
+  for (let j = 0; j < grid; j++) {
+    for (let i = 0; i < grid; i++) {
+      const x = Math.round(x0 + ((i + 0.5) / grid) * (x1 - x0)); const y = Math.round(y0 + ((j + 0.5) / grid) * (y1 - y0));
+      if (product[y * W + x] > 127) points.push([x, y]);
+    }
+  }
+  const ip = processor.image_processor || processor;
+  const cands = [];
+  for (let b = 0; b < points.length; b += batch) {
+    onProgress?.({ phase: 'all', fraction: b / points.length });
+    const chunk = points.slice(b, b + batch);
+    const input_points = ip.reshape_input_points([chunk.map((p) => [p])], inputs.original_sizes, inputs.reshaped_input_sizes);
+    const input_labels = ip.add_input_labels([chunk.map(() => [1])], input_points);
+    const out = await model({ ...emb, input_points, input_labels });
+    const [, P, C, LH, LW] = out.pred_masks.dims; // [1, P, 3, 256, 256]
+    const logits = out.pred_masks.data; const scores = out.iou_scores.data;
+    for (let p = 0; p < P; p++) {
+      for (let c = 0; c < C; c++) {
+        const off = (p * C + c) * LH * LW;
+        const m = new Uint8Array(gw * gh);
+        for (let y = 0; y < gh && y < LH; y++) for (let x = 0; x < gw && x < LW; x++) if (logits[off + y * LW + x] > 0) m[y * gw + x] = 1;
+        cands.push({ mask: m, score: scores[p * C + c], point: chunk[p] });
+      }
+    }
+  }
+  return { cands, gw, gh, cell, points: points.length };
 }
 
 // ── The product's shape (kort custom-surface-maps) ─────────────────────────

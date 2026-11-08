@@ -29,7 +29,7 @@ import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customize
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
 import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from '../../lib/transformGesture';
 import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea } from '../../lib/customizer/mask';
-import { maskToPolygon } from '../../lib/customizer/contour';
+import { maskToPolygon, pickParts } from '../../lib/customizer/contour';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight } from '../../lib/customizer/polish';
 import { nearestAspect, padToAspect, hexToRgb } from '../../lib/customizer/paint';
@@ -307,6 +307,9 @@ export default function CustomStudioPage() {
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [picking, setPicking] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
+  // Kort custom-ai-find-all-areas: the AI's proposals, waiting for a yes or no.
+  // { list: [{ mask (grid), poly (photo px), share, point }], gw, gh, cell, chosen: Set<index>, hover }
+  const [parts, setParts] = useState(null);
   const [shapeBusy, setShapeBusy] = useState(false);
   const surfaceRef = useRef(null);
   const [surfaceReady, setSurfaceReady] = useState(0);
@@ -562,6 +565,19 @@ export default function CustomStudioPage() {
     ov.width = W; ov.height = H;
     const ctx = ov.getContext('2d');
     ctx.clearRect(0, 0, W, H);
+    if (parts) {
+      const k = photoPerScreen();
+      parts.list.forEach((p, i) => {
+        const on = parts.chosen.has(i); const hov = parts.hover === i;
+        const hue = (i * 137) % 360;
+        ctx.beginPath(); p.poly.forEach(([x, y], j) => (j ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+        if (on || hov) { ctx.fillStyle = on ? 'rgba(22,163,74,0.35)' : `hsla(${hue},80%,50%,0.18)`; ctx.fill(); }
+        ctx.setLineDash(on ? [] : [6 * k, 4 * k]);
+        ctx.lineWidth = (on || hov ? 3 : 1.5) * k; ctx.strokeStyle = on ? '#16a34a' : `hsl(${hue},80%,45%)`; ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      return;
+    }
     // A selected logo always shows its frame, also where its zone clips it away.
     const lg = selLayer?.kind === 'logo' ? logoCanvases.current[selLayer.logo] : null;
     if (lg && !selLayer.hidden) {
@@ -638,7 +654,7 @@ export default function CustomStudioPage() {
       ctx.fillStyle = active ? '#ffffff' : '#2563eb'; ctx.fill();
       ctx.lineWidth = 2 * k; ctx.strokeStyle = active ? '#2563eb' : '#ffffff'; ctx.stroke();
     });
-  }, [selZone, selLayer, openArea, showZones, photoReady, node, view, logosReady]);
+  }, [selZone, selLayer, openArea, showZones, photoReady, node, view, logosReady, parts]);
 
   const toPhoto = (e) => {
     const c = viewRef.current; const r = c.getBoundingClientRect();
@@ -791,10 +807,24 @@ export default function CustomStudioPage() {
     const [x, y] = toPhoto(e);
     selectFromCanvas(fillAt(x, y), true);
   };
+  /** The smallest proposal under a photo point (a part inside a larger part wins). */
+  const partAt = (x, y) => {
+    if (!parts) return -1;
+    const gx = Math.floor(x / parts.cell); const gy = Math.floor(y / parts.cell);
+    if (gx < 0 || gy < 0 || gx >= parts.gw || gy >= parts.gh) return -1;
+    let best = -1;
+    parts.list.forEach((p, i) => { if (p.mask[gy * parts.gw + gx] && (best < 0 || p.share < parts.list[best].share)) best = i; });
+    return best;
+  };
   const onPointerDown = (e) => {
     if (!cacheRef.current || e.button !== 0) return;
     const [x, y] = toPhoto(e);
     const k = photoPerScreen();
+    if (parts) {
+      const i = partAt(x, y);
+      if (i >= 0) setParts((p) => { const chosen = new Set(p.chosen); if (chosen.has(i)) chosen.delete(i); else chosen.add(i); return { ...p, chosen }; });
+      return;
+    }
     if (selZone && brushOn) {
       const mode = brush.erase !== e.altKey ? 'erase' : 'add';
       strokeRef.current = { zoneId: selZone.id, stroke: { mode, size: Math.round(brush.size), softness: brush.softness, pts: [[Math.round(x), Math.round(y)]] } };
@@ -843,6 +873,7 @@ export default function CustomStudioPage() {
     moveBrushCursor(e, brush.erase !== e.altKey);
     if (!cacheRef.current || panRef.current) return;
     const [x, y] = toPhoto(e);
+    if (parts) { const i = partAt(x, y); if (i !== parts.hover) setParts((p) => ({ ...p, hover: i })); return; }
     const st = strokeRef.current;
     if (st) {
       const last = st.stroke.pts[st.stroke.pts.length - 1];
@@ -1184,6 +1215,85 @@ export default function CustomStudioPage() {
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, error: String(e?.message || e).slice(0, 80) });
       setStatus(s.aiFailed);
     } finally { setAiBusy(false); }
+  };
+  /**
+   * Kort custom-ai-find-all-areas: SAM over a grid of points on the product → every
+   * part with its own edge (seams, material changes), as proposals to click yes to.
+   */
+  const findParts = async () => {
+    const cache = cacheRef.current;
+    if (!cache || aiBusy) return;
+    setAiBusy(true); setSelected(null); setOpenArea(null);
+    const t0 = performance.now();
+    try {
+      const { segmentAll } = await import('../../lib/customizer/segment');
+      const photo = recipe.photo || '';
+      const key = `${photo.length}:${photo.slice(0, 120)}:${photo.slice(-60)}`;
+      const { width: W, height: H } = cache.base;
+      const product = cache.zone(PRODUCT_ZONE).mask;
+      const res = await segmentAll(cache.base, key, product, (p) => setStatus(
+        p.phase === 'download' ? s.aiDownloading.replace('{0}', Math.round(p.fraction * 100))
+          : p.phase === 'encode' ? s.aiEncoding : s.partsFinding.replace('{0}', Math.round((p.fraction || 0) * 100)),
+      ), { grid: 8, batch: 16 });
+      const { gw, gh, cell } = res;
+      const pg = new Uint8Array(gw * gh);
+      for (let y = 0; y < gh; y++) {
+        for (let x = 0; x < gw; x++) {
+          const px = Math.min(W - 1, Math.round((x + 0.5) * cell)); const py = Math.min(H - 1, Math.round((y + 0.5) * cell));
+          if (product[py * W + px] > 127) pg[y * gw + x] = 1;
+        }
+      }
+      // Mätt 2026-11-08 på Maja-skon: 0,85 tappade sidopanelen i var annan körning (den
+      // låg på 0,85); 0,8 ger ~10 förslag med sidan kvar. Överlapp är ok: minsta delen
+      // under pekaren vinner, så den tvetydiga mindre ligger "överst".
+      const picked = pickParts(res.cands.filter((c) => c.score >= 0.8), pg, { iou: 0.7, min: 0.01, max: 0.6 });
+      const list = picked.map((p) => ({
+        mask: p.mask, share: p.share, point: p.point,
+        poly: maskToPolygon(Uint8Array.from(p.mask, (v) => (v ? 255 : 0)), gw, gh, []).map(([x, y]) => [x * cell, y * cell]),
+      })).filter((p) => p.poly.length >= 3);
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: list.length > 0, prompt: 'all', points: res.points, candidates: res.cands.length, proposed: list.length, ms: Math.round(performance.now() - t0) });
+      if (!list.length) { setStatus(s.partsNone); return; }
+      setParts({ list, gw, gh, cell, chosen: new Set(), hover: -1 });
+      setStatus(s.partsPick);
+    } catch (e) {
+      console.warn('[custom] find parts failed', e);
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, prompt: 'all', error: String(e?.message || e).slice(0, 80) });
+      setStatus(s.aiFailed);
+    } finally { setAiBusy(false); }
+  };
+  /** "Klar": each chosen part is drawn again at the photo's full size, then saved as an area. */
+  const keepParts = async () => {
+    const cache = cacheRef.current; const pr = parts;
+    if (!cache || !pr) return;
+    const picks = [...pr.chosen].sort((a, b) => a - b).map((i) => pr.list[i]);
+    if (!picks.length) { setParts(null); setStatus(''); return; }
+    setAiBusy(true); setStatus(s.partsSaving);
+    const zones = [];
+    try {
+      const { segmentAt } = await import('../../lib/customizer/segment');
+      const photo = recipe.photo || '';
+      const key = `${photo.length}:${photo.slice(0, 120)}:${photo.slice(-60)}`;
+      const { width: W, height: H } = cache.base;
+      const product = cache.zone(PRODUCT_ZONE).mask;
+      for (const p of picks) {
+        const up = new Uint8Array(W * H);
+        for (let y = 0; y < H; y++) {
+          const gy = Math.min(pr.gh - 1, Math.floor(y / pr.cell));
+          for (let x = 0; x < W; x++) if (p.mask[gy * pr.gw + Math.min(pr.gw - 1, Math.floor(x / pr.cell))]) up[y * W + x] = 255;
+        }
+        let poly = [];
+        try {
+          const { mask } = await segmentAt(cache.base, key, [p.point], null, null, up);
+          for (let i = 0; i < mask.length; i++) if (!(product[i] > 127)) mask[i] = 0;
+          poly = maskToPolygon(mask, W, H, [p.point]);
+        } catch { /* keep the coarse outline */ }
+        if (poly.length < 3) poly = p.poly.map(([x, y]) => [Math.round(x), Math.round(y)]);
+        zones.push({ id: newId('zone'), kind: 'poly', combine: true, pts: poly, tolerance: 22, feather: 1, edge: 'print', aiFrom: 'all' });
+      }
+    } finally { setAiBusy(false); }
+    patch((r) => { zones.forEach((z) => r.zones.push({ ...z, name: `${s.part} ${r.zones.length + 1}` })); return r; });
+    trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, prompt: 'all', kept: zones.length, proposed: pr.list.length });
+    setParts(null); setStatus(s.partsSaved.replace('{0}', zones.length));
   };
   const readShape = async () => {
     const cache = cacheRef.current;
@@ -1616,6 +1726,22 @@ export default function CustomStudioPage() {
 
         <Section {...sec('zones')} summary={recipe.zones.length ? String(recipe.zones.length) : null} title={s.secZones} info={s.zonesHint} right={<button type="button" className="text-[11px] underline text-[var(--fg-2)]" onClick={addZone} disabled={!recipe.photo}>{s.addZone}</button>}>
           {!recipe.zones.length && <p className="text-[11px] text-[var(--fg-3)] leading-snug" data-custom-areas-empty>{recipe.photo ? s.areasEmpty : s.areasNeedPhoto}</p>}
+          {recipe.photo && !parts && (
+            <button type="button" className="text-[11px] text-left text-[var(--fg-2)] hover:text-[var(--fg-1)] mb-1.5" onClick={findParts} disabled={aiBusy} title={s.partsTip} data-custom-find-parts>
+              {s.partsBtn}
+            </button>
+          )}
+          {parts && (
+            <div className="rounded border border-[var(--line)] p-2 mb-1.5 text-[11px]" data-custom-parts>
+              <p className="text-[var(--fg-2)] leading-snug mb-2">{s.partsPick}</p>
+              <div className="flex gap-2">
+                <button type="button" className="pl-btn pl-btn-sm" onClick={keepParts} disabled={aiBusy}>
+                  {parts.chosen.size ? s.partsKeep.replace('{0}', parts.chosen.size) : s.partsKeepNone}
+                </button>
+                <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => { setParts(null); setStatus(''); }} disabled={aiBusy}>{s.partsCancel}</button>
+              </div>
+            </div>
+          )}
           <div className="flex flex-col gap-1">
             {(recipe.photo ? [{ ...PRODUCT_ZONE, name: s.productArea }, ...recipe.zones] : []).map((z) => {
               const open = activeArea === z.id;
