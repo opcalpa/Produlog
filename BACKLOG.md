@@ -13868,7 +13868,7 @@ created: 2026-11-08
 
 ---
 id: custom-logo-transform-handles
-status: todo
+status: done
 priority: P1
 tags: [custom, ux, canvas, logo]
 created: 2026-11-08

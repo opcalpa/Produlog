@@ -27,6 +27,7 @@ import useWorkspaceStore from '../../store/useWorkspaceStore';
 import { getActiveWorkspaceId } from '../../lib/workspaceKey';
 import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
+import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from '../../lib/transformGesture';
 import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea } from '../../lib/customizer/mask';
 import { maskToPolygon } from '../../lib/customizer/contour';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
@@ -208,6 +209,7 @@ function rowForProductPage(headers, rows, pageUrl) {
 }
 
 const HIT_PX = 9; // node hit radius in SCREEN px (converted to photo px per zoom)
+const KNOB_PX = 22; // the turn knob sits this many SCREEN px above the logo
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const isField = (t) => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
@@ -310,6 +312,7 @@ export default function CustomStudioPage() {
   const photoImgRef = useRef(null);
   const logoCanvases = useRef({});
   const dragRef = useRef(null);
+  const transformRef = useRef(null); // a corner or the knob of the selected logo, mid-drag
 
   useEffect(() => { writeStored(recipe, storeKeyRef.current); }, [recipe]);
   // A member switching brand: the studio shows that brand's design, never the last one's.
@@ -537,6 +540,20 @@ export default function CustomStudioPage() {
       ctx.setLineDash([6 * k, 4 * k]); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = '#2563eb';
       ctx.strokeRect(-lw / 2, -lh / 2, lw, lh);
       ctx.restore();
+      // Kort custom-logo-transform-handles: corners resize, the knob turns. Screen-sized at every zoom.
+      if (!selZone) {
+        const hs = handlesOf({ cx: selLayer.x, cy: selLayer.y, w: lw, h: lh, rotation: selLayer.rotation || 0 }, KNOB_PX * k);
+        const knob = hs.find((p) => p.id === 'rot');
+        const top = handlesOf({ cx: selLayer.x, cy: selLayer.y, w: lw, h: lh, rotation: selLayer.rotation || 0 }, 0).find((p) => p.id === 'rot');
+        ctx.setLineDash([]); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = '#2563eb';
+        ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(knob.x, knob.y); ctx.stroke();
+        for (const hp of hs) {
+          ctx.beginPath();
+          if (hp.id === 'rot') ctx.arc(hp.x, hp.y, 5.5 * k, 0, Math.PI * 2);
+          else ctx.rect(hp.x - 4.5 * k, hp.y - 4.5 * k, 9 * k, 9 * k);
+          ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 1.5 * k; ctx.stroke();
+        }
+      }
     }
     // A marked colour or pattern shows WHICH area it is: its outline, not the filled mask.
     if (selLayer && selLayer.kind !== 'logo' && !selZone) {
@@ -712,6 +729,18 @@ export default function CustomStudioPage() {
     }
     return { zoneId: under[0].z.id, layer: null };
   };
+  /** The selected logo's box and its handle under (x, y), if any. */
+  const logoBox = (l) => {
+    const lg = l && l.kind === 'logo' && !l.hidden ? logoCanvases.current[l.logo] : null;
+    if (!lg) return null;
+    return { cx: l.x, cy: l.y, w: l.width, h: (l.width * (lg.naturalHeight || lg.height)) / (lg.naturalWidth || lg.width), rotation: l.rotation || 0 };
+  };
+  const handleUnder = (x, y) => {
+    if (selZone) return null;
+    const b = logoBox(selLayer); if (!b) return null;
+    const k = photoPerScreen();
+    return handleAt(handlesOf(b, KNOB_PX * k), x, y, HIT_PX * k);
+  };
   /** One click marks (never changes anything), a double click opens the settings. */
   const selectFromCanvas = (hit, open) => {
     if (!hit) { setSelected(null); setOpenArea(null); return; }
@@ -758,6 +787,13 @@ export default function CustomStudioPage() {
       return;
     }
     // A logo under the pointer is grabbed directly: click selects it, drag moves it.
+    const hd = handleUnder(x, y);
+    if (hd) {
+      transformRef.current = { layerId: selLayer.id, id: hd.id, start: [x, y], box: logoBox(selLayer), session: `transform:${selLayer.id}:${e.timeStamp}` };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setHover(hd.id === 'rot' ? 'turning' : `h:${hd.id}`);
+      return;
+    }
     const grab = logoAt(x, y);
     if (!grab) { selectFromCanvas(fillAt(x, y), false); return; }
     if (grab) {
@@ -777,6 +813,14 @@ export default function CustomStudioPage() {
       if (Math.hypot(x - last[0], y - last[1]) >= Math.max(1, st.stroke.size / 8)) { st.stroke.pts.push([Math.round(x), Math.round(y)]); drawLiveStroke(); }
       return;
     }
+    const tf = transformRef.current;
+    if (tf) {
+      const fields = tf.id === 'rot'
+        ? { rotation: rotateFromKnob(tf.box, tf.start, [x, y], e.shiftKey ? 15 : 0) }
+        : { width: Math.round(scaleFromCorner(tf.box, tf.start, [x, y])) };
+      patch((r) => { const l = r.layers.find((q) => q.id === tf.layerId); if (l) Object.assign(l, fields); return r; }, { key: tf.session, windowMs: Infinity });
+      return;
+    }
     const nd = nodeDragRef.current;
     if (nd) {
       if (!nd.moved && Math.hypot(x - nd.start[0], y - nd.start[1]) < nd.slop) return;
@@ -794,12 +838,14 @@ export default function CustomStudioPage() {
       const hit = hitNodes(selZone[nodeKey(selZone)] || [], x, y, HIT_PX * photoPerScreen(), selZone.kind === 'poly');
       setHover(hit && (hit.type === 'node' || selZone.kind === 'poly') ? hit.type : null);
     } else {
-      const hit = fillAt(x, y);
-      const over = hit?.layer?.kind === 'logo' ? 'logo' : hit?.layer ? 'fill' : null;
+      const hd = handleUnder(x, y);
+      const hit = hd ? null : fillAt(x, y);
+      const over = hd ? `h:${hd.id}` : hit?.layer?.kind === 'logo' ? 'logo' : hit?.layer ? 'fill' : null;
       if (over !== hover) setHover(over);
     }
   };
   const onPointerUp = (e) => {
+    if (transformRef.current) { transformRef.current = null; setHover(null); return; }
     const st = strokeRef.current; strokeRef.current = null;
     if (st) {
       patch((r) => { const z = r.zones.find((q) => q.id === st.zoneId); if (z) z.strokes = [...(z.strokes || []), st.stroke]; return r; });
@@ -1324,17 +1370,19 @@ export default function CustomStudioPage() {
   const shapeSummary = (z) => {
     // What the area is made of, all tools together ("kontur · 3 klick · 2 drag").
     const p = zoneParts(z);
-    const how = [p.pts && `${s.outline}, ${p.pts} ${s.points}`, p.seeds && `${s.wandShort}, ${p.seeds} ${s.points}`, p.strokes && `${p.strokes} ${s.strokes}`].filter(Boolean);
+    const pt = (n) => `${n} ${n === 1 ? s.point : s.points}`;
+    const how = [p.pts && `${s.outline}, ${pt(p.pts)}`, p.seeds && `${s.wandShort}, ${pt(p.seeds)}`, p.strokes && `${p.strokes} ${s.strokes}`].filter(Boolean);
     return [...(how.length ? how : [s.notDrawn]), s.edges[z.edge || 'soft']].join(' · ');
   };
   const canvasHint = hover === 'node' ? s.nodeHover : hover === 'edge' ? s.edgeHover
     : selZone ? (brushOn ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.hintZone)
-      : hover === 'logo' ? s.hintDrag : hover === 'fill' ? s.hintPick : selLayer?.kind === 'logo' ? s.hintDrag : s.hintIdle;
+      : (hover === 'turning' || hover?.startsWith('h:')) ? s.hintHandle : hover === 'logo' ? s.hintDrag : hover === 'fill' ? s.hintPick : selLayer?.kind === 'logo' ? s.hintDrag : s.hintIdle;
   const stageCursor = (aiBusy || polishBusy) ? 'progress'
     : spaceHeld ? (panRef.current ? 'grabbing' : 'grab')
     : brushOn ? 'none'
       : hover === 'node' ? 'pointer' : hover === 'edge' ? 'copy'
-        : selZone ? 'crosshair' : (hover === 'logo' || dragRef.current) ? 'move' : hover === 'fill' ? 'pointer' : 'default';
+        : hover === 'turning' ? 'grabbing' : hover?.startsWith('h:') ? cursorFor(hover.slice(2), selLayer?.rotation || 0)
+          : selZone ? 'crosshair' : (hover === 'logo' || dragRef.current) ? 'move' : hover === 'fill' ? 'pointer' : 'default';
   const zoomPct = (() => {
     // offsetWidth is the layout size, untouched by our zoom transform, so the
     // number follows `view` in the same render (a rect would lag one step).

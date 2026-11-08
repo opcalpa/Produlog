@@ -283,6 +283,18 @@ test('klicka på loggan i bilden och dra: den flyttas utan att raden valts förs
   // Kort custom-select-on-canvas: draget markerar raden, inställningarna öppnas inte.
   await expect(page.locator('[data-custom-layer-row="layer-logo"]')).toHaveClass(/bg-\[var\(--bg-3\)\]/);
 
+  // Kort custom-logo-transform-handles: hörnet längst ned till höger dras utåt → loggan blir större, proportionen kvar.
+  const ratio = await page.evaluate(async (logos) => {
+    const src = Object.values(logos)[0].dataUrl; const img = new Image(); img.src = src; await img.decode();
+    return img.naturalHeight / img.naturalWidth;
+  }, (await stored()).logos);
+  const lg = (await stored()).layers.find((l) => l.id === 'layer-logo');
+  const [sx, sy] = await toScreen(lg.x + lg.width / 2, lg.y + (lg.width * ratio) / 2);
+  const [tx, ty] = await toScreen(lg.x + lg.width, lg.y + lg.width * ratio);
+  await page.mouse.move(sx, sy); await page.mouse.down(); await page.mouse.move(tx, ty, { steps: 6 }); await page.mouse.up();
+  await expect.poll(async () => (await stored()).layers.find((l) => l.id === 'layer-logo').width).toBeGreaterThan(lg.width * 1.6);
+  expect((await stored()).layers.find((l) => l.id === 'layer-logo').x).toBe(lg.x); // skalas kring mitten
+
   // Kort custom-product-is-default-area: utanför alla ritade ytor men på skon →
   // loggan ligger kvar där, på hela produkten (förut nekades släppet).
   const [cx, cy] = await toScreen(630, 1030); const [dx, dy] = await toScreen(1300, 850);
