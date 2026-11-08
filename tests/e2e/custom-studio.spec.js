@@ -280,7 +280,8 @@ test('klicka på loggan i bilden och dra: den flyttas utan att raden valts förs
   await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(bx, by, { steps: 8 }); await page.mouse.up();
   await expect.poll(async () => (await stored()).layers.find((l) => l.id === 'layer-logo').x).toBeGreaterThan(600);
   expect((await stored()).layers.find((l) => l.id === 'layer-logo').zone).toBe('zone-side');
-  await expect(page.locator('[data-custom-layer-editor]')).toBeVisible(); // och den blev vald
+  // Kort custom-select-on-canvas: draget markerar raden, inställningarna öppnas inte.
+  await expect(page.locator('[data-custom-layer-row="layer-logo"]')).toHaveClass(/bg-\[var\(--bg-3\)\]/);
 
   // Kort custom-product-is-default-area: utanför alla ritade ytor men på skon →
   // loggan ligger kvar där, på hela produkten (förut nekades släppet).
@@ -295,5 +296,19 @@ test('klicka på loggan i bilden och dra: den flyttas utan att raden valts förs
   await expect(page.locator('[data-custom-topbar]')).toContainText(/bara på produkten|only shows on the product/);
   // Panelen visar den under Hela produkten.
   await expect(page.locator('[data-custom-area="zone-product"]')).toBeVisible();
+
+  // Kort custom-select-on-canvas: klick på hälkappans navy markerar dess färg i panelen,
+  // dubbelklick öppnar inställningarna, klick på bakgrunden avmarkerar.
+  const [hx, hy] = await toScreen(259, 1030);
+  await page.mouse.click(hx, hy);
+  const backRow = page.locator('[data-custom-layer-row="layer-back"]');
+  await expect(backRow).toBeVisible();
+  await expect(backRow).toHaveClass(/bg-\[var\(--bg-3\)\]/);
+  await expect(page.locator('[data-custom-layer-editor]')).toHaveCount(0);
+  await page.mouse.dblclick(hx, hy);
+  await expect(page.locator('[data-custom-layer-editor]')).toBeVisible();
+  const [ex, ey] = await toScreen(80, 80);
+  await page.mouse.click(ex, ey);
+  await expect(page.locator('[data-custom-layer-row].bg-\\[var\\(--bg-3\\)\\]')).toHaveCount(0);
 });
 

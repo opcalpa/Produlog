@@ -27,7 +27,7 @@ import useWorkspaceStore from '../../store/useWorkspaceStore';
 import { getActiveWorkspaceId } from '../../lib/workspaceKey';
 import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
-import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts } from '../../lib/customizer/mask';
+import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea } from '../../lib/customizer/mask';
 import { maskToPolygon } from '../../lib/customizer/contour';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask } from '../../lib/customizer/polish';
@@ -298,6 +298,7 @@ export default function CustomStudioPage() {
   const panRef = useRef(null);
   const spaceRef = useRef(false);
   const maskImgRef = useRef(null);
+  const outlineRef = useRef(null);
   const [selected, setSelected] = useState(null); // { type: 'zone'|'layer', id }
   const [showZones, setShowZones] = useState(true);
   const [status, setStatus] = useState('');
@@ -484,6 +485,8 @@ export default function CustomStudioPage() {
   }, []);
   const [openSecs, setOpenSecs] = useState({});
   const [bodyOpen, setBodyOpen] = useState(true);
+  // A row picked in the panel opens its settings; a click on the picture only marks.
+  const openOnSelect = useRef(true);
   const nextStep = !recipe.photo ? 'photo' : !recipe.layers.length ? 'zones' : null;
   // A visitor from a try link came to play: the areas are open, not the save form.
   const cameToPlay = viaParam === 'try';
@@ -491,7 +494,8 @@ export default function CustomStudioPage() {
   const sec = (id) => ({ id, open: secOpen(id), onToggle: () => setOpenSecs((o) => ({ ...o, [id]: !secOpen(id) })) });
   useEffect(() => {
     if (!selected) return;
-    setBodyOpen(true);
+    setBodyOpen(openOnSelect.current);
+    openOnSelect.current = true;
     const id = 'zones';
     setOpenSecs((o) => (o[id] ? o : { ...o, [id]: true }));
   }, [selected?.type, selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -533,6 +537,25 @@ export default function CustomStudioPage() {
       ctx.setLineDash([6 * k, 4 * k]); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = '#2563eb';
       ctx.strokeRect(-lw / 2, -lh / 2, lw, lh);
       ctx.restore();
+    }
+    // A marked colour or pattern shows WHICH area it is: its outline, not the filled mask.
+    if (selLayer && selLayer.kind !== 'logo' && !selZone) {
+      const z = zoneById(recipeRef.current, selLayer.zone);
+      if (z) {
+        const { mask } = cache.zone(z);
+        const t = Math.max(2, Math.round(2 * photoPerScreen()));
+        const memo = outlineRef.current;
+        if (memo?.mask !== mask || memo.t !== t) {
+          const grown = growMask(mask, W, H, t);
+          const id = ctx.createImageData(W, H);
+          for (let p = 0; p < mask.length; p++) {
+            if (!(grown[p] > 127) || mask[p] > 127) continue;
+            id.data[p * 4] = 37; id.data[p * 4 + 1] = 99; id.data[p * 4 + 2] = 235; id.data[p * 4 + 3] = 230;
+          }
+          outlineRef.current = { mask, t, id };
+        }
+        ctx.putImageData(outlineRef.current.id, 0, 0);
+      }
     }
     const zone = selZone;
     if (!showZones || !zone) return;
@@ -653,6 +676,56 @@ export default function CustomStudioPage() {
     }
     return null;
   };
+  /**
+   * What the customer sees under (x, y), kort custom-select-on-canvas: the logo on
+   * top, else the colour or pattern of the most specific area that has one, else
+   * the smallest area. Background = null.
+   */
+  const areaMemo = useRef(new WeakMap());
+  // The marked row comes into view in the panel (a click on the picture can mark
+  // something far down the list).
+  useEffect(() => {
+    if (selected?.type !== 'layer') return undefined;
+    const t = setTimeout(() => document.querySelector(`[data-custom-layer-row="${selected.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
+    return () => clearTimeout(t);
+  }, [selected]);
+  const fillAt = (x, y) => {
+    const logo = logoAt(x, y); if (logo) return { zoneId: logo.zone, layer: logo };
+    const cache = cacheRef.current; if (!cache) return null;
+    const { width: W, height: H } = cache.base;
+    const xi = Math.round(x); const yi = Math.round(y);
+    if (xi < 0 || yi < 0 || xi >= W || yi >= H) return null;
+    const r = recipeRef.current;
+    const under = [];
+    for (const z of allZones(r)) {
+      const m = cache.zone(z).mask;
+      if (!(m[yi * W + xi] > 127)) continue;
+      let a = areaMemo.current.get(m); if (a == null) { a = maskArea(m); areaMemo.current.set(m, a); }
+      under.push({ z, a });
+    }
+    if (!under.length) return null;
+    under.sort((p, q) => p.a - q.a);
+    const order = layersInDrawOrder(r);
+    for (const { z } of under) {
+      const top = [...order].reverse().find((l) => l.zone === z.id && !l.hidden && l.kind !== 'logo');
+      if (top) return { zoneId: z.id, layer: top };
+    }
+    return { zoneId: under[0].z.id, layer: null };
+  };
+  /** One click marks (never changes anything), a double click opens the settings. */
+  const selectFromCanvas = (hit, open) => {
+    if (!hit) { setSelected(null); setOpenArea(null); return; }
+    setOpenArea(hit.zoneId);
+    if (hit.layer) {
+      if (selected?.id !== hit.layer.id) { openOnSelect.current = !!open; setSelected({ type: 'layer', id: hit.layer.id }); } else setBodyOpen(!!open || bodyOpen);
+    }
+    else setSelected(null);
+  };
+  const onDoubleClick = (e) => {
+    if (selZone || !cacheRef.current) return;
+    const [x, y] = toPhoto(e);
+    selectFromCanvas(fillAt(x, y), true);
+  };
   const onPointerDown = (e) => {
     if (!cacheRef.current || e.button !== 0) return;
     const [x, y] = toPhoto(e);
@@ -685,9 +758,11 @@ export default function CustomStudioPage() {
       return;
     }
     // A logo under the pointer is grabbed directly: click selects it, drag moves it.
-    const grab = logoAt(x, y) || (selLayer?.kind === 'logo' ? selLayer : null);
+    const grab = logoAt(x, y);
+    if (!grab) { selectFromCanvas(fillAt(x, y), false); return; }
     if (grab) {
-      if (selLayer?.id !== grab.id) setSelected({ type: 'layer', id: grab.id });
+      if (selLayer?.id !== grab.id) { openOnSelect.current = false; setSelected({ type: 'layer', id: grab.id }); }
+      setOpenArea(grab.zone);
       dragRef.current = { layerId: grab.id, dx: x - grab.x, dy: y - grab.y, session: `drag:${grab.id}:${e.timeStamp}`, origin: { x: grab.x, y: grab.y, zone: grab.zone } };
       e.currentTarget.setPointerCapture(e.pointerId);
     }
@@ -719,7 +794,8 @@ export default function CustomStudioPage() {
       const hit = hitNodes(selZone[nodeKey(selZone)] || [], x, y, HIT_PX * photoPerScreen(), selZone.kind === 'poly');
       setHover(hit && (hit.type === 'node' || selZone.kind === 'poly') ? hit.type : null);
     } else {
-      const over = logoAt(x, y) ? 'logo' : null;
+      const hit = fillAt(x, y);
+      const over = hit?.layer?.kind === 'logo' ? 'logo' : hit?.layer ? 'fill' : null;
       if (over !== hover) setHover(over);
     }
   };
@@ -1253,12 +1329,12 @@ export default function CustomStudioPage() {
   };
   const canvasHint = hover === 'node' ? s.nodeHover : hover === 'edge' ? s.edgeHover
     : selZone ? (brushOn ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.hintZone)
-      : (selLayer?.kind === 'logo' || hover === 'logo') ? s.hintDrag : s.hintIdle;
+      : hover === 'logo' ? s.hintDrag : hover === 'fill' ? s.hintPick : selLayer?.kind === 'logo' ? s.hintDrag : s.hintIdle;
   const stageCursor = (aiBusy || polishBusy) ? 'progress'
     : spaceHeld ? (panRef.current ? 'grabbing' : 'grab')
     : brushOn ? 'none'
       : hover === 'node' ? 'pointer' : hover === 'edge' ? 'copy'
-        : selZone ? 'crosshair' : (hover === 'logo' || dragRef.current) ? 'move' : 'default';
+        : selZone ? 'crosshair' : (hover === 'logo' || dragRef.current) ? 'move' : hover === 'fill' ? 'pointer' : 'default';
   const zoomPct = (() => {
     // offsetWidth is the layout size, untouched by our zoom transform, so the
     // number follows `view` in the same render (a rect would lag one step).
@@ -1313,6 +1389,7 @@ export default function CustomStudioPage() {
                 ref={viewRef}
                 data-custom-canvas
                 onPointerDown={onPointerDown}
+                onDoubleClick={onDoubleClick}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
                 onPointerLeave={onPointerLeave}
@@ -1414,7 +1491,7 @@ export default function CustomStudioPage() {
                         <div className="flex flex-col gap-0.5">
                           {[...fills].reverse().map((l, i, arr) => (
                             <div key={l.id}>
-                              <div className={`flex items-center gap-1 rounded ${selLayer?.id === l.id ? 'bg-[var(--bg-3)]' : ''}`}>
+                              <div data-custom-layer-row={l.id} className={`flex items-center gap-1 rounded ${selLayer?.id === l.id ? 'bg-[var(--bg-3)] shadow-[inset_2px_0_0_var(--accent)]' : ''}`}>
                                 <button type="button" onClick={() => pickListRow('layer', l.id)} aria-expanded={selLayer?.id === l.id ? bodyOpen : undefined} className="flex-1 min-w-0 text-left text-[12px] px-2 py-1.5 text-[var(--fg-2)] truncate">
                                   {l.kind === 'color' && <span className="inline-block w-3 h-3 rounded-full mr-1.5 align-middle border border-[var(--line)]" style={{ background: l.color }} />}
                                   {fillLabel(l)}

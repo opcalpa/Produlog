@@ -13855,7 +13855,7 @@ Byggt. `recolouredMask(ours, theirs, mask)` (paint.js): pixlar i produktmasken d
 
 ---
 id: custom-select-on-canvas
-status: todo
+status: done
 priority: P1
 tags: [custom, ux, canvas]
 created: 2026-11-08
