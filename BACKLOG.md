@@ -13804,3 +13804,45 @@ IoU 0,73 mot handritade hälfliken (mål 0,9): en stump av kragens vaddering fö
 
 ### Läge 2026-11-07
 Klart (Opus), mätt i studion på exempelskon. (1) **`input_boxes` gör ingenting** i transformers.js 4.3.2 SlimSAM: identiska masker med och utan ruta, ruta utan punkter kraschar. Spåret dött. (2) Kragremsan var SAM som ser kanter, inte material: `colourAgreement` (mask.js) behåller bara pixlar inom Lab-avstånd 6 (ljushet halv vikt) från målningens mediankärna; tar det bort > 25 % är målningen flerfärgad och svaret lämnas orört (sidopanelen: 100 % behållet). IoU mot handritade hälfliken klippt till skons kontur: 0,78 → 0,87 (mask), 0,76 → 0,85 (kontur), tre olika slarvmålningar. (3) **Bugg hittad på vägen:** spärren "< 40 % av målningen kvar = behåll målningen" slog till på varje realistisk slarvmålning (standardpenseln: 34k px målat över en flik på 10,5k = 31 %), så knappen svarade "ingen tydlig kant" just när den behövdes. Sänkt till 10 %. Hela flödet i studion (6 penseldrag → knappen): kontur med 17 punkter, IoU 0,83 mot den handritade, kragen ute. Kvar till 0,9 är 2–4 px band längs skons silhuett (vänster) och en hack vid en fläck i mockan; den handritade referensen går själv utanför skon där. **Inte mätt:** Calles navy-sidopanel (inget sådant foto i repot). Mätningen får `colourKept`/`colourCut`.
+
+---
+id: custom-tools-add-up
+status: todo
+priority: P1
+tags: [custom, ux, zones, goatlane]
+created: 2026-11-08
+---
+## De tre sätten att rita en yta är verktyg som bygger på varandra, inte lägen som nollställer
+**Fynd (Calle 2026-11-08):** "börjar med Klicka på ytan för att snabbt få upp den, finslipar sedan med Måla grovt, men den nollställer när man flippar." **Mätt i koden (Fable):** masken är REDAN additiv. `zoneMask` (mask.js:289) bygger basen ur den aktiva sorten (klick = `seeds`, kontur = `pts`, pensel = tom) och lägger sedan ALLTID `strokes` ovanpå (rad 301, "Brush strokes correct any base"). Det som nollställer är knappraden: `setZone(id, { kind })` (CustomStudioPage.jsx:1379) byter sort, och basen byggs bara ur den nya sortens data, så klicken ligger kvar i `seeds` men syns inte. Dessutom: penseln på en klick- eller konturyta finns redan men gömd som kryssrutan "Rätta kanten med pensel" (`brushFix`, sessionsstate, rad 246/1392), och "Låt AI dra kanten" på en målad yta skriver `kind='poly'; strokes=[]` (rad 926), så penseldragen försvinner när AI:n svarat.
+**Så gör de bästa (research 2026-11-08):** Procreate: Automatic lägger till vid varje tryck, Add/Remove slår ihop fri hand med automatik, inget läge tömmer det förra. Photoshop: Select Subject först, sedan Quick Selection med Shift för mer och Alt för mindre. Canva: automatisk friläggning, sedan Erase/Restore-penslar. Mönstret överallt: **automatik först, pensel rättar, inget verktyg raderar det förra.** Ingen av dem har en växel för att "tillåta kombination"; kombination är det enda beteendet, och ångra täcker resten. Calles toggle-idé behövs alltså inte om additivt blir standard.
+**Exakt fix (hypotes, mät först):** (1) `zoneMask`: basen = unionen av konturen (om `pts` ≥ 3) och klicken (om `seeds` finns), penseldragen ovanpå som i dag; `kind` betyder bara "senast använda verktyg" och styr vad ett klick på bilden gör. Gamla recept renderar lika (de har bara en sort). (2) Knappraden blir en verktygsrad: Klicka · Rita kontur · Pensel, som väljer vad musen gör, aldrig vad som finns. Penselns Lägg till/Sudda som i dag, Alt (⌥) = sudda. Kryssrutan `brushFix` försvinner (penseln är ett verktyg, inte en inställning). (3) AI-knappen behåller penseldragen gjorda EFTER svaret: AI-resultatet blir `pts`, `strokes` töms bara då (det är det AI:n ersatte), och nya drag läggs ovanpå. (4) Sammanfattningen på ytans rad säger vad den innehåller: "kontur · 17 klick · 3 penseldrag". (5) `isDrawn` = någon av de tre har data. (6) En rad "Börja om ytan" bakom ⋯ på ytan för den som vill tömma. Verifiera i Chrome: klicka 3 gånger → måla till på kragen → sudda en bit → ytan växer och krymper, inget försvinner. Uppdatera `tests/e2e/custom-studio.spec.js` (använder `data-custom-zone-paint`).
+**End user:** du klickar fram ytan på en sekund, målar till det som fattas och suddar det som kom med. Inget du gjort försvinner när du byter verktyg.
+
+---
+id: custom-help-behind-info
+status: todo
+priority: P1
+tags: [custom, ux, copy]
+created: 2026-11-08
+---
+## Studions hjälptexter flyttar bakom ⓘ och tooltips: panelen visar verktyg, inte bruksanvisning
+**Fynd (Calle 2026-11-08):** "väldigt mycket hjälptexter, kan vi lägga dom bakom (i) symboler eller hover-texter?" **Mätt 2026-11-08 i Chrome (alla fem sektioner + en yta öppna, TreeWalker över `aside`):** 40 textrader, 180 ord, 24 reglage, **7 hjälpstycken = 114 ord = 63 % av panelens ord.** Hopfälld är panelen ren (13 rader, 21 ord), så problemet är kroppen under varje rubrik. `strings.js` har 30 hint-strängar, 14 av dem visas som stående stycken i 10–11 px (bl.a. `aiFindHint` 25 ord, `shapeReadHint` 28, `polishHint` 33, `logoHint`, `zonesHint`, `productHint`, `saveHint`, `paintHint`/`polyHint`/`wandHint`). Bryter ui-proffs regel 16 ("hjälptext är ett läge, inte möbler": max EN rad under en rubrik, och bara om den säger en konsekvens) och Apples HIG: "If you need a lot of text to describe a control, consider simplifying your interface design."
+**Exakt fix (hypotes, mät först):** varje hint får EN av fyra platser, inget raderas (regel 2):
+- **I knappen** stannar bara konsekvensen: "✨ Låt AI dra kanten (≈1 s)", "Putsa med AI (≈15 s)". Siffran är det Calle läser.
+- **ⓘ bredvid rubriken** (popover vid klick och hover, Esc stänger, samma komponent som redan finns vid "YTOR ⓘ"): mekanik och integritet (≈14 MB en gång, bilden lämnar aldrig datorn, skickas till Google Gemini, vi lägger tillbaka loggan efteråt). `zonesHint`, `aiFindHint`, `aiSnapHint`, `shapeReadHint`, `polishHint`, `saveHint`, `productHint*`, `tryLinkHint`.
+- **Tooltip (`title` + fokus) på verktyget**: "Klicka: tar med allt i samma färg", "Rita kontur: punkt för punkt", "Pensel: måla till, ⌥ suddar". `wandHint`, `polyHint`, `paintHint`, `brushFixHint`.
+- **Tom-vy eller placeholder**: "Tomt än. Lägg på färg, logga eller mönster." stannar (den är innehållet), `logoHint` blir släppytans text ("Släpp PNG, SVG eller JPG här") och färgförslagen förklarar sig själva när de dyker upp.
+Första gången någon öppnar en AI-knapp: en rad som går att stänga och minns det (registret `src/lib/capabilities.js`, inte en ny localStorage-nyckel). Mål mätt med samma skript: hjälpstycken 7 → 0 stående, ord ≤ 90 med allt öppet, inget reglage färre. Varje ⓘ-text mamma-testas (regel 1). e2e: inga spec:ar fäster i hint-texterna (grep 2026-11-08: 0 träffar), så bara `custom-studio.spec.js` behöver läsas igenom.
+**End user:** panelen visar vad du kan göra, med tiden det tar. Vill du veta hur det funkar eller vart bilden skickas trycker du på ⓘ.
+
+---
+id: custom-polish-keeps-photo-colours
+status: todo
+priority: P1
+tags: [custom, ai, polish, goatlane]
+created: 2026-11-08
+---
+## AI-putsen får inte byta kulör någonstans på produkten, inte bara inne i dina ytor
+**Fynd (Calle 2026-11-08, skärmbilder):** på Tour-skon med navy sida + navy hälkappa blev fotots egen hälflik (navy mocka) vit i AI-versionen, och hälkappan fick en mörkare plätt med hård kant och ljus rand ytterst. **Orsak läst i koden (Opus 2026-11-07):** `keepColour` (paint.js:216) skyddar bara pixlar i `cmask` = dina färgade ytor, och släpper 0,8–1,2 × ljushet där. Allt som redan fanns i fotot (hälflikens mocka) har inget skydd alls, så Gemini målade om den. Plätten är AI:ns navy mocka på kappan, klippt exakt vid ytans mask (hård kant), med vår färg tillbaka innanför.
+**Exakt fix (hypotes, mät först):** (1) samma regel över HELA produktmasken (`cache.zone(PRODUCT_ZONE).mask`), inte bara `cmask`: där AI:n bytt kulör (Lab-avstånd utan L, tröskel ~12) läggs vår bild tillbaka, där den bara ändrat ljus (L inom 0,8–1,2) får den stå. Lab-kulörjämförelse finns redan som `srgbToLab` i mask.js (kort `custom-ai-snap-edge`). (2) Masken för tillbakaläggningen fjädras (`featherMask`, ~6 px) så ingen hård kant uppstår. (3) Mät på exempelskon med en målad häl: andel produktpixlar vars kulör AI:n ändrat före/efter (mål < 1 %), och att skuggor och glans fortfarande kommer från AI:n (medel-L-skillnad kvar). (4) `trackActivation` får `recoloured` (antal pixlar) så vi ser hur ofta Gemini gör det.
+**End user:** AI-versionen ger ljus och material. Den byter aldrig färg på en del av skon du inte rört, och den lämnar ingen skarp fläck.
