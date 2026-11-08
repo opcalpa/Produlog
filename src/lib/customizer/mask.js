@@ -290,7 +290,16 @@ export function zoneMask(img, zone) {
   const { width: w, height: h } = img;
   let m;
   if (zone.kind === 'product') m = productMask(img);
-  else if (zone.kind === 'poly') m = polygonMask(w, h, zone.pts);
+  else if (zone.combine) {
+    // Kort custom-tools-add-up: the tools add up. The outline and the clicks are
+    // one base together; `kind` only says which tool the hand holds now.
+    m = new Uint8Array(w * h);
+    if ((zone.pts || []).length >= 3) m = polygonMask(w, h, zone.pts);
+    if ((zone.seeds || []).length) {
+      const wm = closeHoles(wandUnion(img, zone.seeds, zone.tolerance ?? 24), w, h, 2);
+      for (let i = 0; i < m.length; i++) if (wm[i] > m[i]) m[i] = wm[i];
+    }
+  } else if (zone.kind === 'poly') m = polygonMask(w, h, zone.pts);
   else if (zone.kind === 'paint') m = new Uint8Array(w * h);
   else m = closeHoles(wandUnion(img, zone.seeds || [], zone.tolerance ?? 24), w, h, 2);
   if (zone.subtract?.length) {
@@ -483,4 +492,28 @@ export function colourAgreement(img, mask, brush, { maxDelta = 6, minKeep = 0.75
   const share = kept / total;
   if (share < minKeep) return { mask, kept: share, applied: false };
   return { mask: out, kept: share, applied: true };
+}
+
+/**
+ * Switch the tool the hand holds on a zone (kort custom-tools-add-up). A zone from
+ * before the tools added up only drew its own kind; what lay hidden in the other
+ * kinds is dropped when it switches, so the picture does not change on the click.
+ */
+export function chooseTool(zone, kind) {
+  const out = { kind, combine: true };
+  if (!zone.combine) {
+    if (zone.kind !== 'poly') out.pts = [];
+    if (zone.kind === 'poly' || zone.kind === 'paint') out.seeds = [];
+  }
+  return out;
+}
+
+/** Which of the three tools have left something in the zone. */
+export function zoneParts(zone) {
+  const all = !!zone.combine;
+  return {
+    pts: (all || zone.kind === 'poly') && (zone.pts || []).length >= 3 ? zone.pts.length : 0,
+    seeds: (all || zone.kind === 'wand' || !zone.kind) && (zone.seeds || []).length ? zone.seeds.length : 0,
+    strokes: (zone.strokes || []).length,
+  };
 }

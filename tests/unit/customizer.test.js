@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { magicWand, polygonMask, featherMask, maskBounds, maskArea, zoneMask, applyStrokes, brushCoverage, hitNodes, colourAgreement } from '../../src/lib/customizer/mask.js';
+import { magicWand, polygonMask, featherMask, maskBounds, maskArea, zoneMask, applyStrokes, brushCoverage, hitNodes, colourAgreement, chooseTool, zoneParts } from '../../src/lib/customizer/mask.js';
 import { emptyHistory, record, undo, redo, HISTORY_LIMIT } from '../../src/lib/customizer/history.js';
 import { luminance, zoneShading, paintLayer, hexToRgb, rgbToHex } from '../../src/lib/customizer/paint.js';
 import { keyOutBackground, trimTransparent, logoPalette } from '../../src/lib/customizer/logo.js';
@@ -225,6 +225,31 @@ describe('pensel: en zon är dragen, inte pixlarna', () => {
     expect(wand[10 * 30 + 10]).toBe(0);     // erased hole
     expect(wand[6 * 30 + 6]).toBe(255);     // rest of the wand area stays
     expect(wand[22 * 30 + 22]).toBe(255);   // painted outside the wand
+  });
+  it('the tools add up: clicks, outline and strokes are one area (custom-tools-add-up)', () => {
+    const img = photo(30, 30);
+    rect(img, 2, 2, 8, 8, [120, 120, 120, 255]);
+    const z = { kind: 'paint', combine: true, feather: 0, seeds: [[4, 4]], tolerance: 10,
+      pts: [[20, 20], [27, 20], [27, 27], [20, 27]],
+      strokes: [{ mode: 'add', size: 4, softness: 0, pts: [[14, 4]] }, { mode: 'erase', size: 2, softness: 0, pts: [[23, 23]] }] };
+    const m = zoneMask(img, z);
+    expect(m[4 * 30 + 4]).toBe(255);    // the clicked area stays when the brush is in the hand
+    expect(m[25 * 30 + 25]).toBe(255);  // the outline too
+    expect(m[4 * 30 + 14]).toBe(255);   // painted on top
+    expect(m[23 * 30 + 23]).toBe(0);    // erased from the outline
+    expect(zoneParts(z)).toEqual({ pts: 4, seeds: 1, strokes: 2 });
+  });
+  it('an old zone draws only its own kind, and switching tools does not change the picture', () => {
+    const img = photo(30, 30);
+    rect(img, 2, 2, 8, 8, [120, 120, 120, 255]);
+    // A wand zone the AI turned into an outline keeps its old clicks hidden.
+    const old = { kind: 'poly', feather: 0, seeds: [[4, 4]], tolerance: 10, pts: [[20, 20], [27, 20], [27, 27], [20, 27]] };
+    const before = Array.from(zoneMask(img, old));
+    expect(before[4 * 30 + 4]).toBe(0);
+    const switched = { ...old, ...chooseTool(old, 'paint') };
+    expect(switched.seeds).toEqual([]);
+    expect(Array.from(zoneMask(img, switched))).toEqual(before);
+    expect(zoneParts(old)).toEqual({ pts: 4, seeds: 0, strokes: 0 });
   });
   it('same strokes = same mask (recipe stays deterministic)', () => {
     const img = photo(20, 20);
