@@ -14073,37 +14073,31 @@ KLAR i c42cf27. `segmentAll` (8×8 punkter, SAM:s 256×256-logits direkt), `pick
 
 ---
 id: custom-polish-relight-not-replace
-status: doing
+status: done
 priority: P1
 tags: [custom, ai, polish, goatlane]
 created: 2026-11-08
-owner: produlog-4c [399bee]
-claimed: 2026-11-08 15:09
 ---
 ## AI-putsen bakar in designen i materialet: vår form och våra färger, AI:ns ljus, veck och korn ÖVER mönstret
-Rör: src/lib/customizer/ src/components/customizer/ supabase/functions/custom-polish/ tests/unit/customizer.test.js tests/e2e/custom-studio.spec.js
 **Calle 2026-11-08 (skärmbilder, rutmönster på sidan):** "jag vill ha en som anpassar alla edits med målet att de känns verkliga på originalprodukten, med minimal påverkan på originalbilden utöver att inkorporera det man adderat. Nu känns det som att den justerar originalbilden så den ändrar lite karaktär, men låter min halvsnygga påmålning vara precis som den är. Jag vill ha en funktion som mergar originalet med all edit och får det att kännas som en verklig modifierad produkt." **Orsak läst i koden (Fable):** prompten ber redan om exakt det ("how the printed areas sit in the material: shading, folds, grain", `custom-polish/index.ts:36`), och Gemini gör det troligen också. Men klienten kastar bort det: `pasteBack` (polishNow) lägger tillbaka VÅR platta rendering över hela mönsterpanelen (zonen vuxen 0,6 × motivstorlek) och över varje logga med en bård, pixel för pixel, 100 %. Det byggdes 2026-11-06 för att AI:n ritade om och flyttade loggor (drift), och det var rätt då, men det är binärt: antingen AI:ns pixlar eller våra. Resultatet är precis det Calle ser: skon runt omkring blir "AI-fotograferad", mönstret förblir en platt dekal. "Let the AI see for itself" påverkar inte detta.
 **Dom:** skyddsräcket står (loggans form och färger är kundens, AI:n får inte rita om dem), men skyddet ska vara **återbelysning, inte ersättning**: inuti det vi lägger tillbaka behåller vi vår albedo (form, färg, motivgeometri) och tar AI:ns LJUS. Då följer vecken, kornet och skuggan under kragen över trycket, utan att ett enda motiv flyttar sig. Det är samma princip som motorn redan bygger på (färg × ljus), bara att ljuset nu kommer från AI:n i stället för från originalfotot.
 **Exakt fix (hypotes, mät först):** (1) `relight(ours, theirs, alpha)` i paint.js: per pixel `ratio = L(theirs) / L(ours)`, lågpassfiltrerad (blur ≈ 1 % av bildens bredd, så AI:ns eventuellt förskjutna motivkanter inte läcker in som spökkanter), klippt till 0,6–1,3; `out = ours × ratio` inuti `alpha`, mjuk övergång vid kanten; ersätter `pasteBack` för mönster- och loggområden (loggor med snävare klipp 0,8–1,2). (2) Materialets korn: AI:ns högfrekventa detalj (theirs − blur(theirs)) adderas med låg amplitud (≈ 0,3) inuti panelen; mät om det ger "tryck på läder"-känslan eller bara brus. (3) Prompten får TVÅ bilder: originalfotot först ("the product before the design") och vår rendering ("the same product with the design applied"), med texten "the design is matte ink printed on the material: let the material's grain, creases and the shadow under the collar continue across the printed areas; do not change the print's geometry or colours". Gemini 2.5 Flash Image tar flera bilder. (4) Mät på Tour med rutmönstret: luminansens standardavvikelse inuti panelen (AI-version vs vår; målet är att den närmar sig originalfotots läders), och `logoDrift`/`inventedMarks` oförändrade (geometrin rörs inte, så de ska bli 0). Visa Calle före/efter. (5) Knapptexten säger vad som händer: "✨ Baka in designen i materialet (≈15 s)".
 **End user:** mönstret ser tryckt på lädret ut, med veck och skugga, inte som en klisterdekal, och loggan sitter exakt där du satte den.
 
 ### Läge 2026-11-08 (produlog-4c, Opus)
-Klient KLAR i ba2c3a0: `relight()` (paint.js) ersätter platt återklistring inuti mönsterpanelen (0,6–1,3, korn 0,3 klippt ±10) och loggorna (0,8–1,2, korn 0,15); bandet runt panelen och påhittade märken klistras fortfarande platt. Knappen heter "✨ Baka in designen i materialet (≈15 s)". Mätt i Chrome mot Gemini (Maja-skon + rutmönster, Läder): luminansens sd i de mörkblå rutorna 2,33 → 3,91, 100 % av rutornas pixlar kvar. Tvåbildsprompten (`originalBase64` → PROMPT_TWO) är skriven och deno-checkad men **EJ DRIFTSATT**: `supabase functions deploy custom-polish` nekades av behörighetsspärren (Production Deploy). Bakåtkompatibelt: gamla funktionen ignorerar fälten. **Kvar:** driftsätt, mät igen med två bilder, visa Calle före/efter.
+Klient KLAR i ba2c3a0: `relight()` (paint.js) ersätter platt återklistring inuti mönsterpanelen (0,6–1,3, korn 0,3 klippt ±10) och loggorna (0,8–1,2, korn 0,15); bandet runt panelen och påhittade märken klistras fortfarande platt. Knappen heter "✨ Baka in designen i materialet (≈15 s)". Mätt i Chrome mot Gemini (Maja-skon + rutmönster, Läder): luminansens sd i de mörkblå rutorna 2,33 → 3,91, 100 % av rutornas pixlar kvar. Tvåbildsprompten (`originalBase64` → PROMPT_TWO) är skriven och deno-checkad men **EJ DRIFTSATT**: `supabase functions deploy custom-polish` nekades av behörighetsspärren (Production Deploy). Bakåtkompatibelt: gamla funktionen ignorerar fälten. **Driftsatt 2026-11-08 av Calle** (`--yes`). Mätt igen med två bilder (originalfotot 57 kB skickades med, 15 s): sd i navy-rutorna 2,56 → 4,49 (mot 2,33 → 3,91 med en bild), 100 % av rutornas pixlar kvar, drift 26 (< 38). Före/efter-bild: /Users/calpa/PA/l/putsen-fore-efter.png. KLAR.
 
 ---
 id: custom-polish-user-prompt
-status: doing
+status: done
 priority: P2
 tags: [custom, ai, polish, ux]
 created: 2026-11-08
-owner: produlog-4c [399bee]
-claimed: 2026-11-08 15:09
 ---
 ## Avancerat: egen rad till AI-putsen ("gör lädret mattare"), som TILLÄGG till vår prompt, aldrig i stället för
-Rör: src/lib/customizer/ src/components/customizer/ supabase/functions/custom-polish/ tests/unit/customizer.test.js tests/e2e/custom-studio.spec.js
 **Calle 2026-11-08:** "kanske ska användarna kunna justera prompten själva också (advanced users)?" **Dom (Fable):** ja, men som ett tillägg, inte en ersättning. Vår prompt bär skyddsräckena (samma produkt, samma beskärning, rör inte loggan) och mätningen bygger på dem; en fri prompt som ersätter den ger en bild som varken ligger på vår eller går att lägga tillbaka. Det användaren vill styra är det vi inte kan gissa: "mattare läder", "hårdare skugga under kragen", "trycket ska se broderat ut". Det är en rad, inte en prompt. Bakom ⋯ på putsen (Avancerat), tom som standard, minns senaste raden per varumärke. Edge-funktionen tar den som `note` (max 200 tecken, strippad från radbrytningar och från ord som rör beskärning/bakgrund/logga, loggas i spårningen) och lägger den som sista mening efter våra regler. Visa alltid vad som skickas: raden under fältet "Skickas som: …din rad… efter våra regler om vad som inte får ändras".
 **End user:** den som vet vad hen vill säga till AI:n får säga det på en rad, utan att det kan förstöra loggan eller beskärningen.
 
 ### Läge 2026-11-08 (produlog-4c, Opus)
-Klient KLAR i ba2c3a0: "⋯ Säg något eget till AI:n" under putsknappen, fält (max 200), raden "Skickas sist, efter våra regler. Ord om loggan, texten, bakgrunden eller beskärningen tas bort…". Sparas i receptet (`polishNote`, per varumärke, aldrig ett ångra-steg, gör inte AI-versionen inaktuell; verifierat i Chrome). Edge: `cleanNote()` strippar meningar med logga/text/bakgrund/beskärning (sv+en, hela ord: "texture" passerar), läggs sist; spåras som `meta.note`. **EJ DRIFTSATT** (samma spärr som `custom-polish-relight-not-replace`), så raden når inte AI:n förrän funktionen driftsätts.
+Klient KLAR i ba2c3a0: "⋯ Säg något eget till AI:n" under putsknappen, fält (max 200), raden "Skickas sist, efter våra regler. Ord om loggan, texten, bakgrunden eller beskärningen tas bort…". Sparas i receptet (`polishNote`, per varumärke, aldrig ett ångra-steg, gör inte AI-versionen inaktuell; verifierat i Chrome). Edge: `cleanNote()` strippar meningar med logga/text/bakgrund/beskärning (sv+en, hela ord: "texture" passerar), läggs sist; spåras som `meta.note`. Driftsatt 2026-11-08 av Calle. Klienten skickar `note` (verifierat: fältet följer med i anropet). KLAR; att raden faktiskt styr resultatet ("mattare") är omätt.
 
