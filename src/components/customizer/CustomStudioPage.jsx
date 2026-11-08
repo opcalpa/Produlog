@@ -1054,12 +1054,15 @@ export default function CustomStudioPage() {
       // club. The new logo takes its place everywhere (position, size, turn, colour).
       const inUse = [...logosInUse(recipeRef.current)];
       if (inUse.length === 1) {
-        let count = 0;
+        let count = 0; let first = null;
         patch((r) => {
           r.logos = { ...(r.logos || {}), [id]: { name: file.name, ...logo } };
           const out = swapLogo(r, inUse[0], id); count = out.count;
+          first = out.recipe.layers.find((l) => l.kind === 'logo' && l.logo === id) || null;
           return out.recipe;
         });
+        // The row that got the new logo lights up, as when a logo is added.
+        if (first) setTimeout(() => setSelected({ type: 'layer', id: first.id }), 0);
         setCustomerName(nameFromFile);
         setSaved(null);
         trackActivation(FUNNEL.CUSTOM_FILL_ADDED, { kind: 'logo', swap: true, places: count });

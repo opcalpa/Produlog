@@ -323,8 +323,9 @@ test('klicka på loggan i bilden och dra: den flyttas utan att raden valts förs
   await page.mouse.click(ex, ey);
   await expect(page.locator('[data-custom-layer-row].bg-\\[var\\(--bg-3\\)\\]')).toHaveCount(0);
 
-  // Kort custom-paste-image: ⌘V med en bild i urklippet = en ny logga på produkten,
-  // och appens butiksdialog ("Aha — din butik") öppnas inte.
+  // Kort custom-paste-image: ⌘V med en bild i urklippet = en logga på produkten,
+  // och appens butiksdialog ("Aha — din butik") öppnas inte. Kort custom-fair-next-club-swap:
+  // med exakt en logga i bruk TAR den nya dess plats (samma antal lager, den gamla ur listan).
   const layersBefore = (await stored()).layers.length;
   await page.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 200; c.height = 120;
@@ -333,7 +334,8 @@ test('klicka på loggan i bilden och dra: den flyttas utan att raden valts förs
     const dt = new DataTransfer(); dt.items.add(new File([blob], 'klistrad.png', { type: 'image/png' }));
     document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
   });
-  await expect.poll(async () => (await stored()).layers.length).toBe(layersBefore + 1);
+  await expect.poll(async () => Object.values((await stored()).logos).map((l) => l.name)).toEqual(['klistrad.png']);
+  expect((await stored()).layers.length).toBe(layersBefore);
   await expect(page.locator('[data-custom-layer-row]', { hasText: 'klistrad.png' })).toBeVisible();
   await expect(page.getByText(/din butik|your shop/i)).toHaveCount(0);
 });
