@@ -922,7 +922,6 @@ export default function CustomStudioPage() {
     if (mod && k === '-') { e.preventDefault(); zoomCenter(0.8); return; }
     if (mod && k === 'd' && selLayer) { e.preventDefault(); duplicateLayer(selLayer.id); return; }
     if (mod && k === 'c' && selLayer && !window.getSelection()?.toString()) { clipLayerRef.current = JSON.parse(JSON.stringify(selLayer)); setStatus(s.layerCopied); return; }
-    if (mod && k === 'v' && clipLayerRef.current) { e.preventDefault(); insertCopy(clipLayerRef.current, selLayer?.id); return; }
     if (mod) return;
     if (k === ' ' && recipe.photo) { e.preventDefault(); if (!spaceRef.current) { spaceRef.current = true; setSpaceHeld(true); } return; }
     if (k === 'Escape') {
@@ -949,13 +948,16 @@ export default function CustomStudioPage() {
       }
     }
   };
+  const pasteHandler = useRef(null);
   useEffect(() => {
     const on = (e) => keyHandler.current?.(e);
-    const blur = () => { spaceRef.current = false; setSpaceHeld(false); };
+    const paste = (e) => pasteHandler.current?.(e);
+    const blur = () => { spaceRef.current = false; setSpaceHeld(false); clipLayerRef.current = null; };
+    document.addEventListener('paste', paste);
     window.addEventListener('keydown', on);
     window.addEventListener('keyup', on);
     window.addEventListener('blur', blur);
-    return () => { window.removeEventListener('keydown', on); window.removeEventListener('keyup', on); window.removeEventListener('blur', blur); };
+    return () => { window.removeEventListener('keydown', on); window.removeEventListener('keyup', on); window.removeEventListener('blur', blur); document.removeEventListener('paste', paste); };
   }, []);
   useEffect(() => { setNode(null); setHover(null); }, [selected]);
 
@@ -997,6 +999,36 @@ export default function CustomStudioPage() {
     } catch (e) { setStatus(e.message); }
   };
 
+  /**
+   * A picture from the web (kort custom-paste-image): its own server first, our
+   * /api/fetch-image when that server forbids it (CORS). Then the same road as an upload.
+   */
+  const addLogoFromUrl = async (raw) => {
+    const url = String(raw || '').trim();
+    if (!/^https?:\/\/\S+$/i.test(url)) { setStatus(s.urlNotImage); return; }
+    setStatus(s.fetchingImage);
+    const asImage = async (res) => { if (!res.ok) throw new Error(String(res.status)); const b = await res.blob(); if (!/^image\//.test(b.type)) throw new Error('not-image'); return b; };
+    let blob = null;
+    try { blob = await asImage(await fetch(url, { mode: 'cors', credentials: 'omit' })); } catch { /* the picture's server said no: our proxy */ }
+    if (!blob) {
+      try { blob = await asImage(await fetch(`/api/fetch-image?url=${encodeURIComponent(url)}`)); } catch { setStatus(s.urlFailed); return; }
+    }
+    const name = decodeURIComponent(new URL(url).pathname.split('/').pop() || 'bild') || 'bild';
+    await addLogo(new File([blob], name, { type: blob.type }));
+  };
+
+  // ⌘V (kort custom-paste-image): a picture or a picture address from the web becomes a
+  // logo on the open area; a layer copied in the studio comes back as before, as long
+  // as the window was not left (leaving it to copy on the web = the web's clipboard wins).
+  pasteHandler.current = (e) => {
+    if (isField(e.target) || !recipe.photo) return;
+    const items = [...(e.clipboardData?.items || [])];
+    const file = items.find((it) => it.kind === 'file' && /^image\//.test(it.type))?.getAsFile();
+    if (file) { e.preventDefault(); addLogo(file); return; }
+    const text = (e.clipboardData?.getData('text/plain') || '').trim();
+    if (/^https?:\/\/\S+$/i.test(text) && !clipLayerRef.current) { e.preventDefault(); addLogoFromUrl(text); return; }
+    if (clipLayerRef.current) { e.preventDefault(); insertCopy(clipLayerRef.current, selLayer?.id); }
+  };
   const addZone = () => {
     // Kort custom-area-brush-first: a rough brush cannot go wrong; the wand took the
     // whole white Tour shoe (mocka L≈205 vs läder L≈225, Calle 2026-11-06).
@@ -1501,10 +1533,16 @@ export default function CustomStudioPage() {
         </Section>
 
         <Section {...sec('logo')} summary={logoIds.length ? String(logoIds.length) : null} title={s.secLogo} hint={s.logoHint}>
-          <label className="pl-btn pl-btn-sm pl-btn-line cursor-pointer" data-custom-logo-input>
-            {s.uploadLogo}
-            <input ref={logoInputRef} type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" className="hidden" onChange={(e) => { if (e.target.files[0]) addLogo(e.target.files[0]); e.target.value = ''; }} />
-          </label>
+          <div className="flex items-center gap-2">
+            <label className="pl-btn pl-btn-sm pl-btn-line cursor-pointer shrink-0" data-custom-logo-input>
+              {s.uploadLogo}
+              <input ref={logoInputRef} type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" className="hidden" onChange={(e) => { if (e.target.files[0]) addLogo(e.target.files[0]); e.target.value = ''; }} />
+            </label>
+            <input type="url" placeholder={s.imageUrlPh} aria-label={s.imageUrlPh} data-custom-image-url disabled={!recipe.photo}
+              onPaste={(e) => { const t = e.clipboardData.getData('text/plain').trim(); if (/^https?:\/\//i.test(t)) { e.preventDefault(); e.currentTarget.value = ''; addLogoFromUrl(t); } }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { addLogoFromUrl(e.currentTarget.value); e.currentTarget.value = ''; } }}
+              className="flex-1 min-w-0 text-[12px] px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
+          </div>
           {logoIds.length > 0 && (
             <div className="mt-2 flex flex-col gap-1.5">
               {logoIds.map((id) => (

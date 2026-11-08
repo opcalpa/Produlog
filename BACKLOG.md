@@ -13903,3 +13903,56 @@ created: 2026-11-08
 **Dom (så gör Keynote och Figma):** det markerade objektet ÄR rubriken; inuti finns bara rader. Keynote visar inga "Shape"-rubriker för en markerad form, bara egenskaperna. Figma har sektionsrubriker, men varje rubrik är en kontrollrad ("Fill  +") och tomma sektioner är en rad. Formen är en engångshandling (man ritar ytan en gång), fyllningarna är vardagen (byta färg, flytta logga), så vardagen står först och formen sist. Ingen rubrik tas bort som funktion: båda blir rader.
 **Exakt fix (hypotes, mät först):** kroppen under en öppnad yta blir en lista, uppifrån: (1) fyllningarna som rader (Färg ●, Logga · Pine Hollow, …), markerad rad med markör; (2) EN rad med de tre tilläggen som i dag ("+ Färg · + Logga · + Mönster"), ingen rubrik över; tom yta visar bara den raden (tom-vyn ÄR handlingen, "Tomt än…" bort); (3) sist en rad som ser ut som fyllningsraderna: "Formen · kontur, 9 punkter ›" / "Shape · outline, 9 points ›" som öppnar ritläget (verktygsraden, AI-knappen, kanten, Klar/Ta bort), med samma chevron som lagerraderna. Ny yta öppnar ritläget direkt som i dag. Hela produkten: samma lista utan formrad, dess ⓘ bär "syns var som helst på produkten, aldrig på bakgrunden". Ord: "klick" → "punkter"/"points" (det är vad de är när ytan är klar), "Ytan"/"Shape" → "Formen"/"Shape", "På ytan"/"On this area" försvinner som rubrik. Mått före/efter på en öppnad yta med en färg: textrader och versalrubriker (nu 2 rubriker + 1 sammanfattning; mål 0 rubriker). Test: e2e `data-custom-area-shape` och `data-custom-area-fills` behålls som fästen på de nya raderna.
 **End user:** öppnar du hälkappan ser du vad som ligger på den, en rad för att lägga till mer, och sist formen om du vill rita om. Inga mellanrubriker att läsa.
+
+---
+id: custom-paste-image
+status: done
+priority: P1
+tags: [custom, ux, images]
+created: 2026-11-08
+owner: produlog-4c [399bee]
+---
+## Klistra in en bild från webben (⌘V) och lägg till bild från datorn ELLER en webbadress
+Rör: functions/api/fetch-image.js src/components/customizer/CustomStudioPage.jsx src/components/customizer/strings.js tests/unit/fetchImage.test.js tests/e2e/custom-studio.spec.js
+**Calle 2026-11-08:** "snabbt kunna klistra in bilder från webben, kopiera in bild lägger sig som ett lager ovanpå produktbilden, likaså att Add innehåller både filuppladdning och URL." **Mätt (Opus):** Bilder har bara "Ladda upp logga" (fil). ⌘V finns men klistrar bara in ett lager kopierat i studion (`clipLayerRef`). Produktfotot från en annan sajt faller på CORS ("Ladda upp bilden från datorn i stället"), och ingen proxy finns.
+**Fix:** (1) `functions/api/fetch-image.js`: hämtar EN bild från en publik värd (samma värdvakt som capture-site), bara `image/*`, max 8 MB, inga kakor. Klienten försöker bildens egen server först och tar proxyn bara när den nekar. (2) ⌘V var som helst i studion (utom i ett textfält): en bild i urklippet eller en bildadress blir en logga på den öppna ytan, annars Hela produkten, mitt på (samma väg som uppladdning: bakgrunden tas bort, färgerna blir förslag). Ett lager kopierat i studion klistras in som förut, så länge man inte lämnat fönstret (lämnar man fönstret för att kopiera en bild på webben gäller webbens urklipp). (3) Bilder: "Ladda upp" + ett fält "eller klistra in en bildadress", Enter eller inklistring hämtar.
+**End user:** högerklicka en logga på webben, Kopiera bild, ⌘V i studion, så ligger den på skon.
+
+---
+id: custom-logo-recolour-by-colour
+status: todo
+priority: P1
+tags: [custom, ux, logo, goatlane]
+created: 2026-11-08
+---
+## Färglägg loggan färg för färg: "en färg" är en silhuett, "behåll konturerna" byter bara fyllningen, och "egna färger" är ett val i samma rad
+**Calle 2026-11-08:** "hur ångrar man Color overlay på en logo? Ska den täcka hela formen eller kan man färglägga så konturerna finns kvar, kanske färg-% ?" **Mätt (Fable):** "En färg" målar hela loggans alfa i en färg (`tinted`, compose.js:60, `source-in`): konturer och knock-outs försvinner, en flerfärgad crest blir en platt skugga. Ångra = en understruken textrad under färgrutan ("Använd loggans egna färger") som bara syns när en färg är vald, eller ⌘Z. Loggans färger extraheras redan (`logoPalette`, blir förslagen i paletten) men används inte för att färglägga.
+**Dom (så görs riktig klubbmerch):** en logga trycks eller broderas i 1, 2 eller fullfärg; en "50 % tonad" logga finns inte i verkligheten, så ett %-reglage är Photoshop-tänk och stryks. De tre lägena ska vara de tre valen, i EN rad: **Egna färger** (ingen omfärgning, standard) · **Behåll konturerna** (alla färger utom den mörkaste byts till vald färg, konturen står kvar: crestens svarta linjer på vit) · **En färg** (silhuett, som i dag, för brodyr och enfärgstryck). Ångra-frågan löses av att "Egna färger" är första valet i samma rad, inte en textrad under (ui-proffs regel 7: ett val där alla lägen syns).
+**Exakt fix (hypotes, mät först):** (1) `recolourLogo(source, map)` i compose.js: varje pixel får den palettfärg den ligger närmast (Lab, `srgbToLab` finns) och byts enligt `map` {från: till}; cachas per (logga, map) som `tinted` i dag. (2) Lagret får `recolour: { mode: 'own'|'keepInk'|'one', color, ink? }`; `tint` migreras till `mode: 'one'`. `keepInk` = alla palettfärger utom den mörkaste (lägst L) → `color`. (3) Raden i loggans inställningar: segmenterat val med de tre lägena, färgrutan (loggans palett + varumärkets) syns bara för de två som färgar. Avancerat bakom ⋯: "färg för färg" (en rad per palettfärg: från → till) för den som vill byta bara guldet. (4) Samma för loggmönster (tile = logo). Mät på Pine Hollow-cresten: "Behåll konturerna" i vitt på navy hälflik ska ge vit fyllning med svart kontur; "En färg" vit silhuett; e2e på segmentet.
+**End user:** klubbens vapen i vitt på navy, med konturerna kvar, utan att någon öppnar Illustrator. Vill du ha loggans egna färger tillbaka är det första valet i raden.
+
+---
+id: custom-fair-pitch-flow
+status: todo
+priority: P1
+tags: [custom, goatlane, user-research, ux]
+created: 2026-11-08
+---
+## Mässflödet på 60 sekunder: klubbens logga från webben → på skon i klubbens färg → länk i partnerns telefon, mätt steg för steg
+**Calle 2026-11-08:** "tänk igenom vardagen och frågorna Fabian får på stora mässor där han snabbt vill mocka upp och pitcha till stora partnerbrands och visa något snyggt väldigt snabbt." **Grund:** Goatlane-samtalet 2026-09-11: ~100 custom-däck efter PGA Show i januari, flaskhals = logga + klubbfärg, MOQ 36 par. Mässan är ögonblicket då smärtan finns: en klubbchef står framför Fabian i 60 sekunder, med sin logga på klubbens hemsida och sin färg i huvudet.
+**Frågorna han får (att verifiera med Fabian, inte gissa):** "Kan ni göra den i våra färger?" · "Loggan i vitt/enfärgad?" (→ `custom-logo-recolour-by-colour`) · "Hur ser den ut från andra sidan/ovanifrån?" (→ `custom-recipe-per-angle`, `custom-3d-turntable`) · "Kan du skicka mig den nu?" (→ provlänken + QR) · "Vad kostar det, hur många måste vi ta?" (MOQ och pris på delningssidan) · "Kan ni göra kepsen också?" (produktväljaren).
+**Att mäta (Opus, i Chrome på mobilbredd OCH laptop):** klocka flödet från /custom till delad länk: (1) välj Tour ur sortimentet (2) klistra in loggan från klubbens sajt (`custom-paste-image`) (3) färg på hälflik + sida ur loggans palett (4) putsa med AI (5) provlänk + QR på skärmen. Räkna klick, sekunder och varje ställe där Fabian måste lämna skärmen (fil på disk, konto, laddning). Mål: under 60 s och noll filer. Skriv luckorna som kort. Sedan: fråga Fabian vilka av frågorna ovan som faktiskt ställs (smärtstillare kräver ett känt svar).
+**End user:** klubbchefen ser sin klubbs sko i sin färg innan hen hunnit gå vidare till nästa monter, och har länken i telefonen.
+
+---
+id: custom-3d-turntable
+status: todo
+priority: P2
+tags: [custom, ai, 3d, goatlane]
+created: 2026-11-08
+---
+## Vrid skon: en 3D-modell per SKOMODELL (en gång, AI), vår färdiga design projiceras på den per klubb (deterministiskt)
+**Calle 2026-11-08:** "kanske att man med en AI-körning kan få produkten i en vridbar 3D-modell, efter att loggan är nailad i kontur, skuggning, real layer." **Dom (Fable, bygger på strategikortet §4 och `custom-recipe-per-angle`):** rätt ordning är fortfarande Goatlanes egna foton i fler vinklar först (de finns, kostar inget, ritar inte om designen). 3D är steg två, och då på det här sättet: bild-till-3D-modeller (Hunyuan3D 2, Trellis, TripoSR via fal.ai, ~10–30 s, centnivå) ger en bra FORM ur ett eller flera foton men en suddig, delvis påhittad textur, och en liten crest mosas. Därför: **meshen görs EN gång per skomodell** (Tour, Contour) ur Goatlanes 2–3 vinklar och sparas med produkten; **per klubb projiceras vår deterministiska bild** (studions resultat, med loggan exakt) på meshens synliga sida som textur, och vridningen visas med `<model-viewer>` (turntable, touch) på delningssidan. Ingen AI per klubb, ingen AI som rör loggan. Baksidan och sulan är bara så sanna som fotona: med en vinkel är de påhittade, med tre är de rimliga.
+**Blockerat på:** (a) Fabian: frågar klubbarna efter andra vinklar på mässan? (mät i `custom-fair-pitch-flow` först; smärtstillare kräver ett känt svar) (b) `FAL_KEY` (samma nyckel som `custom-surface-maps`) (c) Goatlanes neutrala foton i sida, ovan och bakifrån för Tour och Contour.
+**Fix när det tas:** `supabase/functions/make-mesh` (fal.ai image-to-3D, cache per produkt) → GLB i Storage på produktraden; klienten projicerar den renderade designen som textur via UV från kamerans vinkel (sidofotots vy = känd kamera), `<model-viewer>` på /share och i studion som "Vrid skon". Mät: loggan läsbar i 3D-vyn från 30° sida, laddtid under 3 s på mobil.
+**End user:** klubbchefen vrider skon på sin telefon och ser vapnet sitta kvar på hälen.

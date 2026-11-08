@@ -109,6 +109,9 @@ export default function BrandIngestOverlay() {
     // contentEditable so fields keep their own paste, and only act on a pasted
     // file or a bare URL — never on ordinary copied text.
     const onPaste = (e) => {
+      // A surface that took the paste itself (the custom studio puts a pasted picture
+      // on the product, kort custom-paste-image) says so with preventDefault.
+      if (e.defaultPrevented) return;
       const tag = (e.target?.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return;
       const cd = e.clipboardData;

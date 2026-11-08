@@ -322,5 +322,19 @@ test('klicka på loggan i bilden och dra: den flyttas utan att raden valts förs
   const [ex, ey] = await toScreen(80, 80);
   await page.mouse.click(ex, ey);
   await expect(page.locator('[data-custom-layer-row].bg-\\[var\\(--bg-3\\)\\]')).toHaveCount(0);
+
+  // Kort custom-paste-image: ⌘V med en bild i urklippet = en ny logga på produkten,
+  // och appens butiksdialog ("Aha — din butik") öppnas inte.
+  const layersBefore = (await stored()).layers.length;
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 200; c.height = 120;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 200, 120); x.fillStyle = '#c0392b'; x.fillRect(40, 20, 120, 80);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const dt = new DataTransfer(); dt.items.add(new File([blob], 'klistrad.png', { type: 'image/png' }));
+    document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await expect.poll(async () => (await stored()).layers.length).toBe(layersBefore + 1);
+  await expect(page.locator('[data-custom-layer-row]', { hasText: 'klistrad.png' })).toBeVisible();
+  await expect(page.getByText(/din butik|your shop/i)).toHaveCount(0);
 });
 
