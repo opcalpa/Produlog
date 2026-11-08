@@ -13910,7 +13910,6 @@ status: done
 priority: P1
 tags: [custom, ux, images]
 created: 2026-11-08
-owner: produlog-4c [399bee]
 ---
 ## Klistra in en bild från webben (⌘V) och lägg till bild från datorn ELLER en webbadress
 Rör: functions/api/fetch-image.js src/components/customizer/CustomStudioPage.jsx src/components/customizer/strings.js tests/unit/fetchImage.test.js tests/e2e/custom-studio.spec.js
@@ -13956,3 +13955,63 @@ created: 2026-11-08
 **Blockerat på:** (a) Fabian: frågar klubbarna efter andra vinklar på mässan? (mät i `custom-fair-pitch-flow` först; smärtstillare kräver ett känt svar) (b) `FAL_KEY` (samma nyckel som `custom-surface-maps`) (c) Goatlanes neutrala foton i sida, ovan och bakifrån för Tour och Contour.
 **Fix när det tas:** `supabase/functions/make-mesh` (fal.ai image-to-3D, cache per produkt) → GLB i Storage på produktraden; klienten projicerar den renderade designen som textur via UV från kamerans vinkel (sidofotots vy = känd kamera), `<model-viewer>` på /share och i studion som "Vrid skon". Mät: loggan läsbar i 3D-vyn från 30° sida, laddtid under 3 s på mobil.
 **End user:** klubbchefen vrider skon på sin telefon och ser vapnet sitta kvar på hälen.
+
+---
+id: custom-whole-product-draws-first
+status: todo
+priority: P1
+tags: [custom, bugfix, render, ux]
+created: 2026-11-08
+---
+## [P1] En färg på Hela produkten målar ÖVER alla ytor (Side R:s navy syns inte), och en öppnad yta syns inte på bilden
+**Calle 2026-11-08 (skärmbild, gul sko):** "det ska finnas en Side R area skapad, men kan inte se den när jag klickar mig in på den i menyn; det finns en färgad Whole product, ifall det täcker; vore bra med indikation på var markerad area är när man markerar den i menyn." **Orsak läst i koden (Fable):** `layersInDrawOrder` (compose.js:204) sorterar lagren efter ytans index i `recipe.zones`; Hela produkten (`PRODUCT_ZONE`) finns inte i den listan och får `Infinity`, så dess lager ritas SIST, ovanpå allt. En gul färg på Hela produkten täcker därför Side R:s navy helt. Det är bakvänt: Hela produkten är grunden, de ritade ytorna är det specifika och ska ligga ovanpå (samma regel som markeringen: minsta ytan vinner). Och: att öppna en yta i panelen (`toggleArea` → `openArea`) ritar ingenting på bilden; konturen visas bara när en fyllning är markerad eller ytan är i ritläge.
+**Exakt fix:** (1) `layersInDrawOrder`: Hela produkten får index −1 (ritas först), ytorna därefter i sin ordning, lagerordningen inom en yta som i dag. Test: en gul färg på Hela produkten + navy på en yta → ytans pixlar är navy. Loggor på Hela produkten: ritas de först hamnar de UNDER en ytfärg som råkar täcka dem; därför ritas Hela produktens FÄRG- och MÖNSTERlager först, men dess LOGGOR sist (en logga är alltid överst). (2) Överlägget ritar den öppna ytans kontur (samma tunna ring som för en markerad fyllning, `outlineRef`) när `openArea` pekar på en ritad yta och inget annat är markerat; Hela produkten får ingen kontur (den ÄR bilden). (3) Statusraden när en yta öppnas utan fyllning: inget (konturen räcker).
+**End user:** färgen på hälfliken syns även när hela skon fått en grundfärg, och när du öppnar en yta i listan ser du var på skon den sitter.
+
+---
+id: custom-material-neutral-terms
+status: todo
+priority: P2
+tags: [custom, copy, ux]
+created: 2026-11-08
+---
+## Verktygens ord fungerar för päls, velour och kartong lika väl som för läder
+**Calle 2026-11-08:** "Leather texture funkar till dessa skor, men nästa användare kanske har pälshandväskor eller velour-t-shirts. Finns mer universella termer som också funktionsmässigt funkar över material?" **Mätt (Fable):** motorn är redan materialneutral: varje lager = färg × fotots eget ljus (albedo × luminans), så pälsens strån och velourens lyster kommer ur fotot utan att vi vet materialet. Det som är läderspecifikt är ORDEN: reglaget "Lädrets struktur"/"Leather texture" (= hur mycket av fotots ljus och korn som får slå igenom) och kanttexten "som ett tryck på lädret". "Glans" är universellt (matt ↔ blank) men standardvärdet 0,6 passar läder, inte velour. Putsens materialval ("Låt AI:n se själv", Läder, Tyg, Stickat, Papper, Plast, Glas…) är redan rätt.
+**Fix:** (1) Ord: "Lädrets struktur" → "Materialets struktur" (tooltip: "hur mycket av materialets egna korn, veck och strån som syns igenom färgen"), "som ett tryck på lädret" → "som ett tryck på materialet". (2) Glansens standard följer putsens materialval när det är satt (velour/stickat/papper 0,2, tyg 0,3, läder 0,6, plast/glas 0,9) och annars 0,6 som i dag; valet står redan i panelen, så inget nytt reglage. (3) Loggans "Lädrets struktur" (contrast) heter samma sak och behåller sin skala. Ingen funktionsändring i motorn.
+**End user:** samma verktyg för en pälsväska som för en läderskо, och orden stämmer på båda.
+
+---
+id: custom-ai-find-all-areas
+status: todo
+priority: P1
+tags: [custom, ai, zones, ux]
+created: 2026-11-08
+---
+## "Låt AI hitta produktens delar": alla sömavgränsade ytor på en gång, som förslag man klickar ja eller nej till
+**Calle 2026-11-08:** "en allmän AI-knapp som analyserar bilden och skapar Areas för alla produkttypiska avgränsade ytor den hittar: klösar, sula, nos, skosnöre, fotöppning… men universellt för delar, sömmar och materialbrytningar över olika produkter, med ett mänskligt handpåläggningsmoment när det är tvetydigt." **Dom (Fable):** det här är SAM:s "allt"-läge, inte en ny modell. SlimSAM (redan laddad i webbläsaren, bildinbäddningen cachas per foto i `segment.js`) kan köras med ett rutnät av punkter över produkten; varje punkt ger upp till tre masker, dubbletter slås ihop (IoU > 0,8), för små (< 0,5 % av produkten) och för stora (> 70 %) kastas, och det som blir kvar är precis sömmar och materialbrytningar, utan att veta vad en sko är. Det är produkt-oberoende per konstruktion. Namnen är det enda produktspecifika, och de får komma i två steg: först "Yta 1…n" med konturer, sedan (tillval) Gemini-namn per yta ("hälflik", "sula") via `analyze-image`, med produkttypen som ledtråd. Handpåläggningen är kärnan i UI:t: AI:n föreslår, människan väljer.
+**Exakt fix (hypotes, mät först):** (1) `segment.js`: `segmentAll(image, key, productMask, onProgress)`: 12×12 punkter inom produktmasken (inte bakgrunden), batchade decoder-anrop (en punkt per anrop i dag, mät tiden: ~50 ms × 144 ≈ 7 s på M-serien), masker ∩ produktmask, NMS på IoU 0,8, storleksfilter, sortera störst först, `maskToPolygon` per mask. (2) Knapp vid rubriken Ytor: "✨ Låt AI hitta delarna (≈10 s)". (3) Förslagsläge på bilden: alla kandidater ritas som tunna konturer i olika toner; hover tänder en, klick lägger till den som yta (grön), klick igen tar bort, ⇧-klick på två slår ihop dem; "Klar" sparar de valda som ytor med `combine: true` och kontur (`pts`), så de går att rätta med penseln efteråt. Tvetydigt = två kandidater överlappar mer än 30 %: visa båda, den mindre överst. (4) Tillval efter Klar: "Ge dem namn med AI" (Gemini, en bild + konturnummer → namn). (5) Mät på Tour-skon: hur många av {hälflik, hälkappa, sida, sula, nos, tunga} hittas utan handpåläggning (mål ≥ 4 av 6), och på ett icke-sko-foto (en väska eller en keps ur demodatan) att det ger rimliga delar. Spåra `produlog_custom_ai_zone` med `prompt: 'all'`, antal kandidater och antal valda.
+**End user:** ladda upp fotot, tryck på knappen, klicka på de delar du vill kunna färga. Klart på tio sekunder, för en sko lika väl som för en väska.
+
+---
+id: custom-polish-relight-not-replace
+status: todo
+priority: P1
+tags: [custom, ai, polish, goatlane]
+created: 2026-11-08
+---
+## AI-putsen bakar in designen i materialet: vår form och våra färger, AI:ns ljus, veck och korn ÖVER mönstret
+**Calle 2026-11-08 (skärmbilder, rutmönster på sidan):** "jag vill ha en som anpassar alla edits med målet att de känns verkliga på originalprodukten, med minimal påverkan på originalbilden utöver att inkorporera det man adderat. Nu känns det som att den justerar originalbilden så den ändrar lite karaktär, men låter min halvsnygga påmålning vara precis som den är. Jag vill ha en funktion som mergar originalet med all edit och får det att kännas som en verklig modifierad produkt." **Orsak läst i koden (Fable):** prompten ber redan om exakt det ("how the printed areas sit in the material: shading, folds, grain", `custom-polish/index.ts:36`), och Gemini gör det troligen också. Men klienten kastar bort det: `pasteBack` (polishNow) lägger tillbaka VÅR platta rendering över hela mönsterpanelen (zonen vuxen 0,6 × motivstorlek) och över varje logga med en bård, pixel för pixel, 100 %. Det byggdes 2026-11-06 för att AI:n ritade om och flyttade loggor (drift), och det var rätt då, men det är binärt: antingen AI:ns pixlar eller våra. Resultatet är precis det Calle ser: skon runt omkring blir "AI-fotograferad", mönstret förblir en platt dekal. "Let the AI see for itself" påverkar inte detta.
+**Dom:** skyddsräcket står (loggans form och färger är kundens, AI:n får inte rita om dem), men skyddet ska vara **återbelysning, inte ersättning**: inuti det vi lägger tillbaka behåller vi vår albedo (form, färg, motivgeometri) och tar AI:ns LJUS. Då följer vecken, kornet och skuggan under kragen över trycket, utan att ett enda motiv flyttar sig. Det är samma princip som motorn redan bygger på (färg × ljus), bara att ljuset nu kommer från AI:n i stället för från originalfotot.
+**Exakt fix (hypotes, mät först):** (1) `relight(ours, theirs, alpha)` i paint.js: per pixel `ratio = L(theirs) / L(ours)`, lågpassfiltrerad (blur ≈ 1 % av bildens bredd, så AI:ns eventuellt förskjutna motivkanter inte läcker in som spökkanter), klippt till 0,6–1,3; `out = ours × ratio` inuti `alpha`, mjuk övergång vid kanten; ersätter `pasteBack` för mönster- och loggområden (loggor med snävare klipp 0,8–1,2). (2) Materialets korn: AI:ns högfrekventa detalj (theirs − blur(theirs)) adderas med låg amplitud (≈ 0,3) inuti panelen; mät om det ger "tryck på läder"-känslan eller bara brus. (3) Prompten får TVÅ bilder: originalfotot först ("the product before the design") och vår rendering ("the same product with the design applied"), med texten "the design is matte ink printed on the material: let the material's grain, creases and the shadow under the collar continue across the printed areas; do not change the print's geometry or colours". Gemini 2.5 Flash Image tar flera bilder. (4) Mät på Tour med rutmönstret: luminansens standardavvikelse inuti panelen (AI-version vs vår; målet är att den närmar sig originalfotots läders), och `logoDrift`/`inventedMarks` oförändrade (geometrin rörs inte, så de ska bli 0). Visa Calle före/efter. (5) Knapptexten säger vad som händer: "✨ Baka in designen i materialet (≈15 s)".
+**End user:** mönstret ser tryckt på lädret ut, med veck och skugga, inte som en klisterdekal, och loggan sitter exakt där du satte den.
+
+---
+id: custom-polish-user-prompt
+status: todo
+priority: P2
+tags: [custom, ai, polish, ux]
+created: 2026-11-08
+---
+## Avancerat: egen rad till AI-putsen ("gör lädret mattare"), som TILLÄGG till vår prompt, aldrig i stället för
+**Calle 2026-11-08:** "kanske ska användarna kunna justera prompten själva också (advanced users)?" **Dom (Fable):** ja, men som ett tillägg, inte en ersättning. Vår prompt bär skyddsräckena (samma produkt, samma beskärning, rör inte loggan) och mätningen bygger på dem; en fri prompt som ersätter den ger en bild som varken ligger på vår eller går att lägga tillbaka. Det användaren vill styra är det vi inte kan gissa: "mattare läder", "hårdare skugga under kragen", "trycket ska se broderat ut". Det är en rad, inte en prompt. Bakom ⋯ på putsen (Avancerat), tom som standard, minns senaste raden per varumärke. Edge-funktionen tar den som `note` (max 200 tecken, strippad från radbrytningar och från ord som rör beskärning/bakgrund/logga, loggas i spårningen) och lägger den som sista mening efter våra regler. Visa alltid vad som skickas: raden under fältet "Skickas som: …din rad… efter våra regler om vad som inte får ändras".
+**End user:** den som vet vad hen vill säga till AI:n får säga det på en rad, utan att det kan förstöra loggan eller beskärningen.
