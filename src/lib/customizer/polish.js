@@ -1,5 +1,10 @@
 // AI finish on a custom picture (kort custom-ai-polish).
 //
+// Skyddsräcke v2 (Calle 2026-11-08): the sketch is an intention, the logo is the
+// customer's, the rest is the product's. The logo comes back exactly (inkAlpha +
+// relight); a generic pattern keeps the AI's geometry in its own colours
+// (snapToPalette); area colours keep the AI's light (keepColour).
+//
 // Our deterministic picture is always the base; the AI version is an option
 // AFTER it. No image model keeps a logo pixel-exact, so every answer is
 // checked: inside the zones that carry a logo or a pattern, how far did the
@@ -8,7 +13,7 @@
 
 import { supabase } from '../supabase';
 
-export { logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight } from './paint.js';
+export { logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight, snapToPalette } from './paint.js';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;

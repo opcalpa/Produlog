@@ -339,3 +339,38 @@ export function relight(ours, theirs, alpha, { min = 0.6, max = 1.3, blur, grain
   }
   return out;
 }
+
+/**
+ * Kort custom-polish-pattern-follows-surface (skyddsräcke v2): inside a pattern panel
+ * the AI's GEOMETRY stays (the print bends with the shoe, tucks under a seam) but every
+ * pixel takes the nearest of the pattern's own colours (compared in Lab a/b + L), lit
+ * by the AI: colour × (AI luminance / colour luminance), held to [min, max]. Pixels the
+ * AI left as the bare material (nearer `ground` than any print colour) stay the AI's.
+ * `palette` = [[r,g,b], …] print colours; `ground` = [r,g,b] or null.
+ */
+export function snapToPalette(theirs, mask, palette, { ground = null, min = 0.5, max = 1.4 } = {}) {
+  const out = { width: theirs.width, height: theirs.height, data: new Uint8ClampedArray(theirs.data) };
+  if (!palette.length) return out;
+  const t = theirs.data; const d = out.data;
+  const lum = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
+  const labs = palette.map(([r, g, b]) => srgbToLab(r, g, b));
+  const groundLab = ground ? srgbToLab(...ground) : null;
+  for (let p = 0, i = 0; p < mask.length; p++, i += 4) {
+    const k = mask[p] / 255;
+    if (!k) continue;
+    const L = srgbToLab(t[i], t[i + 1], t[i + 2]);
+    // Chroma first (shading changes L, not a/b), L as a light tie-breaker.
+    const dist = (q) => Math.hypot(L[1] - q[1], L[2] - q[2]) + Math.abs(L[0] - q[0]) * 0.25;
+    let best = 0; let bd = Infinity;
+    labs.forEach((q, j) => { const dd = dist(q); if (dd < bd) { bd = dd; best = j; } });
+    if (groundLab && dist(groundLab) < bd) continue;
+    const [r, g, b] = palette[best];
+    const lp = lum(r, g, b);
+    let ratio = lp > 1 ? lum(t[i], t[i + 1], t[i + 2]) / lp : 1;
+    ratio = ratio < min ? min : ratio > max ? max : ratio;
+    d[i] = t[i] + (Math.min(255, r * ratio) - t[i]) * k;
+    d[i + 1] = t[i + 1] + (Math.min(255, g * ratio) - t[i + 1]) * k;
+    d[i + 2] = t[i + 2] + (Math.min(255, b * ratio) - t[i + 2]) * k;
+  }
+  return out;
+}

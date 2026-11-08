@@ -755,3 +755,20 @@ describe('provlänken som QR (custom-try-link-qr)', () => {
     expect(svg).toMatch(/<svg[\s\S]*<path/);
   });
 });
+
+import { snapToPalette } from '../../src/lib/customizer/paint.js';
+describe('mönstret följer ytan men behåller klubbens färger (custom-polish-pattern-follows-surface)', () => {
+  const px = (rgbs) => ({ width: rgbs.length, height: 1, data: new Uint8ClampedArray(rgbs.flatMap(([r, g, b]) => [r, g, b, 255])) });
+  const red = [227, 18, 27]; const purple = [122, 31, 209]; const white = [240, 240, 240];
+  it('AI:ns nyanser snäpps till mönstrets färger, i AI:ns ljus; bar läderyta lämnas', () => {
+    // AI: en skuggad röd (mörkare, lite förskjuten nyans), en ljus lila, ett vitt läder.
+    const theirs = px([[170, 30, 45], [150, 70, 235], [235, 236, 238]]);
+    const out = snapToPalette(theirs, new Uint8Array(3).fill(255), [red, purple], { ground: white });
+    const at = (j) => Array.from(out.data.slice(j * 4, j * 4 + 3));
+    const [r0, g0, b0] = at(0);
+    expect(r0).toBeGreaterThan(g0 * 5); expect(r0).toBeLessThan(227); // röd, i skugga
+    expect(b0).toBeLessThan(r0);
+    const [r1, , b1] = at(1); expect(b1).toBeGreaterThan(r1); // lila
+    expect(at(2)).toEqual([235, 236, 238]); // lädret orört
+  });
+});
