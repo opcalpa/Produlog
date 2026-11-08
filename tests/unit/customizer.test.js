@@ -706,3 +706,42 @@ describe('AI hittar delarna (custom-ai-find-all-areas)', () => {
     expect(p.area).toBe(50);
   });
 });
+
+import { logosInUse, swapLogo, clubColours } from '../../src/lib/customizer/club.js';
+describe('nästa klubb på mässan (custom-fair-next-club-swap + custom-fair-colours-from-logo)', () => {
+  const recipe = {
+    zones: [{ id: 'heel' }, { id: 'side' }],
+    logos: { a: { palette: [] } },
+    layers: [
+      { id: 'c1', kind: 'color', zone: 'heel', color: '#000000' },
+      { id: 'l1', kind: 'logo', zone: 'side', logo: 'a', x: 10, y: 20, width: 30, rotation: 5, tint: '#ffffff' },
+      { id: 'p1', kind: 'pattern', zone: 'side', tile: 'logo', logo: 'a' },
+      { id: 'p2', kind: 'pattern', zone: 'side', tile: 'stripes', logo: 'a' },
+    ],
+  };
+  it('loggan som används', () => { expect([...logosInUse(recipe)]).toEqual(['a']); });
+  it('nya loggan tar den gamlas plats, storlek och vridning, i sina egna färger', () => {
+    const { recipe: r, count } = swapLogo({ ...recipe, logos: { ...recipe.logos, b: {} } }, 'a', 'b');
+    expect(count).toBe(2);
+    expect(r.layers.find((l) => l.id === 'l1')).toMatchObject({ logo: 'b', x: 10, y: 20, width: 30, rotation: 5 });
+    expect(r.layers.find((l) => l.id === 'l1').tint).toBeUndefined();
+    expect(r.layers.find((l) => l.id === 'p1').logo).toBe('b');
+    expect(r.layers.find((l) => l.id === 'p2').logo).toBe('a'); // ränder är inte loggan
+    expect(r.logos.a).toBeDefined(); // p2 pekar fortfarande dit
+  });
+  it('största ytan får loggans huvudfärg', () => {
+    const area = { heel: 100, side: 900 };
+    const r0 = { zones: recipe.zones, layers: [] };
+    let n = 0;
+    const { recipe: r, count, colours } = clubColours(r0, ['#123456', '#abcdef'], (z) => area[z], () => `new${++n}`);
+    expect(count).toBe(2);
+    expect(colours).toEqual([{ zone: 'side', color: '#123456' }, { zone: 'heel', color: '#abcdef' }]);
+    expect(r.layers.map((l) => [l.zone, l.color])).toEqual([['side', '#123456'], ['heel', '#abcdef']]);
+  });
+  it('ytor med färg behåller sitt lager och får den nya färgen; ytor utan färg rörs inte', () => {
+    const { recipe: r, count } = clubColours(recipe, ['#ff0000'], () => 1, () => 'x');
+    expect(count).toBe(1);
+    expect(r.layers.find((l) => l.id === 'c1').color).toBe('#ff0000');
+    expect(r.layers).toHaveLength(4);
+  });
+});

@@ -30,6 +30,7 @@ import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../
 import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from '../../lib/transformGesture';
 import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea } from '../../lib/customizer/mask';
 import { maskToPolygon, pickParts } from '../../lib/customizer/contour';
+import { logosInUse, swapLogo, clubColours } from '../../lib/customizer/club';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight } from '../../lib/customizer/polish';
 import { nearestAspect, padToAspect, hexToRgb } from '../../lib/customizer/paint';
@@ -1047,7 +1048,24 @@ export default function CustomStudioPage() {
       const logo = await processLogoFile(file);
       const id = newId('logo');
       const cache = cacheRef.current;
-      if (!customerName.trim()) setCustomerName(file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/\b(logo|logga)\b/ig, '').trim());
+      const nameFromFile = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/\b(logo|logga)\b/ig, '').trim();
+      // Kort custom-fair-next-club-swap: ONE logo on the product already = the next
+      // club. The new logo takes its place everywhere (position, size, turn, colour).
+      const inUse = [...logosInUse(recipeRef.current)];
+      if (inUse.length === 1) {
+        let count = 0;
+        patch((r) => {
+          r.logos = { ...(r.logos || {}), [id]: { name: file.name, ...logo } };
+          const out = swapLogo(r, inUse[0], id); count = out.count;
+          return out.recipe;
+        });
+        setCustomerName(nameFromFile);
+        setSaved(null);
+        trackActivation(FUNNEL.CUSTOM_FILL_ADDED, { kind: 'logo', swap: true, places: count });
+        setStatus(s.logoSwapped);
+        return;
+      }
+      if (!customerName.trim()) setCustomerName(nameFromFile);
       patch((r) => {
         r.logos = { ...(r.logos || {}), [id]: { name: file.name, ...logo } };
         // Kort custom-logo-follows-drop: the selected zone, else the LARGEST one
@@ -1095,6 +1113,23 @@ export default function CustomStudioPage() {
     const text = (e.clipboardData?.getData('text/plain') || '').trim();
     if (/^https?:\/\/\S+$/i.test(text) && !clipLayerRef.current) { e.preventDefault(); addLogoFromUrl(text); return; }
     if (clipLayerRef.current) { e.preventDefault(); insertCopy(clipLayerRef.current, selLayer?.id); }
+  };
+  /** Kort custom-fair-colours-from-logo: the logo's colours on the drawn areas, one undo step. */
+  /** The colours of the logo on the product (the one in use), else of every logo. */
+  const clubPalette = (r) => {
+    const used = [...logosInUse(r)];
+    const from = used.length === 1 ? [r.logos?.[used[0]]] : Object.values(r.logos || {});
+    return [...new Set(from.flatMap((l) => l?.palette || []))];
+  };
+  const giveClubColours = () => {
+    const cache = cacheRef.current;
+    const pal = clubPalette(recipeRef.current);
+    if (!cache || !pal.length) return;
+    const areaOf = (zid) => { const z = zoneById(recipeRef.current, zid); return z ? maskArea(cache.zone(z).mask) : 0; };
+    let res = null;
+    patch((r) => { res = clubColours(r, pal, areaOf, () => newId('layer')); return res.recipe; });
+    trackActivation(FUNNEL.CUSTOM_FILL_ADDED, { kind: 'color', clubColours: true, areas: res?.count || 0 });
+    setStatus(res?.count ? s.clubColoursDone.replace('{0}', res.count) : s.clubColoursNone);
   };
   const addZone = () => {
     // Kort custom-area-brush-first: a rough brush cannot go wrong; the wand took the
@@ -1720,6 +1755,12 @@ export default function CustomStudioPage() {
                   <div className="flex gap-1">{(recipe.logos[id].palette || []).map((c) => <span key={c} className="w-3.5 h-3.5 rounded-full border border-[var(--line)]" style={{ background: c }} />)}</div>
                 </div>
               ))}
+              {recipe.zones.length > 0 && clubPalette(recipe).length > 0 && (
+                <button type="button" className="mt-1 flex items-center gap-2 text-[11px] text-left text-[var(--fg-2)] hover:text-[var(--fg-1)]" onClick={giveClubColours} title={s.clubColoursTip} data-custom-club-colours>
+                  <span>{s.clubColoursBtn}</span>
+                  <span className="flex gap-0.5">{clubPalette(recipe).slice(0, 4).map((c) => <span key={c} className="w-3 h-3 rounded-full border border-[var(--line)]" style={{ background: c }} />)}</span>
+                </button>
+              )}
             </div>
           )}
         </Section>
