@@ -123,7 +123,38 @@ function Chevron({ open }) {
 }
 
 // Kort custom-panel-collapse: every section folds; the title is the button.
-function Section({ id, title, hint, info, children, right, open = true, onToggle, summary }) {
+/**
+ * ⓘ: the how and the why behind a control (kort custom-help-behind-info). Hover
+ * shows it as a tooltip, a click or Enter opens it, Esc or a click elsewhere closes.
+ * The panel shows tools; the manual lives here.
+ */
+function Info({ text, align = 'left' }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    const key = (e) => { if (e.key === 'Escape') setOpen(false); };
+    const away = () => setOpen(false);
+    window.addEventListener('keydown', key);
+    window.addEventListener('pointerdown', away);
+    return () => { window.removeEventListener('keydown', key); window.removeEventListener('pointerdown', away); };
+  }, [open]);
+  if (!text) return null;
+  return (
+    <span className="relative inline-flex shrink-0">
+      <button type="button" title={open ? undefined : text} aria-label={text} aria-expanded={open} data-custom-info
+        onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }}
+        className="w-5 h-5 inline-flex items-center justify-center rounded-full text-[12px] text-[var(--fg-3)] hover:text-[var(--fg)] hover:bg-[var(--bg-2)]">ⓘ</button>
+      {open && (
+        <span role="tooltip" onPointerDown={(e) => e.stopPropagation()}
+          className={`absolute z-30 top-6 ${align === 'right' ? 'right-0' : 'left-0'} w-60 p-2.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[11px] leading-snug text-[var(--fg-2)] shadow-lg normal-case font-normal tracking-normal`}>
+          {text}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Section({ id, title, hint, info, note, children, right, open = true, onToggle, summary }) {
   return (
     <section className="border-b border-[var(--line)] py-3" data-custom-section={id} data-open={open ? 'true' : 'false'}>
       <div className={`flex items-center justify-between ${open ? 'mb-2' : ''}`}>
@@ -132,10 +163,10 @@ function Section({ id, title, hint, info, children, right, open = true, onToggle
           <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--fg-2)]">{title}</h3>
           {!open && summary ? <span className="text-[11px] text-[var(--fg-3)] truncate">· {summary}</span> : null}
         </button>
-        {info && <span className="text-[11px] text-[var(--fg-3)] cursor-help ml-1 mr-auto" title={info} aria-label={info}>ⓘ</span>}
+        {(info || hint) && <span className="ml-1 mr-auto"><Info text={[info, hint].filter(Boolean).join(' ')} /></span>}
         {right}
       </div>
-      {open && hint && <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug">{hint}</p>}
+      {open && note && <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug">{note}</p>}
       {open && children}
     </section>
   );
@@ -1313,7 +1344,7 @@ export default function CustomStudioPage() {
 
       {/* Panel */}
       <aside className="w-full md:w-[320px] shrink-0 border-l border-[var(--line)] overflow-y-auto px-4 bg-[var(--bg)]" data-custom-panel>
-        <Section {...sec('photo')} summary={recipe.photo ? (recipe.origin?.name || '✓') : null} title={s.secPhoto} hint={recipe.origin?.name || null}>
+        <Section {...sec('photo')} summary={recipe.photo ? (recipe.origin?.name || '✓') : null} title={s.secPhoto} note={recipe.origin?.name || null}>
           <div className="flex gap-2 flex-wrap">
             {recipe.photo && <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => setPicking((v) => !v)} data-custom-open-picker>{s.pickProduct}</button>}
             <label className="pl-btn pl-btn-sm pl-btn-line cursor-pointer">
@@ -1325,10 +1356,12 @@ export default function CustomStudioPage() {
           {recipe.photo && (
             <div className="mt-2" data-custom-shape>
               {recipe.surface?.depth && <p className="text-[11px] text-[var(--fg-2)] mb-1">{s.shapeKnown}</p>}
-              <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={shapeBusy} onClick={readShape}>
-                {shapeBusy ? s.shapeBusy : recipe.surface?.depth ? s.shapeAgain : s.shapeRead}
-              </button>
-              {!recipe.surface?.depth && <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{s.shapeReadHint}</p>}
+              <div className="flex items-center gap-1">
+                <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={shapeBusy} onClick={readShape}>
+                  {shapeBusy ? s.shapeBusy : recipe.surface?.depth ? s.shapeAgain : s.shapeRead}
+                </button>
+                <Info text={s.shapeReadHint} align="right" />
+              </div>
             </div>
           )}
         </Section>
@@ -1380,17 +1413,16 @@ export default function CustomStudioPage() {
                   <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
                     <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
                     <div className="pl-segmented mb-2 w-full" data-custom-zone-kind>
-                      <button type="button" className={selZone.kind === 'paint' ? 'active' : ''} onClick={() => setZone(selZone.id, chooseTool(selZone, 'paint'))} data-custom-zone-paint>{s.paintMode}</button>
-                      <button type="button" className={selZone.kind === 'poly' ? 'active' : ''} onClick={() => setZone(selZone.id, chooseTool(selZone, 'poly'))}>{s.polyMode}</button>
-                      <button type="button" className={selZone.kind === 'wand' || !selZone.kind ? 'active' : ''} onClick={() => setZone(selZone.id, chooseTool(selZone, 'wand'))}>{s.wandMode}</button>
+                      <button type="button" className={selZone.kind === 'paint' ? 'active' : ''} title={s.paintHint} onClick={() => setZone(selZone.id, chooseTool(selZone, 'paint'))} data-custom-zone-paint>{s.paintMode}</button>
+                      <button type="button" className={selZone.kind === 'poly' ? 'active' : ''} title={s.polyHint} onClick={() => setZone(selZone.id, chooseTool(selZone, 'poly'))}>{s.polyMode}</button>
+                      <button type="button" className={selZone.kind === 'wand' || !selZone.kind ? 'active' : ''} title={s.wandHint} onClick={() => setZone(selZone.id, chooseTool(selZone, 'wand'))}>{s.wandMode}</button>
                     </div>
-                    <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug">{selZone.kind === 'paint' ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.wandHint}</p>
                     {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
-                    <div className="mb-2" data-custom-ai-zone>
-                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={aiBusy || !isDrawn(selZone)} onClick={aiZone} data-custom-ai-snap={aiSnaps(selZone) ? '' : undefined}>
+                    <div className="mb-2 flex items-center gap-1" data-custom-ai-zone>
+                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={aiBusy || !isDrawn(selZone)} onClick={aiZone} data-custom-ai-snap={aiSnaps(selZone) ? '' : undefined}>
                         {aiBusy ? <Working label={s.aiFinding} /> : aiSnaps(selZone) ? s.aiSnap : s.aiFind}
                       </button>
-                      <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{aiSnaps(selZone) ? s.aiSnapHint : s.aiFindHint}</p>
+                      <Info text={aiSnaps(selZone) ? s.aiSnapHint : s.aiFindHint} align="right" />
                     </div>
                     {brushOn && (
                       <div className="mb-1.5" data-custom-brush>
@@ -1410,7 +1442,6 @@ export default function CustomStudioPage() {
                         ))}
                       </div>
                     </div>
-                    <p className="text-[10px] text-[var(--fg-3)] mb-1.5 leading-snug">{s.edgeHints[selZone.edge || 'soft']}</p>
                     {(selZone.edge || 'soft') === 'soft' && <Slider label={s.softEdge} value={selZone.feather ?? 1} min={0} max={4} onChange={(v) => setZone(selZone.id, { feather: v })} suffix=" px" />}
                     <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-2"><input type="checkbox" checked={showZones} onChange={(e) => setShowZones(e.target.checked)} />{s.showZone}</label>
                     <div className="flex gap-3 text-[11px]">
@@ -1576,16 +1607,20 @@ export default function CustomStudioPage() {
               </div>
             )}
           </div>
-          <div className="flex gap-2 flex-wrap pb-4 mt-3 pt-3 border-t border-[var(--line)]" title={s.saveHint}>
+          <div className="flex gap-2 flex-wrap items-center pb-4 mt-3 pt-3 border-t border-[var(--line)]">
             <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={saveRecipe} disabled={!recipe.photo}>{s.saveRecipe}</button>
             <label className="pl-btn pl-btn-sm pl-btn-line cursor-pointer">{s.openRecipe}<input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && openRecipe(e.target.files[0])} /></label>
+            <Info text={s.saveHint} align="right" />
           </div>
           {!isDemo && (
             <div className="pb-4" data-custom-try-link>
-              <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={!recipe.photo || tryLink.state === 'busy'} onClick={makeTryLink}>
-                {tryLink.state === 'busy' ? s.tryLinkBusy : s.tryLinkBtn}
-              </button>
-              <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{tryLink.state === 'needsRow' ? s.tryLinkNeedsRow : tryLink.state === 'failed' ? s.tryLinkFailed : s.tryLinkHint}</p>
+              <div className="flex items-center gap-1">
+                <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={!recipe.photo || tryLink.state === 'busy'} onClick={makeTryLink}>
+                  {tryLink.state === 'busy' ? s.tryLinkBusy : s.tryLinkBtn}
+                </button>
+                <Info text={s.tryLinkHint} align="right" />
+              </div>
+              {(tryLink.state === 'needsRow' || tryLink.state === 'failed') && <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{tryLink.state === 'needsRow' ? s.tryLinkNeedsRow : s.tryLinkFailed}</p>}
               {tryLink.url && (
                 <div className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug">
                   <p className="mb-1">{tryLink.copied ? s.tryLinkDone : s.tryLinkReady}</p>

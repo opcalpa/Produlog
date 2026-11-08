@@ -13822,7 +13822,7 @@ Byggt. `zoneMask` (mask.js): en yta med `combine: true` = konturen ∪ klicken s
 
 ---
 id: custom-help-behind-info
-status: todo
+status: done
 priority: P1
 tags: [custom, ux, copy]
 created: 2026-11-08
@@ -13835,6 +13835,8 @@ created: 2026-11-08
 - **Tooltip (`title` + fokus) på verktyget**: "Klicka: tar med allt i samma färg", "Rita kontur: punkt för punkt", "Pensel: måla till, ⌥ suddar". `wandHint`, `polyHint`, `paintHint`, `brushFixHint`.
 - **Tom-vy eller placeholder**: "Tomt än. Lägg på färg, logga eller mönster." stannar (den är innehållet), `logoHint` blir släppytans text ("Släpp PNG, SVG eller JPG här") och färgförslagen förklarar sig själva när de dyker upp.
 Första gången någon öppnar en AI-knapp: en rad som går att stänga och minns det (registret `src/lib/capabilities.js`, inte en ny localStorage-nyckel). Mål mätt med samma skript: hjälpstycken 7 → 0 stående, ord ≤ 90 med allt öppet, inget reglage färre. Varje ⓘ-text mamma-testas (regel 1). e2e: inga spec:ar fäster i hint-texterna (grep 2026-11-08: 0 träffar), så bara `custom-studio.spec.js` behöver läsas igenom.
+### Läge 2026-11-08 (Opus, produlog-4c)
+Byggt. Komponenten `Info` (CustomStudioPage.jsx): ⓘ med tooltip vid hover, popover vid klick, Esc eller klick utanför stänger (verifierat). `Section` visar `hint`/`info` som ⓘ vid rubriken; produktnamnet under Produkten är innehåll och blev `note`. Flyttat: logga, ytor, putsen och spara-texterna → ⓘ vid rubriken; formläsningen, AI-knappen på ytan, provlänken och receptraden → ⓘ bredvid knappen; verktygens förklaring (Måla grovt / Rita konturen / Klicka på ytan) → tooltip, och statusraden ovanför bilden säger redan nästa steg; kantens förklaring fanns redan som tooltip, stycket under borta. AI-knapparna bär tiden: "✨ Låt AI dra kanten längs sömmen (≈1 s)", "✨ Låt AI hitta hela ytan (≈1 s)". Kvar som rad: tom-vyerna ("Tomt än…"), Hela produkten-raden (en konsekvens), avvikelser (provlänk utan produkt, misslyckad länk, gammal finish, böj kräver form). **Mätt med samma skript, allt öppet inkl. ytans form:** hjälpstycken 7 → 0 (de två träffarna är tom-vyn och putsens rubrik), hjälpandel 63 % → 12 %, 122 ord (förut 180 med mindre öppet), 7 ⓘ. Unit 1366, e2e custom 6/6. **Inte byggt:** förstagångsraden vid AI-knapparna via `capabilities.js` (Info räcker tills en mätning säger att ingen hittar den).
 **End user:** panelen visar vad du kan göra, med tiden det tar. Vill du veta hur det funkar eller vart bilden skickas trycker du på ⓘ.
 
 ---
