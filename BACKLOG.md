@@ -14122,3 +14122,52 @@ created: 2026-11-08
 **Calle 2026-11-08 18:09 (skärmbild: rött/lila rutmönster på sidan, trästock i skon):** "tyvärr är ai putsningen alldeles för bristfällig fortfarande, är det att vi behöver köra via fal.ai istället? … ser detta ut som en verklig sko? jag vill att kanterna från min utritning ska justeras och formas efter vad gemini ser i linjerna i skon, det ser fortfarande kantigt ut, ett pålagt mönster måste ju också forma och böja sig en anings efter skons riktiga form. men kanske är inte gemini kapabel till detta?!"
 **Fakta ur koden (Opus, ingen dom):** kanterna och den platta geometrin är VÅRA, inte Geminis: `polishNow` lägger tillbaka vår form (relight behåller vår albedo inuti panelen, bandet runt panelen klistras platt), så Gemini kan per konstruktion aldrig flytta en kant eller böja mönstret, oavsett modell. Kanten kommer från användarens polygon (6 punkter på "Sidan" i Maja-receptet). Böjning finns redan men är avslagen som standard: "✨ Låt AI läsa produktens form" (djupkarta) + reglaget `bend` per logga/mönster (0 som standard). Skyddsräcket "AI:n får aldrig rita om kundens design" och önskan "AI:n ska forma kanter och böja mönstret" står alltså i direkt konflikt; det är frågan att döma.
 **Att ta på omdömesmodellen:** (1) var går gränsen: får AI:n flytta en kant några pixlar mot sömmen den ser och böja mönstret, om loggan förblir exakt? (2) deterministisk väg först (SAM-kant mot sömmen, djupkarta + bend på som standard, sömskugga) eller en annan modell (fal.ai: FLUX Kontext/inpainting med mask, vår design som referens)? (3) hur mäter vi "ser ut som en verklig sko"?
+
+---
+id: custom-guardrail-v2-logo-is-the-customers
+status: todo
+priority: P1
+tags: [custom, strategi, ai, polish]
+created: 2026-11-08
+---
+## Skyddsräcke v2: skissen är en avsikt, loggan är kundens, resten är produktens
+**Calle 2026-11-08:** "Min tanke var att man kan göra en snabb grovskiss själv, kasta in logga, välja ett mönster på vald del (kanske råkar rita lite innan eller utanför tänkta delen osv). Sen hjälper AI:n till att förstå vad man försökte uppnå och korrigerar och putsar till så att det ser ut som en riktig produkt."
+**Dom (Fable):** det här ersätter räcket från 2026-11-06 ("AI:n får aldrig rita om kundens design"), som gjorde putsen till en klisterdekal: `polishNow` lägger tillbaka VÅR geometri överallt, så ingen modell kan räta en kant eller böja ett mönster. Nya räcket har tre lager: (1) **Loggan är kundens.** Form, färger, läge och antal är exakta efter varje steg, utan undantag. (2) **Skissen är en avsikt.** En handritad yta, ett slarvigt penseldrag, ett mönster som sticker ut: det är ett förslag om var och vad, och AI:n får rätta det mot det den ser i fotot (sömmar, materialbyten, formen). (3) **Resten är produktens.** Ljus, veck, korn, hur mönstret följer ytan: det bestäms av fotot, inte av oss. Konsekvens i koden: paste-back gäller bara loggor; ytkanter får snäppas; mönstrets geometri får följa ytan (först vår böjning, sedan AI:ns om den mäter bättre); färgerna hålls fortfarande (`keepColour`), för en klubbfärg ÄR kundens. Deterministisk per klubb är fortfarande målet: det som rättas sparas i receptet, så nästa klubb får samma rättade sko.
+**Fix:** uppdatera räckets text i BACKLOG-strategikortet och i `polish.js`-huvudet; korten nedan bygger det. Ingen kod i det här kortet.
+**End user:** du slarvar fram var mönstret ska sitta, trycker på en knapp, och skon ser ut som om fabriken gjort den. Loggan sitter exakt där du satte den.
+
+---
+id: custom-make-it-real-button
+status: todo
+priority: P1
+tags: [custom, ai, polish, ux, plg]
+created: 2026-11-08
+---
+## "✨ Gör den till en riktig produkt": EN knapp som rättar skissen och putsar, i rätt ordning
+**Varför:** stegen finns redan men ligger på fyra ställen och är av som standard: "Låt AI dra kanten" per yta (`snapEdge`), "Låt AI läsa produktens form" under Produkten (`readShape`), reglaget Böjning per mönster (`bend`, standard 0), och putsen. Calles bild 2026-11-08 18:09 (kantig polygon, platt mönster) är en sko där inget av dem körts. Fabian på mässan kör inte fyra knappar.
+**Exakt fix (hypotes, mät först):** (1) en knapp överst i putsens sektion, promotad (den enda fyllda knappen i panelen när det finns minst en fyllning): "✨ Gör den till en riktig produkt (≈30 s)", med stegen som statusrad medan det pågår: "Rättar kanterna mot sömmarna…" → "Läser skons form…" → "Böjer mönstret…" → "Bakar in designen i materialet…". (2) Kedjan: för varje yta utan `aiFrom` som är handritad (paint eller poly med ≤ 12 punkter): `snapEdge(z)` (den har redan skissen som prompt och klipper till skiss + marginal); sedan `readShape()` om `recipe.surface` saknas; sedan `bend` = 0,5 på varje mönster och logga som saknar eget värde (skriv värdet i lagret, så det syns i reglaget och kan ändras); sedan `polishNow()`. Allt som ETT ångra-steg (`patch` med gemensam key). (3) En fyllning som efter snäppningen hamnar utanför sin yta (loggans mittpunkt utanför masken) flyttas in till ytans mittpunkt, statusrad "Loggan flyttades in på ytan". (4) Första gången: djupmodellen är 27 MB, så raden under knappen säger "Första gången hämtas AI:n (≈27 MB), sedan går det på några sekunder". (5) PLG: knappen ersätter inget, men de fyra delstegen flyttar bakom "Avancerat" i respektive sektion (grinden: EN promotad handling). (6) Mät: Tour-fotot med Calles skiss → bild före/efter, bedömd av domaren i `custom-real-product-judge`.
+**End user:** rita slarvigt, släpp loggan, välj mönster, tryck på en knapp. Trettio sekunder senare ser skon fabriksgjord ut.
+
+---
+id: custom-polish-pattern-follows-surface
+status: todo
+priority: P1
+tags: [custom, ai, polish]
+created: 2026-11-08
+---
+## Putsen får forma MÖNSTRET efter skon, bara loggan läggs tillbaka exakt
+**Mätt i koden (Fable 2026-11-08):** `polishNow` lägger tillbaka vår mönsterpanel (relight behåller vår geometri, bandet runt klistras platt) och klipper varje förändring AI:n gjort i mönstrets flöde. Det var rätt när räcket var "rör inget", och fel under skyddsräcke v2: ett rutmönster måste få bågna över vristen och försvinna in under sömmen, och det kan bara den som ser skon göra.
+**Exakt fix (hypotes, mät först):** (1) I `polishNow`: paste-back/relight gäller bara LOGGOR (`inkAlpha` räknad mot ett recept utan logolager, inte utan alla icke-färglager), och påhittade märken (`inventedMarks`) som förut. (2) Inuti en mönsterpanel: AI:ns pixlar, men med `keepColour` mot vår rendering i ett brett band (0,6–1,4) så kulörerna förblir klubbens; mönstret får alltså flytta sig, inte byta färg. Mönster med `tile: 'logo'` räknas som logga (kundens märke) och behåller dagens relight. (3) Prompten får panelmasken som tredje bild ("the printed area; let the print follow the material's surface and disappear under the seams; keep the print's colours") och meningen "the pattern may bend with the shoe's shape". (4) Drift-mätningen (`logoDrift`) körs bara på loggorna; för panelen mäts i stället "pattern follows surface": korrelation mellan AI:ns och vår panel i lågupplöst (blur 2 %), som ska vara hög (samma mönster) medan högfrekvensen får skilja. (5) A/B i samma sele: Gemini 2.5 Flash Image (finns) mot FLUX Kontext via fal.ai (`FAL_KEY` finns i planen för `custom-surface-maps`); samma prompt, samma bilder, domaren avgör. Först då är "fal.ai i stället?" en fråga med svar.
+**End user:** rutorna följer skons form och viker in under sömmen, i exakt klubbens färger, och vapnet står stilla.
+
+---
+id: custom-real-product-judge
+status: todo
+priority: P1
+tags: [custom, eval, mätning]
+created: 2026-11-08
+---
+## Måttet på "ser det ut som en riktig sko?": bilddomaren dömer före/efter, och avgör Gemini mot fal.ai
+**Varför:** utan ett mått är varje puts en smaksak, och frågan "byta modell?" går inte att besvara. Katalogevalerna har redan en VLM-domare (`project_catalog_quality_evals`); samma sele får en ny fråga.
+**Exakt fix:** (1) `evals/custom-real/`: en uppsättning om 6 bilder (Tour-fotot med Calles skiss 2026-11-08, Maja-skon med rutmönster, en keps eller väska ur demodatan) × varianterna {vår rendering, vår + rättad kant + böjning, Gemini-puts, fal.ai-puts}. (2) Domarfrågan, blind och parvis: "Två bilder av samma produkt. Vilken ser ut som ett riktigt foto av en färdig produkt, och vilken ser ut som en mockup med pålagd grafik? Svara A eller B och en mening varför." Tre körningar per par, majoritet. (3) Loggkontroll per bild: `logoDrift` ≤ 38 och antal loggor oförändrat, annars diskad oavsett dom. (4) Resultatet skrivs i `specs/custom-puts-dom-2026-11.md` med bilderna; tröskel för väg 3 (AI äger mönstret): vinner i ≥ 4 av 6 par mot vår bästa deterministiska variant. (5) Calle ser samma par och svarar själv: domaren kalibreras mot honom (smak är vallgraven).
+**End user:** när vi säger "ser ut som en riktig produkt" har någon utan vår stolthet i spelet tittat och hållit med.
