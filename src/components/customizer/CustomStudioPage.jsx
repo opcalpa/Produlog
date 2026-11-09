@@ -1722,7 +1722,10 @@ export default function CustomStudioPage() {
       crop.getContext('2d').drawImage(answer, pad.x * sx, pad.y * sy, W * sx, H * sy, 0, 0, W, H);
       const theirs = crop.getContext('2d').getImageData(0, 0, W, H);
       // Diagnostic (window.__produlog*): the AI's raw answer and our design, to see why a mark fell.
-      try { window.__produlogLastPolish = { answer: res.image, cropped: crop.toDataURL('image/jpeg', 0.85), ours: canvasOf(ours).toDataURL('image/jpeg', 0.85) }; } catch { /* diagnostics only */ }
+      try {
+        const oc = document.createElement('canvas'); oc.width = W; oc.height = H; oc.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(ours.data), W, H), 0, 0);
+        window.__produlogLastPolish = { answer: res.image, cropped: crop.toDataURL('image/jpeg', 0.85), ours: oc.toDataURL('image/jpeg', 0.85) };
+      } catch (err) { window.__produlogLastPolish = { error: String(err) }; }
       // Skyddsräcke v2 (kort custom-polish-pattern-follows-surface): the customer's MARK is
       // the logo (a logo layer, or a pattern made of the logo); that comes back exactly.
       // A generic pattern (stripes, checks…) is the product's: the AI's geometry stays, so
