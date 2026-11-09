@@ -95,3 +95,26 @@ Och en fjärde sak, den Calle egentligen frågade om: **färgen på det markerad
 - **Inte nu:** fria lager utanför produkten; nästling djupare än en nivå; "typ av objekt" som ett val före man ritar (verktyget avgör typen: pensel/kontur/klick = yta, Bilder/⌘V = logga, + Lägg till = fyllning).
 
 **Mått före done:** handtestet "logga in och färgad" = 2 handlingar (⌘V, klick på färgrutan) utan att lämna bilden; trädet visar varje lager som egen rad (inget "· logo" i en sammanfattning); Bilder-raden har minst en handling.
+
+
+## § Putsen gör loggan till en dekal, och penseln ritar hackigt (Calle 2026-11-09 kl. 14:43, Fable-dom)
+
+**Två fynd med skärmdumpar.** (1) Penseln runt tåhättan ger en hackig, pixlig kant; Calle vill ha en "räta ut linjen" som tillåter skarpa hörn men mjukar stora svängar, och tyckte inte Tryckt · Under söm · Mjuk var självklara för just en tåhätta. (2) "Gör den till en riktig produkt" verkar bara göra om grundbilden lite; loggan på hälen och loggmönstret på tåhättan ser lika platta ut i AI-versionen som i hans egen. Han vill att det han lagt på ska se inkorporerat ut: material, form, skuggning.
+
+**Mätt i koden.** Fynd 2 är inte ett fel utan skyddsräcke v2 ordagrant: i `polishNow` är `isMark` = logga eller loggmönster, och allt sådant klistras tillbaka efter AI:n med `relight(ours, lit, inkA, { min: 0.8, max: 1.2, grain: 0.15 })`: vår geometri, AI:ns ljus inom ±20 %, lite korn. Prompten (`PROMPT_TWO`) säger dessutom till Gemini att varje logga och emblem ska ha "same shape, same colours, same position, same size", så AI:n lämnar dem platta också. Bara generiska mönster (rutor, ränder) får AI:ns geometri via `snapToPalette`. Resultatet är exakt det Calle ser: produkten blir riktig, märket förblir en dekal. Skyddsräcket skyddade pixlarna när det skulle skydda FORMEN och FÄRGERNA.
+
+Fynd 1: en penselyta är bara penseldrag (`applyStrokes`), rasteriserade som cirkelstämplar i fotots upplösning utan utjämning, och konturen på överlägget ritas ur masken växt med `growMask`. Därför syns trappsteg både i den lila konturen och i kanten på det som fylls. Kantvalet ändrar hur fyllningen möter kanten (hård, skugga under söm, mjuk), inte hur hackig masken är.
+
+**Dom 1: skyddsräcke v2 preciseras.** "Loggan är kundens" betyder att dess form, färger, plats och antal är kundens. Ljuset, materialets struktur och små böjningar är produktens, precis som för en färg. Putsen ska därför:
+1. **Be AI:n rendera märket som tryck eller brodyr på materialet**: följ ytan, ta dess ljus och struktur, böj med den; behåll form, färger, plats och antal exakt. Prompten slutar säga "same shape" i betydelsen pixlar och säger i stället "samma märke, tryckt på materialet".
+2. **Släppa igenom AI:ns version av märket när den håller formen**, mätt: masken av märket i AI-bilden (tröskel mot omgivningen) mot vår, IoU ≥ 0,85 och `logoDrift` under domarens tröskel 38 → ta AI:ns pixlar och snäpp dem till märkets egen palett med `snapToPalette` (samma väg som rutorna). Annars faller den tillbaka till dagens `relight`, men med bredare intervall (min 0,6, max 1,4, grain 0,3) så även fallbacken får materialets korn och skugga.
+3. **Mätningen är domaren**: fallet Maja checks + ett nytt fall "Tour cap toe" (loggmönster på tåhättan, lejonet på hälen); AI-märket måste vinna parvis mot dekalen och klara drift < 38. Gästkvoten är slut, så mätningen görs inloggad.
+Kort: `custom-polish-mark-as-print` (P1, arbetshäst, edgen driftsätts av Calle).
+
+**Dom 2: penseln ska rita rent, och en knapp rätar ut.**
+1. **Masken städas alltid** för penselytor: stäng/öppna med radie 2 px och en pixel utjämning + tröskel före kanten. Trappstegen från cirkelstämplarna försvinner utan att formen ändras. Penseldragen interpoleras tätare (Catmull-Rom mellan punkterna) så stämplarna inte syns vid snabba drag.
+2. **"Jämna till kanten"** som handling i raden ovanför en markerad yta och i Formen: mask → kontur (`contour.js`) → hörnbevarande utjämning (Chaikin två varv på segment där riktningsbytet är under 60°, hörn över det står kvar) → ytan blir en kontur med punkter man kan dra. Det är "räta ut, men låt skarpa hörn vara", och den bygger på det som finns (`snapPolyOf` gör sömsnäppningen, detta är den rent geometriska systern).
+3. **Kantvalet står kvar** men får sin förklaring där handen är: raden ovanför ytan visar Kanten med tooltip per val (finns: `edgeHints`), och förvalet för en penselyta följer verktyget: ritad med pensel eller kontur = Under söm (en panel), hittad med klick eller AI = Tryckt. Tåhättan är en panel.
+Mått: taggighet = konturlängd / längden på den utjämnade konturen, före/efter på Calles tåhätta; mål under 1,05. Kort: `custom-brush-smooth-edge` (P1, arbetshäst).
+
+**Inte nu:** att låta AI:n rita om själva märket (form eller färg); fler kantsorter.

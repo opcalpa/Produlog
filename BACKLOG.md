@@ -206,6 +206,46 @@ created: 2026-11-09
 **Mått:** ⌘V + ett klick = färgad logga, utan att musen lämnar bilden. e2e: klistra in, klicka färgrutan, pixeln i loggans mitt byter färg, hälfliken står kvar.
 **End user:** markera loggan och klicka på färgrutan som dyker upp ovanför den. Bara loggan byter färg.
 
+## ▶ PUTSEN OCH PENSELN 2026-11-09 kl. 14:43 — Calles skärmdumpar (tåhättan, lejonet på hälen); Fable-dom
+
+**Calle 2026-11-09:** penseln ritar hackigt, vill ha "räta ut linjen" som mjukar stora svängar men låter skarpa hörn vara; kantvalen kändes inte självklara. Och: "Make it real verkar bara göra om grundbilden lite, i stället för att fokusera på det jag adderat: mönstren, loggorna, som jag vill ska se mindre 2D-statiska ut och mer inkorporerade i materialet." **Dom:** `specs/custom-studio-verktygs-ux-2026-11-09.md` § Putsen gör loggan till en dekal. Fynd 2 är skyddsräcke v2 ordagrant (märket klistras tillbaka med vår geometri, prompten ber Gemini hålla det exakt); skyddsräcket preciseras: form, färger, plats och antal är kundens, ljuset, strukturen och böjningen är produktens.
+
+---
+id: custom-polish-mark-as-print
+status: todo
+priority: P1
+tags: [custom, polish, ai, arbetshäst]
+created: 2026-11-09
+---
+## Putsen gör märket till tryck på materialet, inte en dekal: AI:ns version släpps igenom när formen håller
+
+**Mätt 2026-11-09 (kod + Calles skärmdump):** `polishNow` klistrar tillbaka allt `isMark` (logga, loggmönster) med `relight(min 0,8, max 1,2, grain 0,15)`; `PROMPT_TWO` säger "every logo and emblem: same shape, same colours, same position, same size". Lejonet på hälen och loggmönstret på tåhättan är identiska före och efter putsen. Skyddsräcke v2 skyddade pixlarna, det skulle skydda formen.
+
+**Fix:**
+1. `PROMPT_TWO`: loggor och emblem är tryckta eller broderade PÅ materialet: följ ytan, ta dess ljus och struktur, böj med den; samma märke, samma färger, samma plats, samma antal; rita aldrig om, lägg aldrig till text. (Calle driftsätter: `! supabase functions deploy custom-polish --remote=ouobcxtqrpwilwoscqsq --yes`.)
+2. `polishNow`, per märke: mät AI:ns version mot vår, IoU av märkets mask (tröskel mot omgivande yta, `maskBounds`-rutan växt 4 px) och `logoDrift` som i domaren; IoU ≥ 0,85 och drift < 38 → ta AI:ns pixlar och `snapToPalette(lit, mask, loggans palett, { ground: ytans färg })`; annars `relight` med min 0,6, max 1,4, grain 0,3 (fallbacken får också materialets korn). Ett mått per märke i `polish.meta` så domaren ser vilket spår som togs.
+3. Domaren `evals/custom-real`: nytt fall "tour-cap-toe" (loggmönster på tåhättan + lejonet på hälen) utöver maja-checks; variant "mark-as-print" mot "decal" parvis; drift < 38. Körs inloggad (gästkvoten).
+**Mått före done:** AI-märket vinner parvis ≥ 4/6 mot dekalen i båda fallen, drift < 38, inget märke tappat eller tillagt (antal ur `logoDrift`).
+**End user:** efter "Gör den till en riktig produkt" ser loggan och mönstret ut att vara tryckta på skon, med skons ljus och läderstruktur, men det är fortfarande exakt din logga.
+
+---
+id: custom-brush-smooth-edge
+status: todo
+priority: P1
+tags: [custom, brush, mask, ui-proffs, arbetshäst]
+created: 2026-11-09
+---
+## Penseln ritar rent, och "Jämna till kanten" rätar ut utan att ta bort hörnen
+
+**Mätt 2026-11-09 (Calles skärmdump, tåhättan):** penselytan är cirkelstämplar i fotots upplösning utan utjämning (`applyStrokes`); konturen på överlägget ritas ur `growMask` av samma mask. Trappsteg syns i konturen och i fyllningens kant. Kantvalet (Tryckt · Under söm · Mjuk) styr mötet med kanten, inte hackigheten, och kändes inte självklart för en tåhätta.
+
+**Fix:**
+1. `mask.js`: penselytor städas alltid efter `applyStrokes`: `closeHoles`/öppna radie 2, en pixel blur + tröskel 127 (ren funktion `cleanBrushMask(mask, w, h)`, test på en hackig cirkel: konturlängd minskar, area ±2 %). Penseldrag interpoleras med Catmull-Rom mellan punkterna så stämplarna inte syns vid snabba drag.
+2. "Jämna till kanten" (`s.smoothEdge`) i `SelectedBar` för en markerad yta och i Formen: `smoothContour(poly, { corner: 60 })` i `contour.js`: Chaikin två varv på segment där riktningsbytet < 60°, hörn ≥ 60° behålls; ytan blir `kind:'poly'` med punkterna (ett ångra-steg), som `snapPolyOf` gör vid sömsnäppningen. Test: en fyrkant med hackiga sidor → fyra hörn kvar, sidorna raka inom 1 px.
+3. Förval för kanten följer verktyget: pensel eller kontur = Under söm, klick eller AI-del = Tryckt (en panel har söm, ett tryck har inte). Raden ovanför ytan visar Kanten med `edgeHints` som tooltip (finns).
+**Mått före done:** taggighet = konturlängd / utjämnad konturlängd på Calles tåhätta, mål < 1,05; e2e: måla ett drag, läs att konturen har färre riktningsbyten än stämplarna.
+**End user:** det du målar får en ren kant direkt, och ett klick på "Jämna till kanten" gör linjen snygg utan att runda av hörnen.
+
 ## ▶ FONTEN I HELA KATALOGEN 2026-11-06 — Calles reflektion över inspektorn, Fable-dom, två kort på arbetshästen
 
 **Calle 2026-11-06 (skärmbild, tabellmallen, goatlane):** "default use case är att styra hela katalogen via jätteenkla ändringar eller enbart ett val av mall. Klickar man på ett produktnamn får man ändra bara produktnamn, men hur ska en ny användare förstå hur man får fonten i hela katalogen?" Plus förslaget: ska en fontändring på Produktnamn (alla) alltid ge en popup med valen alla produktnamn / all produktinfo / hela katalogen? Och fyndet: byte av font på Meta ändrar ingenting.
