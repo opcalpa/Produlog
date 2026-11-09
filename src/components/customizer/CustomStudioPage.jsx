@@ -2596,6 +2596,7 @@ export default function CustomStudioPage() {
                                 <button type="button" title={s.down} className="text-[11px] px-1 text-[var(--fg-3)]" disabled={i === arr.length - 1} onClick={() => moveInArea(l.id, -1)}>↓</button>
                                 <button type="button" title={s.copyLayer} aria-label={s.copyLayer} className="text-[11px] px-1 text-[var(--fg-3)]" onClick={() => duplicateLayer(l.id)} data-custom-layer-copy>⧉</button>
                                 <button type="button" title={l.hidden ? s.showLayer : s.hideLayer} className="text-[11px] px-1 text-[var(--fg-3)] w-9 text-right" onClick={() => setLayer(l.id, { hidden: !l.hidden })}>{l.hidden ? s.showWord : s.hideWord}</button>
+                                <button type="button" title={s.removeLayer} aria-label={s.removeLayer} className="text-[12px] px-1 text-[var(--fg-3)] hover:text-red-500" onClick={() => removeLayer(l.id)} data-custom-layer-remove>✕</button>
                               </div>
                               {selLayer?.id === l.id && bodyOpen && <div data-custom-inspector>{layerEditor}</div>}
                             </div>

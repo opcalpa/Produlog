@@ -332,6 +332,24 @@ created: 2026-11-09
 KLART. (1) Raden ovanför det markerade: Täckning för färg, mönster och logga, Glans för färg (`data-custom-bar-slider`); Täckning även i färgens inspektor. (2) Klick på scenen utanför bilden = avmarkera. (3) ⋯ uppe till höger: Kopiera bilden (urklipp, ⌘V i mejl/chatt) · Dela bilden… (där webbläsaren kan dela filer) · Ladda ner som JPG (vit bakgrund) · PNG; filnamn = kundens/produktens namn; alltid den version som visas. Händelse `CUSTOM_EXPORT {how}`. PDF medvetet inte (en bild på en sida = JPG). (4) `fitToNeighbours` i `mask.js` (4 enhetstester): smala glipor (≤ 0,8 % av bilden) mot grannyta, produktkant eller söm i fotot fylls, växten stannar vid sömmar; ett smalt överlapp på grannen ges tillbaka. Knappen "Passa mot grannarna" i raden ovanför en yta och i Formen, ett ångra-steg, en lätt utjämning efteråt. Kvar (P3): röd hårlinje som visar gliporna innan man trycker; automatisk passning efter varje penseldrag om knappen visar sig rätt.
 
 ---
+id: custom-studio-reflections-0911
+status: todo
+priority: P1
+tags: [custom, ux, reflektion]
+created: 2026-11-09
+---
+## Fyra frågor från Calle kväll 9 nov, för omdömesmodellen
+
+**Calle 2026-11-09 kl. ~19.50 (skärmbild ⋯-menyn + Spara):**
+1. "varför ligger Save and download i övre menyn men varför har vi då ens en Save meny till höger, där download inte finns? räcker 1? eller likhetsparitet på båda?" (⋯ = Kopiera/Dela/JPG/PNG/Spara recept/Öppna recept; sektionen Spara = kundnamn, Spara som ny produkt, provlänk, QR.)
+2. "Tycker ärligt denna make it real inte funkar något bra." Bildordningsfelet (dc1f6e6) är driftsatt men ännu inte mätt inloggad; mät först (`data-custom-polish-marks`, `window.__produlogLastPolish`, domaren), döm sedan om putsen ska vara kvar, göras om eller bli P2 `custom-polish-free-interpretation`.
+3. "Kanske ska man kunna välja Whole product, men sedan sudda bort från det för att justera sitt önskade lager." En ny yta som startar som hela produkten (produktmasken) och penselns sudd (⌥) tar bort; verktygen bygger redan på varandra (`combine`), så frågan är gesten och var den bor (AddMenu? "Ny yta från hela produkten"?).
+4. "sparar man till tabellen så kanske det ska finnas en kolumn med data värde Custom (yes/no)". I dag skriver `applyCustomEdition` (edition.js) en rad med id `custom-…`, namnet "Original · Kund" och bilden i mappen Custom editions, men ingen kolumn. Frågan: egen kolumn i kundens tabell (skyddsräcke 1: additivt, men en kolumn kunden inte bett om), eller en lins/filter som läser radens ursprung?
+
+### Läge 2026-11-09 (produlog-4c, Opus)
+Parkerat för omdömesmodellen. Raderaknappen på lagerraden (Calles femte punkt) är byggd direkt.
+
+---
 id: custom-bar-dock-inline-nodes
 status: done
 priority: P1
