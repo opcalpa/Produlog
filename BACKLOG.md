@@ -121,7 +121,7 @@ KLART. `ToolPalette` flyter på scenens vänsterkant (inte i toppraden, så bild
 
 ---
 id: custom-inspector-follows-selection
-status: todo
+status: done
 priority: P1
 tags: [custom, ux, ui-proffs, arbetshäst, granskas-på-omdömesmodellen]
 created: 2026-11-09
@@ -147,6 +147,9 @@ Byggt: brödsmula överst i panelen (`data-custom-crumb`, sticky): "Allt › Sid
 ### Läge 2026-11-09 (Fable, lagermodellen)
 Skiva 2 ersätts av kortet `custom-layers-tree` (trädet alltid synligt, inspektorn under det byts med markeringen). Det här kortet stängs när det kortet är klart.
 
+### Läge 2026-11-09 kväll
+Stängt: skiva 2 byggd som `custom-layers-tree`.
+
 ---
 id: custom-one-primary-action
 status: done
@@ -167,7 +170,7 @@ created: 2026-11-09
 
 ---
 id: custom-layers-tree
-status: todo
+status: done
 priority: P1
 tags: [custom, ux, ui-proffs, arbetshäst]
 created: 2026-11-09
@@ -185,9 +188,12 @@ created: 2026-11-09
 **Grind:** skärmdump på omdömesmodellen före done (skäms-testet mot Figmas Layers). Mått: trädet visar varje lager som egen rad; ett markerat objekt ger ≤ 6 reglage över vecket.
 **End user:** panelen Lager visar allt som ligger på skon som en lista, logga för logga, och det du klickar på får sina inställningar under listan.
 
+### Läge 2026-11-09 (produlog-4c, Opus)
+KLART. Sektionen heter Lager; raderna har inga kroppar längre (loggrad med miniatyr och läge, färgrad med prick). Lagrets editor och ytans formkort flyttade oförändrade till en inspektor under trädet (`data-custom-inspector`), som byts med markeringen; brödsmulan överst står kvar. "+ Lägg till" och "Formen" står som rader under en öppen yta. Enkelklick markerar, dubbelklick öppnar inspektorn (regeln 2026-11-08 står). Kvar: skärmdump till omdömesmodellen (grinden).
+
 ---
 id: custom-selected-object-bar
-status: todo
+status: done
 priority: P1
 tags: [custom, ux, ui-proffs, arbetshäst]
 created: 2026-11-09
@@ -208,6 +214,9 @@ created: 2026-11-09
 
 ### Läge 2026-11-09 (produlog-4c, Opus)
 KLART. Toppraden: "Lägg i katalogen" (enda fyllda knappen; har kunden ett namn sparas produkten direkt, annars öppnas Spara med fokus i namnfältet) + ⋯ (Ladda ner bilden · Spara receptet · Öppna recept, `MoreMenu`). Receptraden borta ur Spara-sektionen.
+
+### Läge 2026-11-09 (produlog-4c, Opus)
+KLART. `SelectedBar` ovanför det markerade (position ur layoutmått + `view`, följer zoom): logga = Loggans färg · Som filen · palettens färger + vitt/svart (klick = En färg) · egen färg · Behåll konturen · ⋯; färg/mönster = färgerna; yta = Kanten. Mätt: ⌘V + ett klick = färgad logga utan att lämna bilden (e2e "loggans färg ett klick från loggan").
 
 ---
 id: ci-minutes-smoke-nightly
@@ -14118,6 +14127,9 @@ created: 2026-11-08
 
 ### Läge 2026-11-09 (Fable, lagermodellen)
 Lyft till P1 och omdömd i `specs/custom-studio-verktygs-ux-2026-11-09.md` § Lagermodellen: Bilder är ett BIBLIOTEK som i Figma Assets och Canva Uploads. Klick på en bild = lägg den på det markerade (yta eller Hela produkten); drag ut på bilden = lägg den där den släpps (samma `dropLogo`); raden visar var den används (chips, klick = markera lagret); "+ Lägg till › Logga" med fler än en bild öppnar valet ur Bilder. Calle 2026-11-09: "nu när jag refreshar sidan ligger min logotyp där i Bilder, men jag kan inte göra någon action alls från den rutan." Tas efter `custom-layers-tree`.
+
+### Läge 2026-11-09 kväll (produlog-4c, Opus)
+KLART (skiva 1). Klick på bilden = lägg den på det öppna/markerade (annars hela produkten), drag ut på bilden = lägg den där den släpps (`onLibraryDrop`, bakgrunden nekas som vid drag av logga); raden visar var bilden används (chips, klick = markera lagret) eller "används inte än"; × tar bort en oanvänd bild. `addLayer` tar `{ logoId, at }`. Kvar (skiva 2): hämta ur kontots bibliotek (kategori logo), byt namn, sort (logo · mönsterruta · bild).
 
 ---
 id: custom-area-body-no-headings

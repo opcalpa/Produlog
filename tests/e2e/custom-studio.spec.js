@@ -71,7 +71,7 @@ test('ytmenyn markerar på bilden, också Hela produkten', async ({ page }) => {
   const overlay = page.locator('[data-custom-overlay]');
   const areas = page.locator('[data-custom-section="zones"]');
   await expect.poll(() => page.locator('[data-custom-canvas]').evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
-  await areas.getByRole('button', { name: /^Ytor|^Areas/ }).click();
+  await areas.getByRole('button', { name: /^(Lager|Layers)/ }).click();
   const product = page.locator('[data-custom-area="zone-product"]');
   await product.locator(':scope > button').click();
   await expect(overlay).toHaveAttribute('data-outlined', 'zone-product');
@@ -84,6 +84,47 @@ test('ytmenyn markerar på bilden, också Hela produkten', async ({ page }) => {
   // Stäng ytan: konturen försvinner.
   await product.locator(':scope > button').click();
   await expect(overlay).toHaveAttribute('data-outlined', '');
+});
+
+// Korten custom-selected-object-bar + custom-images-library: markera loggan på bilden,
+// klicka en färg i raden ovanför den = bara loggan byter färg. Klick på bilden i
+// Bilder = en till logga på det som är öppet.
+test('loggans färg ett klick från loggan, och Bilder lägger ut bilden', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  const rec = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))));
+  await expect.poll(async () => (await rec())?.layers?.some((l) => l.kind === 'logo')).toBe(true);
+  const logo = (await rec()).layers.find((l) => l.kind === 'logo');
+  const px = (x, y) => canvas.evaluate((c, [a, b]) => Array.from(c.getContext('2d').getImageData(a, b, 1, 1).data.slice(0, 3)), [x, y]);
+  const toScreen = (x, y) => canvas.evaluate((c, [a, b]) => { const r = c.getBoundingClientRect(); return [r.left + (a / c.width) * r.width, r.top + (b / c.height) * r.height]; }, [x, y]);
+  const heelBefore = await px(330, 880);
+
+  const [sx, sy] = await toScreen(logo.x, logo.y);
+  await page.mouse.click(sx, sy);
+  const bar = page.locator('[data-custom-selected-bar]');
+  await expect(bar).toBeVisible();
+  await bar.locator('button[title="#ffffff"]').click();
+  await expect.poll(async () => (await rec()).layers.find((l) => l.id === logo.id).tint).toBe('#ffffff');
+  await expect.poll(async () => { const [r, g, b] = await px(logo.x, logo.y); return r + g + b; }).toBeGreaterThan(600);
+  expect(await px(330, 880)).toEqual(heelBefore);
+
+  const before = (await rec()).layers.length;
+  const images = page.locator('[data-custom-section="logo"]');
+  if ((await images.getAttribute('data-open')) === 'false') await images.getByRole('button', { name: /^(Bilder|Images)/ }).click();
+  await images.locator('[data-custom-library-place]').first().click();
+  await expect.poll(async () => (await rec()).layers.length).toBe(before + 1);
+  await expect(images.locator('[data-custom-library-use]')).toHaveCount(2);
 });
 
 // Kort custom-editions-menu + custom-into-catalog: från en rad i tabellen,
@@ -223,7 +264,7 @@ test('loggan följer draget, panelen fälls ihop, ⌘D kopierar', async ({ page 
   const areas = panel.locator('[data-custom-section="zones"]');
   await expect(areas).toHaveAttribute('data-open', 'false');
   await expect(panel.locator('[data-custom-section]')).toHaveCount(5);
-  await areas.getByRole('button', { name: /^Ytor|^Areas/ }).click();
+  await areas.getByRole('button', { name: /^(Lager|Layers)/ }).click();
   await expect(areas).toHaveAttribute('data-open', 'true');
 
   // Kort custom-panel-areas-with-fills: ytan öppnas på plats, och det som ligger på den står i den.

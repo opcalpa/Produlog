@@ -274,6 +274,65 @@ function MoreMenu({ label, children }) {
   );
 }
 
+/**
+ * Kort custom-selected-object-bar: what you can do to the selected thing, right above
+ * it on the picture (Canva's context bar, Photoshop's Color Overlay one click away).
+ * A logo: As the file · swatches (= one colour) · keep the outline. A colour or a
+ * pattern: swatches. An area: its edge. ⋯ opens everything in the panel.
+ */
+function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore }) {
+  const sw = (c, active, onClick) => (
+    <button key={c} type="button" title={c} onClick={onClick} aria-pressed={active}
+      className={`w-5 h-5 rounded-full border ${active ? 'ring-2 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--bg)]' : ''} border-[var(--line)]`} style={{ background: c }} />
+  );
+  const picker = (value, onChange) => (
+    <label className="relative w-5 h-5 rounded-full border border-[var(--line)] overflow-hidden cursor-pointer" title={s.barOwnColour}
+      style={{ background: 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' }}>
+      <input type="color" value={value || '#000000'} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer" />
+    </label>
+  );
+  const seg = 'text-[11px] px-2 py-1 rounded';
+  let body = null;
+  if (layer?.kind === 'logo') {
+    const mode = !layer.tint ? 'own' : layer.tintMode === 'keepInk' ? 'keepInk' : 'one';
+    const tint = (c) => setLayer(layer.id, { tint: c, tintMode: mode === 'keepInk' ? 'keepInk' : 'one' });
+    body = (
+      <>
+        <span className="text-[11px] text-[var(--fg-3)] pl-1">{s.colours}</span>
+        <button type="button" className={`${seg} ${mode === 'own' ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)]'}`} onClick={() => setLayer(layer.id, { tint: '', tintMode: undefined })} title={s.recolourHints.own}>{s.recolourModes.own}</button>
+        {swatches.map((c) => sw(c, mode !== 'own' && layer.tint === c, () => tint(c)))}
+        {picker(layer.tint, tint)}
+        <label className="flex items-center gap-1 text-[11px] text-[var(--fg-2)] pl-1" title={s.recolourHints.keepInk}>
+          <input type="checkbox" checked={mode === 'keepInk'} disabled={mode === 'own'} onChange={(e) => setLayer(layer.id, { tintMode: e.target.checked ? 'keepInk' : 'one' })} />{s.recolourModes.keepInk}
+        </label>
+      </>
+    );
+  } else if (layer?.kind === 'color') {
+    body = <>{swatches.map((c) => sw(c, layer.color === c, () => setLayer(layer.id, { color: c })))}{picker(layer.color, (c) => setLayer(layer.id, { color: c }))}</>;
+  } else if (layer?.kind === 'pattern') {
+    body = <>{swatches.map((c) => sw(c, layer.colorA === c, () => setLayer(layer.id, { colorA: c })))}{picker(layer.colorA, (c) => setLayer(layer.id, { colorA: c }))}</>;
+  } else if (zone) {
+    body = (
+      <>
+        <span className="text-[11px] text-[var(--fg-3)] pl-1">{s.edge}</span>
+        {['print', 'seam', 'soft'].map((k) => (
+          <button key={k} type="button" title={s.edgeHints[k]} onClick={() => setZone(zone.id, { edge: k })}
+            className={`${seg} ${(zone.edge || 'soft') === k ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)]'}`}>{s.edges[k]}</button>
+        ))}
+      </>
+    );
+  }
+  if (!body) return null;
+  return (
+    <div className="absolute z-20 -translate-x-1/2 -translate-y-full flex items-center gap-1.5 px-1.5 py-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] shadow-md whitespace-nowrap"
+      style={{ left: at.left, top: at.top }} onPointerDown={(e) => e.stopPropagation()} data-custom-selected-bar>
+      {body}
+      <span className="w-px h-4 bg-[var(--line)]" />
+      <button type="button" className="text-[13px] px-1.5 text-[var(--fg-2)] hover:text-[var(--fg)]" title={s.barMore} aria-label={s.barMore} onClick={onMore}>⋯</button>
+    </div>
+  );
+}
+
 function Section({ id, title, hint, info, note, children, right, open = true, onToggle, summary }) {
   return (
     <section className="border-b border-[var(--line)] py-3" data-custom-section={id} data-open={open ? 'true' : 'false'}>
@@ -1282,21 +1341,21 @@ export default function CustomStudioPage() {
     setSelected({ type: 'zone', id: z.id });
   };
 
-  const addLayer = (kind, zoneId) => {
+  const addLayer = (kind, zoneId, { logoId = null, at = null } = {}) => {
     const zone = zoneById(recipe, zoneId) || selZone || zoneById(recipe, selLayer?.zone) || PRODUCT_ZONE;
     // "+ Logga" without a logo yet: the upload is the next step, open it.
     if (kind === 'logo' && !Object.keys(recipe.logos || {}).length) { setOpenArea(zone?.id || null); logoInputRef.current?.click(); return; }
     if (!zone) { setStatus(s.needZoneFirst); return; }
     const cache = cacheRef.current;
     const b = cache?.zone(zone).bounds || { x: 0, y: 0, w: 400, h: 400 };
-    const firstLogo = Object.keys(recipe.logos || {})[0];
+    const firstLogo = (logoId && recipe.logos?.[logoId]) ? logoId : Object.keys(recipe.logos || {})[0];
     const pal = firstLogo ? recipe.logos[firstLogo].palette : [];
     const base = { id: newId('layer'), zone: zone.id, opacity: 1 };
     let layer;
     if (kind === 'color') layer = { ...base, kind, color: pal[0] || '#1f3a5f', contrast: 1.4 };
     else if (kind === 'logo') {
       if (!firstLogo) { setStatus(s.needLogoFirst); return; }
-      layer = { ...base, kind, logo: firstLogo, x: Math.round(b.x + b.w / 2), y: Math.round(b.y + b.h / 2), width: Math.round(Math.min(b.w, b.h) * 0.6), rotation: 0, contrast: 1.8 };
+      layer = { ...base, kind, logo: firstLogo, x: Math.round(at ? at[0] : b.x + b.w / 2), y: Math.round(at ? at[1] : b.y + b.h / 2), width: Math.round(Math.min(b.w, b.h, at ? 400 : Infinity) * 0.6), rotation: 0, contrast: 1.8 };
     } else {
       layer = { ...base, kind: 'pattern', tile: firstLogo ? 'logo' : 'stripes', logo: firstLogo, size: Math.max(16, Math.round(Math.min(b.w, b.h) / 6)), gap: firstLogo ? Math.round(Math.min(b.w, b.h) / 14) : 0, layout: 'grid', angle: 0, alternate: 0, whole: !!firstLogo, colorA: pal[0] || '#1f3a5f', colorB: '', contrast: 1.6 };
     }
@@ -1305,6 +1364,18 @@ export default function CustomStudioPage() {
     trackActivation(FUNNEL.CUSTOM_FILL_ADDED, { kind });
   };
 
+  /** Kort custom-images-library: a picture dragged out of Bilder lands where it is dropped. */
+  const onLibraryDrop = (e) => {
+    const id = e.dataTransfer.getData('application/x-produlog-logo');
+    const cache = cacheRef.current;
+    if (!id || !cache) return;
+    e.preventDefault();
+    const [x, y] = toPhoto(e);
+    const { width: W, height: H } = cache.base;
+    const at = zoneAtPoint(allZones(recipe).map((z) => ({ id: z.id, mask: cache.zone(z).mask })), W, H, x, y);
+    if (!at) { setStatus(s.logoOffProduct); return; }
+    addLayer('logo', at, { logoId: id, at: [x, y] });
+  };
   // A slider drag sends many changes: one undo step per control (same key).
   const setLayer = (id, fields) => patch((r) => { Object.assign(r.layers.find((l) => l.id === id), fields); return r; }, { key: `layer:${id}:${Object.keys(fields).join(',')}` });
   const setZone = (id, fields) => patch((r) => { Object.assign(r.zones.find((z) => z.id === id), fields); return r; }, { key: `zone:${id}:${Object.keys(fields).join(',')}` });
@@ -1911,6 +1982,25 @@ export default function CustomStudioPage() {
     return Math.round((100 * c.offsetWidth * view.z) / c.width);
   })();
 
+  /**
+   * Kort custom-selected-object-bar: where the floating bar goes, in stage pixels,
+   * from layout sizes and `view` (so it follows a zoom in the same render).
+   */
+  const barAt = (() => {
+    const cache = cacheRef.current; const c = viewRef.current; const st = stageRef.current;
+    if (!cache || !c || !st || !c.offsetWidth || c.width !== cache.base.width || parts) return null;
+    let box = null;
+    if (selLayer?.kind === 'logo') { const b = logoBox(selLayer); if (b) box = { x: b.cx - b.w / 2, y: b.cy - b.h / 2, w: b.w }; }
+    else if (selLayer || selZone) { const z = selZone || zoneById(recipe, selLayer.zone); const b = z && cache.zone(z).bounds; if (b) box = { x: b.x, y: b.y, w: b.w }; }
+    if (!box) return null;
+    const k = c.offsetWidth / c.width;
+    const ox = (st.clientWidth - c.offsetWidth) / 2; const oy = (st.clientHeight - c.offsetHeight) / 2;
+    const left = ox + view.x + view.z * (box.x + box.w / 2) * k;
+    const top = oy + view.y + view.z * box.y * k;
+    return { left: clamp(left, 290, st.clientWidth - 230), top: clamp(top - 12, 52, st.clientHeight - 8) };
+  })();
+  const barSwatches = [...new Set([...palette, '#ffffff', '#1d1d1f'])].slice(0, 6);
+
   /** The one primary action: save as a product when it has a name, else ask for the name where it is typed. */
   const toCatalog = () => {
     if (customerName.trim()) { saveAsProduct(); setOpenSecs((o) => ({ ...o, save: true })); return; }
@@ -1963,6 +2053,10 @@ export default function CustomStudioPage() {
           style={(spaceHeld || aiBusy || polishBusy) ? { cursor: stageCursor } : undefined}
           data-custom-stage
         >
+          {recipe.photo && !picking && barAt && (selLayer || selZone) && (
+            <SelectedBar s={s} at={barAt} layer={selLayer} zone={selZone} swatches={barSwatches}
+              setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} />
+          )}
           {recipe.photo && !picking && (
             <ToolPalette s={s} tool={selZone ? (selZone.kind || 'wand') : 'select'} onPick={pickTool}
               onFindParts={findParts} findBusy={aiBusy} partsOpen={!!parts} />
@@ -1982,6 +2076,8 @@ export default function CustomStudioPage() {
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
                 onPointerLeave={onPointerLeave}
+                onDragOver={(e) => { if (e.dataTransfer.types.includes('application/x-produlog-logo')) e.preventDefault(); }}
+                onDrop={onLibraryDrop}
                 className="max-w-full max-h-[calc(100vh-140px)] w-auto h-auto bg-white shadow"
                 style={{ cursor: stageCursor, touchAction: 'none', ...(stageH ? { maxHeight: stageH } : {}) }}
               />
@@ -2070,13 +2166,36 @@ export default function CustomStudioPage() {
           </div>
           {logoIds.length > 0 && (
             <div className="mt-2 flex flex-col gap-1.5">
-              {logoIds.map((id) => (
-                <div key={id} className="flex items-center gap-2 text-[11px]">
-                  <img src={recipe.logos[id].dataUrl} alt="" className="w-10 h-10 object-contain rounded border border-[var(--line)] bg-[repeating-conic-gradient(#ddd_0_25%,#fff_0_50%)] bg-[length:10px_10px]" />
-                  <span className="truncate flex-1 text-[var(--fg-2)]">{recipe.logos[id].name}</span>
-                  <div className="flex gap-1">{(recipe.logos[id].palette || []).map((c) => <span key={c} className="w-3.5 h-3.5 rounded-full border border-[var(--line)]" style={{ background: c }} />)}</div>
-                </div>
-              ))}
+              {/* Kort custom-images-library: Bilder is a library, as Figma's Assets and Canva's
+                  Uploads: click = put it on what is selected, drag = put it where it is dropped,
+                  and each picture says where it is used. */}
+              {logoIds.map((id) => {
+                const uses = recipe.layers.filter((l) => l.logo === id && (l.kind === 'logo' || l.tile === 'logo'));
+                const target = zoneById(recipe, activeArea) || PRODUCT_ZONE;
+                const targetName = target.id === PRODUCT_ZONE.id ? s.addToProduct : target.name;
+                return (
+                  <div key={id} className="rounded hover:bg-[var(--bg-2)] p-1 -mx-1" data-custom-library-item={id}>
+                    <div className="flex items-center gap-2 text-[11px]">
+                      <button type="button" draggable onDragStart={(e) => { e.dataTransfer.setData('application/x-produlog-logo', id); e.dataTransfer.effectAllowed = 'copy'; }}
+                        onClick={() => addLayer('logo', target.id, { logoId: id })} title={s.libraryPlace.replace('{0}', targetName)} aria-label={s.libraryPlace.replace('{0}', targetName)}
+                        className="shrink-0 cursor-grab active:cursor-grabbing" data-custom-library-place>
+                        <img src={recipe.logos[id].dataUrl} alt="" draggable={false} className="w-10 h-10 object-contain rounded border border-[var(--line)] bg-[repeating-conic-gradient(#ddd_0_25%,#fff_0_50%)] bg-[length:10px_10px]" />
+                      </button>
+                      <div className="flex-1 min-w-0">
+                        <div className="truncate text-[var(--fg-2)]">{recipe.logos[id].name}</div>
+                        <div className="flex flex-wrap gap-1 mt-0.5">
+                          {uses.length ? uses.map((l) => {
+                            const z = zoneById(recipe, l.zone);
+                            return <button key={l.id} type="button" className="text-[10px] px-1.5 rounded bg-[var(--bg-3)] text-[var(--fg-2)] hover:text-[var(--fg)]" onClick={() => { openOnSelect.current = true; setSelected({ type: 'layer', id: l.id }); }} data-custom-library-use>{z?.id === PRODUCT_ZONE.id ? s.productArea : z?.name}{l.kind === 'pattern' ? ` · ${s.fillWords.pattern}` : ''}</button>;
+                          }) : <span className="text-[10px] text-[var(--fg-3)]">{s.libraryUnused}</span>}
+                        </div>
+                      </div>
+                      <div className="flex gap-1 shrink-0">{(recipe.logos[id].palette || []).slice(0, 3).map((c) => <span key={c} className="w-3 h-3 rounded-full border border-[var(--line)]" style={{ background: c }} />)}</div>
+                      {!uses.length && <button type="button" className="text-[var(--fg-3)] hover:text-red-500 px-1" title={s.libraryRemove} aria-label={s.libraryRemove} onClick={() => patch((r) => { const { [id]: _gone, ...rest } = r.logos; r.logos = rest; return r; })} data-custom-library-remove>×</button>}
+                    </div>
+                  </div>
+                );
+              })}
               {recipe.zones.length > 0 && clubPalette(recipe).length > 0 && (
                 <button type="button" className="mt-1 flex items-center gap-2 text-[11px] text-left text-[var(--fg-2)] hover:text-[var(--fg-1)]" onClick={giveClubColours} title={s.clubColoursTip} data-custom-club-colours>
                   <span>{s.clubColoursBtn}</span>
@@ -2122,6 +2241,7 @@ export default function CustomStudioPage() {
                               <div data-custom-layer-row={l.id} className={`flex items-center gap-1 rounded ${selLayer?.id === l.id ? 'bg-[var(--bg-3)] shadow-[inset_2px_0_0_var(--accent)]' : ''}`}>
                                 <button type="button" onClick={() => pickListRow('layer', l.id)} aria-expanded={selLayer?.id === l.id ? bodyOpen : undefined} className="flex-1 min-w-0 text-left text-[12px] px-2 py-1.5 text-[var(--fg-2)] truncate">
                                   {l.kind === 'color' && <span className="inline-block w-3 h-3 rounded-full mr-1.5 align-middle border border-[var(--line)]" style={{ background: l.color }} />}
+                                  {l.kind === 'logo' && recipe.logos?.[l.logo]?.dataUrl && <img src={recipe.logos[l.logo].dataUrl} alt="" className="inline-block w-4 h-4 object-contain mr-1.5 align-middle" />}
                                   {fillLabel(l)}
                                   {l.kind === 'logo' && <span className="text-[var(--fg-3)]"> · {s.recolourModes[!l.tint ? 'own' : l.tintMode === 'keepInk' ? 'keepInk' : 'one']}</span>}
                                   {selLayer?.id === l.id && <span className="ml-1.5 inline-block align-middle"><Chevron open={bodyOpen} /></span>}
@@ -2131,7 +2251,34 @@ export default function CustomStudioPage() {
                                 <button type="button" title={s.copyLayer} aria-label={s.copyLayer} className="text-[11px] px-1 text-[var(--fg-3)]" onClick={() => duplicateLayer(l.id)} data-custom-layer-copy>⧉</button>
                                 <button type="button" title={l.hidden ? s.showLayer : s.hideLayer} className="text-[11px] px-1 text-[var(--fg-3)] w-9 text-right" onClick={() => setLayer(l.id, { hidden: !l.hidden })}>{l.hidden ? s.showWord : s.hideWord}</button>
                               </div>
-                              {selLayer?.id === l.id && bodyOpen && (
+                            </div>
+                          ))}
+                        </div>
+                        <AddMenu label={s.addTo.replace('{0}', isProduct ? s.addToProduct : z.name)} s={s}
+                          items={[['color', s.addColor, isProduct ? s.addColorProductTip : null], ['logo', s.addLogo, null], ['pattern', s.addPattern, null]]}
+                          onPick={(kind) => addLayer(kind, z.id)} />
+                      {!isProduct && (
+                      <div data-custom-area-shape className="mt-1 pt-1 border-t border-[var(--line)]">
+                        <button type="button" onClick={() => setSelected(selZone?.id === z.id ? null : { type: 'zone', id: z.id })} aria-expanded={selZone?.id === z.id}
+                          className={`w-full flex items-center gap-1.5 text-left text-[12px] px-2 py-1.5 rounded ${selZone?.id === z.id ? 'bg-[var(--bg-3)] text-[var(--fg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-3)]'}`}>
+                          <span>{s.areaShape}</span>
+                          <span className="text-[var(--fg-3)] truncate flex-1">· {shapeSummary(z)}</span>
+                          <Chevron open={selZone?.id === z.id} />
+                        </button>
+                      </div>
+                      )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {/* Kort custom-layers-tree: the tree is only rows; what the hand holds is edited
+              here, under it (Figma's Layers + Design, Photoshop's Layers + Properties). */}
+          {(selLayer || selZone) && (
+            <div className="mt-2 pt-2 border-t border-[var(--line)]" data-custom-inspector>
+                              {selLayer && bodyOpen && (
                         <div className="mt-2 p-2 rounded bg-[var(--bg-2)]" data-custom-layer-editor>
                           <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
                             <span className="w-24 shrink-0">{s.zone}</span>
@@ -2202,21 +2349,7 @@ export default function CustomStudioPage() {
                           <div className="flex text-[11px] mt-1"><button type="button" className="underline text-red-500 ml-auto" onClick={() => removeLayer(selLayer.id)}>{s.remove}</button></div>
                         </div>
                               )}
-                            </div>
-                          ))}
-                        </div>
-                        <AddMenu label={s.addTo.replace('{0}', isProduct ? s.addToProduct : z.name)} s={s}
-                          items={[['color', s.addColor, isProduct ? s.addColorProductTip : null], ['logo', s.addLogo, null], ['pattern', s.addPattern, null]]}
-                          onPick={(kind) => addLayer(kind, z.id)} />
-                      {!isProduct && (
-                      <div data-custom-area-shape className="mt-1 pt-1 border-t border-[var(--line)]">
-                        <button type="button" onClick={() => setSelected(selZone?.id === z.id ? null : { type: 'zone', id: z.id })} aria-expanded={selZone?.id === z.id}
-                          className={`w-full flex items-center gap-1.5 text-left text-[12px] px-2 py-1.5 rounded ${selZone?.id === z.id ? 'bg-[var(--bg-3)] text-[var(--fg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-3)]'}`}>
-                          <span>{s.areaShape}</span>
-                          <span className="text-[var(--fg-3)] truncate flex-1">· {shapeSummary(z)}</span>
-                          <Chevron open={selZone?.id === z.id} />
-                        </button>
-                        {selZone?.id === z.id && (
+                        {selZone && (
                   <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
                     <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
                     {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
@@ -2253,15 +2386,8 @@ export default function CustomStudioPage() {
                     </div>
                   </div>
                         )}
-                      </div>
-                      )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+            </div>
+          )}
         </Section>
 
         {recipe.photo && (
