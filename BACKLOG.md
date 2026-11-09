@@ -331,6 +331,20 @@ created: 2026-11-09
 ### Läge 2026-11-09 (produlog-4c, Opus)
 KLART. (1) Raden ovanför det markerade: Täckning för färg, mönster och logga, Glans för färg (`data-custom-bar-slider`); Täckning även i färgens inspektor. (2) Klick på scenen utanför bilden = avmarkera. (3) ⋯ uppe till höger: Kopiera bilden (urklipp, ⌘V i mejl/chatt) · Dela bilden… (där webbläsaren kan dela filer) · Ladda ner som JPG (vit bakgrund) · PNG; filnamn = kundens/produktens namn; alltid den version som visas. Händelse `CUSTOM_EXPORT {how}`. PDF medvetet inte (en bild på en sida = JPG). (4) `fitToNeighbours` i `mask.js` (4 enhetstester): smala glipor (≤ 0,8 % av bilden) mot grannyta, produktkant eller söm i fotot fylls, växten stannar vid sömmar; ett smalt överlapp på grannen ges tillbaka. Knappen "Passa mot grannarna" i raden ovanför en yta och i Formen, ett ångra-steg, en lätt utjämning efteråt. Kvar (P3): röd hårlinje som visar gliporna innan man trycker; automatisk passning efter varje penseldrag om knappen visar sig rätt.
 
+---
+id: custom-bar-dock-inline-nodes
+status: done
+priority: P1
+tags: [custom, ux, mask]
+created: 2026-11-09
+---
+## Raden i hörnet och flyttbar, inställningarna under sitt lager, noder efter utjämning
+
+**Calle 2026-11-09 kl. 19.30 (tre skärmbilder):** "måste kunna flytta på den smala menyn ute på canvas och färgväljaren, nu täcker dessa området jag ville ändra färg på … default lägga sig uppe i något hörn … drag n drop"; "Layer option meny direkt under expanderat Layer … när jag klickar in på 1 layer öppnas dom längre ned under andra layers (Side R är emellan)"; "få fram noder på en area även efter Fit to neighbours eller Smooth the edge … 1. rita snabbt, 2. smooth, 3. pilla och dra direkt på canvasen".
+
+### Läge 2026-11-09 (produlog-4c, Opus)
+KLART. (1) `SelectedBar` ligger i scenens hörn uppe till vänster (`BAR_DOCK`) i stället för ovanpå objektet; greppet ⠿ (`data-custom-bar-grip`) drar den vart som helst, dubbelklick skickar hem den; platsen minns per webbläsare (`produlog_custom_bar_pos`). Färgväljaren öppnas från raden och hamnar därmed också bort från produkten. (2) Inspektorn renderas inline: lagrets inställningar direkt under lagrets rad, formens direkt under "Formen" (`layerEditor`/`zoneEditor`, `data-custom-inspector` på båda); den gemensamma rutan under hela trädet finns inte längre. (3) "Jämna till kanten" och "Passa mot grannarna" ger en `curve`-yta med få noder (≤ 28 resp. 40, `fewNodes`); kanten ritas som Catmull-Rom genom noderna (`curveThrough` i contour.js, `outlineOf` i mask.js), skarpa hörn (≥ 60°) förblir skarpa, och ytan väljs efteråt så noderna syns direkt. Enhetstest: 16 noder på en ellips ger IoU > 0,97. Rough-ytor som AI:n rättar vid "Gör den riktig" utesluter curve-ytor. Kvar: mät känslan i draget med riktig mus (Cowork); en nod som dras till en skarp vinkel blir ett hörn, det kan behöva en egen växel (dubbelklick på noden) om det stör.
+
 ## ▶ FONTEN I HELA KATALOGEN 2026-11-06 — Calles reflektion över inspektorn, Fable-dom, två kort på arbetshästen
 
 **Calle 2026-11-06 (skärmbild, tabellmallen, goatlane):** "default use case är att styra hela katalogen via jätteenkla ändringar eller enbart ett val av mall. Klickar man på ett produktnamn får man ändra bara produktnamn, men hur ska en ny användare förstå hur man får fonten i hela katalogen?" Plus förslaget: ska en fontändring på Produktnamn (alla) alltid ge en popup med valen alla produktnamn / all produktinfo / hela katalogen? Och fyndet: byte av font på Meta ändrar ingenting.

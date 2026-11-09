@@ -869,3 +869,33 @@ describe('custom-fit-to-neighbours: an area meets its neighbours cleanly', () =>
     expect(out[10 * w + 30]).toBe(0);     // not past it
   });
 });
+
+import { outlineOf } from '../../src/lib/customizer/mask.js';
+import { smoothContour as smoothC } from '../../src/lib/customizer/contour.js';
+
+describe('outlineOf (kort custom-curve-nodes)', () => {
+  const W = 200; const H = 140;
+  const iou = (a, b) => { let i = 0; let u = 0; for (let p = 0; p < a.length; p++) { const x = a[p] > 127; const y = b[p] > 127; if (x && y) i++; if (x || y) u++; } return i / u; };
+  it('few nodes drawn as a curve stay on a round shape', () => {
+    const ellipse = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (((x - 100) / 80) ** 2 + ((y - 70) / 50) ** 2 <= 1) ellipse[y * W + x] = 255;
+    const poly = maskToPolygon(ellipse, W, H, [], { maxPts: 80 });
+    let eps = 1.5; let nodes = simplifyClosed(smoothC(poly, { corner: 60, passes: 2 }), eps);
+    while (nodes.length > 16) { eps *= 1.3; nodes = simplifyClosed(smoothC(poly, { corner: 60, passes: 2 }), eps); }
+    expect(nodes.length).toBeLessThanOrEqual(16);
+    const curved = polyMask2(W, H, outlineOf({ pts: nodes, curve: true }));
+    const straight = polyMask2(W, H, outlineOf({ pts: nodes }));
+    expect(iou(curved, ellipse)).toBeGreaterThan(0.97);
+    expect(iou(curved, ellipse)).toBeGreaterThanOrEqual(iou(straight, ellipse) - 0.01);
+  });
+  it('a sharp corner stays sharp', () => {
+    const sq = [[40, 30], [160, 30], [160, 110], [40, 110]];
+    const m = polyMask2(W, H, outlineOf({ pts: sq, curve: true }));
+    expect(m[31 * W + 41]).toBeGreaterThan(127);
+    expect(m[109 * W + 159]).toBeGreaterThan(127);
+  });
+  it('a plain outline is the nodes as they are', () => {
+    const pts = [[1, 1], [9, 1], [9, 9], [1, 9]];
+    expect(outlineOf({ pts })).toBe(pts);
+  });
+});

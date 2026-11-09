@@ -1,3 +1,5 @@
+import { curveThrough } from './contour.js';
+
 // Zones on a product photo, as masks.
 //
 // A mask is a Uint8Array of length w*h with values 0..255 (alpha). Masks are
@@ -55,6 +57,16 @@ export function wandUnion(img, seeds, tolerance) {
 }
 
 /** Even-odd scanline fill of a polygon [[x,y], ...] into a w*h mask. */
+/**
+ * Kort custom-curve-nodes: the outline a zone actually has. A `curve` zone keeps few
+ * nodes the hand can drag, and the edge runs smoothly between them (sharp corners stay
+ * sharp); a plain outline is straight lines from node to node.
+ */
+export function outlineOf(zone) {
+  const pts = zone?.pts || [];
+  return zone?.curve && pts.length >= 4 ? curveThrough(pts) : pts;
+}
+
 export function polygonMask(w, h, pts) {
   const mask = new Uint8Array(w * h);
   if (!pts || pts.length < 3) return mask;
@@ -294,12 +306,12 @@ export function zoneMask(img, zone) {
     // Kort custom-tools-add-up: the tools add up. The outline and the clicks are
     // one base together; `kind` only says which tool the hand holds now.
     m = new Uint8Array(w * h);
-    if ((zone.pts || []).length >= 3) m = polygonMask(w, h, zone.pts);
+    if ((zone.pts || []).length >= 3) m = polygonMask(w, h, outlineOf(zone));
     if ((zone.seeds || []).length) {
       const wm = closeHoles(wandUnion(img, zone.seeds, zone.tolerance ?? 24), w, h, 2);
       for (let i = 0; i < m.length; i++) if (wm[i] > m[i]) m[i] = wm[i];
     }
-  } else if (zone.kind === 'poly') m = polygonMask(w, h, zone.pts);
+  } else if (zone.kind === 'poly') m = polygonMask(w, h, outlineOf(zone));
   else if (zone.kind === 'paint') m = new Uint8Array(w * h);
   else m = closeHoles(wandUnion(img, zone.seeds || [], zone.tolerance ?? 24), w, h, 2);
   if (zone.subtract?.length) {

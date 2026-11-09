@@ -28,7 +28,7 @@ import { getActiveWorkspaceId } from '../../lib/workspaceKey';
 import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
 import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from '../../lib/transformGesture';
-import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea, fitToNeighbours } from '../../lib/customizer/mask';
+import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea, fitToNeighbours, outlineOf } from '../../lib/customizer/mask';
 import { maskToPolygon, pickParts, smoothContour, simplifyClosed, partPrompts } from '../../lib/customizer/contour';
 import { logosInUse, swapLogo, clubColours } from '../../lib/customizer/club';
 import TryLinkQr from './TryLinkQr';
@@ -280,7 +280,22 @@ function MoreMenu({ label, children }) {
  * A logo: As the file · swatches (= one colour) · keep the outline. A colour or a
  * pattern: swatches. An area: its edge. ⋯ opens everything in the panel.
  */
-function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, onSmooth, onFit }) {
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/**
+ * Kort custom-curve-nodes: a smoothed edge as the few nodes worth dragging. The
+ * tolerance grows until at most `max` are left; the edge between them is drawn as a
+ * curve (outlineOf), so fewer nodes do not mean a jagged edge.
+ */
+const fewNodes = (pts, w, h, max) => {
+  let eps = Math.max(1.5, Math.hypot(w, h) * 0.002);
+  let out = simplifyClosed(pts, eps);
+  while (out.length > max) { eps *= 1.3; out = simplifyClosed(pts, eps); }
+  return out.map(([x, y]) => [Math.round(x), Math.round(y)]);
+};
+const BAR_DOCK = { left: 12, top: 12 };
+const BAR_POS_KEY = 'produlog_custom_bar_pos';
+
+function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, onSmooth, onFit, onMove }) {
   const sw = (c, active, onClick) => (
     <button key={c} type="button" title={c} onClick={onClick} aria-pressed={active}
       className={`w-5 h-5 rounded-full border ${active ? 'ring-2 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--bg)]' : ''} border-[var(--line)]`} style={{ background: c }} />
@@ -336,8 +351,26 @@ function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, 
   }
   if (!body) return null;
   return (
-    <div className="absolute z-20 -translate-x-1/2 -translate-y-full flex items-center gap-1.5 px-1.5 py-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] shadow-md whitespace-nowrap"
+    <div className="absolute z-20 flex items-center gap-1.5 px-1.5 py-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] shadow-md whitespace-nowrap"
       style={{ left: at.left, top: at.top }} onPointerDown={(e) => e.stopPropagation()} data-custom-selected-bar>
+      {/* Kort custom-bar-dock: the bar sits in the canvas corner, off the product; the grip
+          moves it anywhere, a double-click sends it home (Calle 2026-11-09). */}
+      <span role="button" tabIndex={-1} title={s.barMove} aria-label={s.barMove} data-custom-bar-grip
+        className="cursor-grab active:cursor-grabbing select-none text-[12px] leading-none px-0.5 text-[var(--fg-3)] hover:text-[var(--fg)] touch-none"
+        onDoubleClick={() => onMove(null)}
+        onPointerDown={(e) => {
+          e.preventDefault(); e.stopPropagation();
+          const bar = e.currentTarget.parentElement; const stage = bar.parentElement;
+          const sr = stage.getBoundingClientRect(); const br = bar.getBoundingClientRect();
+          const dx = e.clientX - br.left; const dy = e.clientY - br.top;
+          const at = (ev) => ({
+            left: Math.round(clamp(ev.clientX - sr.left - dx, 0, sr.width - br.width)),
+            top: Math.round(clamp(ev.clientY - sr.top - dy, 0, sr.height - br.height)),
+          });
+          const move = (ev) => onMove(at(ev), false);
+          const up = (ev) => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); onMove(at(ev), true); };
+          window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+        }}>⠿</span>
       {body}
       <span className="w-px h-4 bg-[var(--line)]" />
       <button type="button" className="text-[13px] px-1.5 text-[var(--fg-2)] hover:text-[var(--fg)]" title={s.barMore} aria-label={s.barMore} onClick={onMore}>⋯</button>
@@ -404,7 +437,6 @@ function rowForProductPage(headers, rows, pageUrl) {
 
 const HIT_PX = 9; // node hit radius in SCREEN px (converted to photo px per zoom)
 const KNOB_PX = 22; // the turn knob sits this many SCREEN px above the logo
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const isField = (t) => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
 /** Search the table's products; a click opens that product in the studio. */
@@ -500,6 +532,12 @@ export default function CustomStudioPage() {
   const outlineRef = useRef(null);
   const [selected, setSelected] = useState(null); // { type: 'zone'|'layer', id }
   const [showZones, setShowZones] = useState(true);
+  // Kort custom-bar-dock: where the user dragged the bar (stage px), remembered per browser; null = the corner.
+  const [barPos, setBarPos] = useState(() => { try { return JSON.parse(localStorage.getItem(BAR_POS_KEY)) || null; } catch { return null; } });
+  const moveBar = (pos, done) => {
+    setBarPos(pos);
+    if (done !== false) { try { if (pos) localStorage.setItem(BAR_POS_KEY, JSON.stringify(pos)); else localStorage.removeItem(BAR_POS_KEY); } catch { /* private window */ } }
+  };
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [compare, setCompare] = useState(false);
@@ -817,7 +855,7 @@ export default function CustomStudioPage() {
     const pts = zone[nodeKey(zone)] || [];
     if (zone.kind === 'poly' && pts.length) {
       ctx.beginPath();
-      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      outlineOf(zone).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.closePath(); ctx.lineWidth = 2 * k; ctx.strokeStyle = '#2563eb'; ctx.stroke();
     }
     pts.forEach(([x, y], i) => {
@@ -1403,8 +1441,9 @@ export default function CustomStudioPage() {
     const { width: W, height: H } = cache.base;
     const poly = maskToPolygon(cache.zone(z).mask, W, H, [], { maxPts: 80 });
     if (poly.length < 3) return;
-    const pts = simplifyClosed(smoothContour(poly, { corner: 60, passes: 2 }), 0.8).map(([x, y]) => [Math.round(x), Math.round(y)]);
-    patch((r) => { const q = r.zones.find((t) => t.id === zoneId); Object.assign(q, { kind: 'poly', combine: true, pts, strokes: [], seeds: [], subtract: [], edge: q.edge || 'seam' }); return r; });
+    const pts = fewNodes(smoothContour(poly, { corner: 60, passes: 2 }), W, H, 28);
+    patch((r) => { const q = r.zones.find((t) => t.id === zoneId); Object.assign(q, { kind: 'poly', combine: true, curve: true, pts, strokes: [], seeds: [], subtract: [], edge: q.edge || 'seam' }); return r; });
+    setSelected({ type: 'zone', id: zoneId });
     setStatus(s.smoothEdgeDone);
   };
   /** Kort custom-auto-zones: the clicks → SAM in the browser → an editable outline. */
@@ -1895,7 +1934,7 @@ export default function CustomStudioPage() {
     const t0 = performance.now();
     const r0 = recipeRef.current;
     const used = new Set(r0.layers.filter((l) => !l.hidden).map((l) => l.zone));
-    const sketchy = (z) => used.has(z.id) && !z.aiFrom && (z.kind === 'paint' || (z.kind === 'poly' && (z.pts?.length || 0) <= 12));
+    const sketchy = (z) => used.has(z.id) && !z.aiFrom && (z.kind === 'paint' || (z.kind === 'poly' && !z.curve && (z.pts?.length || 0) <= 12));
     const snapped = {};
     let failed = 0;
     try {
@@ -2131,8 +2170,9 @@ export default function CustomStudioPage() {
     const raw = maskToPolygon(fitted, W, H, [], { maxPts: 90 });
     if (raw.length < 3) return;
     // The fitted edge follows the leather's grain pixel by pixel: one gentle smoothing pass, corners kept.
-    const poly = simplifyClosed(smoothContour(raw, { corner: 60, passes: 1 }), 1).map(([x, y]) => [Math.round(x), Math.round(y)]);
-    patch((rr) => { const q = rr.zones.find((t) => t.id === zoneId); Object.assign(q, { kind: 'poly', combine: true, pts: poly, strokes: [], seeds: [], subtract: [], edge: q.edge || 'seam' }); return rr; });
+    const poly = fewNodes(smoothContour(raw, { corner: 60, passes: 1 }), W, H, 40);
+    patch((rr) => { const q = rr.zones.find((t) => t.id === zoneId); Object.assign(q, { kind: 'poly', combine: true, curve: true, pts: poly, strokes: [], seeds: [], subtract: [], edge: q.edge || 'seam' }); return rr; });
+    setSelected({ type: 'zone', id: zoneId });
     setStatus(s.fitDone);
   };
   const fillLabel = (l) => {
@@ -2175,10 +2215,7 @@ export default function CustomStudioPage() {
     return Math.round((100 * c.offsetWidth * view.z) / c.width);
   })();
 
-  /**
-   * Kort custom-selected-object-bar: where the floating bar goes, in stage pixels,
-   * from layout sizes and `view` (so it follows a zoom in the same render).
-   */
+  /** Kort custom-selected-object-bar: is there something drawn the bar can act on? */
   const barAt = (() => {
     const cache = cacheRef.current; const c = viewRef.current; const st = stageRef.current;
     if (!cache || !c || !st || !c.offsetWidth || c.width !== cache.base.width || parts) return null;
@@ -2186,13 +2223,124 @@ export default function CustomStudioPage() {
     if (selLayer?.kind === 'logo') { const b = logoBox(selLayer); if (b) box = { x: b.cx - b.w / 2, y: b.cy - b.h / 2, w: b.w }; }
     else if (selLayer || selZone) { const z = selZone || zoneById(recipe, selLayer.zone); const b = z && cache.zone(z).bounds; if (b) box = { x: b.x, y: b.y, w: b.w }; }
     if (!box) return null;
-    const k = c.offsetWidth / c.width;
-    const ox = (st.clientWidth - c.offsetWidth) / 2; const oy = (st.clientHeight - c.offsetHeight) / 2;
-    const left = ox + view.x + view.z * (box.x + box.w / 2) * k;
-    const top = oy + view.y + view.z * box.y * k;
-    return { left: clamp(left, 290, st.clientWidth - 230), top: clamp(top - 12, 52, st.clientHeight - 8) };
+    return true;
   })();
   const barSwatches = [...new Set([...palette, '#ffffff', '#1d1d1f'])].slice(0, 6);
+  /* Kort custom-inspector-inline: what the hand holds opens right under its row in the tree
+     (Calle 2026-11-09: settings under the NEXT layer were confusing), as in Figma and Keynote. */
+  const layerEditor = selLayer && (
+                        <div className="mt-2 p-2 rounded bg-[var(--bg-2)]" data-custom-layer-editor>
+                          <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
+                            <span className="w-24 shrink-0">{s.zone}</span>
+                            <select value={selLayer.zone} onChange={(e) => setLayer(selLayer.id, { zone: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
+                              <option value={PRODUCT_ZONE.id}>{s.productArea}</option>
+                              {recipe.zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+                            </select>
+                          </label>
+
+                          {selLayer.kind === 'color' && (
+                            <>
+                              <ColorPick label={s.color} value={selLayer.color} onChange={(v) => setLayer(selLayer.id, { color: v })} palette={palette} />
+                              <Slider label={s.shine} value={selLayer.gloss ?? defaultGloss(recipe)} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { gloss: v })} />
+                              <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
+                              <Slider label={s.texture} title={s.textureTip} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
+                            </>
+                          )}
+
+                          {selLayer.kind === 'logo' && (
+                            <>
+                              {/* Kort custom-pasted-logo-own-layer: the logo's colour is what people
+                                  came for (Calle 2026-11-09); size and angle have handles on the picture. */}
+                              <RecolourRow layer={selLayer} setLayer={setLayer} palette={palette} s={s} />
+                              {logoIds.length > 1 && (
+                                <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.logo}</span>
+                                  <select value={selLayer.logo} onChange={(e) => setLayer(selLayer.id, { logo: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
+                                    {logoIds.map((id) => <option key={id} value={id}>{recipe.logos[id].name}</option>)}
+                                  </select>
+                                </label>
+                              )}
+                              <Slider label={s.size} value={selLayer.width} min={10} max={1600} onChange={(v) => setLayer(selLayer.id, { width: v })} suffix=" px" />
+                              <Slider label={s.rotation} value={selLayer.rotation || 0} min={-180} max={180} onChange={(v) => setLayer(selLayer.id, { rotation: v })} suffix="°" />
+                              {recipe.surface?.depth
+                                ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
+                                : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
+                              <Slider label={s.texture} title={s.textureTip} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
+                              <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
+                            </>
+                          )}
+
+                          {selLayer.kind === 'pattern' && (
+                            <>
+                              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.motif}</span>
+                                <select value={selLayer.tile} onChange={(e) => setLayer(selLayer.id, { tile: e.target.value, gap: e.target.value === 'logo' ? (selLayer.gap || 10) : 0, ...(e.target.value === 'logo' ? { whole: true } : {}) })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
+                                  {logoIds.map((id) => <option key={id} value="logo">{s.tileLogo}</option>).slice(0, 1)}
+                                  {GENERIC_TILES.map((k) => <option key={k} value={k}>{s.tiles[k]}</option>)}
+                                </select>
+                              </label>
+                              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.layout}</span>
+                                <select value={selLayer.layout} onChange={(e) => setLayer(selLayer.id, { layout: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
+                                  {LAYOUTS.map((k) => <option key={k} value={k}>{s.layouts[k]}</option>)}
+                                </select>
+                              </label>
+                              <Slider label={s.size} value={selLayer.size} min={6} max={400} onChange={(v) => setLayer(selLayer.id, { size: v })} suffix=" px" />
+                              <Slider label={s.spacing} value={selLayer.gap} min={0} max={300} onChange={(v) => setLayer(selLayer.id, { gap: v })} suffix=" px" />
+                              <Slider label={s.rotation} value={selLayer.angle || 0} min={-90} max={90} onChange={(v) => setLayer(selLayer.id, { angle: v })} suffix="°" />
+                              <Slider label={s.alternate} value={selLayer.alternate || 0} min={0} max={180} step={15} onChange={(v) => setLayer(selLayer.id, { alternate: v })} suffix="°" />
+                              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><input type="checkbox" checked={!!selLayer.whole} onChange={(e) => setLayer(selLayer.id, { whole: e.target.checked })} data-custom-whole />{s.wholeOnly}</label>
+                              {recipe.surface?.depth
+                                ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
+                                : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
+                              {selLayer.tile === 'logo'
+                                ? <RecolourRow layer={selLayer} setLayer={setLayer} palette={palette} s={s} />
+                                : <ColorPick label={s.color} value={selLayer.colorA} onChange={(v) => setLayer(selLayer.id, { colorA: v })} palette={palette} />}
+                              {selLayer.tile !== 'logo' && <ColorPick label={s.ground} value={selLayer.colorB || '#ffffff'} onChange={(v) => setLayer(selLayer.id, { colorB: v })} palette={palette} />}
+                              <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
+                            </>
+                          )}
+                          <div className="flex text-[11px] mt-1"><button type="button" className="underline text-red-500 ml-auto" onClick={() => removeLayer(selLayer.id)}>{s.remove}</button></div>
+                        </div>
+  );
+  const zoneEditor = selZone && (
+                  <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
+                    <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
+                    {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
+                    <div className="flex gap-1 mb-2">
+                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={!isDrawn(selZone)} title={s.smoothEdgeTip} onClick={() => smoothEdge(selZone.id)}>{s.smoothEdge}</button>
+                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={!isDrawn(selZone)} title={s.fitTip} onClick={() => fitZone(selZone.id)}>{s.fit}</button>
+                    </div>
+                    <div className="mb-2 flex items-center gap-1" data-custom-ai-zone>
+                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={aiBusy || !isDrawn(selZone)} onClick={aiZone} data-custom-ai-snap={aiSnaps(selZone) ? '' : undefined}>
+                        {aiBusy ? <Working label={s.aiFinding} /> : aiSnaps(selZone) ? s.aiSnap : s.aiFind}
+                      </button>
+                      <Info text={aiSnaps(selZone) ? s.aiSnapHint : s.aiFindHint} align="right" />
+                    </div>
+                    {brushOn && (
+                      <div className="mb-1.5" data-custom-brush>
+                        <div className="pl-segmented mb-1.5 w-full">
+                          <button type="button" className={!brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: false }))}>{s.brushAdd}</button>
+                          <button type="button" className={brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: true }))} data-custom-brush-erase>{s.brushErase}</button>
+                        </div>
+                        <Slider label={s.brushSize} value={brush.size} min={4} max={400} onChange={(v) => setBrush((b) => ({ ...b, size: v }))} suffix=" px" />
+                        <Slider label={s.brushSoft} value={brush.softness} min={0} max={1} step={0.05} onChange={(v) => setBrush((b) => ({ ...b, softness: v }))} />
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" data-custom-zone-edge>
+                      <span className="w-24 shrink-0">{s.edge}</span>
+                      <div className="pl-segmented flex-1">
+                        {['print', 'seam', 'soft'].map((k) => (
+                          <button key={k} type="button" title={s.edgeHints[k]} className={(selZone.edge || 'soft') === k ? 'active' : ''} onClick={() => { setZone(selZone.id, { edge: k }); trackActivation(FUNNEL.CUSTOM_EDGE_SET, { edge: k }); }}>{s.edges[k]}</button>
+                        ))}
+                      </div>
+                    </div>
+                    {(selZone.edge || 'soft') === 'soft' && <Slider label={s.softEdge} value={selZone.feather ?? 1} min={0} max={4} onChange={(v) => setZone(selZone.id, { feather: v })} suffix=" px" />}
+                    <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-2"><input type="checkbox" checked={showZones} onChange={(e) => setShowZones(e.target.checked)} />{s.showZone}</label>
+                    <div className="flex gap-3 text-[11px]">
+                      <button type="button" className="underline text-[var(--fg-2)]" onClick={() => stepHistory(-1)} disabled={!canUndo}>{s.undo}</button>
+                      <button type="button" className="underline text-[var(--fg-2)]" onClick={() => setSelected(null)}>{s.doneZone}</button>
+                      <button type="button" className="underline text-red-500 ml-auto" onClick={() => removeZone(selZone.id)}>{s.remove}</button>
+                    </div>
+                  </div>
+  );
 
   /** The one primary action: save as a product when it has a name, else ask for the name where it is typed. */
   const toCatalog = () => {
@@ -2252,8 +2400,8 @@ export default function CustomStudioPage() {
           data-custom-stage
         >
           {recipe.photo && !picking && barAt && (selLayer || selZone) && (
-            <SelectedBar s={s} at={barAt} layer={selLayer} zone={selZone} swatches={barSwatches}
-              setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} onSmooth={smoothEdge} onFit={fitZone} />
+            <SelectedBar s={s} at={barPos || BAR_DOCK} layer={selLayer} zone={selZone} swatches={barSwatches}
+              setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} onSmooth={smoothEdge} onFit={fitZone} onMove={moveBar} />
           )}
           {recipe.photo && !picking && (
             <ToolPalette s={s} tool={selZone ? (selZone.kind || 'wand') : 'select'} onPick={pickTool}
@@ -2449,6 +2597,7 @@ export default function CustomStudioPage() {
                                 <button type="button" title={s.copyLayer} aria-label={s.copyLayer} className="text-[11px] px-1 text-[var(--fg-3)]" onClick={() => duplicateLayer(l.id)} data-custom-layer-copy>⧉</button>
                                 <button type="button" title={l.hidden ? s.showLayer : s.hideLayer} className="text-[11px] px-1 text-[var(--fg-3)] w-9 text-right" onClick={() => setLayer(l.id, { hidden: !l.hidden })}>{l.hidden ? s.showWord : s.hideWord}</button>
                               </div>
+                              {selLayer?.id === l.id && bodyOpen && <div data-custom-inspector>{layerEditor}</div>}
                             </div>
                           ))}
                         </div>
@@ -2463,6 +2612,7 @@ export default function CustomStudioPage() {
                           <span className="text-[var(--fg-3)] truncate flex-1">· {shapeSummary(z)}</span>
                           <Chevron open={selZone?.id === z.id} />
                         </button>
+                        {selZone?.id === z.id && <div data-custom-inspector>{zoneEditor}</div>}
                       </div>
                       )}
                       </div>
@@ -2472,125 +2622,6 @@ export default function CustomStudioPage() {
               );
             })}
           </div>
-          {/* Kort custom-layers-tree: the tree is only rows; what the hand holds is edited
-              here, under it (Figma's Layers + Design, Photoshop's Layers + Properties). */}
-          {(selLayer || selZone) && (
-            <div className="mt-2 pt-2 border-t border-[var(--line)]" data-custom-inspector>
-                              {selLayer && bodyOpen && (
-                        <div className="mt-2 p-2 rounded bg-[var(--bg-2)]" data-custom-layer-editor>
-                          <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
-                            <span className="w-24 shrink-0">{s.zone}</span>
-                            <select value={selLayer.zone} onChange={(e) => setLayer(selLayer.id, { zone: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
-                              <option value={PRODUCT_ZONE.id}>{s.productArea}</option>
-                              {recipe.zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
-                            </select>
-                          </label>
-
-                          {selLayer.kind === 'color' && (
-                            <>
-                              <ColorPick label={s.color} value={selLayer.color} onChange={(v) => setLayer(selLayer.id, { color: v })} palette={palette} />
-                              <Slider label={s.shine} value={selLayer.gloss ?? defaultGloss(recipe)} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { gloss: v })} />
-                              <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
-                              <Slider label={s.texture} title={s.textureTip} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
-                            </>
-                          )}
-
-                          {selLayer.kind === 'logo' && (
-                            <>
-                              {/* Kort custom-pasted-logo-own-layer: the logo's colour is what people
-                                  came for (Calle 2026-11-09); size and angle have handles on the picture. */}
-                              <RecolourRow layer={selLayer} setLayer={setLayer} palette={palette} s={s} />
-                              {logoIds.length > 1 && (
-                                <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.logo}</span>
-                                  <select value={selLayer.logo} onChange={(e) => setLayer(selLayer.id, { logo: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
-                                    {logoIds.map((id) => <option key={id} value={id}>{recipe.logos[id].name}</option>)}
-                                  </select>
-                                </label>
-                              )}
-                              <Slider label={s.size} value={selLayer.width} min={10} max={1600} onChange={(v) => setLayer(selLayer.id, { width: v })} suffix=" px" />
-                              <Slider label={s.rotation} value={selLayer.rotation || 0} min={-180} max={180} onChange={(v) => setLayer(selLayer.id, { rotation: v })} suffix="°" />
-                              {recipe.surface?.depth
-                                ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
-                                : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
-                              <Slider label={s.texture} title={s.textureTip} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
-                              <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
-                            </>
-                          )}
-
-                          {selLayer.kind === 'pattern' && (
-                            <>
-                              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.motif}</span>
-                                <select value={selLayer.tile} onChange={(e) => setLayer(selLayer.id, { tile: e.target.value, gap: e.target.value === 'logo' ? (selLayer.gap || 10) : 0, ...(e.target.value === 'logo' ? { whole: true } : {}) })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
-                                  {logoIds.map((id) => <option key={id} value="logo">{s.tileLogo}</option>).slice(0, 1)}
-                                  {GENERIC_TILES.map((k) => <option key={k} value={k}>{s.tiles[k]}</option>)}
-                                </select>
-                              </label>
-                              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.layout}</span>
-                                <select value={selLayer.layout} onChange={(e) => setLayer(selLayer.id, { layout: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
-                                  {LAYOUTS.map((k) => <option key={k} value={k}>{s.layouts[k]}</option>)}
-                                </select>
-                              </label>
-                              <Slider label={s.size} value={selLayer.size} min={6} max={400} onChange={(v) => setLayer(selLayer.id, { size: v })} suffix=" px" />
-                              <Slider label={s.spacing} value={selLayer.gap} min={0} max={300} onChange={(v) => setLayer(selLayer.id, { gap: v })} suffix=" px" />
-                              <Slider label={s.rotation} value={selLayer.angle || 0} min={-90} max={90} onChange={(v) => setLayer(selLayer.id, { angle: v })} suffix="°" />
-                              <Slider label={s.alternate} value={selLayer.alternate || 0} min={0} max={180} step={15} onChange={(v) => setLayer(selLayer.id, { alternate: v })} suffix="°" />
-                              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><input type="checkbox" checked={!!selLayer.whole} onChange={(e) => setLayer(selLayer.id, { whole: e.target.checked })} data-custom-whole />{s.wholeOnly}</label>
-                              {recipe.surface?.depth
-                                ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
-                                : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
-                              {selLayer.tile === 'logo'
-                                ? <RecolourRow layer={selLayer} setLayer={setLayer} palette={palette} s={s} />
-                                : <ColorPick label={s.color} value={selLayer.colorA} onChange={(v) => setLayer(selLayer.id, { colorA: v })} palette={palette} />}
-                              {selLayer.tile !== 'logo' && <ColorPick label={s.ground} value={selLayer.colorB || '#ffffff'} onChange={(v) => setLayer(selLayer.id, { colorB: v })} palette={palette} />}
-                              <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
-                            </>
-                          )}
-                          <div className="flex text-[11px] mt-1"><button type="button" className="underline text-red-500 ml-auto" onClick={() => removeLayer(selLayer.id)}>{s.remove}</button></div>
-                        </div>
-                              )}
-                        {selZone && (
-                  <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
-                    <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
-                    {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
-                    <div className="flex gap-1 mb-2">
-                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={!isDrawn(selZone)} title={s.smoothEdgeTip} onClick={() => smoothEdge(selZone.id)}>{s.smoothEdge}</button>
-                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={!isDrawn(selZone)} title={s.fitTip} onClick={() => fitZone(selZone.id)}>{s.fit}</button>
-                    </div>
-                    <div className="mb-2 flex items-center gap-1" data-custom-ai-zone>
-                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={aiBusy || !isDrawn(selZone)} onClick={aiZone} data-custom-ai-snap={aiSnaps(selZone) ? '' : undefined}>
-                        {aiBusy ? <Working label={s.aiFinding} /> : aiSnaps(selZone) ? s.aiSnap : s.aiFind}
-                      </button>
-                      <Info text={aiSnaps(selZone) ? s.aiSnapHint : s.aiFindHint} align="right" />
-                    </div>
-                    {brushOn && (
-                      <div className="mb-1.5" data-custom-brush>
-                        <div className="pl-segmented mb-1.5 w-full">
-                          <button type="button" className={!brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: false }))}>{s.brushAdd}</button>
-                          <button type="button" className={brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: true }))} data-custom-brush-erase>{s.brushErase}</button>
-                        </div>
-                        <Slider label={s.brushSize} value={brush.size} min={4} max={400} onChange={(v) => setBrush((b) => ({ ...b, size: v }))} suffix=" px" />
-                        <Slider label={s.brushSoft} value={brush.softness} min={0} max={1} step={0.05} onChange={(v) => setBrush((b) => ({ ...b, softness: v }))} />
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" data-custom-zone-edge>
-                      <span className="w-24 shrink-0">{s.edge}</span>
-                      <div className="pl-segmented flex-1">
-                        {['print', 'seam', 'soft'].map((k) => (
-                          <button key={k} type="button" title={s.edgeHints[k]} className={(selZone.edge || 'soft') === k ? 'active' : ''} onClick={() => { setZone(selZone.id, { edge: k }); trackActivation(FUNNEL.CUSTOM_EDGE_SET, { edge: k }); }}>{s.edges[k]}</button>
-                        ))}
-                      </div>
-                    </div>
-                    {(selZone.edge || 'soft') === 'soft' && <Slider label={s.softEdge} value={selZone.feather ?? 1} min={0} max={4} onChange={(v) => setZone(selZone.id, { feather: v })} suffix=" px" />}
-                    <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-2"><input type="checkbox" checked={showZones} onChange={(e) => setShowZones(e.target.checked)} />{s.showZone}</label>
-                    <div className="flex gap-3 text-[11px]">
-                      <button type="button" className="underline text-[var(--fg-2)]" onClick={() => stepHistory(-1)} disabled={!canUndo}>{s.undo}</button>
-                      <button type="button" className="underline text-[var(--fg-2)]" onClick={() => setSelected(null)}>{s.doneZone}</button>
-                      <button type="button" className="underline text-red-500 ml-auto" onClick={() => removeZone(selZone.id)}>{s.remove}</button>
-                    </div>
-                  </div>
-                        )}
-            </div>
-          )}
         </Section>
 
         {recipe.photo && (

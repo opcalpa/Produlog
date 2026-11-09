@@ -210,3 +210,34 @@ export function partPrompts(answer, product, w, h) {
   }
   return out;
 }
+
+/**
+ * Kort custom-curve-nodes: a closed curve that passes THROUGH every node (Catmull-Rom),
+ * so dragging a node drags the edge with it. A node where the outline turns `corner`
+ * degrees or more is a sharp corner: the curve meets it straight, nothing is rounded off.
+ */
+export function curveThrough(pts, { corner = 60, steps = 8 } = {}) {
+  const n = pts?.length || 0;
+  if (n < 4) return (pts || []).slice();
+  const at = (i) => pts[(i + n) % n];
+  const turn = (i) => {
+    const [a, b, c] = [at(i - 1), at(i), at(i + 1)];
+    const u = Math.atan2(b[1] - a[1], b[0] - a[0]); const v = Math.atan2(c[1] - b[1], c[0] - b[0]);
+    let d = Math.abs(v - u) * (180 / Math.PI); if (d > 180) d = 360 - d; return d;
+  };
+  const hard = pts.map((_, i) => turn(i) >= corner);
+  const tangent = (i) => (hard[(i + n) % n] ? [0, 0] : [(at(i + 1)[0] - at(i - 1)[0]) / 2, (at(i + 1)[1] - at(i - 1)[1]) / 2]);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const p1 = at(i); const p2 = at(i + 1); const m1 = tangent(i); const m2 = tangent(i + 1);
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps; const t2 = t * t; const t3 = t2 * t;
+      const h00 = 2 * t3 - 3 * t2 + 1; const h10 = t3 - 2 * t2 + t; const h01 = -2 * t3 + 3 * t2; const h11 = t3 - t2;
+      out.push([
+        Math.round((h00 * p1[0] + h10 * m1[0] + h01 * p2[0] + h11 * m2[0]) * 10) / 10,
+        Math.round((h00 * p1[1] + h10 * m1[1] + h01 * p2[1] + h11 * m2[1]) * 10) / 10,
+      ]);
+    }
+  }
+  return out;
+}

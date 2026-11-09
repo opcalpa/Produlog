@@ -132,7 +132,7 @@ export function createPhotoCache(base) {
   return {
     base, L,
     zone(z) {
-      const key = JSON.stringify([z.kind, z.seeds, z.tolerance, z.pts, z.subtract, z.feather, z.strokes, z.edge]);
+      const key = JSON.stringify([z.kind, z.seeds, z.tolerance, z.pts, z.curve, z.subtract, z.feather, z.strokes, z.edge]);
       let hit = zones.get(z.id);
       if (!hit || hit.key !== key) {
         const mask = zoneMask(base, z);
