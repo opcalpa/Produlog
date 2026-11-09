@@ -1721,6 +1721,8 @@ export default function CustomStudioPage() {
       const crop = document.createElement('canvas'); crop.width = W; crop.height = H;
       crop.getContext('2d').drawImage(answer, pad.x * sx, pad.y * sy, W * sx, H * sy, 0, 0, W, H);
       const theirs = crop.getContext('2d').getImageData(0, 0, W, H);
+      // Diagnostic (window.__produlog*): the AI's raw answer and our design, to see why a mark fell.
+      try { window.__produlogLastPolish = { answer: res.image, cropped: crop.toDataURL('image/jpeg', 0.85), ours: canvasOf(ours).toDataURL('image/jpeg', 0.85) }; } catch { /* diagnostics only */ }
       // Skyddsräcke v2 (kort custom-polish-pattern-follows-surface): the customer's MARK is
       // the logo (a logo layer, or a pattern made of the logo); that comes back exactly.
       // A generic pattern (stripes, checks…) is the product's: the AI's geometry stays, so
@@ -1846,6 +1848,7 @@ export default function CustomStudioPage() {
         else baked = relight(ours, lit, inkA, { min: 0.6, max: 1.4, grain: 0.3, onto: baked });
       }
       const img = canvasOf(baked);
+      try { window.__produlogLastPolish = { ...(window.__produlogLastPolish || {}), marks }; } catch { /* diagnostics only */ }
       setPolish({ key, img, drift: false, moved: drift || inventedPx > W * H * 0.0005, invented: inventedPx, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks });
       setShowAi(true);
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', relit: true, marksPrinted: marks.filter((m) => m.print).length, marks: marks.length, note: !!polishNote.trim(), drift, invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
