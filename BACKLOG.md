@@ -144,6 +144,9 @@ created: 2026-11-09
 ### Läge 2026-11-09 (produlog-4c, Opus) — skiva 1
 Byggt: brödsmula överst i panelen (`data-custom-crumb`, sticky): "Allt › Sidan › Logga · Pine Hollow", klick = gå upp; Esc går ett steg upp (lager → dess yta → inget). Loggans färg är första raden i loggans editor ("Loggans färg: Som filen · En färg · Behåll konturen"), och loggans rad visar läget även hopfälld. Kvar (skiva 2, granskas på omdömesmodellen först): att panelen BYTER till det markerade (editorn överst, övriga ytor som lista under) i stället för att fälla ut på plats.
 
+### Läge 2026-11-09 (Fable, lagermodellen)
+Skiva 2 ersätts av kortet `custom-layers-tree` (trädet alltid synligt, inspektorn under det byts med markeringen). Det här kortet stängs när det kortet är klart.
+
 ---
 id: custom-one-primary-action
 status: done
@@ -157,6 +160,45 @@ created: 2026-11-09
 
 **Fix (spec steg 4):** toppraden får "Lägg i katalogen" (dagens Spara som ny produkt) som enda fyllda knapp uppe till höger; Ladda ner PNG · Spara receptet · Öppna recept bakom ⋯ bredvid. Sektionen Spara i panelen blir en sammanfattningsrad ("sparad som Tour · Pine Hollow · 2 min sedan", klick = öppna raden i tabellen). "Gör den till en riktig produkt" förblir hjälten i panelen: arbetets primära handling, inte resultatets. e2e `custom-studio.spec.js:57` (custom edition → tabellen) pekar om.
 **End user:** en tydlig knapp lägger skon i katalogen; allt annat man kan göra med bilden ligger samlat bredvid.
+
+## ▶ LAGERMODELLEN 2026-11-09 — Calles fråga om lager, fri placering och color overlay; Fable-dom
+
+**Calle 2026-11-09:** "allt oavsett format ska hanteras som lager, som kan ligga i varandra; kan man addera bilder fritt i stället för Areas som måste målas ut; hur gör jag en enkel color overlay på en PNG/SVG-logga snabbt; från Bilder borde jag kunna placera ut uppladdade bilder." **Dom:** `specs/custom-studio-verktygs-ux-2026-11-09.md` § Lagermodellen. Receptet ÄR Figmas modell (zon = frame som klipper, fyllning = barn, en nivå nästling, Hela produkten = fri placering på produkten, tint = color overlay). Det som saknas är presentationen: ordet, trädet utan kroppar, biblioteket, och färgen ett klick från det markerade. Tre kort i ordning.
+
+---
+id: custom-layers-tree
+status: todo
+priority: P1
+tags: [custom, ux, ui-proffs, arbetshäst]
+created: 2026-11-09
+---
+## Panelen Lager: ett träd av rader som alltid syns, inspektorn under det visar det markerade
+
+**Mätt 2026-11-09:** panelen Ytor är en accordion där varje rad bär sin editor; en logga står som "· logo" i ytans sammanfattning; trädet kollapsar när något annat öppnas. Figma och Photoshop: trädet syns alltid (bara rader), egenskaperna står på ett annat ställe. Ersätter skiva 2 av `custom-inspector-follows-selection`.
+
+**Fix:**
+1. Sektionen Ytor heter **Lager** (`s.secZones`). Rader: Hela produkten › dess fyllningar (indrag) · varje yta › dess fyllningar. Varje rad: färgprick (färg), miniatyr (logga), mönsterikon (mönster), namn, läge för loggor ("· En färg"). Hopfällning per yta behålls (chevron), men en rad har aldrig en kropp.
+2. **Inspektorn** är ett block under trädet (`data-custom-inspector`): visar det markerades egenskaper (dagens `data-custom-layer-editor` och ytkortets form/kant/pensel flyttar hit oförändrade). Inget markerat: inspektorn är tom och sektionerna Produkten · Gör den riktig · Spara står som i dag. Brödsmulan (skiva 1) står kvar överst.
+3. "+ Lägg till" står på den markerade ytans rad (och på Hela produkten), inte i en kropp.
+4. e2e: `data-custom-area`, `data-custom-layer-row`, `data-custom-layer-editor` behålls; `custom-studio.spec.js` pekar om där kroppen flyttat.
+
+**Grind:** skärmdump på omdömesmodellen före done (skäms-testet mot Figmas Layers). Mått: trädet visar varje lager som egen rad; ett markerat objekt ger ≤ 6 reglage över vecket.
+**End user:** panelen Lager visar allt som ligger på skon som en lista, logga för logga, och det du klickar på får sina inställningar under listan.
+
+---
+id: custom-selected-object-bar
+status: todo
+priority: P1
+tags: [custom, ux, ui-proffs, arbetshäst]
+created: 2026-11-09
+---
+## En flytande rad ovanför det markerade på bilden: loggans färg ett klick bort
+
+**Mätt 2026-11-09:** färgen på en logga kräver dubbelklick + en segmenterad rad i panelen (två steg, musen lämnar bilden). Canva: verktygsraden ovanför det markerade elementet med färgrutan först. Photoshop: Color Overlay ett klick bort på lagret. Calle: "hur gör jag en enkel color overlay på en PNG/SVG-logga snabbt?"
+
+**Fix:** `SelectedBar` på scenen, positionerad ovanför det markerade objektets box (skärmpixlar, följer zoom): för en **logga**: färgruta (klick = `tint` sätts till senaste/första palettfärgen med `tintMode:'one'` och en liten palett öppnas; klick på "Som filen" nollställer) · Behåll konturen (toggle) · täckning (liten slider i popover) · ⋯ (öppnar inspektorn). För en **färg/mönster**: färgrutan · ⋯. För en **yta**: Kanten (Tryckt · Under söm · Mjuk) · Dölj. Döljs under drag. Samma handlingar står kvar i inspektorn. Fäste `data-custom-selected-bar`.
+**Mått:** ⌘V + ett klick = färgad logga, utan att musen lämnar bilden. e2e: klistra in, klicka färgrutan, pixeln i loggans mitt byter färg, hälfliken står kvar.
+**End user:** markera loggan och klicka på färgrutan som dyker upp ovanför den. Bara loggan byter färg.
 
 ## ▶ FONTEN I HELA KATALOGEN 2026-11-06 — Calles reflektion över inspektorn, Fable-dom, två kort på arbetshästen
 
@@ -14064,7 +14106,7 @@ created: 2026-11-08
 ---
 id: custom-images-library
 status: todo
-priority: P2
+priority: P1
 tags: [custom, ux, images, library]
 created: 2026-11-08
 ---
@@ -14073,6 +14115,9 @@ created: 2026-11-08
 **Dom:** Bilder förblir en egen sektion (domen 2026-11-06 står: en bild används på flera ytor, så den är inte en egenskap hos en yta), men den ska bete sig som en lista och inte som en kvittorad. Tre sorters "mer" ska finnas när den förstorats: vad bilden ÄR (namn, sort), VAR den sitter, och hur man får in FLER.
 **Exakt fix (hypotes, mät först):** (1) Raden är klickbar: markerar bilden, visar "sitter på: Sidan, Hälfliken" (klick på ett namn = markera det lagret), en rad med handlingar: "Lägg på <aktiv yta>" (= `addLayer('logo')` med den bilden), byt sort (logo · mönsterruta · bild, kortet `custom-images-as-assets`), döp om, ta bort (bara när oanvänd, annars säger raden var den används). (2) "+" vid rubriken öppnar tre val: Ladda upp · Klistra in en bildadress (PNG/SVG, hämtas via samma proxy som produktfoton, `photoCorsHint`-vägen) · Hämta ur biblioteket (varumärkets bilder, kategorin Logos först, sedan övriga; `ASSET_CATEGORIES`, `primaryCategory`). (3) Dra en bild från Bilder till bilden = ny loggfyllning i den minsta ytan under släpp-punkten (`dropLogo` finns), på Hela produkten om ingen yta. (4) Lagerordning: "dra under ett specifikt lager" = dra en fyllningsrad mellan ytor i panelen eller ⋯ → "Flytta till yta ▾"; egen skiva efter 1–3, för i dag flyttar man bara loggor genom att dra dem i bilden. Mät: tom-vyn för Bilder säger EN handling ("Släpp loggan här eller tryck +"), WOW-grinden på nya knappar (en promotad: +). E2e: hämta ur biblioteket med en seedad logga.
 **End user:** dina loggor och bilder är en lista du kan jobba i: klicka en, se var den används, lägg den på en yta, och hämta nya från kontots bibliotek utan att leta upp filen igen.
+
+### Läge 2026-11-09 (Fable, lagermodellen)
+Lyft till P1 och omdömd i `specs/custom-studio-verktygs-ux-2026-11-09.md` § Lagermodellen: Bilder är ett BIBLIOTEK som i Figma Assets och Canva Uploads. Klick på en bild = lägg den på det markerade (yta eller Hela produkten); drag ut på bilden = lägg den där den släpps (samma `dropLogo`); raden visar var den används (chips, klick = markera lagret); "+ Lägg till › Logga" med fler än en bild öppnar valet ur Bilder. Calle 2026-11-09: "nu när jag refreshar sidan ligger min logotyp där i Bilder, men jag kan inte göra någon action alls från den rutan." Tas efter `custom-layers-tree`.
 
 ---
 id: custom-area-body-no-headings

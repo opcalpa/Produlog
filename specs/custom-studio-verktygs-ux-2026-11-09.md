@@ -69,3 +69,29 @@ Studion har rätt modell under huven (ytan är objektet, objektet bär sina egen
 - Handtestet: rita yta + färg = musen lämnar canvasen högst en gång.
 - Kombinationstestet står kvar grönt (`custom-tools-add-up`).
 - Hela e2e-sviten (`tests/e2e/custom-studio.spec.js` m.fl.) grön; fästena `data-custom-*` behålls, nya får namn från start.
+
+
+## § Lagermodellen (Calle 2026-11-09, eftermiddag, Fable-dom)
+
+**Frågan:** "Jag måste själv kunna välja vilken typ av objekt jag lägger på eller målar ut, så att allt oavsett format hanteras som lager, som kan ligga i varandra. Är ett alternativ att addera bilder fritt i stället för Areas som måste målas ut? Och hur gör jag en enkel color overlay på en PNG/SVG-logga snabbt? Från Bilder borde jag kunna placera ut uppladdade bilder."
+
+**Mätt mot receptet (`compose.js` rad 1–20):** receptet ÄR en lagermodell med en nivå nästling. `zones[]` är former med mask (klick, kontur, pensel, AI), `layers[]` är fyllningar (färg, logga, mönster) som var och en hör till exakt en zon och klipps av dess mask, och `PRODUCT_ZONE` är produktens egen silhuett. Ritordningen är global (`layersInDrawOrder`), produktens färg och mönster först, loggor sist. En logga har x, y, bredd, vridning, böj, täckning, kontrast och `tint`/`tintMode` (Som filen · En färg · Behåll konturen), så "color overlay på en PNG/SVG" finns och färgar bara loggans egna pixlar. Att "+ Färg" på Hela produkten färgade skon beror på att Hela produkten är en zon som alla andra: en färgfyllning på den täcker dess mask, och dess mask är hela skon.
+
+**Vad det motsvarar hos de tre.** Figma: en zon är en **frame** som klipper sina barn; fyllningarna är barnen; lagerpanelen är ett träd (Frame › barn) och inspektorn till höger visar det markerade barnets egenskaper. Photoshop: en zon är en **lagermask / clipping group**, fyllningarna är lagren som klipps av den, "Color Overlay" är en lagerstil ett klick bort på det markerade lagret. Canva: inga masker alls utom **frames** (bilder som fyller en form), elementen placeras fritt och verktygsraden ovanför byter med markeringen. Vår modell är Figmas, exakt. Det som skiljer är inte modellen utan tre saker i presentationen:
+
+1. **Ordet.** Panelen heter Ytor och raderna heter zoner; en logga står som "· logo" på ytans rad. Det läser som "platser att måla", inte som lager. I Figma heter panelen Layers och frame och barn står i samma träd med indrag.
+2. **Trädet är en accordion med kroppar.** Varje rad bär sin editor inuti, så trädet och inspektorn är hopblandade och trädet kollapsar när man öppnar något annat. Figma och Photoshop har trädet ALLTID synligt (bara rader) och egenskaperna på ett annat ställe (inspektorn). Det är exakt skiva 2 av `custom-inspector-follows-selection`.
+3. **Bilder är en kvittorad, inte ett bibliotek.** I Figma (Assets) och Canva (Uploads) placerar man genom att klicka eller dra ut ur biblioteket. Hos oss kan man bara ladda upp. Det är `custom-images-library`.
+
+Och en fjärde sak, den Calle egentligen frågade om: **färgen på det markerade objektet ska vara ett klick bort där handen är**, inte en rad i en panel. Photoshop: Color Overlay i lagerstilarna. Canva: färgrutan i verktygsraden ovanför det markerade elementet. Hos oss: dubbelklick, sedan en segmenterad rad i panelen. Två steg och en resa med musen.
+
+**Dom.**
+- **Modellen står.** Allt är redan lager, nästlat en nivå: produkten › yta › fyllning. Inget nytt objektslag, ingen ny datamodell (skyddsräcke 1). Djupare nästling (yta i yta) tillför inget: masker skär varandra ändå, och Photoshops clipping groups är också en nivå.
+- **"Bilder placerade fritt i stället för ytor" finns redan och heter Hela produkten.** En logga på Hela produkten ligger fritt på hela skon, klipps bara av produktens silhuett, och följer med in i en ritad yta om man släpper den där. Ytor behövs bara för det som ska FYLLA en del (en färg på hälfliken, ett mönster på sidan). Att släppa en logga på bakgrunden nekas med avsikt: ett tryck sitter på produkten, inte i luften. Så Calles önskan uppfylls genom att det syns, inte genom att något byggs om.
+- **Tre kort gör det synligt, i ordning:**
+  1. `custom-layers-tree` (ersätter skiva 2 av `custom-inspector-follows-selection`): panelen Ytor blir **Lager**, ett träd av rader som alltid syns (Hela produkten › dess fyllningar · varje yta › dess fyllningar), med indrag, en färgprick eller miniatyr per rad, och inga kroppar i trädet. Det markerade objektets egenskaper visas i **inspektorn under trädet** (ett ställe, byts med markeringen; inget markerat = Produkten + Gör den riktig + Spara). Formverktygen (Kanten, AI dra kanten, pensel) hör till en markerad ytas inspektor. Brödsmulan från skiva 1 står kvar överst.
+  2. `custom-images-library` (lyfts till P1): Bilder är ett bibliotek. Klick på en bild = lägg den på det markerade (yta eller Hela produkten), drag ut på bilden = lägg den där den släpps; raden visar var den används (chips, klick = markera lagret); "+ Lägg till › Logga" med fler än en bild öppnar valet ur Bilder. Hämta fler: uppladdning, URL, kontots bibliotek (kategori logo).
+  3. `custom-selected-object-bar` (ny, P1, liten): en flytande rad ovanför det markerade objektet på bilden, som Canva: för en logga **färgrutan** (klick = En färg + palett, lång etikett "Loggans färg") · Behåll konturen · täckning · ⋯; för en yta: Kanten · Dölj. Ett klick från markering till färgad logga, musen lämnar inte bilden. Samma handlingar står kvar i inspektorn (regel 2: inget tas bort).
+- **Inte nu:** fria lager utanför produkten; nästling djupare än en nivå; "typ av objekt" som ett val före man ritar (verktyget avgör typen: pensel/kontur/klick = yta, Bilder/⌘V = logga, + Lägg till = fyllning).
+
+**Mått före done:** handtestet "logga in och färgad" = 2 handlingar (⌘V, klick på färgrutan) utan att lämna bilden; trädet visar varje lager som egen rad (inget "· logo" i en sammanfattning); Bilder-raden har minst en handling.
