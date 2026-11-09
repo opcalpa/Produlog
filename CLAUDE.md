@@ -23,6 +23,13 @@ On-demand Scout+Audit-workflow: `/Users/calpa/Developer/Produlog/.claude/sil-sco
 ## Nodeversion — CI kör 20, och det ska kännas lokalt
 `.nvmrc` är enda sanningen; alla fem workflows läser den via `node-version-file`, och `engines` i package.json deklarerar samma sak. En utvecklarmaskin kan ändå köra nyare Node, så `tests/unit/setup.js` **raderar globaler som tillkommit efter Node 20** (i dag: `navigator`) före sviten. Utan det blir kod som lutar sig mot en nyare global grön lokalt och röd i CI — det hände 2026-08-25 (`ReferenceError: navigator is not defined`, i18n läser `navigator.language`). Bumpas CI:s version: ändra `.nvmrc`, `engines` och krymp listan i setup.js.
 
+## Grindbudgeten — vad som körs när, och vad det får kosta (2026-11-09)
+Standarden för alla Calles projekt: /Users/calpa/.claude/skills/starta-projekt/grindbudgeten.md.
+Här: ci + edge-guards på varje push (ofiltrerade utom prosa); smoke + design-lint på PR, manuellt och
+nattligt (aldrig på push till main, kör `npm run test:e2e` lokalt före push); uptime + keepalive i
+Workern `produlog-uptime`; Pages bygger inte på prosa. Novembers 2 000 Actions-minuter tog slut på nio
+dagar innan detta; ändra inte triggers utan att räkna minuter (BACKLOG `ci-minutes-smoke-nightly`).
+
 ## Kanoniska källor utöver BACKLOG.md
 - `specs/custom-studio-verktygs-ux-2026-11-09.md` — custom-studion mätt mot Canva, Keynote och Photoshop: rätt modell under huven, fel skal (inställningsformulär). Tre saker de delar: verktygen vid canvasen, inspektorn visar det markerade, canvasen fyller sin yta. Fyra kort i ordning: `custom-studio-shell` · `custom-canvas-toolbar` · `custom-inspector-follows-selection` · `custom-one-primary-action`. Läs den före allt UI-arbete i studion; mätningen (reglage, ord, hjälpandel, canvasandel) upprepas före done.
 - `specs/granskning-tabell-bibliotek-2026-11-01.md` — domen över tabellsidorna och bildbiblioteket, mätt i prod med en riktig butiksimport: förstavyn faller efter import, appens butiksimport går en annan väg än startsidans (skrev över demot), biblioteket är en ö (tomt efter omladdning, papperskorgen läcker in i katalogen), och riktningen "Apple 2027" = bild först · klipp · hälsorad · produkt-först-bibliotek · ångra. Läs den före allt arbete på tabellen, inspektorn, formulärvyn eller Bilder; korten heter `tbl-*` och `lib-*` i BACKLOG.md.
