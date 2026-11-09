@@ -1721,6 +1721,25 @@ export default function CustomStudioPage() {
       const crop = document.createElement('canvas'); crop.width = W; crop.height = H;
       crop.getContext('2d').drawImage(answer, pad.x * sx, pad.y * sy, W * sx, H * sy, 0, 0, W, H);
       const theirs = crop.getContext('2d').getImageData(0, 0, W, H);
+      // Mätt 2026-11-09: the model can hand back the PHOTO instead of the design (all of it
+      // gone, agreement 0). Where the design differs from the photo, is the answer nearer
+      // the photo than the design? Then say so, and keep showing the design.
+      {
+        const a = ours.data; const b = theirs.data; const o = cache.base.data;
+        let toDesign = 0; let toPhoto = 0; let n = 0;
+        for (let i = 0; i < a.length; i += 16) {
+          const dd = Math.abs(a[i] - o[i]) + Math.abs(a[i + 1] - o[i + 1]) + Math.abs(a[i + 2] - o[i + 2]);
+          if (dd < 60) continue;
+          toDesign += Math.abs(b[i] - a[i]) + Math.abs(b[i + 1] - a[i + 1]) + Math.abs(b[i + 2] - a[i + 2]);
+          toPhoto += Math.abs(b[i] - o[i]) + Math.abs(b[i + 1] - o[i + 1]) + Math.abs(b[i + 2] - o[i + 2]);
+          n++;
+        }
+        if (n > 200 && toPhoto < toDesign * 0.6) {
+          trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'polish', returnedPhoto: true, model: res.model, ms: Math.round(performance.now() - t0) });
+          setStatus(s.polishReturnedPhoto);
+          return;
+        }
+      }
       // Diagnostic (window.__produlog*): the AI's raw answer and our design, to see why a mark fell.
       try {
         const oc = document.createElement('canvas'); oc.width = W; oc.height = H; oc.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(ours.data), W, H), 0, 0);

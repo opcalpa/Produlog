@@ -235,6 +235,9 @@ Byggt (klient + prompt), VÄNTAR på driftsättning + mätning. `markAgreement` 
 driftsätt custom-polish, puts inloggad på tåhättan, domaren
 
 
+### Läge 2026-11-09 kväll (produlog-4c, Opus) — ROTORSAKEN till "Make it real gör bara om grundbilden"
+Mätt live (gäst, tre puts, `window.__produlogLastPolish`): gemini-2.5-flash-image svarade med ORIGINALFOTOT (bild 1) i stället för designen (bild 2): loggan borta, hälkappan i fotots form; `markAgreement` 0, drift 155. Klienten lade sedan tillbaka våra färger och vår logga, så resultatet såg ut som Min version med lite annat ljus. Det är vad Calle såg i flera dagar. Fix (edge, kräver driftsättning): designen först, fotot som bild 2 med "only a reference, never return it". Klienten: om svaret ligger närmare fotot än designen där de skiljer sig → "AI:n svarade med originalfotot … Prova igen", inget visas. Kvar: Calle driftsätter custom-polish, en puts inloggad (gästkvoten är slut för i dag), läs `data-custom-polish-marks`.
+
 ---
 id: custom-brush-smooth-edge
 status: done

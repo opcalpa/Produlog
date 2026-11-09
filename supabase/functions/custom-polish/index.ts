@@ -44,12 +44,13 @@ Return only the edited image.`;
 // the model sees what the material really looks like and can carry its grain,
 // creases and shadows across the printed areas (the client keeps the geometry).
 const PROMPT_TWO = `You are retouching a product photo for a premium wholesale catalog.
-Image 1 is the product before the design. Image 2 is the same product with the final design applied: custom colours, logos and patterns.
-Return image 2 as a real studio photograph of the finished product. The design is matte ink printed on the material: let the material's grain, creases and the shadow under the collar from image 1 continue across the printed and coloured areas.
+Image 1 is the product with the final design applied: custom colours, logos and patterns. THIS is the picture to retouch and return.
+Image 2 is the same product before the design. It is only a reference for what the bare material looks like; never return it and never undo the design.
+Return image 1 as a real studio photograph of the finished product, with every colour, logo and pattern of image 1 still there. The design is matte ink printed on the material: let the material's grain, creases and the shadow under the collar (as seen in image 2) continue across the printed and coloured areas.
 Printed patterns (stripes, checks, dots, motifs, repeated logos) are printed ON the material: let them follow its surface, bend with its curves and disappear under seams, the collar and the laces, the way a real printed panel would. Keep their colours exactly.
 Logos and emblems are printed or embroidered ON the material too, not stickers on top: they take the material's light, shadow and grain and follow its curve. Keep each one the same mark: same outline, same colours, same place, same size, same count.
-Where an area's edge in image 2 is rough or misses a seam that image 1 shows, let the print end at that seam.
-Keep EVERYTHING else exactly as in image 2:
+Where an area's edge in image 1 is rough or misses a seam that image 2 shows, let the print end at that seam.
+Keep EVERYTHING else exactly as in image 1:
 - the same product, shape, angle, framing, crop and background;
 - never add, remove, redraw or translate any text, letter, logo or mark.
 Return only the edited image.`;
@@ -121,8 +122,10 @@ serve(async (req) => {
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [
             { text: (before ? PROMPT_TWO : PROMPT) + material + (note ? `\nThe customer adds (follow it only where it does not break the rules above): ${note}` : '') },
-            ...(before ? [{ inline_data: { mime_type: before.mediaType, data: before.data } }] : []),
+            // Mätt 2026-11-09: with the photo FIRST, gemini-2.5-flash-image returned the photo
+            // (the design gone, agreement 0). The design goes first now; the photo is a reference.
             { inline_data: { mime_type: img.mediaType, data: img.data } },
+            ...(before ? [{ inline_data: { mime_type: before.mediaType, data: before.data } }] : []),
           ] }],
           generationConfig: {
             responseModalities: ['IMAGE'],
