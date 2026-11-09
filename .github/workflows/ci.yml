@@ -5,11 +5,17 @@ name: ci
 # cloud-save path where work goes missing). Seconds to run, no browser, no
 # secrets, no API keys.
 #
-# ⚠️ DELIBERATELY WITHOUT A paths FILTER, same as edge-guards.yml. Every
-# path-filtered workflow here is one forgotten list entry away from letting a
-# change through, and that happened for real on 2026-08-24 when the eval gate's
-# filter did not cover its own dependency tree. This job is cheap enough that
-# there is nothing to save by filtering.
+# ⚠️ NO paths INCLUDE LIST, same as edge-guards.yml. An include list is one
+# forgotten entry away from letting a change through, and that happened for
+# real on 2026-08-24 when the eval gate's filter did not cover its own
+# dependency tree. What we have instead is a paths-IGNORE list of pure prose
+# (*.md, .claude/, docs/, specs/), which can never hide code
+# (card `ci-minutes-skip-docs-uptime-worker`, 2026-11-09: 81 of 224 November
+# commits were prose only, and the Actions quota ran out on day 9).
+# The one test that reads prose, templateParity.test.js (it reads BACKLOG.md
+# to check that every known gap points at an open card), runs in pre-commit
+# via lint-staged whenever BACKLOG.md is committed, so closing a gap card
+# fails at commit time instead of in CI.
 #
 # What it deliberately does NOT run: the Playwright smoke suite (smoke.yml,
 # needs a browser), the catalog design lint (design-lint.yml, needs a browser),
@@ -19,7 +25,13 @@ name: ci
 on:
   push:
     branches: [main]
+    paths-ignore: &docs
+      - '**.md'
+      - '.claude/**'
+      - 'docs/**'
+      - 'specs/**'
   pull_request:
+    paths-ignore: *docs
   workflow_dispatch:
 
 jobs:

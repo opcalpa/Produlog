@@ -5,17 +5,23 @@ name: edge-guards
 # internet igen — vem som helst kan köra prompter på Calles OpenAI-/Anthropic-
 # konto — och det syns INTE i UI:t. Därför en egen grind.
 #
-# ⚠️ MEDVETET UTAN paths-filter. Alla andra workflows här filtrerar på sökväg,
-# och 2026-08-24 visade sig eval-grindens filter inte täcka sitt eget
-# beroendeträd → en ändring gick förbi grinden. Ett säkerhetstest ska inte
-# kunna missa en körning på grund av en lista någon glömde uppdatera. Jobbet
-# kör `node --test` utan en enda dependency och tar under en sekund, så det
-# finns ingen kostnad att spara in.
+# ⚠️ MEDVETET UTAN paths-LISTA (det som ska köras). 2026-08-24 täckte
+# eval-grindens lista inte sitt eget beroendeträd → en ändring gick förbi
+# grinden. Det som finns i stället är en IGNORE-lista med bara prosa (*.md,
+# .claude/, docs/, specs/), som aldrig kan dölja kod. Jobbet tar under en
+# sekund men debiteras som en hel minut, och 81 av 224 commits i november var
+# bara prosa (kort `ci-minutes-skip-docs-uptime-worker`, 2026-11-09).
 
 on:
   push:
     branches: [main]
+    paths-ignore: &docs
+      - '**.md'
+      - '.claude/**'
+      - 'docs/**'
+      - 'specs/**'
   pull_request:
+    paths-ignore: *docs
   workflow_dispatch:
 
 jobs:

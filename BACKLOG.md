@@ -36,6 +36,24 @@ created: 2026-11-09
 **Kvar att överväga:** uptime var 2:a timme = ca 360 min/mån (18 % av kvoten); var 4:e timme halverar. Smoke kör 1 worker på CI (workers: undefined = halva kärnorna på en 2-kärnig runner); workers: 2 kan halvera tiden men måste provköras mot flakighet.
 
 ---
+id: ci-minutes-skip-docs-uptime-worker
+status: done
+priority: P1
+tags: [cleanup, ci]
+created: 2026-11-09
+---
+## Docs-commits bygger och testar ingenting, och uptime går i en Cloudflare Worker i stället för Actions
+
+**Mätt 2026-11-09 (produlog-0b, CF-API + gh):** Pages-byggen på hela kontot: sept 106, okt 178, nov 1–9 180 (Produlog 139, Renofine 38, carlpalmquist.com 3), takt ≈ 600/mån. Planen gick inte att läsa med wrangler-OAuth (abonnemangs-API:t nekar). Pages har inga `path_excludes`. 81 av 224 commits i november rör bara `*.md`/`.claude/`/`docs/`/`specs/`, och 78 av dem rör BACKLOG.md. Actions i november: smoke 1 292 min, ci 279 (139 körningar), design-lint 187, edge-guards ≈ 138, uptime 30 körningar (GitHub hoppar över schemalagda körningar, så det var aldrig 360). Uptime anropar `/api/render-pdf` varannan timme. Ingen workflow använder en LLM-nyckel. Supabase: `pg_stat_statements` försumbar (största posten 5,9 s totalt, panelens egna frågor), ingen `storage.list` i koden.
+
+**Fix (Calle ok 2026-11-09):** (1) Pages `path_excludes` för docs via CF-API:t. (2) ci och edge-guards hoppar över docs-only-pushar (`paths-ignore`). BACKLOG.md ingår, eftersom `templateParity.test.js` flyttas till pre-commit: lint-staged kör den när BACKLOG.md committas (1,3 s), så den som stänger ett luckkort får beskedet vid commit och inte i nästa CI. (3) `workers/uptime/`: en Cloudflare Worker med cron gör uptime-kontrollen (landning, demo, bundle, render-pdf) och Supabase-pingen och larmar via `contact_messages`. `uptime.yml` och `supabase-keepalive.yml` tas bort.
+
+**End user:** ingenting syns. Bakom kulisserna fungerar övervakningen igen trots att GitHub-kvoten är slut, och anteckningar i backloggen kostar inga byggen.
+
+### Läge 2026-11-09 (produlog-0b, Opus)
+Klart. (1) Pages `path_excludes` = `*.md`, `.claude/*`, `docs/*`, `specs/*` (CF:s `*` matchar över `/`); gäller från nästa push, en push som bara rör prosa ska visas som överhoppad i Pages. (2) `paths-ignore` i ci.yml och edge-guards.yml, och lint-staged kör `templateParity.test.js` när BACKLOG.md committas. (3) Worker `produlog-uptime` driftsatt (cron `17 */2 * * *` + `23 4 * * *`, nyckeln som secret), provkörd lokalt: PDF 739 kB, Supabase 200. Larmvägen inte provkörd mot riktig mejl (samma som Actions-jobbets). Loggar: Cloudflare → Workers → produlog-uptime. Supabase Disk IO/minne/CPU ej lästa (MCP:n nere, CLI:t visar dem inte); läs i panelen under Reports.
+
+---
 id: tbl-meta-font-not-read
 status: done
 priority: P1

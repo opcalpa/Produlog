@@ -1,0 +1,25 @@
+# Uptime + Supabase-keepalive som Cloudflare Worker (kort
+# `ci-minutes-skip-docs-uptime-worker`, 2026-11-09). Ersätter uptime.yml och
+# supabase-keepalive.yml i GitHub Actions: de kostade Actions-minuter, och när
+# kvoten tog slut 9 november slutade övervakningen helt. Här kostar de inget
+# extra (Workers Paid) och står inte och faller med GitHub.
+#
+# Driftsätt: cd workers/uptime && npx wrangler deploy
+# Nyckel:    npx wrangler secret put SUPABASE_ANON_KEY  (samma publika anon-nyckel
+#            som .env.production; bara för larmet och pingen)
+# Prova:     npx wrangler dev --test-scheduled, sedan
+#            curl "http://localhost:8787/__scheduled?cron=17+*/2+*+*+*"
+name = "produlog-uptime"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = false
+
+[triggers]
+crons = ["17 */2 * * *", "23 4 * * *"]
+
+[vars]
+SITE = "https://getprodulog.com"
+SUPABASE_URL = "https://ouobcxtqrpwilwoscqsq.supabase.co"
+
+[observability]
+enabled = true

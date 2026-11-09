@@ -27,7 +27,8 @@
     "probe:floor": "node tools/listing-probe.mjs --check"
   },
   "lint-staged": {
-    "{src,tools,functions,tests}/**/*.{js,jsx,mjs}": "eslint --max-warnings 0 --no-warn-ignored"
+    "{src,tools,functions,tests}/**/*.{js,jsx,mjs}": "eslint --max-warnings 0 --no-warn-ignored",
+    "BACKLOG.md": "bash -c 'npx vitest run tests/unit/templateParity.test.js'"
   },
   "dependencies": {
     "@cloudflare/puppeteer": "^0.0.14",
