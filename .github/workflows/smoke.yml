@@ -4,17 +4,14 @@ name: smoke
 # incl. brand switch → data table → catalog pagination, /share states).
 # Runs against a local vite dev server; Supabase env comes from the committed
 # .env.production (anon key is public by design).
+#
+# ⚠️ BUDGET (2026-11-09): körs INTE på push till main. Novembers 2 000 gratisminuter
+# tog slut på nio dagar, och den här sviten stod för två tredjedelar (ca 14 min per
+# körning × varje push). Nu: på PR, manuellt, och en gång per natt om något relevant
+# ändrats. Före push körs e2e lokalt (npm run test:e2e), som korten redan kräver.
+# Ändra inte tillbaka till push utan att räkna minuterna: BACKLOG ci-minutes-smoke-nightly.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/**'
-      - 'index.html'
-      - 'tests/e2e/**'
-      - 'playwright.config.js'
-      - 'package.json'
-      - '.github/workflows/smoke.yml'
   pull_request:
     paths:
       - 'src/**'
@@ -23,6 +20,12 @@ on:
       - 'playwright.config.js'
       - 'package.json'
   workflow_dispatch:
+  schedule:
+    - cron: '41 2 * * *'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   smoke:
@@ -30,17 +33,36 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      - name: Nattkörningen hoppar över om inget relevant ändrats
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -n "$(git log --since='25 hours ago' --format=%h -- src index.html tests/e2e playwright.config.js package.json package-lock.json .github/workflows/smoke.yml)" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Inget relevant ändrat senaste 25 h, hoppar över."
+          fi
       - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
       - name: Install dependencies
+        if: steps.gate.outputs.run == 'true'
         run: npm ci
       - name: Install Playwright chromium
+        if: steps.gate.outputs.run == 'true'
         run: npx playwright install --with-deps chromium
       - name: Provide Vite env (anon-key vars from committed .env.production)
+        if: steps.gate.outputs.run == 'true'
         run: cp .env.production .env.local
       - name: Run smoke suite
+        if: steps.gate.outputs.run == 'true'
         run: npm run test:e2e
       - name: Upload traces on failure
         if: failure()

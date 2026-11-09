@@ -10,35 +10,14 @@ name: design-lint
 # Keeps evals.yml browser-free; this job installs chromium like smoke.yml does.
 # The lint runner spawns its own vite dev server (evals/lib/harness.mjs), so no
 # webServer config is needed. Remote images are stubbed in-browser → hermetic.
+#
+# ⚠️ BUDGET (2026-11-09): körs INTE på push till main. Novembers 2 000 gratisminuter
+# tog slut på nio dagar (smoke två tredjedelar, den här ca 190 min: 70 körningar à
+# ca 3 min). Nu: på PR, manuellt, och en gång per natt om något relevant
+# ändrats. Lokalt: npm run eval:design-lint.
+# Ändra inte tillbaka till push utan att räkna minuterna: BACKLOG ci-minutes-smoke-nightly.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/components/catalog/**'
-      - 'src/data/**'
-      # Storen hör hit: fixturerna renderas genom useWorkspaceStore.enterGuestMode
-      # → useCatalogPageStore, så en storeändring kan bryta varje katalog utan att
-      # röra en enda fil under components/catalog. Det hände 2026-08-27 (en
-      # persisterad seed läckte documentStyles mellan fixtures) — och fix-commiten
-      # matchade inget filter alls, så grinden stod tyst.
-      - 'src/store/useCatalogPageStore.js'
-      - 'src/store/useWorkspaceStore.js'
-      - 'src/utils/contrast.js'
-      # HELA lib, inte utvalda filer: färg- och stilhärledningen bor här
-      # (specToDocumentStyles i vibeRefine, paletteMapping, coverTreatments,
-      # grouping) och SKRIVER exakt de nycklar design-lint mäter, utan att
-      # röra components/catalog. TREDJE gången samma hål — 2026-08-27
-      # saknades src/store/**, och 2026-09-01 stod grinden tyst på commiten
-      # som lagade svart-på-svart (bara src/lib/vibeRefine.js ändrad).
-      # Varje gång har boten varit 'lägg till en fil till'; en lista som
-      # måste utökas för varje ny härledning ligger alltid ett steg efter.
-      - 'src/lib/**'
-      - 'src/dev/DevCatalogFixture.jsx'
-      - 'evals/design-lint/**'
-      - 'evals/lib/**'
-      - 'evals/design-fixtures.json'
-      - '.github/workflows/design-lint.yml'
   pull_request:
     paths:
       - 'src/components/catalog/**'
@@ -65,6 +44,12 @@ on:
       - 'evals/lib/**'
       - 'evals/design-fixtures.json'
   workflow_dispatch:
+  schedule:
+    - cron: '11 3 * * *'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   design-lint:
@@ -72,15 +57,34 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+      - name: Nattkörningen hoppar över om inget relevant ändrats
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -n "$(git log --since='25 hours ago' --format=%h -- src/components/catalog src/data src/store/useCatalogPageStore.js src/store/useWorkspaceStore.js src/utils/contrast.js src/lib src/dev/DevCatalogFixture.jsx evals/design-lint evals/lib evals/design-fixtures.json package.json package-lock.json .github/workflows/design-lint.yml)" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Inget relevant ändrat senaste 25 h, hoppar över."
+          fi
       - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
       - name: Install dependencies
+        if: steps.gate.outputs.run == 'true'
         run: npm ci
       - name: Install Playwright chromium
+        if: steps.gate.outputs.run == 'true'
         run: npx playwright install --with-deps chromium
       - name: Provide Vite env (anon-key vars from committed .env.production)
+        if: steps.gate.outputs.run == 'true'
         run: cp .env.production .env.local
       - name: Run design-lint
+        if: steps.gate.outputs.run == 'true'
         run: npm run eval:design-lint

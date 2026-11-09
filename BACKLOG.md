@@ -21,6 +21,21 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 **Dom (Fable):** popupen är fel form. Den frågar EFTER handlingen om det UI:t borde sagt FÖRE (säg vad som händer), den slår på det vanligaste fallet så Vanessa trycker förvalet varje gång, och mekanismen finns redan i koden men syns inte: `nameStyle` faller tillbaka på `headerFontFamily` som faller tillbaka på `fontFamily` (roleTypography.js), och de två katalogvida fonterna ligger under Varumärke i roten (a1:s `inspector/CatalogRoot.jsx`, steg 1). Scope ska vara en PLATS I STEGEN (brödsmulan uppåt, INSIDE-chipsen nedåt), aldrig en dialog. Det som saknas är att rollens fontval visar vad det ärver och erbjuder lyftet inline, efter, med ett klick (Canvas "Apply to all pages", inte en ruta). Meta-fyndet är en kontroll som ljuger i tabellmallen (mätt nedan), inte en del av scope-frågan.
 
 ---
+id: ci-minutes-smoke-nightly
+status: done
+priority: P1
+tags: [cleanup, ci]
+created: 2026-11-09
+---
+## CI-minuterna tog slut 9 november: smoke och design-lint körs på natten och på PR, inte på varje push
+
+**Mätt 2026-11-09 (pa-e6, GitHubs billing-API):** november nådde 2 000 av 2 000 gratisminuter på nio dagar, varav 1 974 i Produlog. Actions körs inte i privata repon förrän 1 december. Smoke tog 1 292 min (79 körningar à ca 14 min, varav själva sviten 777 s; Playwright-installationen bara 21 s, så cache lönar sig inte). Våren låg på 250–450 min/mån totalt. 225 commits 1–9 nov, varav 81 bara docs/BACKLOG.
+
+**Gjort:** smoke.yml och design-lint.yml triggas av pull_request, workflow_dispatch och ett nattligt schema (02:41 UTC) som hoppar över om inget relevant ändrats senaste 25 h (ca 1 min/natt). concurrency med cancel-in-progress. Pushar till main kör inte längre webbläsarsviterna, och e2e körs redan lokalt före push enligt korten. ci och edge-guards orörda: de är medvetet ofiltrerade, och templateParity.test.js läser BACKLOG.md, så paths-ignore för .md vore exakt hålet ci.yml varnar för.
+
+**Kvar att överväga:** uptime var 2:a timme = ca 360 min/mån (18 % av kvoten); var 4:e timme halverar. Smoke kör 1 worker på CI (workers: undefined = halva kärnorna på en 2-kärnig runner); workers: 2 kan halvera tiden men måste provköras mot flakighet.
+
+---
 id: tbl-meta-font-not-read
 status: done
 priority: P1
