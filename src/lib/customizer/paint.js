@@ -374,3 +374,34 @@ export function snapToPalette(theirs, mask, palette, { ground = null, min = 0.5,
   }
   return out;
 }
+
+/**
+ * Kort custom-polish-mark-as-print: did the AI keep the customer's MARK? Inside `mask`,
+ * each pixel is ink when it is nearer one of the mark's `prints` than the `ground`
+ * (chroma first, as in snapToPalette). The answer is the IoU of ours and theirs: 1 =
+ * the same mark, lit differently; low = the AI moved, redrew or dropped it.
+ */
+export function markAgreement(ours, theirs, mask, prints, ground) {
+  if (!prints.length || !ground) return 0;
+  const labs = prints.map(([r, g, b]) => srgbToLab(r, g, b));
+  const gl = srgbToLab(...ground);
+  const isInk = (d, i) => {
+    const L = srgbToLab(d[i], d[i + 1], d[i + 2]);
+    const dist = (q) => Math.hypot(L[1] - q[1], L[2] - q[2]) + Math.abs(L[0] - q[0]) * 0.25;
+    return Math.min(...labs.map(dist)) < dist(gl);
+  };
+  let inter = 0; let uni = 0;
+  for (let p = 0, i = 0; p < mask.length; p++, i += 4) {
+    if (mask[p] <= 127) continue;
+    const a = isInk(ours.data, i); const b = isInk(theirs.data, i);
+    if (a && b) inter++; if (a || b) uni++;
+  }
+  return uni ? inter / uni : 0;
+}
+
+/** The average colour of `img` inside `mask` (0/255), or null when empty. */
+export function meanColour(img, mask) {
+  let r = 0; let g = 0; let b = 0; let n = 0;
+  for (let p = 0, i = 0; p < mask.length; p++, i += 4) if (mask[p] > 127) { r += img.data[i]; g += img.data[i + 1]; b += img.data[i + 2]; n++; }
+  return n ? [r / n, g / n, b / n] : null;
+}

@@ -772,3 +772,51 @@ describe('mönstret följer ytan men behåller klubbens färger (custom-polish-p
     expect(at(2)).toEqual([235, 236, 238]); // lädret orört
   });
 });
+
+import { smoothMask } from '../../src/lib/customizer/mask.js';
+import { smoothContour } from '../../src/lib/customizer/contour.js';
+describe('custom-brush-smooth-edge: the hand wobbles, the edge does not', () => {
+  const edgeLen = (m, w, h) => { let n = 0; for (let y = 0; y < h; y++) for (let x = 1; x < w; x++) if ((m[y * w + x] > 127) !== (m[y * w + x - 1] > 127)) n++; for (let y = 1; y < h; y++) for (let x = 0; x < w; x++) if ((m[y * w + x] > 127) !== (m[(y - 1) * w + x] > 127)) n++; return n; };
+  it('smoothMask removes small teeth and keeps the area', () => {
+    const w = 120; const h = 120; const m = new Uint8Array(w * h);
+    for (let y = 20; y < 100; y++) for (let x = 20; x < 100; x++) m[y * w + x] = 255;
+    // teeth along the top edge, 2 px deep every 4 px
+    for (let x = 20; x < 100; x += 4) for (let y = 18; y < 20; y++) { m[y * w + x] = 255; m[y * w + x + 1] = 255; }
+    const out = smoothMask(m, w, h, 3);
+    expect(edgeLen(out, w, h)).toBeLessThan(edgeLen(m, w, h) * 0.85);
+    const area = (a) => a.reduce((n, v) => n + (v > 127), 0);
+    expect(Math.abs(area(out) - area(m)) / area(m)).toBeLessThan(0.03);
+  });
+  it('smoothContour keeps sharp corners and rounds gentle bends', () => {
+    // a square with a wobbly top side: corners turn 90°, wobbles < 60°
+    const sq = [[0, 0], [25, 3], [50, -2], [75, 2], [100, 0], [100, 100], [0, 100]];
+    const out = smoothContour(sq, { corner: 60, passes: 2 });
+    for (const c of [[0, 0], [100, 0], [100, 100], [0, 100]]) expect(out.some(([x, y]) => x === c[0] && y === c[1])).toBe(true);
+    // the wobble is damped: the top side's points stay within ±2 px of y=0
+    const top = out.filter(([x, y]) => x > 10 && x < 90 && y < 10);
+    expect(Math.max(...top.map(([, y]) => Math.abs(y)))).toBeLessThan(3);
+  });
+});
+
+import { markAgreement, meanColour } from '../../src/lib/customizer/paint.js';
+describe('custom-polish-mark-as-print: the mark is the customer\'s shape, not its pixels', () => {
+  const img = (w, h, f) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const [r, g, b] = f(x, y); const i = (y * w + x) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; } return { width: w, height: h, data: d }; };
+  const all = (w, h) => new Uint8Array(w * h).fill(255);
+  const maroon = [110, 20, 40]; const white = [240, 240, 240];
+  it('the same mark under different light agrees', () => {
+    const ours = img(20, 20, (x) => (x < 10 ? maroon : white));
+    const theirs = img(20, 20, (x, y) => (x < 10 ? maroon.map((c) => c * 0.8 + y) : white.map((c) => c - 30 + y)));
+    expect(markAgreement(ours, theirs, all(20, 20), [maroon], white)).toBeGreaterThan(0.95);
+  });
+  it('a mark the AI moved or dropped does not', () => {
+    const ours = img(20, 20, (x) => (x < 10 ? maroon : white));
+    const moved = img(20, 20, (x) => (x >= 10 ? maroon : white));
+    const gone = img(20, 20, () => white);
+    expect(markAgreement(ours, moved, all(20, 20), [maroon], white)).toBeLessThan(0.1);
+    expect(markAgreement(ours, gone, all(20, 20), [maroon], white)).toBe(0);
+  });
+  it('meanColour reads the ground under a mask', () => {
+    const a = img(4, 1, (x) => (x < 2 ? [0, 0, 0] : [200, 100, 50]));
+    expect(meanColour(a, new Uint8Array([0, 0, 255, 255]))).toEqual([200, 100, 50]);
+  });
+});

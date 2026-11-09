@@ -46,11 +46,11 @@ Return only the edited image.`;
 const PROMPT_TWO = `You are retouching a product photo for a premium wholesale catalog.
 Image 1 is the product before the design. Image 2 is the same product with the final design applied: custom colours, logos and patterns.
 Return image 2 as a real studio photograph of the finished product. The design is matte ink printed on the material: let the material's grain, creases and the shadow under the collar from image 1 continue across the printed and coloured areas.
-Printed patterns (stripes, checks, dots, motifs) are printed ON the material: let them follow its surface, bend with its curves and disappear under seams, the collar and the laces, the way a real printed panel would. Keep their colours exactly.
+Printed patterns (stripes, checks, dots, motifs, repeated logos) are printed ON the material: let them follow its surface, bend with its curves and disappear under seams, the collar and the laces, the way a real printed panel would. Keep their colours exactly.
+Logos and emblems are printed or embroidered ON the material too, not stickers on top: they take the material's light, shadow and grain and follow its curve. Keep each one the same mark: same outline, same colours, same place, same size, same count.
 Where an area's edge in image 2 is rough or misses a seam that image 1 shows, let the print end at that seam.
 Keep EVERYTHING else exactly as in image 2:
 - the same product, shape, angle, framing, crop and background;
-- every logo and emblem: same shape, same colours, same position, same size, same count;
 - never add, remove, redraw or translate any text, letter, logo or mark.
 Return only the edited image.`;
 

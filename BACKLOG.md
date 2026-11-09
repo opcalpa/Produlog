@@ -216,8 +216,11 @@ status: todo
 priority: P1
 tags: [custom, polish, ai, arbetshäst]
 created: 2026-11-09
+owner: produlog-4c [399bee]
+claimed: 2026-11-09 15:28
 ---
 ## Putsen gör märket till tryck på materialet, inte en dekal: AI:ns version släpps igenom när formen håller
+Rör: src/components/customizer/ src/lib/customizer/ supabase/functions/custom-polish/ evals/custom-real/ tests/unit/customizer.test.js
 
 **Mätt 2026-11-09 (kod + Calles skärmdump):** `polishNow` klistrar tillbaka allt `isMark` (logga, loggmönster) med `relight(min 0,8, max 1,2, grain 0,15)`; `PROMPT_TWO` säger "every logo and emblem: same shape, same colours, same position, same size". Lejonet på hälen och loggmönstret på tåhättan är identiska före och efter putsen. Skyddsräcke v2 skyddade pixlarna, det skulle skydda formen.
 
@@ -228,9 +231,12 @@ created: 2026-11-09
 **Mått före done:** AI-märket vinner parvis ≥ 4/6 mot dekalen i båda fallen, drift < 38, inget märke tappat eller tillagt (antal ur `logoDrift`).
 **End user:** efter "Gör den till en riktig produkt" ser loggan och mönstret ut att vara tryckta på skon, med skons ljus och läderstruktur, men det är fortfarande exakt din logga.
 
+### Läge 2026-11-09 (produlog-4c, Opus)
+Byggt (klient + prompt), VÄNTAR på driftsättning + mätning. `markAgreement` (IoU av bläck mot underlag, Lab-avstånd som `snapToPalette`) + `meanColour` i `paint.js`, testade. `polishNow`: loggor och loggmönster släpps igenom som AI:ns tryck, snäppta till märkets färger (tint eller loggans palett), när överensstämmelsen ≥ 0,85 och driften < 38; annars vår version med bredare ljus/korn (0,6–1,4, korn 0,3). Utfallet per märke ligger i `data-custom-polish-marks` och i spårningen (`marksPrinted`). `PROMPT_TWO`: loggor är tryck/brodyr PÅ materialet, samma märke. Kvar: (a) Calle driftsätter `custom-polish`; (b) en puts inloggad på tåhättan + lejonet, läs `data-custom-polish-marks`; (c) fallet `evals/custom-real/shots/tour-cap-toe/` med decal.png (före) och print.png (efter) → domaren parvis.
+
 ---
 id: custom-brush-smooth-edge
-status: todo
+status: done
 priority: P1
 tags: [custom, brush, mask, ui-proffs, arbetshäst]
 created: 2026-11-09
@@ -257,6 +263,9 @@ KLART. Toppraden: "Lägg i katalogen" (enda fyllda knappen; har kunden ett namn 
 
 ### Läge 2026-11-09 (produlog-4c, Opus)
 KLART. `SelectedBar` ovanför det markerade (position ur layoutmått + `view`, följer zoom): logga = Loggans färg · Som filen · palettens färger + vitt/svart (klick = En färg) · egen färg · Behåll konturen · ⋯; färg/mönster = färgerna; yta = Kanten. Mätt: ⌘V + ett klick = färgad logga utan att lämna bilden (e2e "loggans färg ett klick från loggan").
+
+### Läge 2026-11-09 (produlog-4c, Opus)
+KLART. (1) `smoothMask` i `mask.js`: två boxblur + tröskel efter penseldragen, radie = min(foto/400, minsta penseln/4) så en prick förblir en prick; test: tänder borta, area ±3 %. (Penseldragen var redan avstånd-till-segment, inte stämplar; det hackiga var handens darr.) (2) `smoothContour` i `contour.js` (Chaikin ×2, hörn ≥ 60° står kvar) + knappen "Jämna till kanten" i raden ovanför en markerad yta och i Formen: mask → kontur → jämnad → ytan blir punkter, ett ångra-steg. Provat: en darrig penselslinga runt tåhättan → 41 punkter, jämn kant. (3) Kantens förval: pensel/kontur = Under söm, klick = Tryckt.
 
 ---
 id: ci-minutes-smoke-nightly

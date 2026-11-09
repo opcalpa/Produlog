@@ -155,3 +155,30 @@ export function overlapShare(a, b) {
   for (let i = 0; i < a.length; i++) { if (a[i]) aa++; if (b[i]) bb++; if (a[i] && b[i]) inter++; }
   return Math.min(aa, bb) ? inter / Math.min(aa, bb) : 0;
 }
+
+/**
+ * Kort custom-brush-smooth-edge, "Jämna till kanten": a closed polygon with its
+ * gentle bends rounded (Chaikin, `passes` times) and its sharp corners kept. A
+ * corner is a point where the direction turns by `corner` degrees or more; it
+ * stays exactly where it was, so a cap toe keeps its point and loses its wobble.
+ */
+export function smoothContour(pts, { corner = 60, passes = 2 } = {}) {
+  if (!pts || pts.length < 4) return (pts || []).slice();
+  const turn = (a, b, c) => {
+    const u = Math.atan2(b[1] - a[1], b[0] - a[0]); const v = Math.atan2(c[1] - b[1], c[0] - b[0]);
+    let d = Math.abs(v - u) * (180 / Math.PI); if (d > 180) d = 360 - d; return d;
+  };
+  let ring = pts.map((p, i) => ({ p, hard: turn(pts[(i - 1 + pts.length) % pts.length], p, pts[(i + 1) % pts.length]) >= corner }));
+  for (let k = 0; k < passes; k++) {
+    const out = [];
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i]; const b = ring[(i + 1) % ring.length];
+      if (a.hard) out.push(a);
+      const q = [a.p[0] * 0.75 + b.p[0] * 0.25, a.p[1] * 0.75 + b.p[1] * 0.25];
+      const r = [a.p[0] * 0.25 + b.p[0] * 0.75, a.p[1] * 0.25 + b.p[1] * 0.75];
+      out.push({ p: q, hard: false }, { p: r, hard: false });
+    }
+    ring = out;
+  }
+  return ring.map(({ p }) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
+}

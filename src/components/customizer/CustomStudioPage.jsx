@@ -29,11 +29,11 @@ import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customize
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
 import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from '../../lib/transformGesture';
 import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea } from '../../lib/customizer/mask';
-import { maskToPolygon, pickParts } from '../../lib/customizer/contour';
+import { maskToPolygon, pickParts, smoothContour, simplifyClosed } from '../../lib/customizer/contour';
 import { logosInUse, swapLogo, clubColours } from '../../lib/customizer/club';
 import TryLinkQr from './TryLinkQr';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
-import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight, snapToPalette } from '../../lib/customizer/polish';
+import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight, snapToPalette, markAgreement, meanColour } from '../../lib/customizer/polish';
 import { nearestAspect, padToAspect, hexToRgb } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
@@ -280,7 +280,7 @@ function MoreMenu({ label, children }) {
  * A logo: As the file · swatches (= one colour) · keep the outline. A colour or a
  * pattern: swatches. An area: its edge. ⋯ opens everything in the panel.
  */
-function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore }) {
+function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, onSmooth }) {
   const sw = (c, active, onClick) => (
     <button key={c} type="button" title={c} onClick={onClick} aria-pressed={active}
       className={`w-5 h-5 rounded-full border ${active ? 'ring-2 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--bg)]' : ''} border-[var(--line)]`} style={{ background: c }} />
@@ -319,6 +319,8 @@ function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore }
           <button key={k} type="button" title={s.edgeHints[k]} onClick={() => setZone(zone.id, { edge: k })}
             className={`${seg} ${(zone.edge || 'soft') === k ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)]'}`}>{s.edges[k]}</button>
         ))}
+        <span className="w-px h-4 bg-[var(--line)]" />
+        <button type="button" className={`${seg} text-[var(--fg-2)] hover:bg-[var(--bg-2)]`} title={s.smoothEdgeTip} onClick={() => onSmooth(zone.id)} data-custom-smooth-edge>{s.smoothEdge}</button>
       </>
     );
   }
@@ -1336,7 +1338,7 @@ export default function CustomStudioPage() {
   const addZone = () => {
     // Kort custom-area-brush-first: a rough brush cannot go wrong; the wand took the
     // whole white Tour shoe (mocka L≈205 vs läder L≈225, Calle 2026-11-06).
-    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind: 'paint', combine: true, strokes: [], tolerance: 22, feather: 1, edge: 'print' };
+    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind: 'paint', combine: true, strokes: [], tolerance: 22, feather: 1, edge: 'seam' };
     patch((r) => { r.zones.push(z); return r; });
     setSelected({ type: 'zone', id: z.id });
   };
@@ -1379,6 +1381,21 @@ export default function CustomStudioPage() {
   // A slider drag sends many changes: one undo step per control (same key).
   const setLayer = (id, fields) => patch((r) => { Object.assign(r.layers.find((l) => l.id === id), fields); return r; }, { key: `layer:${id}:${Object.keys(fields).join(',')}` });
   const setZone = (id, fields) => patch((r) => { Object.assign(r.zones.find((z) => z.id === id), fields); return r; }, { key: `zone:${id}:${Object.keys(fields).join(',')}` });
+  /**
+   * Kort custom-brush-smooth-edge, "Jämna till kanten": the area as drawn → its outline
+   * → gentle bends rounded, sharp corners kept → an outline with points one can drag.
+   * One undo step; the strokes and clicks are folded into the points.
+   */
+  const smoothEdge = (zoneId) => {
+    const cache = cacheRef.current; const z = recipe.zones.find((q) => q.id === zoneId);
+    if (!cache || !z) return;
+    const { width: W, height: H } = cache.base;
+    const poly = maskToPolygon(cache.zone(z).mask, W, H, [], { maxPts: 80 });
+    if (poly.length < 3) return;
+    const pts = simplifyClosed(smoothContour(poly, { corner: 60, passes: 2 }), 0.8).map(([x, y]) => [Math.round(x), Math.round(y)]);
+    patch((r) => { const q = r.zones.find((t) => t.id === zoneId); Object.assign(q, { kind: 'poly', combine: true, pts, strokes: [], seeds: [], subtract: [], edge: q.edge || 'seam' }); return r; });
+    setStatus(s.smoothEdgeDone);
+  };
   /** Kort custom-auto-zones: the clicks → SAM in the browser → an editable outline. */
   /**
    * Kort custom-ai-snap-edge: the rough painting is the prompt, and the answer is
@@ -1662,11 +1679,43 @@ export default function CustomStudioPage() {
       const panel = new Uint8Array(W * H); // relit: inside logo-pattern panels
       const freeMask = new Uint8Array(W * H); // generic pattern panels: the AI's geometry
       const freePanels = [];
+      const marks = []; // per mark: did the AI's print stay (kort custom-polish-mark-as-print)
+      const MARK_AGREE = 0.85;
+      /** The mark's print colours: its tint, or the logo's own palette. */
+      const markPrints = (l) => {
+        const lg = recipe.logos?.[l.logo];
+        const own = (lg?.palette || []).map(hexToRgb);
+        if (l.tint) return l.tintMode === 'keepInk' ? [hexToRgb(l.tint), ...own.slice(0, 1)] : [hexToRgb(l.tint)];
+        if (l.kind === 'pattern' && l.colorA && !own.length) return [hexToRgb(l.colorA)];
+        return own.length ? own : [hexToRgb(l.colorA || '#1d1d1f')];
+      };
+      /** What the mark sits on: the area's colour layer, else the material without marks. */
+      const groundOf = (z, zm) => {
+        const c = vis.find((q) => q.kind === 'color' && q.zone === z.id);
+        if (c) return hexToRgb(c.color);
+        const bin = new Uint8Array(W * H); for (let p = 0; p < bin.length; p++) bin[p] = zm[p] > 127 ? 255 : 0;
+        return meanColour(bare, bin);
+      };
       for (const l of vis) {
         if (l.kind !== 'pattern') continue;
         const z = zoneById(recipe, l.zone); if (!z) continue;
         const zm = cache.zone(z).mask;
         if (isMark(l)) {
+          // Kort custom-polish-mark-as-print: the mark is the customer's SHAPE, not its
+          // pixels. When the AI kept it (same ink, little drift), its print stays, in the
+          // mark's own colours; otherwise ours comes back as before.
+          const prints = markPrints(l);
+          const ground = groundOf(z, zm);
+          const bin = new Uint8Array(W * H); for (let p = 0; p < bin.length; p++) bin[p] = zm[p] > 127 ? 255 : 0;
+          const agree = markAgreement(ours, theirs, bin, prints, ground);
+          const dist = logoDrift(ours, theirs, bin);
+          if (agree >= MARK_AGREE && dist < DRIFT_LIMIT) {
+            marks.push({ id: l.id, kind: 'pattern', agree: Math.round(agree * 100) / 100, drift: Math.round(dist), print: true });
+            for (let p = 0; p < zm.length; p++) if (zm[p] > freeMask[p]) freeMask[p] = zm[p];
+            freePanels.push({ l, z, zm, prints, ground });
+            continue;
+          }
+          marks.push({ id: l.id, kind: 'pattern', agree: Math.round(agree * 100) / 100, drift: Math.round(dist), print: false });
           const m = featherMask(growMask(zm, W, H, Math.round((l.size || 40) * 0.6)), W, H, 2);
           for (let p = 0; p < m.length; p++) { if (m[p] > alpha[p]) alpha[p] = m[p]; if (zm[p] > panel[p]) panel[p] = zm[p]; }
         } else {
@@ -1687,7 +1736,8 @@ export default function CustomStudioPage() {
       let lit = keepColour(ours, theirs, featherMask(cmask, W, H, 3));
       // Generic patterns: the AI's print, in the pattern's colours (plus any colour layer
       // in the same area, which is the print's ground).
-      for (const { l, z, zm } of freePanels) {
+      for (const { l, z, zm, prints: markP, ground: markG } of freePanels) {
+        if (markP) { lit = snapToPalette(lit, featherMask(zm, W, H, 2), markP, { ground: markG }); continue; }
         const prints = [l.colorA || '#1d1d1f', l.colorB, ...vis.filter((q) => q.kind === 'color' && q.zone === z.id).map((q) => q.color)].filter(Boolean).map(hexToRgb);
         let ground = null;
         if (!l.colorB && !vis.some((q) => q.kind === 'color' && q.zone === z.id)) {
@@ -1720,12 +1770,23 @@ export default function CustomStudioPage() {
       }
       let baked = pasteBack(ours, lit, alpha);
       if (panelSoft.some((v) => v)) baked = relight(ours, lit, panelSoft, { onto: baked });
-      // Logos: a narrower band (the AI's light may only shade the customer's mark).
-      if (hasInk) baked = relight(ours, lit, inkA, { min: 0.8, max: 1.2, grain: 0.15, onto: baked });
+      // Logos (kort custom-polish-mark-as-print): printed ON the material when the AI kept
+      // the mark: its pixels, snapped to the logo's colours, so it takes the leather's light,
+      // grain and curve. Otherwise ours, relit with the material's light and grain.
+      const logos = vis.filter((l) => l.kind === 'logo');
+      if (hasInk && logos.length) {
+        const prints = [...new Map(logos.flatMap(markPrints).map((c) => [c.join(','), c])).values()];
+        const ground = meanColour(bare, inkMask);
+        const agree = markAgreement(ours, theirs, inkMask, prints, ground);
+        const print = agree >= MARK_AGREE && !drift;
+        marks.push({ kind: 'logo', agree: Math.round(agree * 100) / 100, drift: Math.round(distance), print });
+        if (print) baked = pasteBack(snapToPalette(lit, inkA, prints, { ground }), baked, inkA);
+        else baked = relight(ours, lit, inkA, { min: 0.6, max: 1.4, grain: 0.3, onto: baked });
+      }
       const img = canvasOf(baked);
-      setPolish({ key, img, drift: false, moved: drift || inventedPx > W * H * 0.0005, invented: inventedPx, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model });
+      setPolish({ key, img, drift: false, moved: drift || inventedPx > W * H * 0.0005, invented: inventedPx, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks });
       setShowAi(true);
-      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', relit: true, note: !!polishNote.trim(), drift, invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', relit: true, marksPrinted: marks.filter((m) => m.print).length, marks: marks.length, note: !!polishNote.trim(), drift, invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
       setStatus(frame ? s.polishFrame : (drift || inventedPx > W * H * 0.0005) ? s.polishPutBack : '');
     } catch (e) {
       console.warn('[custom] polish failed', e);
@@ -1925,7 +1986,7 @@ export default function CustomStudioPage() {
       if (!selZone) setSelected({ type: 'zone', id: target.id });
       return;
     }
-    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind, combine: true, strokes: [], pts: [], seeds: [], tolerance: 22, feather: 1, edge: 'print' };
+    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind, combine: true, strokes: [], pts: [], seeds: [], tolerance: 22, feather: 1, edge: kind === 'wand' ? 'print' : 'seam' };
     toolZoneRef.current = z.id;
     patch((r) => { r.zones.push(z); return r; });
     setSelected({ type: 'zone', id: z.id });
@@ -2055,7 +2116,7 @@ export default function CustomStudioPage() {
         >
           {recipe.photo && !picking && barAt && (selLayer || selZone) && (
             <SelectedBar s={s} at={barAt} layer={selLayer} zone={selZone} swatches={barSwatches}
-              setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} />
+              setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} onSmooth={smoothEdge} />
           )}
           {recipe.photo && !picking && (
             <ToolPalette s={s} tool={selZone ? (selZone.kind || 'wand') : 'select'} onPick={pickTool}
@@ -2353,6 +2414,7 @@ export default function CustomStudioPage() {
                   <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
                     <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
                     {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
+                    <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full mb-2" disabled={!isDrawn(selZone)} title={s.smoothEdgeTip} onClick={() => smoothEdge(selZone.id)}>{s.smoothEdge}</button>
                     <div className="mb-2 flex items-center gap-1" data-custom-ai-zone>
                       <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={aiBusy || !isDrawn(selZone)} onClick={aiZone} data-custom-ai-snap={aiSnaps(selZone) ? '' : undefined}>
                         {aiBusy ? <Working label={s.aiFinding} /> : aiSnaps(selZone) ? s.aiSnap : s.aiFind}
@@ -2392,7 +2454,7 @@ export default function CustomStudioPage() {
 
         {recipe.photo && (
           <Section {...sec('polish')} title={s.secPolish} hint={s.polishHint}>
-            <div data-custom-polish data-custom-polish-distance={polish?.distance ?? ''} data-custom-polish-size={polish?.size || ''}>
+            <div data-custom-polish data-custom-polish-distance={polish?.distance ?? ''} data-custom-polish-size={polish?.size || ''} data-custom-polish-marks={polish?.marks ? JSON.stringify(polish.marks) : ''}>
               {/* Kort custom-make-it-real-button: THE promoted action of the panel. */}
               <div className="flex items-center gap-1 mb-2">
                 <button type="button" className="pl-btn pl-btn-sm flex-1" disabled={realBusy || polishBusy || aiBusy || !recipe.layers.length} onClick={makeReal} data-custom-make-real>

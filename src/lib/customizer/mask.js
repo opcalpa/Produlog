@@ -307,11 +307,32 @@ export function zoneMask(img, zone) {
     for (let i = 0; i < m.length; i++) if (cut[i]) m[i] = 0;
   }
   // Brush strokes correct any base (paint zones are only strokes).
-  if (zone.strokes?.length) applyStrokes(m, w, h, zone.strokes);
+  if (zone.strokes?.length) {
+    applyStrokes(m, w, h, zone.strokes);
+    // Kort custom-brush-smooth-edge: the hand wobbles; the edge should not.
+    // Never smooth away what is smaller than the brush itself (a dot is a dot).
+    const finest = Math.min(...zone.strokes.map((st) => st.size || 20));
+    m = smoothMask(m, w, h, Math.min(Math.round(Math.max(w, h) / 400), Math.floor(finest / 4)));
+  }
   // Kort custom-edge-treatment: 'print' and 'seam' end hard like a real print
   // (a 1 px antialiased edge); 'soft' or no key = the feather slider, as before.
   if (zone.edge === 'print' || zone.edge === 'seam') return crispEdge(featherMask(m, w, h, 1));
   return featherMask(m, w, h, zone.feather ?? 1);
+}
+
+/**
+ * Kort custom-brush-smooth-edge: a hand-painted area gets a clean edge. Two box
+ * blurs (≈ a gaussian) of radius r and a threshold at the middle: wobbles smaller
+ * than r go, the shape and its area stay (a straight edge stays where it was).
+ */
+export function smoothMask(mask, w, h, r = 4) {
+  if (r <= 0) return mask.slice();
+  const bin = new Uint8Array(mask.length);
+  for (let i = 0; i < mask.length; i++) bin[i] = mask[i] > 127 ? 255 : 0;
+  const b = featherMask(featherMask(bin, w, h, r), w, h, r);
+  const out = new Uint8Array(mask.length);
+  for (let i = 0; i < b.length; i++) out[i] = b[i] >= 128 ? 255 : 0;
+  return out;
 }
 
 /** A blurred mask made crisp again: the ramp is squeezed to ~1 px, still antialiased. */
