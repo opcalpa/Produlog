@@ -314,6 +314,20 @@ created: 2026-11-09
 **Fix:** (1) `PROMPT_FREE` i `custom-polish` (`mode:'free'`): "Render image 2 as a new studio photograph of this exact product, same view and construction, with the design made as real print and embroidery; the material may change where the design says so." Ingen paste-back i edgen. (2) Klienten: tredje knapp i växeln "AI:ns tolkning", rad "Fri tolkning: kan avvika i detaljer. Produktbilden är Min version." Mätt och visat per märke: `markAgreement`, `logoDrift`, `inventedMarks` → "Loggan: 92 % lik". Märken som föll under 0,85 klistras tillbaka (samma väg som putsen) och raden säger det. (3) Spara/Lägg i katalogen tar aldrig den fria bilden utan att användaren valt fliken och bekräftat "Använd tolkningen som produktbild". (4) Domaren: variant `free` mot `print` och `decal` på maja-checks och tour-cap-toe; lyfts till riktigt alternativ bara vid ≥ 4/6 parvis OCH märke ≥ 0,85 på båda.
 **End user:** en tredje bild visar hur AI:n själv skulle göra skon, tydligt märkt att den kan avvika; din egen version är fortfarande den som sparas.
 
+---
+id: custom-fit-fill-export
+status: done
+priority: P1
+tags: [custom, ux, export, mask]
+created: 2026-11-09
+---
+## Täckning på färg, klick utanför avmarkerar, bilden ut snabbt, och "Passa mot grannarna"
+
+**Calle 2026-11-09 kl. 16:10–16:20:** "när jag lagt på en färg vill jag kunna ändra opacitet, och klicka bort menyn genom att klicka utanför"; "har vi gjort det enkelt att exportera det man skissat som JPG eller PDF, om Fabian eller Gustav vill skicka vidare snabbt?"; och skärmbilden med burgundyn: glipor mot hälkappan, mot snörkanten och framme; "skulle den kunna justera tillbaka mot grannen om jag råkat rita lite utanför?"
+
+### Läge 2026-11-09 (produlog-4c, Opus)
+KLART. (1) Raden ovanför det markerade: Täckning för färg, mönster och logga, Glans för färg (`data-custom-bar-slider`); Täckning även i färgens inspektor. (2) Klick på scenen utanför bilden = avmarkera. (3) ⋯ uppe till höger: Kopiera bilden (urklipp, ⌘V i mejl/chatt) · Dela bilden… (där webbläsaren kan dela filer) · Ladda ner som JPG (vit bakgrund) · PNG; filnamn = kundens/produktens namn; alltid den version som visas. Händelse `CUSTOM_EXPORT {how}`. PDF medvetet inte (en bild på en sida = JPG). (4) `fitToNeighbours` i `mask.js` (4 enhetstester): smala glipor (≤ 0,8 % av bilden) mot grannyta, produktkant eller söm i fotot fylls, växten stannar vid sömmar; ett smalt överlapp på grannen ges tillbaka. Knappen "Passa mot grannarna" i raden ovanför en yta och i Formen, ett ångra-steg, en lätt utjämning efteråt. Kvar (P3): röd hårlinje som visar gliporna innan man trycker; automatisk passning efter varje penseldrag om knappen visar sig rätt.
+
 ## ▶ FONTEN I HELA KATALOGEN 2026-11-06 — Calles reflektion över inspektorn, Fable-dom, två kort på arbetshästen
 
 **Calle 2026-11-06 (skärmbild, tabellmallen, goatlane):** "default use case är att styra hela katalogen via jätteenkla ändringar eller enbart ett val av mall. Klickar man på ett produktnamn får man ändra bara produktnamn, men hur ska en ny användare förstå hur man får fonten i hela katalogen?" Plus förslaget: ska en fontändring på Produktnamn (alla) alltid ge en popup med valen alla produktnamn / all produktinfo / hela katalogen? Och fyndet: byte av font på Meta ändrar ingenting.

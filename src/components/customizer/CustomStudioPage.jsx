@@ -28,7 +28,7 @@ import { getActiveWorkspaceId } from '../../lib/workspaceKey';
 import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
 import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from '../../lib/transformGesture';
-import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea } from '../../lib/customizer/mask';
+import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea, fitToNeighbours } from '../../lib/customizer/mask';
 import { maskToPolygon, pickParts, smoothContour, simplifyClosed, partPrompts } from '../../lib/customizer/contour';
 import { logosInUse, swapLogo, clubColours } from '../../lib/customizer/club';
 import TryLinkQr from './TryLinkQr';
@@ -280,7 +280,7 @@ function MoreMenu({ label, children }) {
  * A logo: As the file · swatches (= one colour) · keep the outline. A colour or a
  * pattern: swatches. An area: its edge. ⋯ opens everything in the panel.
  */
-function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, onSmooth }) {
+function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, onSmooth, onFit }) {
   const sw = (c, active, onClick) => (
     <button key={c} type="button" title={c} onClick={onClick} aria-pressed={active}
       className={`w-5 h-5 rounded-full border ${active ? 'ring-2 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--bg)]' : ''} border-[var(--line)]`} style={{ background: c }} />
@@ -292,6 +292,13 @@ function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, 
     </label>
   );
   const seg = 'text-[11px] px-2 py-1 rounded';
+  const mini = (label, value, onChange, id) => (
+    <label key={id} className="flex items-center gap-1 text-[11px] text-[var(--fg-3)] pl-1" title={`${label} ${Math.round(value * 100)} %`} data-custom-bar-slider={id}>
+      <span>{label}</span>
+      <input type="range" min={0} max={1} step={0.05} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-16" />
+      <span className="tabular-nums w-8 text-right text-[var(--fg-2)]">{Math.round(value * 100)}%</span>
+    </label>
+  );
   let body = null;
   if (layer?.kind === 'logo') {
     const mode = !layer.tint ? 'own' : layer.tintMode === 'keepInk' ? 'keepInk' : 'one';
@@ -308,10 +315,12 @@ function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, 
       </>
     );
   } else if (layer?.kind === 'color') {
-    body = <>{swatches.map((c) => sw(c, layer.color === c, () => setLayer(layer.id, { color: c })))}{picker(layer.color, (c) => setLayer(layer.id, { color: c }))}</>;
+    body = <>{swatches.map((c) => sw(c, layer.color === c, () => setLayer(layer.id, { color: c })))}{picker(layer.color, (c) => setLayer(layer.id, { color: c }))}{mini(s.shine, layer.gloss ?? 0.6, (v) => setLayer(layer.id, { gloss: v }), 'gloss')}</>;
   } else if (layer?.kind === 'pattern') {
     body = <>{swatches.map((c) => sw(c, layer.colorA === c, () => setLayer(layer.id, { colorA: c })))}{picker(layer.colorA, (c) => setLayer(layer.id, { colorA: c }))}</>;
-  } else if (zone) {
+  }
+  // Kort custom-fill-opacity: every fill's coverage, right where the hand is.
+  if (layer && body) body = <>{body}{mini(s.opacity, layer.opacity ?? 1, (v) => setLayer(layer.id, { opacity: v }), 'opacity')}</>; else if (zone) {
     body = (
       <>
         <span className="text-[11px] text-[var(--fg-3)] pl-1">{s.edge}</span>
@@ -321,6 +330,7 @@ function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, 
         ))}
         <span className="w-px h-4 bg-[var(--line)]" />
         <button type="button" className={`${seg} text-[var(--fg-2)] hover:bg-[var(--bg-2)]`} title={s.smoothEdgeTip} onClick={() => onSmooth(zone.id)} data-custom-smooth-edge>{s.smoothEdge}</button>
+        <button type="button" className={`${seg} text-[var(--fg-2)] hover:bg-[var(--bg-2)]`} title={s.fitTip} onClick={() => onFit(zone.id)} data-custom-fit-zone>{s.fit}</button>
       </>
     );
   }
@@ -2000,9 +2010,36 @@ export default function CustomStudioPage() {
     } catch { setStatus(s.saveFailed); }
   };
 
+  /** Kort custom-export-quick: what is on screen (the AI version when it is shown), as a file, on the clipboard, or shared. */
+  const shownBlob = (type, q) => new Promise((res) => { const c = viewRef.current; if (!c) { res(null); return; } c.toBlob(res, type, q); });
+  const fileName = (ext) => `${(customerName.trim() || recipe.origin?.name || 'custom-design').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().replace(/\s+/g, '-') || 'custom-design'}.${ext}`;
+  const downloadJpg = async () => {
+    const c = viewRef.current; if (!c) return;
+    // JPEG has no transparency: the picture on white.
+    const flat = document.createElement('canvas'); flat.width = c.width; flat.height = c.height;
+    const fx = flat.getContext('2d'); fx.fillStyle = '#ffffff'; fx.fillRect(0, 0, flat.width, flat.height); fx.drawImage(c, 0, 0);
+    flat.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName('jpg'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, 'image/jpeg', 0.92);
+    trackActivation(FUNNEL.CUSTOM_EXPORT, { how: 'jpg' });
+  };
+  const copyImage = async () => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': shownBlob('image/png') })]);
+      setStatus(s.copiedImage);
+      trackActivation(FUNNEL.CUSTOM_EXPORT, { how: 'copy' });
+    } catch { setStatus(s.copyImageFailed); }
+  };
+  const canShare = typeof navigator !== 'undefined' && !!navigator.canShare;
+  const shareImage = async () => {
+    const b = await shownBlob('image/png'); if (!b) return;
+    const file = new File([b], fileName('png'), { type: 'image/png' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: fileName('png') }); trackActivation(FUNNEL.CUSTOM_EXPORT, { how: 'share' }); }
+      else await copyImage();
+    } catch { /* the person closed the share sheet */ }
+  };
   const download = () => {
     const c = viewRef.current; if (!c) return;
-    c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'custom-design.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, 'image/png');
+    c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName('png'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, 'image/png');
   };
   const saveRecipe = () => {
     const b = new Blob([JSON.stringify(recipe)], { type: 'application/json' });
@@ -2055,6 +2092,24 @@ export default function CustomStudioPage() {
     }
   }, [selZone?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /**
+   * Kort custom-fit-to-neighbours, "Passa mot grannarna": narrow gaps to the next area
+   * or seam are filled, a thin spill onto a neighbour goes back. One undo step.
+   */
+  const fitZone = (zoneId) => {
+    const cache = cacheRef.current; const z = recipe.zones.find((q) => q.id === zoneId);
+    if (!cache || !z) return;
+    const { width: W, height: H } = cache.base;
+    const others = recipe.zones.filter((q) => q.id !== zoneId && isDrawn(q)).map((q) => cache.zone(q).mask);
+    const r = Math.max(4, Math.round(Math.max(W, H) * 0.008));
+    const fitted = fitToNeighbours(cache.zone(z).mask, others, cache.zone(PRODUCT_ZONE).mask, cache.L, W, H, r);
+    const raw = maskToPolygon(fitted, W, H, [], { maxPts: 90 });
+    if (raw.length < 3) return;
+    // The fitted edge follows the leather's grain pixel by pixel: one gentle smoothing pass, corners kept.
+    const poly = simplifyClosed(smoothContour(raw, { corner: 60, passes: 1 }), 1).map(([x, y]) => [Math.round(x), Math.round(y)]);
+    patch((rr) => { const q = rr.zones.find((t) => t.id === zoneId); Object.assign(q, { kind: 'poly', combine: true, pts: poly, strokes: [], seeds: [], subtract: [], edge: q.edge || 'seam' }); return rr; });
+    setStatus(s.fitDone);
+  };
   const fillLabel = (l) => {
     const what = l.kind === 'logo' ? recipe.logos?.[l.logo]?.name
       : l.kind === 'pattern' ? (l.tile === 'logo' ? s.tileLogo : s.tiles[l.tile]) : null;
@@ -2149,7 +2204,11 @@ export default function CustomStudioPage() {
                 The file things (PNG, the recipe) sit behind ⋯ beside it. */}
             {recipe.photo && (
               <MoreMenu label={s.moreActions}>
+                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={copyImage} data-custom-copy-image>{s.copyImage}</button>
+                {canShare && <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={shareImage}>{s.shareImage}</button>}
+                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={downloadJpg} data-custom-download-jpg>{s.downloadJpg}</button>
                 <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={download} data-custom-download>{s.download}</button>
+                <span className="block h-px my-1 bg-[var(--line)]" />
                 <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={saveRecipe}>{s.saveRecipe}</button>
                 <label role="menuitem" className="block w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)] cursor-pointer">{s.openRecipe}<input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && openRecipe(e.target.files[0])} /></label>
               </MoreMenu>
@@ -2161,6 +2220,7 @@ export default function CustomStudioPage() {
           ref={stageRef}
           className="relative flex-1 min-h-0 overflow-hidden flex items-center justify-center p-4"
           onPointerDownCapture={onStagePointerDownCapture}
+          onPointerDown={(e) => { if (e.target === e.currentTarget && !spaceRef.current && !parts) { setSelected(null); setOpenArea(null); } }}
           onPointerMove={onStagePointerMove}
           onPointerUp={onStagePointerUp}
           style={(spaceHeld || aiBusy || polishBusy) ? { cursor: stageCursor } : undefined}
@@ -2168,7 +2228,7 @@ export default function CustomStudioPage() {
         >
           {recipe.photo && !picking && barAt && (selLayer || selZone) && (
             <SelectedBar s={s} at={barAt} layer={selLayer} zone={selZone} swatches={barSwatches}
-              setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} onSmooth={smoothEdge} />
+              setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} onSmooth={smoothEdge} onFit={fitZone} />
           )}
           {recipe.photo && !picking && (
             <ToolPalette s={s} tool={selZone ? (selZone.kind || 'wand') : 'select'} onPick={pickTool}
@@ -2405,6 +2465,7 @@ export default function CustomStudioPage() {
                             <>
                               <ColorPick label={s.color} value={selLayer.color} onChange={(v) => setLayer(selLayer.id, { color: v })} palette={palette} />
                               <Slider label={s.shine} value={selLayer.gloss ?? defaultGloss(recipe)} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { gloss: v })} />
+                              <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
                               <Slider label={s.texture} title={s.textureTip} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
                             </>
                           )}
@@ -2466,7 +2527,10 @@ export default function CustomStudioPage() {
                   <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
                     <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
                     {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
-                    <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full mb-2" disabled={!isDrawn(selZone)} title={s.smoothEdgeTip} onClick={() => smoothEdge(selZone.id)}>{s.smoothEdge}</button>
+                    <div className="flex gap-1 mb-2">
+                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={!isDrawn(selZone)} title={s.smoothEdgeTip} onClick={() => smoothEdge(selZone.id)}>{s.smoothEdge}</button>
+                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={!isDrawn(selZone)} title={s.fitTip} onClick={() => fitZone(selZone.id)}>{s.fit}</button>
+                    </div>
                     <div className="mb-2 flex items-center gap-1" data-custom-ai-zone>
                       <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={aiBusy || !isDrawn(selZone)} onClick={aiZone} data-custom-ai-snap={aiSnaps(selZone) ? '' : undefined}>
                         {aiBusy ? <Working label={s.aiFinding} /> : aiSnaps(selZone) ? s.aiSnap : s.aiFind}

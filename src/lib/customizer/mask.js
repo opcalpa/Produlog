@@ -538,3 +538,75 @@ export function zoneParts(zone) {
     strokes: (zone.strokes || []).length,
   };
 }
+
+/**
+ * Kort custom-fit-to-neighbours, "Passa mot grannarna": a hand-drawn area meets its
+ * neighbours cleanly. Two narrow bands change, nothing else:
+ * - a GAP: unclaimed product pixels within `r` of this area AND within `r` of a
+ *   boundary (another area, the product's edge, or a seam in the photo) are filled,
+ *   growing from this area through unclaimed pixels and stopping at seams;
+ * - a SPILL: pixels this area shares with another area, within `r` of this area's
+ *   own edge, go back to the neighbour (the area being fitted is the one that gives way).
+ * mask, product: 0/255; others: [0/255]; L: luminance 0..1 (for the seams).
+ * Returns a new 0/255 mask.
+ */
+export function fitToNeighbours(mask, others, product, L, w, h, r = 8, { seam = 0.12 } = {}) {
+  const n = w * h;
+  const on = (m, p) => m[p] > 127;
+  const other = new Uint8Array(n);
+  for (const o of others) for (let p = 0; p < n; p++) if (on(o, p)) other[p] = 1;
+  // Seams: a strong luminance step (a sewn edge is a dark line or a change of material).
+  const edge = new Uint8Array(n);
+  if (L) for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const p = y * w + x;
+    const gx = L[p + 1] - L[p - 1]; const gy = L[p + w] - L[p - w];
+    if (Math.hypot(gx, gy) > seam) edge[p] = 1;
+  }
+  const out = new Uint8Array(n); for (let p = 0; p < n; p++) out[p] = on(mask, p) ? 255 : 0;
+  // 1. Spill: shared with a neighbour and near this area's own edge → the neighbour's.
+  const near = new Uint8Array(n); // distance (in steps) from outside this area, up to r
+  let front = [];
+  for (let p = 0; p < n; p++) if (!on(mask, p)) { near[p] = 1; front.push(p); }
+  for (let step = 2; step <= r + 1 && front.length; step++) {
+    const next = [];
+    for (const p of front) {
+      const x = p % w; const y = (p - x) / w;
+      for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1]) {
+        if (q >= 0 && !near[q]) { near[q] = step; next.push(q); }
+      }
+    }
+    front = next;
+  }
+  for (let p = 0; p < n; p++) if (out[p] && other[p] && near[p] && near[p] <= r + 1) out[p] = 0;
+  // 2. Gap: grow from this area through unclaimed product, stopping at seams.
+  const free = (p) => on(product, p) && !other[p] && !out[p];
+  const grown = new Uint8Array(n);
+  front = [];
+  for (let p = 0; p < n; p++) if (out[p]) front.push(p);
+  for (let step = 1; step <= r && front.length; step++) {
+    const next = [];
+    for (const p of front) {
+      const x = p % w; const y = (p - x) / w;
+      for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1]) {
+        if (q >= 0 && !grown[q] && free(q)) { grown[q] = 1; if (!edge[q]) next.push(q); }
+      }
+    }
+    front = next;
+  }
+  // Only a NARROW gap: the grown pixel must also be within r of a boundary on the far side.
+  const bound = new Uint8Array(n);
+  front = [];
+  for (let p = 0; p < n; p++) if (other[p] || !on(product, p) || edge[p]) { bound[p] = 1; front.push(p); }
+  for (let step = 1; step <= r && front.length; step++) {
+    const next = [];
+    for (const p of front) {
+      const x = p % w; const y = (p - x) / w;
+      for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1]) {
+        if (q >= 0 && !bound[q] && !out[q]) { bound[q] = 1; next.push(q); }
+      }
+    }
+    front = next;
+  }
+  for (let p = 0; p < n; p++) if (grown[p] && bound[p]) out[p] = 255;
+  return out;
+}

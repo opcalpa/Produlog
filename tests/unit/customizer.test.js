@@ -841,3 +841,31 @@ describe('custom-parts-understand-product: named parts become SAM prompts', () =
     expect(partPrompts({ parts: [{ name: 'x', box: [0, 0, 8, 15] }] }, product, w, h)).toEqual([]);
   });
 });
+
+import { fitToNeighbours } from '../../src/lib/customizer/mask.js';
+describe('custom-fit-to-neighbours: an area meets its neighbours cleanly', () => {
+  const w = 60; const h = 20;
+  const rect = (x0, x1) => { const m = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = x0; x < x1; x++) m[y * w + x] = 255; return m; };
+  const product = rect(0, 60);
+  it('fills a narrow gap up to the neighbour', () => {
+    const out = fitToNeighbours(rect(0, 26), [rect(30, 60)], product, null, w, h, 6);
+    expect(out[10 * w + 28]).toBe(255);   // the 4 px gap is filled
+    expect(out[10 * w + 31]).toBe(0);     // the neighbour stays the neighbour's
+  });
+  it('leaves a wide gap alone', () => {
+    const out = fitToNeighbours(rect(0, 10), [rect(40, 60)], product, null, w, h, 6);
+    expect(out[10 * w + 25]).toBe(0);
+  });
+  it('gives back a thin spill onto the neighbour', () => {
+    const out = fitToNeighbours(rect(0, 34), [rect(30, 60)], product, null, w, h, 6);
+    expect(out[10 * w + 32]).toBe(0);     // drawn 4 px over the neighbour: back
+    expect(out[10 * w + 20]).toBe(255);   // the rest stays
+  });
+  it('stops a gap fill at a seam in the photo', () => {
+    const L = new Float32Array(w * h).fill(0.9);
+    for (let y = 0; y < h; y++) L[y * w + 28] = 0.2; // a dark seam line at x = 28
+    const out = fitToNeighbours(rect(0, 26), [], product, L, w, h, 6);
+    expect(out[10 * w + 27]).toBe(255);   // up to the seam
+    expect(out[10 * w + 30]).toBe(0);     // not past it
+  });
+});
