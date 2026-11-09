@@ -15,7 +15,10 @@ import { guestIdFromRequest, validateImage } from "../_shared/guards.js"
 // "Hitta delarna", a text model (cheap), the same key and quota pattern as
 // custom-polish.
 
-const MODELS = (Deno.env.get('CUSTOM_PARTS_MODELS') || 'gemini-2.5-flash,gemini-2.0-flash')
+// Mätt 2026-11-09: gemini-2.5-flash och gemini-2.0-flash svarade 404 för nyckeln. Kedjan
+// provar alias först och slutar på bildmodellen som putsen redan använder (den läser också
+// bilder och kan svara med text).
+const MODELS = (Deno.env.get('CUSTOM_PARTS_MODELS') || 'gemini-flash-latest,gemini-3-flash,gemini-2.5-flash,gemini-2.5-flash-lite,gemini-2.5-flash-image')
   .split(',').map((s) => s.trim()).filter(Boolean);
 const LIMITS = { dailyPerUser: 60, monthlyGlobal: 4000 };
 const GUEST_LIMITS = { dailyPerUser: 10, monthlyGlobal: 1000 };
@@ -76,7 +79,7 @@ serve(async (req) => {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: PROMPT }, { inline_data: { mime_type: img.mediaType, data: img.data } }] }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+          generationConfig: /image/.test(model) ? { responseModalities: ['TEXT'], temperature: 0.2 } : { responseMimeType: 'application/json', temperature: 0.2 },
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -84,6 +87,7 @@ serve(async (req) => {
       if (!res.ok) {
         const msg = data?.error?.message || `Gemini ${res.status}`;
         const billing = /billing|quota|exceeded|RESOURCE_EXHAUSTED|credit/i.test(msg) || res.status === 429;
+        if (!billing && res.status === 400 && /not supported|unsupported|modalit/i.test(msg)) { lastError = msg; continue; }
         return jsonResponse(req, { error: msg, billing, model }, billing ? 402 : 502);
       }
       const text = (data?.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('');
