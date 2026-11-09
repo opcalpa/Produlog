@@ -52,6 +52,40 @@ test('exempelskon: hälfliken blir klubbens färg och loggan hamnar på sidan', 
   await hold.dispatchEvent('pointerup');
 });
 
+// Kort custom-menu-selects-on-canvas: att öppna en yta i menyn visar var den sitter på
+// bilden, även Hela produkten (som förut ritade ingenting alls).
+test('ytmenyn markerar på bilden, också Hela produkten', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await expect(page.locator('[data-custom-canvas]')).toBeVisible();
+
+  const overlay = page.locator('[data-custom-overlay]');
+  const areas = page.locator('[data-custom-section="zones"]');
+  await expect.poll(() => page.locator('[data-custom-canvas]').evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  await areas.getByRole('button', { name: /^Ytor|^Areas/ }).click();
+  const product = page.locator('[data-custom-area="zone-product"]');
+  await product.locator(':scope > button').click();
+  await expect(overlay).toHaveAttribute('data-outlined', 'zone-product');
+  // Och konturen är verkligen ritad: några blå pixlar på överlägget.
+  expect(await overlay.evaluate((c) => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i + 2] > 200 && d[i] < 60) n++;
+    return n;
+  })).toBeGreaterThan(100);
+  // Stäng ytan: konturen försvinner.
+  await product.locator(':scope > button').click();
+  await expect(overlay).toHaveAttribute('data-outlined', '');
+});
+
 // Kort custom-editions-menu + custom-into-catalog: från en rad i tabellen,
 // genom studion, till ett nytt kort i katalogen med den anpassade bilden.
 test('högerklick på en produkt → custom edition → ny produkt i tabellen och katalogen', async ({ page }) => {

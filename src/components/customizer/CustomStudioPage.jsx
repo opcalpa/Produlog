@@ -610,9 +610,11 @@ export default function CustomStudioPage() {
     }
     // A marked colour or pattern shows WHICH area it is: its outline, not the filled mask.
     // Kort custom-whole-product-draws-first: so does an area opened in the panel with
-    // nothing marked (the whole product gets none, it IS the photo).
+    // nothing marked. Kort custom-menu-selects-on-canvas: the whole product too, so
+    // opening it in the menu shows where it is (it used to draw nothing at all).
     const outlined = selLayer && selLayer.kind !== 'logo' && !selZone ? selLayer.zone
-      : (!selLayer && !selZone && openArea && openArea !== PRODUCT_ZONE.id ? openArea : null);
+      : (!selLayer && !selZone && openArea ? openArea : null);
+    ov.dataset.outlined = outlined || '';
     if (outlined) {
       const z = zoneById(recipeRef.current, outlined);
       if (z) {
@@ -1796,7 +1798,7 @@ export default function CustomStudioPage() {
                 className="max-w-full max-h-[calc(100vh-140px)] w-auto h-auto bg-white shadow"
                 style={{ cursor: stageCursor, touchAction: 'none', ...(stageH ? { maxHeight: stageH } : {}) }}
               />
-              <canvas ref={overlayRef} className="absolute inset-0 w-full h-full pointer-events-none" />
+              <canvas ref={overlayRef} data-custom-overlay className="absolute inset-0 w-full h-full pointer-events-none" />
               <canvas ref={liveRef} className="absolute inset-0 w-full h-full pointer-events-none" />
             </div>
           ) : (

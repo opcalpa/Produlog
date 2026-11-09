@@ -14,6 +14,138 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
+## ▶ STUDION: MENYN OCH BILDEN MARKERAR VARANDRA 2026-11-09 — Calles test av inklistrad logga
+
+**Calle 2026-11-09 (skärmbild, ytmenyn "Whole product · logo" / "Area 1"):** "när man markerar eller går in på en area i menyn så ska den bli markerad ute på designen också. Nu funkar det bara åt andra hållet." Och: "jag klistrade in en logga, den la sig fint på skon. Sen ville jag bara ändra färg på loggan, men den står under Whole product, och gör jag Color då lägger sig färgen över hela skon. Klistrar jag in en logga ska den vara ett lager i sig. Den får gärna ligga under en annan förälder, men det ska inte bli krångligt att ändra färg på bara den."
+
+---
+id: custom-menu-selects-on-canvas
+status: done
+priority: P1
+tags: [bugfix, customizer, ui-proffs]
+created: 2026-11-09
+---
+## Det du markerar i ytmenyn markeras också på bilden
+
+**Mätt 2026-11-09 (produlog-0b, kod, inte i webbläsaren):** `CustomStudioPage.jsx:1699` `toggleArea` öppnar en ritad yta med `setSelected(null)`, och ritningen (`:614-615`) visar en öppnad ytas kontur bara när `openArea !== PRODUCT_ZONE.id`, med kommentaren "the whole product gets none, it IS the photo". Att öppna **Whole product** i menyn ger alltså ingen markering alls på bilden. Det var ytan Calle testade, och loggan låg på den. Klick på bilden → menyn fungerar redan (`:806`, `:871`). Oklart utan mätning: om ett klick på en fyllningsrad (loggan, en färg) i en öppnad yta sätter `selected`, och därmed loggans streckade ram (`:592-594`).
+
+**Fix (hypotes, mät först i studion på :5003):** (1) Öppnad Whole product: tunn kontur runt produktmasken (samma rutin som `outlineRef`, masken = produktytan), inte ingenting. (2) Klick på en fyllningsrad i menyn = samma `setSelected({ type: 'layer', id })` som ett klick på bilden, så loggan får sin ram och färgen sin ytkontur. (3) e2e i `tests/e2e/custom-studio.spec.js`: öppna ytan i menyn → läs att kontur/ram ritats (pixel- eller state-fäste, `data-*` från start).
+
+**End user:** klickar du på något i menyn ser du direkt var det sitter på produkten, på samma sätt som det fungerar åt andra hållet.
+
+### Läge 2026-11-09 (produlog-4c)
+KLART. Mätt i koden: raderna i menyn satte redan `selected` (`pickListRow`, :546), så loggan fick sin ram; det som saknades var Hela produkten. Nu ritas konturen runt produktmasken när den öppnas (`outlined` i overlay-effekten), och överlägget bär `data-outlined` så e2e kan läsa vad som är markerat utan pixeljakt. e2e: "ytmenyn markerar på bilden, också Hela produkten" (öppnar Ytor, öppnar Hela produkten, räknar blå pixlar, stänger). Hela studiosviten 7/7.
+
+---
+id: custom-pasted-logo-own-layer
+status: todo
+priority: P1
+tags: [reflektion, ux, customizer, ui-proffs, dömd]
+created: 2026-11-09
+---
+## Färga loggan: det markerade och knappen du trycker på ska höra ihop
+
+**Dom 2026-11-09 (Fable, mätt i koden, inte i webbläsaren):** loggan ÄR redan ett eget lager med egen rad. ⌘V lägger lagret i den öppna ytan, annars hela produkten (`CustomStudioPage.jsx:1083`), markerar det (`:1086`), och ytan öppnas av markeringen (`activeArea = selZone?.id || selLayer?.zone || openArea`, `:554`), så raden "Logga · filnamn" står i menyn med sin editor utfälld (`openOnSelect` föds `true`, `:532`). Fråga (b) är alltså redan byggd; sammanfattningen "· logo" syns bara när ytan är hopfälld. Fråga (c) också: Yta-väljaren är editorns första rad (`:1938`), och ett släpp på bilden adopterar den minsta ritade ytan under handen, bakgrund nekas och loggan går tillbaka (`dropLogo`, `:723-733`); raden flyttar med till den nya föräldern eftersom menyn grupperar på `zone`. Det som faller är (a), och det faller på två rader text, inte på strukturen:
+
+1. **Knappen han tryckte på heter "+ Färg" och säger inte vad den färgar.** Den står under ytans rader (`:2008`, `data-custom-area-add`) och lägger ett färglager på HELA ytan. Vid hela produkten betyder det hela skon. Ingen rad säger "på hela produkten".
+2. **Loggans egen färg heter "Färger: Egna · Behåll kontur · En färg"** (`RecolourRow`, `:165-184`) och står som sjätte rad i editorn, under Yta · Logga · Storlek · Rotation · Böj. Tre lägesord utan verb läser inte som "byt loggans färg"; det är ett mekanism-namn (regeln "säg vad som händer"). Och editorn är hopfälld om loggan markerades med ett klick på bilden utan dubbelklick (`selectFromCanvas`, `:808`, `openOnSelect = !!open`), eller greps för drag när den inte var markerad (`:873`). Då är "+ Färg" det enda ordet om färg som syns i menyn. Det är så vägen till hela skon färgad ser ut.
+
+**Inget ska döljas eller flyttas till ny panel** (skyddsräcke 1, lins inte lager). Fixen är tre textrader och en ordning, arbetshäst:
+
+- (1) Tilläggsraden säger sin räckvidd: ett prefix före knapparna, `s.addTo(name)` = "Lägg till på hela produkten:" / "Lägg till på {ytans namn}:" (en: "Add to the whole product:"). Vid hela produkten får "+ Färg" dessutom titeln "Färgar hela produkten, inte loggan".
+- (2) `RecolourRow` byter namn och ord: etikett "Loggans färg", lägen "Som filen · En färg · Behåll konturen" (en: "The logo's colour", "As the file · One colour · Keep the outline"). Hinten per läge står kvar. Raden flyttas upp till direkt under Yta, före Storlek: färgen är det Calle letade efter, storlek och rotation görs med handtagen på bilden.
+- (3) En markerad logga med hopfälld editor visar vad raden döljer: radens text får ett suffix i `--fg-3` ur `fillLabel`, "· Som filen" / "· En färg" så ordet färg finns i raden även hopfälld (klick på raden = fäll ut, som i dag).
+- e2e i `tests/e2e/custom-studio.spec.js`: klistra in loggan → `[data-custom-recolour]` är första raden under Yta; `[data-custom-area-add]` innehåller texten "hela produkten"; klicka "En färg" → pixeln i loggans mitt byter till tinten, pixeln i hälfliken står kvar.
+
+**Inte nu (P2, eget kort om det behövs):** att en hopfälld yta visar varje logga som egen rad. Det kostar höjd på varje yta för ett fall som inte inträffade; sammanfattningen "· logo" duger när raden ovan säger vad som händer.
+
+**Grindar:** ui-proffs (knappen säger vad som händer: "+ Färg" på hela produkten färgar hela produkten; "Loggans färg" färgar loggan), PLG (förmågan "färga loggan" upptäcks genom att den är första raden och att ordet står i raden även hopfälld).
+
+**End user:** klistrar du in en logga står "Loggans färg" högst upp i dess rad, och knappen under heter "Lägg till på hela produkten: + Färg", så du ser vilket av dem som färgar skon.
+
+## ▶ STUDION SOM VERKTYG 2026-11-09 — Calles fråga "Canva / Apple / Adobe-likt?", Fable-dom, fyra kort i ordning
+
+**Calle 2026-11-09:** "gör detta custom till ett bättre mer proffsigt Canva / Apple / Adobe-likt verktyg i hur de hade behandlat det i UI/UX?" **Dom:** `specs/custom-studio-verktygs-ux-2026-11-09.md`. Mätt i prod: första vyn 10 reglage varav 5 är ⓘ; allt öppet 36 reglage, 145 ord; ett öppet ytkort 14 reglage; skon fyller 17 % av canvasen; verktygen (måla, rita, klicka) står tre nivåer ned i inspektorn; tre primära handlingar. Modellen under huven är rätt (ytan är objektet, verktygen bygger på varandra, enkelklick markerar). Skalet är ett inställningsformulär. De tre som vinner delar tre saker: verktygen vid canvasen, inspektorn visar det markerade, canvasen fyller sin yta. Korten nedan tas i ordning, vart och ett additivt, inget tas bort, allt flyttar.
+
+---
+id: custom-studio-shell
+status: todo
+priority: P1
+tags: [custom, ux, ui-proffs, arbetshäst]
+created: 2026-11-09
+---
+## Steg 1, skalet: skon fyller canvasen, rubriker i vila utan ⓘ, en "+ Lägg till" per yta
+
+**Mätt 2026-11-09 (prod):** skon fyller ≈17 % av canvasens pixlar (590×738, fotots vita luft är resten); första vyn har 5 ⓘ av 10 reglage och rubriken "PUTSA LJUS OCH MATERIAL MED AI (TILLVAL)" bryts på två rader; ett hjälpstycke på 30 ord står under AI-knappen; varje öppen yta har tre tilläggsknappar (+ Färg + Logga + Mönster); "Yta 4" utan form ser ut som de andra ytorna.
+
+**Fix (spec steg 1):**
+1. Zooma till produkten vid start och vid nytt foto: produktmaskens bbox + 8 % marginal (`fitView` ur `cache.zone(PRODUCT_ZONE).bounds`); "100 %" betyder fortsatt fotots pixlar. Mål ≥ 60 % av canvasens bredd eller höjd.
+2. Sektionsrubriker i gemener, normal vikt, en rad; ⓘ renderas bara när sektionen är öppen (i kroppen, vid första raden). "Putsa ljus och material med AI (tillval)" → "Gör den riktig".
+3. Hjälpstycket under "Gör den till en riktig produkt" → ⓘ-text (`s.realHint` blir tooltip/Info). Regel 16.
+4. En knapp "+ Lägg till ▾" per yta (meny Färg · Logga · Mönster, samma `addLayer`), föregången av raden "Lägg till på {ytans namn}" (kort `custom-pasted-logo-own-layer` punkt 1 ingår här).
+5. Tom yta: raden säger "· ingen form än, rita den" i `--fg-3` när `isDrawn(z)` är falskt.
+6. e2e: fästena `data-custom-area-add` och knapptexterna i `custom-studio.spec.js` följer med; nytt fäste `data-custom-add-menu`.
+
+**Mått efter:** första vyn ≤ 8 reglage; allt öppet ≤ 28; hjälpandel < 15 %. Skärmdump ljust + mörkt + 390 px.
+**End user:** skon är stor när du öppnar studion, panelen är lugn, och varje yta har en knapp som säger var det du lägger till hamnar.
+
+---
+id: custom-canvas-toolbar
+status: todo
+priority: P1
+tags: [custom, ux, ui-proffs, arbetshäst]
+created: 2026-11-09
+---
+## Steg 2, verktygsraden vid canvasen: Markera · Klicka på ytan · Rita konturen · Måla, med tangenter
+
+**Mätt 2026-11-09:** verktygen står i inspektorn inne i ytans hopfällda "Formen" (Ytor › Hälflik › Formen), tre nivåer från canvasen; ett öppet ytkort har 14 reglage. Regel 8 i Verktygs-UX (ui-proffs 2026-11-08): ett verktyg i inspektorn är fel hem. Photoshop, Canva, Procreate: verktygen vid canvasen, egenskaperna i panelen.
+
+**Fix (spec steg 2):**
+1. Verktygsrad i canvasens topprad (där statusraden redan står, `data-custom-toolbar`): **Markera (V) · Klicka på ytan (W) · Rita konturen (P) · Måla (B)** som segmenterat val, och "✨ Hitta delarna (≈20 s)" till höger om dem. Tooltip "Handling (tangent)"; ⌥ suddar med penseln (finns), mellanslag = visa originalet (dagens Håll in får tangenten).
+2. Verktyg i handen utan öppen yta skapar ytan vid första gesten (`addZone` + `setSelected` i samma patch, ett ångra-steg). "+ Ny yta" står kvar i listan.
+3. "Formen" i ytkortet behåller egenskaperna: sammanfattning, Kanten (Tryckt · Under söm · Mjuk), Visa ytan i blått, Ångra/Klar/Ta bort. Det segmenterade verktygsvalet flyttar ut; `zoneParts`-sammanfattningen står kvar.
+4. Statusraden säger nästa steg för verktyget i handen (texterna finns: `s.toolHints`).
+5. e2e: `custom-studio.spec.js` (konturen, måla) pekar om till `data-custom-toolbar [data-custom-tool=…]`; kombinationstestet (`custom-tools-add-up`) grönt.
+
+**Mått efter:** ytkort ≤ 8 reglage; handtestet: rita en yta och ge den färg = musen lämnar canvasen högst en gång.
+**End user:** verktygen ligger ovanför bilden som i varje ritprogram, med en tangent var, och du behöver inte öppna en yta för att börja rita.
+
+---
+id: custom-inspector-follows-selection
+status: todo
+priority: P1
+tags: [custom, ux, ui-proffs, arbetshäst, granskas-på-omdömesmodellen]
+created: 2026-11-09
+---
+## Steg 3, inspektorn visar det markerade: inget markerat = produkten, yta = ytans kort, fyllning = dess editor
+
+**Mätt 2026-11-09:** panelen är en accordion över allt samtidigt (Produkten, Bilder, fem ytor, Puts, Spara); det markerade är en upplyst rad bland de andra. Så uppstod felet 2026-11-09: knappen Calle såg ("+ Färg") hörde till en annan sak än den han hade markerat (loggan). Keynote: markera en form, Format-panelen blir formens; inget markerat, panelen blir dokumentets. Canva: samma i toppraden.
+
+**Fix (spec steg 3), efter steg 1 och 2:**
+1. Inget markerat: Produkten (foto, material, läs formen) · Ytor som kompakt lista (namn · fyllningar som prickar, klick = markera) · Gör den riktig · Spara. Dagens vy hopdragen, inget försvinner.
+2. Yta markerad: ytans kort överst (namn, fyllningar, + Lägg till, Kanten), övriga ytor som lista under rubriken "Andra ytor". Brödsmula överst: "Hela produkten › Hälflik"; Esc går ett steg upp.
+3. Fyllning markerad: editorn överst med det vanligaste först (loggans färg, färgens färg, mönstrets motiv), storlek och vinkel via handtagen på canvasen (reglagen står kvar under ⋯). Kort `custom-pasted-logo-own-layer` punkt 2 och 3 ingår här.
+4. Markeringen syns på båda ställena samtidigt (regel 2026-11-08, byggt i `custom-menu-selects-on-canvas`).
+5. Bilder förblir egen sektion (`custom-images-library`).
+6. e2e: fästena `data-custom-area`, `data-custom-layer-row`, `data-custom-layer-editor` behålls; nytt `data-custom-crumb`.
+
+**Grind:** skärmdump på omdömesmodellen före done (skäms-testet: Keynote, Linear, Canva). Mått: första vyn ≤ 8 reglage; ett markerat objekt visar ≤ 6 reglage över vecket.
+**End user:** klickar du på en logga visar panelen loggans saker, klickar du på en yta visar den ytans. Det du ser hör alltid till det du pekar på.
+
+---
+id: custom-one-primary-action
+status: todo
+priority: P2
+tags: [custom, ux, ui-proffs, arbetshäst]
+created: 2026-11-09
+---
+## Steg 4, en primär handling: "Lägg i katalogen" uppe till höger, resten bakom ⋯
+
+**Mätt 2026-11-09:** tre primära handlingar: "Ladda ner bilden (PNG)" i toppraden, "Gör den till en riktig produkt" i panelen, "Spara som ny produkt" i Spara. Canva: Share uppe till höger. Keynote: Play. Regel 6: exakt en primär per vy.
+
+**Fix (spec steg 4):** toppraden får "Lägg i katalogen" (dagens Spara som ny produkt) som enda fyllda knapp uppe till höger; Ladda ner PNG · Spara receptet · Öppna recept bakom ⋯ bredvid. Sektionen Spara i panelen blir en sammanfattningsrad ("sparad som Tour · Pine Hollow · 2 min sedan", klick = öppna raden i tabellen). "Gör den till en riktig produkt" förblir hjälten i panelen: arbetets primära handling, inte resultatets. e2e `custom-studio.spec.js:57` (custom edition → tabellen) pekar om.
+**End user:** en tydlig knapp lägger skon i katalogen; allt annat man kan göra med bilden ligger samlat bredvid.
+
 ## ▶ FONTEN I HELA KATALOGEN 2026-11-06 — Calles reflektion över inspektorn, Fable-dom, två kort på arbetshästen
 
 **Calle 2026-11-06 (skärmbild, tabellmallen, goatlane):** "default use case är att styra hela katalogen via jätteenkla ändringar eller enbart ett val av mall. Klickar man på ett produktnamn får man ändra bara produktnamn, men hur ska en ny användare förstå hur man får fonten i hela katalogen?" Plus förslaget: ska en fontändring på Produktnamn (alla) alltid ge en popup med valen alla produktnamn / all produktinfo / hela katalogen? Och fyndet: byte av font på Meta ändrar ingenting.
@@ -296,6 +428,9 @@ created: 2026-11-06
 1. **Klippt mitt i ordet.** Brand page-texten slutade "…we want to capture these moments and ma" = exakt 1200 tecken. Källan: `functions/api/site-story.js:163` `text.slice(0, 1200)` (samma tak i `supabase/functions/_shared/storeCrawl.js:656` för produktbeskrivningar). Fix: klipp vid sista hela meningen inom taket (fallback: sista hela ordet + "…"). Test med en text på 1300 tecken.
 2. **"ALL 2" gäller inte baksidan.** Kontakt · Framsida, scope ALL 2, ta bort Facebook/LinkedIn/TikTok/Pinterest → framsidan ändrad, baksidan behöll alla sju. Fick göras om på baksidan. Mät var scope "alla" skrivs för `front-contact` mot `back-contact`.
 3. Smått: LinkedIn-slugen blev "drakenberg-sj" (avklippt visningsnamn) och fyra kanaler visar samma "@drakenbergsjolin" = rörig rad. Överväg att visa högst tre kanaler som standard.
+
+### Läge 2026-11-06 (produlog-a1)
+Punkt 1 KLAR: `clipAtSentence()` i `functions/api/site-story.js` (Pages, går live med push) och tvillingen i `supabase/functions/_shared/storeCrawl.js` (produktbeskrivningar, går live med nästa `supabase functions deploy ingest-store`). Klipper vid sista hela meningen inom 1200 tecken, annars sista hela ordet + "…". Test: `tests/unit/clipAtSentence.test.js`. Punkt 2 KLAR samma kväll: `contactFieldTargets()` i `inspector/helpers.js`; kontaktfälten följer räckvidden (Alla = framsida + baksida, Bara detta = markerat omslag). Verifierat i editorn på :5003: lägg till på framsidan → syns på båda, × på baksidan → borta på båda, Bara detta → bara framsidan. Test: `tests/unit/contactFieldTargets.test.js`. Kvar: punkt 3 (smått: avklippt LinkedIn-slug, högst tre kanaler som standard).
 
 **End user:** varumärkets berättelse slutar på en hel mening, och kontaktraden ändras på både framsida och baksida när man säger "alla".
 
