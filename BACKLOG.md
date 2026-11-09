@@ -238,6 +238,13 @@ driftsätt custom-polish, puts inloggad på tåhättan, domaren
 ### Läge 2026-11-09 kväll (produlog-4c, Opus) — ROTORSAKEN till "Make it real gör bara om grundbilden"
 Mätt live (gäst, tre puts, `window.__produlogLastPolish`): gemini-2.5-flash-image svarade med ORIGINALFOTOT (bild 1) i stället för designen (bild 2): loggan borta, hälkappan i fotots form; `markAgreement` 0, drift 155. Klienten lade sedan tillbaka våra färger och vår logga, så resultatet såg ut som Min version med lite annat ljus. Det är vad Calle såg i flera dagar. Fix (edge, kräver driftsättning): designen först, fotot som bild 2 med "only a reference, never return it". Klienten: om svaret ligger närmare fotot än designen där de skiljer sig → "AI:n svarade med originalfotot … Prova igen", inget visas. Kvar: Calle driftsätter custom-polish, en puts inloggad (gästkvoten är slut för i dag), läs `data-custom-polish-marks`.
 
+### Läge 2026-11-09 kväll (produlog-4c, Fable): mätregeln före varje omtag
+Calle: "Tycker ärligt denna make it real inte funkar något bra." Mätt varför den såg ut så: med fotot först i anropet returnerade Gemini fotot (agree 0 på varje mark), och då faller klienten på pasteBack + relight av VÅR platta komposit över hela ytan. Det är exakt "grundbilden med lite annat ljus". Grindarna är alltså inte problemet i sig; de föll varje gång eftersom svaret var fel bild. Bildordningen rättades i dc1f6e6 och är driftsatt, men omätt (gästkvoten slut).
+Regel: ingen ny design av putsen före EN inloggad körning på burgundy-skon med logga + mönster. Läs `data-custom-polish-marks`. Tre utfall:
+1. Alla marks `print:true` (agree ≥ 0,85, drift < 38) och domaren ger ≥ 0,7 mot decal.png → putsen fungerar; Calles dom gällde buggen. Stäng kortet.
+2. Marks med agree 0,6–0,85 → AI:n gjorde jobbet men grinden är för strikt. Sänk MARK_AGREE till 0,7 och låt driften (färgen) vara den riktiga vakten. Mät igen.
+3. Agree < 0,6 eller svaret = fotot igen → modellen klarar inte "retuschera bild 1 med bild 2 som referens". Då: P2-kortet `custom-polish-free-interpretation` lyfts till P1 och mäts som eget spår (hel omritning utan lager, med domaren som grind), i stället för fler grindar på klienten.
+
 ---
 id: custom-brush-smooth-edge
 status: done
@@ -332,8 +339,68 @@ created: 2026-11-09
 KLART. (1) Raden ovanför det markerade: Täckning för färg, mönster och logga, Glans för färg (`data-custom-bar-slider`); Täckning även i färgens inspektor. (2) Klick på scenen utanför bilden = avmarkera. (3) ⋯ uppe till höger: Kopiera bilden (urklipp, ⌘V i mejl/chatt) · Dela bilden… (där webbläsaren kan dela filer) · Ladda ner som JPG (vit bakgrund) · PNG; filnamn = kundens/produktens namn; alltid den version som visas. Händelse `CUSTOM_EXPORT {how}`. PDF medvetet inte (en bild på en sida = JPG). (4) `fitToNeighbours` i `mask.js` (4 enhetstester): smala glipor (≤ 0,8 % av bilden) mot grannyta, produktkant eller söm i fotot fylls, växten stannar vid sömmar; ett smalt överlapp på grannen ges tillbaka. Knappen "Passa mot grannarna" i raden ovanför en yta och i Formen, ett ångra-steg, en lätt utjämning efteråt. Kvar (P3): röd hårlinje som visar gliporna innan man trycker; automatisk passning efter varje penseldrag om knappen visar sig rätt.
 
 ---
-id: custom-studio-reflections-0911
+id: custom-save-means-four-things
 status: todo
+priority: P1
+tags: [custom, ux, copy]
+created: 2026-11-09
+---
+## "Spara" betyder fyra saker i studion; säg vilken
+
+**Calle 2026-11-09:** "varför ligger Save and download i övre menyn men varför har vi då ens en Save meny till höger, där download inte finns? räcker 1? eller likhetsparitet på båda?"
+
+**Mätt (Fable):** ordet Spara täcker fyra utfall på två ställen. ⋯ uppe till höger: Kopiera bilden · Dela bilden · JPG · PNG · Spara recept · Öppna recept. Sektionen "Spara" i panelen: kundnamn · "Spara som ny produkt" · "Skicka som provlänk" · QR. Och knappen "Lägg i katalogen" i toppraden gör SAMMA sak som "Spara som ny produkt" (`toCatalog` → `saveAsProduct`, öppnar sektionen med fokus i namnfältet när namnet saknas). Så det är inte två spara-menyer utan: (a) produkten in i katalogen, (b) bilden ut som fil, (c) receptet som fil, (d) designen till en mottagare. Ingen dubblett, men ett ord på två skyltar. Paritet är fel svar: då får båda ställena sex val. Rätt svar är att varje skylt säger sitt utfall (husregel 1 och 7).
+
+**Exakt fix:**
+1. Sektionen `sec('save')` döps om: sv "Till katalogen", en "Into the catalogue". Knappen i sektionen heter detsamma som toppradens, "Lägg i katalogen", och ÄR samma handling (ett namn, en knapp som syns två gånger: formuläret bor i sektionen, genvägen i toppraden).
+2. Provlänk + QR bryts ut till egen sektion `sec('send')`: sv "Skicka till kunden", en "Send to the customer". Tom-läge när ingen rad finns: raden `tryLinkNeedsRow` som i dag.
+3. ⋯-menyn får två rubrikrader (små, `text-[var(--fg-3)]`, ej klickbara): "Bilden ut" över Kopiera/Dela/JPG/PNG och "Receptet" över Spara recept/Öppna recept. Namnet "Spara recept" → "Spara receptet som fil (öppna igen senare)".
+4. `secSave`-hjälpen (ⓘ) säger: "Produkten blir en rad i tabellen med bilden som huvudbild. Bilden som fil och receptet finns under ⋯."
+Mät före done: inga två kontroller med samma ord och olika utfall; orden i panelen räknas (hjälpandel < 25 %). e2e: `data-custom-to-catalog` finns, sektionens knapp har samma `onClick`-väg (saveAsProduct), provlänken ligger i `data-custom-send`.
+
+---
+id: custom-zone-from-product
+status: todo
+priority: P1
+tags: [custom, ux, mask]
+created: 2026-11-09
+---
+## Ny yta = hela produkten, sudda bort det som inte ska med
+
+**Calle 2026-11-09:** "Kanske ska man kunna välja Whole product, men sedan sudda bort från det för att justera sitt önskade lager, som alternativ alltså."
+
+**Dom (Fable):** rätt, och billigt. Det är Photoshops "Select Subject → Alt-pensel" och Canvas "Background remover → Erase": automatiken ger 80 % på ett klick, handen tar bort. Vi har bara det omvända (måla till). I `zoneMask` räknas penseldragen redan ovanpå VARJE bas ("Brush strokes correct any base"), och `kind: 'product'` ger produktmasken, så matematiken finns. Det som saknas är en bas-flagga (kind är verktyget handen håller, inte basen, se kortet custom-tools-add-up) och gesten. Vinst: en stor yta (sidan, hela ovandelen) tar tre sudd i stället för tjugo penseldrag, och kanten mot bakgrunden är produktens egen kant, inte handens.
+
+**Exakt fix:**
+1. `mask.js zoneMask`: i `combine`-grenen, om `zone.base === 'product'` startar `m` som en kopia av `productMask(img)` (i stället för tom) innan pts/seeds läggs på. Cache-nyckeln i `compose.js` får `z.base`.
+2. `addZone` får ett läge: "+ Ny yta" blir en `AddMenu` med två rader: "Rita ytan med penseln" (dagens) och "Börja med hela produkten, sudda bort resten". Den andra skapar `{ kind: 'paint', combine: true, base: 'product', strokes: [], edge: 'seam' }`, väljer ytan, sätter penseln i sudd-läge (`brush.erase = true`) och statusraden säger "Sudda bort det som inte ska ingå. ⌥ målar tillbaka."
+3. Formen-raden visar basen: "hela produkten · 3 sudd" (`shapeSummary`). "Jämna till kanten"/"Passa mot grannarna" fungerar oförändrat (de läser masken).
+4. Mocka-flödet i e2e: skapa ytan från produkten, ett sudd över hälen, mät att maskarean minskade och att resten av produkten är kvar (`maskArea`).
+Risk att mäta först: produktmasken tar med skuggan under skon (kort custom-product-mask-includes-shadow, P2). Med den här gesten blir det synligt direkt (kunden suddar skuggan för hand varje gång). Ta P2-kortet i samma skiva om mätningen visar skugga i masken på demoskon.
+
+---
+id: custom-edition-column
+status: todo
+priority: P1
+tags: [custom, table, data]
+created: 2026-11-09
+---
+## En custom edition syns ingenstans i tabellen: kolumnen "Custom" med kundens namn
+
+**Calle 2026-11-09:** "sparar man till tabellen så kanske det ska finnas en kolumn med data värde Custom (yes/no)".
+
+**Mätt (Fable):** `applyCustomEdition` (edition.js) skriver en rad med id `custom-…`, namnet "Original · Kund", SKU `ORIG-KUND` och bilden i mappen "Custom editions". Receptet och kundnamnet ligger i `useCustomStore.editions[rowId]` (localStorage + moln), men INGET i tabellen eller katalogen läser den (bara tryLink.js). Så raden ser ut som vilken produkt som helst; det är därför Calle vill ha en kolumn. Två vägar: en lins (chip på raden ur editions-storen) eller en kolumn (data). Linsen är gratis men överlever varken CSV-export, import i ett annat konto eller en rensad webbläsare; kolumnen gör det, och kundens ark ÄR sanningen för Gustavs 100 klubbdäck. Kolumn alltså, men inte ja/nej: **värdet är kundens namn** ("Pine Hollow GC"). Då får filtret ja/nej gratis (tom/ej tom), och raden säger VEM den är för, vilket är frågan man ställer. Samma mönster som Collection: rolldetekterad kolumn (`collectionColumns.js`), låst namn, opt-in genom handlingen (kolumnen skapas första gången någon sparar en edition, aldrig före). Skyddsräcke 1 hålls: additivt, inget befintligt ändras, och den som aldrig sparar en edition ser aldrig kolumnen.
+
+**Exakt fix:**
+1. `src/lib/customColumn.js` (spegel av collectionColumns.js): `CUSTOM_ROLE = 'custom-edition'`, `CUSTOM_COLUMN_NAME = 'Custom'`, `customColumnIndex(headers)`.
+2. `applyCustomEdition`: finns ingen kolumn med rollen → `table.addColumn` med namnet och rollen, sist i tabellen; cellen på den nya raden = kundnamnet. Befintliga rader får tom cell. Enhetstest i edition.test: första sparningen skapar kolumnen, andra återanvänder den.
+3. Tabellen: sidofiltret får "Custom" som ja/nej (tom/ej tom), samma UI som Collection-filtret. Raden visar inget extra (kolumnen är synlig, det räcker).
+4. Katalogen: MÄT FÖRST vad renderarna gör med en kolumn med okänd roll (PreviewCards/Grid/Table). Hamnar den som spec-rad på produkten ska den döljas per default för den här rollen, som bildkolumnernas rubriker i PreviewTable; hamnar den ingenstans är det klart. Skriv svaret på kortet.
+5. CSV-export tar med kolumnen oförändrad (ingen kod). Linesheet-filtret (ur-goatlane) kan senare utesluta custom-rader med ett klick, det är poängen med data i stället för lins.
+
+---
+id: custom-studio-reflections-0911
+status: done
 priority: P1
 tags: [custom, ux, reflektion]
 created: 2026-11-09
@@ -348,6 +415,9 @@ created: 2026-11-09
 
 ### Läge 2026-11-09 (produlog-4c, Opus)
 Parkerat för omdömesmodellen. Raderaknappen på lagerraden (Calles femte punkt) är byggd direkt.
+
+### Läge 2026-11-09 kväll (produlog-4c, Fable)
+DÖMT, tre kort + en mätregel: fråga 1 → `custom-save-means-four-things`; fråga 3 → `custom-zone-from-product`; fråga 4 → `custom-edition-column`; fråga 2 → mätregeln på `custom-polish-mark-as-print` (inget bygge före mätningen).
 
 ---
 id: custom-bar-dock-inline-nodes
