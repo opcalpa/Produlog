@@ -216,11 +216,8 @@ status: todo
 priority: P1
 tags: [custom, polish, ai, arbetshäst]
 created: 2026-11-09
-owner: produlog-4c [399bee]
-claimed: 2026-11-09 15:28
 ---
 ## Putsen gör märket till tryck på materialet, inte en dekal: AI:ns version släpps igenom när formen håller
-Rör: src/components/customizer/ src/lib/customizer/ supabase/functions/custom-polish/ evals/custom-real/ tests/unit/customizer.test.js
 
 **Mätt 2026-11-09 (kod + Calles skärmdump):** `polishNow` klistrar tillbaka allt `isMark` (logga, loggmönster) med `relight(min 0,8, max 1,2, grain 0,15)`; `PROMPT_TWO` säger "every logo and emblem: same shape, same colours, same position, same size". Lejonet på hälen och loggmönstret på tåhättan är identiska före och efter putsen. Skyddsräcke v2 skyddade pixlarna, det skulle skydda formen.
 
@@ -233,6 +230,10 @@ Rör: src/components/customizer/ src/lib/customizer/ supabase/functions/custom-p
 
 ### Läge 2026-11-09 (produlog-4c, Opus)
 Byggt (klient + prompt), VÄNTAR på driftsättning + mätning. `markAgreement` (IoU av bläck mot underlag, Lab-avstånd som `snapToPalette`) + `meanColour` i `paint.js`, testade. `polishNow`: loggor och loggmönster släpps igenom som AI:ns tryck, snäppta till märkets färger (tint eller loggans palett), när överensstämmelsen ≥ 0,85 och driften < 38; annars vår version med bredare ljus/korn (0,6–1,4, korn 0,3). Utfallet per märke ligger i `data-custom-polish-marks` och i spårningen (`marksPrinted`). `PROMPT_TWO`: loggor är tryck/brodyr PÅ materialet, samma märke. Kvar: (a) Calle driftsätter `custom-polish`; (b) en puts inloggad på tåhättan + lejonet, läs `data-custom-polish-marks`; (c) fallet `evals/custom-real/shots/tour-cap-toe/` med decal.png (före) och print.png (efter) → domaren parvis.
+
+### Läge 2026-11-09
+driftsätt custom-polish, puts inloggad på tåhättan, domaren
+
 
 ---
 id: custom-brush-smooth-edge
@@ -251,6 +252,57 @@ created: 2026-11-09
 3. Förval för kanten följer verktyget: pensel eller kontur = Under söm, klick eller AI-del = Tryckt (en panel har söm, ett tryck har inte). Raden ovanför ytan visar Kanten med `edgeHints` som tooltip (finns).
 **Mått före done:** taggighet = konturlängd / utjämnad konturlängd på Calles tåhätta, mål < 1,05; e2e: måla ett drag, läs att konturen har färre riktningsbyten än stämplarna.
 **End user:** det du målar får en ren kant direkt, och ett klick på "Jämna till kanten" gör linjen snygg utan att runda av hörnen.
+
+## ▶ TRE FRÅGOR OM AI:N 2026-11-09 kl. 15:49 — delar, knapparna, fri tolkning; Fable-dom
+
+**Calle 2026-11-09 (rosa skon):** kan AI:n förstå produkten innan den letar delar; förvirring mellan "Gör den riktig", Material och "Prova igen"; skulle en helt ny AI-bild av skissen bli bättre, går det att styra? **Dom:** `specs/custom-studio-verktygs-ux-2026-11-09.md` § Tre frågor om AI:n. Ja till förståelse först (ord och rutor, SAM ritar kanterna); en knapp med två lägen; fri tolkning som eget märkt läge bakom domaren, aldrig som produktbilden.
+
+---
+id: custom-parts-understand-product
+status: todo
+priority: P1
+tags: [custom, ai, parts, arbetshäst]
+created: 2026-11-09
+---
+## Hitta delarna förstår produkten först: namn, plats och material per del, sedan ritar SAM kanterna
+
+**Mätt 2026-11-09 (Calles skärmdump):** SAM-rutnätet gav sulan två gånger, tungan, en bit snörning; allt heter "Yta N". `segmentAll` vet inte att det är en sko.
+
+**Fix:**
+1. Edge `custom-parts` (ny, samma mönster som `custom-polish`: gäst-kvot, aidev-trace, servernyckel; Gemini vision, text ut): in = fotot (max 768 px) → ut = `{ product, view, material, parts: [{ name, box: [x, y, w, h] i %, material, printable, edge: 'seam'|'print' }] }`. Prompt: beskriv produkt, vinkel, material; lista synliga delar som går att färga eller trycka på med en ruta var; markera det som inte går (snören, ösor, dragkedja, metall) som `printable:false`. Svenska namn via `s.partNames`-tabell (eng → sv) på klienten; okänt namn står kvar på engelska.
+2. `findParts`: steg 0 = anropet (status "AI:n tittar på produkten…"); rutornas mittpunkter (och en punkt i varje kvartil för stora delar) blir `segmentAt`-punkter med `prefer` = rutan som mask; `pickParts` dedupar mot rutorna (en yta per del). Uteblir svaret → dagens rutnät.
+3. Varje vald del får `name` och `edge` ur svaret; `printable:false` visas inte.
+4. Domaren/mått: på Maja- och Tour-skon: dubbletter 0, "Yta N" 0, antal delar 4–7; tid ≤ 25 s totalt.
+**End user:** när AI:n letar delar heter de Tåhätta, Sidan, Hälkappa och Sula, och snörena föreslås inte.
+
+---
+id: custom-make-real-one-button
+status: todo
+priority: P1
+tags: [custom, ux, ui-proffs, arbetshäst]
+created: 2026-11-09
+---
+## Gör den riktig: en knapp med två lägen, materialet som tyst rad, resten bakom ⋯
+
+**Mätt 2026-11-09 (Calles skärmdump):** två AI-knappar ("Gör den till en riktig produkt (≈30 s)" och "Prova igen (ett nytt förslag, ≈15 s)"), Material som egen rad mellan dem, och en textrad "Du har ändrat designen sedan finishen". Calle: "fattar inte direkt skillnaden".
+
+**Fix:** (1) EN knapp: utan finish "✨ Gör den till en riktig produkt (≈30 s)" (= `makeReal`); med aktuell finish "Gör om med AI (≈15 s)" (= `polishNow`); när designen ändrats efter finishen byter knappen tillbaka till det första läget och AI-växeln tonas ned (`polishStale`-raden bort). (2) Rad under knappen i `--fg-3`: "Material: {valt eller 'låter AI:n se själv'} · ändra" (klick öppnar `select` inline). (3) ⋯ bakom knappen: "Gör om allt (≈30 s)" när finish finns, "Säg något eget till AI:n". (4) `polishBtn`/`polishAgain` strängar byts; e2e-fästena `data-custom-make-real`, `data-custom-polish-toggle` kvar.
+**Mått:** sektionen öppen = en knapp, en rad, ett ⋯ (i dag: två knappar, en select, en ⋯, en textrad).
+**End user:** en knapp gör skon riktig; vill du ha ett nytt förslag trycker du på samma knapp igen.
+
+---
+id: custom-polish-free-interpretation
+status: todo
+priority: P2
+tags: [custom, ai, polish, eval]
+created: 2026-11-09
+---
+## "AI:ns tolkning": en fri rendering av skissen som tredje flik, märkt, mätt, aldrig produktbilden utan aktivt val
+
+**Calle 2026-11-09:** "ge AI:n i uppgift att tolka skissen och göra om den till en helt ny icke lagerbaserad bild, så verklighetstrogen som möjligt, lika i form och grundstruktur. Kan det styras eller blir hallucinationsrisken för stor?" **Dom:** båda: den kan bli vackrast av allt och den kan byta lejonet mot ett annat djur. Därför ett eget läge, inte putsen.
+
+**Fix:** (1) `PROMPT_FREE` i `custom-polish` (`mode:'free'`): "Render image 2 as a new studio photograph of this exact product, same view and construction, with the design made as real print and embroidery; the material may change where the design says so." Ingen paste-back i edgen. (2) Klienten: tredje knapp i växeln "AI:ns tolkning", rad "Fri tolkning: kan avvika i detaljer. Produktbilden är Min version." Mätt och visat per märke: `markAgreement`, `logoDrift`, `inventedMarks` → "Loggan: 92 % lik". Märken som föll under 0,85 klistras tillbaka (samma väg som putsen) och raden säger det. (3) Spara/Lägg i katalogen tar aldrig den fria bilden utan att användaren valt fliken och bekräftat "Använd tolkningen som produktbild". (4) Domaren: variant `free` mot `print` och `decal` på maja-checks och tour-cap-toe; lyfts till riktigt alternativ bara vid ≥ 4/6 parvis OCH märke ≥ 0,85 på båda.
+**End user:** en tredje bild visar hur AI:n själv skulle göra skon, tydligt märkt att den kan avvika; din egen version är fortfarande den som sparas.
 
 ## ▶ FONTEN I HELA KATALOGEN 2026-11-06 — Calles reflektion över inspektorn, Fable-dom, två kort på arbetshästen
 
