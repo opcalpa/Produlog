@@ -115,7 +115,9 @@ test('högerklick på en produkt → custom edition → ny produkt i tabellen oc
   await panel.getByRole('button', { name: /^\+ (Ny yta|New area)$/ }).click();
   const box = await canvas.boundingBox();
   await canvas.click({ position: { x: box.width / 2, y: box.height * 0.75 } });
-  await panel.getByRole('button', { name: /^\+ (Färg|Colour)$/ }).click();
+  // Kort custom-studio-shell: en "+ Lägg till" per yta, raden säger var det hamnar.
+  await panel.locator('[data-custom-area-add]').last().getByRole('button', { name: /^\+ (Lägg till|Add)$/ }).click();
+  await panel.getByRole('menuitem', { name: /^\+ (Färg|Colour)$/ }).click();
 
   await page.locator('[data-custom-save-product] input').fill('Hotel Lilla');
   await page.locator('[data-custom-save-product] button').click();
@@ -151,7 +153,8 @@ test('välj produkt, rätta konturen, ångra, måla, zooma — och högerklick p
 
   const panel = page.locator('[data-custom-panel]');
   await panel.getByRole('button', { name: /^\+ (Ny yta|New area)$/ }).click();
-  await panel.getByRole('button', { name: /rita konturen|draw the outline/i }).click();
+  // Kort custom-canvas-toolbar: verktygen står vid bilden.
+  await page.locator('[data-custom-toolbar]').getByRole('button', { name: /rita konturen|draw the outline/i }).click();
 
   const zone = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))).zones[0]);
   const toScreen = async (x, y) => canvas.evaluate((c, [px, py]) => {
@@ -174,7 +177,7 @@ test('välj produkt, rätta konturen, ångra, måla, zooma — och högerklick p
   await expect.poll(async () => (await zone()).pts.length).toBe(4);
 
   // Måla: en tredje sorts zon, dragen sparas som recept.
-  await panel.locator('[data-custom-zone-paint]').click();
+  await page.locator('[data-custom-toolbar] [data-custom-zone-paint]').click();
   const [ax, ay] = await toScreen(150, 300); const [bx, by] = await toScreen(350, 300);
   await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(bx, by, { steps: 10 }); await page.mouse.up();
   await expect.poll(async () => (await zone()).strokes?.length).toBe(1);
@@ -353,7 +356,8 @@ test('klicka på loggan i bilden och dra: den flyttas utan att raden valts förs
   await expect(page.locator('[data-custom-layer-editor]')).toHaveCount(0);
   await page.mouse.dblclick(hx, hy);
   await expect(page.locator('[data-custom-layer-editor]')).toBeVisible();
-  const [ex, ey] = await toScreen(80, 80);
+  // Bakgrund strax utanför skon: vyn börjar inzoomad på produkten (custom-studio-shell).
+  const [ex, ey] = await toScreen(200, 740);
   await page.mouse.click(ex, ey);
   await expect(page.locator('[data-custom-layer-row].bg-\\[var\\(--bg-3\\)\\]')).toHaveCount(0);
 

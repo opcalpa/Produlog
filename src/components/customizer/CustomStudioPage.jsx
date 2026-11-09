@@ -173,12 +173,103 @@ function RecolourRow({ layer, setLayer, palette, s }) {
       <div className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
         <span className="w-24 shrink-0">{s.colours}</span>
         <div className="pl-segmented flex-1">
-          {['own', 'keepInk', 'one'].map((m) => (
+          {['own', 'one', 'keepInk'].map((m) => (
             <button key={m} type="button" title={s.recolourHints[m]} className={mode === m ? 'active' : ''} onClick={() => pick(m)}>{s.recolourModes[m]}</button>
           ))}
         </div>
       </div>
       {mode !== 'own' && <ColorPick label={s.color} value={layer.tint} onChange={(v) => setLayer(layer.id, { tint: v })} palette={['#ffffff', '#1d1d1f', ...palette]} />}
+    </div>
+  );
+}
+
+/**
+ * Kort custom-studio-shell: one "+ Lägg till" per area instead of three buttons, and
+ * the line says WHERE it lands ("Lägg till på hela produkten"), so a colour meant for
+ * the logo is never added to the whole shoe by mistake (Calle 2026-11-09).
+ */
+function AddMenu({ label, items, onPick, s }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    const key = (e) => { if (e.key === 'Escape') setOpen(false); };
+    const away = () => setOpen(false);
+    window.addEventListener('keydown', key);
+    window.addEventListener('pointerdown', away);
+    return () => { window.removeEventListener('keydown', key); window.removeEventListener('pointerdown', away); };
+  }, [open]);
+  return (
+    <div className="relative flex items-center gap-2 mt-1.5" data-custom-area-add onPointerDown={(e) => e.stopPropagation()}>
+      <span className="text-[11px] text-[var(--fg-3)] truncate">{label}</span>
+      <button type="button" className="pl-btn pl-btn-sm pl-btn-line ml-auto shrink-0" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-custom-add-menu>{s.addMenu}</button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-full mt-1 z-30 min-w-[140px] py-1 rounded border border-[var(--line)] bg-[var(--bg)] shadow-lg">
+          {items.map(([kind, text, tip]) => (
+            <button key={kind} type="button" role="menuitem" title={tip || undefined} className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]"
+              onClick={() => { setOpen(false); onPick(kind); }}>{text}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const TOOL_ICONS = {
+  select: <path d="M5 3l11 7-5 1.2L9 17z" fill="currentColor" />,
+  wand: <><path d="M4 16L13 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /><path d="M14 2.5l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z" fill="currentColor" /></>,
+  poly: <><path d="M3.5 15.5L6 7l8-3.5L16.5 12 9 16.5z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" /><circle cx="6" cy="7" r="1.6" fill="currentColor" /><circle cx="14" cy="3.5" r="1.6" fill="currentColor" /><circle cx="16.5" cy="12" r="1.6" fill="currentColor" /></>,
+  paint: <><path d="M15.5 2.5l2 2-8 8-2-2z" fill="currentColor" /><path d="M7 11.5c-2 0-3.5 1.5-3.5 3.5 0 .8-.5 1.5-1.5 1.5 3 1.5 7 .5 7-3z" fill="currentColor" /></>,
+  parts: <><path d="M10 2l1.6 3.9L15.5 7.5l-3.9 1.6L10 13l-1.6-3.9L4.5 7.5l3.9-1.6z" fill="currentColor" /><path d="M15.5 12.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="currentColor" /></>,
+};
+
+/**
+ * Kort custom-canvas-toolbar: the tools live by the picture, not three levels down
+ * in the panel (Photoshop, Procreate, Canva). The verb is the button; the tooltip
+ * says the key. The palette floats on the stage's left edge, so the picture keeps
+ * its width and the top bar keeps its one line.
+ */
+function ToolPalette({ s, tool, onPick, onFindParts, findBusy, partsOpen }) {
+  const btn = (id, label, key, onClick, active, extra = {}) => (
+    <button key={id} type="button" onClick={onClick} aria-label={label} aria-pressed={active}
+      title={key ? `${label} (${key})` : label} data-custom-tool={id} {...extra}
+      className={`w-9 h-9 inline-flex items-center justify-center rounded-md ${active ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)] hover:text-[var(--fg)]'} disabled:opacity-40`}>
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>{TOOL_ICONS[id]}</svg>
+    </button>
+  );
+  return (
+    <div className="absolute left-3 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-1 p-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] shadow-md"
+      role="toolbar" aria-label={s.toolsLabel} data-custom-toolbar onPointerDown={(e) => e.stopPropagation()}>
+      {btn('select', s.toolSelect, 'V', () => onPick('select'), tool === 'select')}
+      {btn('wand', s.wandMode, 'W', () => onPick('wand'), tool === 'wand')}
+      {btn('poly', s.polyMode, 'P', () => onPick('poly'), tool === 'poly')}
+      {btn('paint', s.paintMode, 'B', () => onPick('paint'), tool === 'paint', { 'data-custom-zone-paint': '' })}
+      <span className="h-px my-0.5 bg-[var(--line)]" />
+      {btn('parts', s.partsBtn, null, onFindParts, partsOpen, { disabled: findBusy || partsOpen, 'data-custom-find-parts': '' })}
+    </div>
+  );
+}
+
+/** Kort custom-one-primary-action: the less used file actions, one click away. */
+function MoreMenu({ label, children }) {
+  const [open, setOpen] = useState(null); // the button's rect while open (the top bar clips, so the menu is fixed)
+  useEffect(() => {
+    if (!open) return undefined;
+    const key = (e) => { if (e.key === 'Escape') setOpen(null); };
+    const away = () => setOpen(null);
+    window.addEventListener('keydown', key);
+    window.addEventListener('pointerdown', away);
+    return () => { window.removeEventListener('keydown', key); window.removeEventListener('pointerdown', away); };
+  }, [open]);
+  return (
+    <div className="relative" onPointerDown={(e) => e.stopPropagation()} data-custom-more>
+      <button type="button" className="pl-btn pl-btn-sm pl-btn-line px-2" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={!!open}
+        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setOpen((v) => (v ? null : { top: r.bottom + 4, right: window.innerWidth - r.right })); }}>⋯</button>
+      {open && (
+        <div role="menu" className="fixed z-50 flex flex-col w-[220px] py-1 rounded border border-[var(--line)] bg-[var(--bg)] shadow-lg" style={{ top: open.top, right: open.right }}
+          onClick={(e) => { if (e.target.closest('button')) setOpen(null); }}>
+          {children}
+        </div>
+      )}
     </div>
   );
 }
@@ -189,10 +280,11 @@ function Section({ id, title, hint, info, note, children, right, open = true, on
       <div className={`flex items-center justify-between ${open ? 'mb-2' : ''}`}>
         <button type="button" onClick={onToggle} aria-expanded={open} className="flex items-center gap-1.5 text-left min-w-0">
           <Chevron open={open} />
-          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--fg-2)]">{title}</h3>
+          <h3 className="text-[12px] font-medium text-[var(--fg)] truncate">{title}</h3>
           {!open && summary ? <span className="text-[11px] text-[var(--fg-3)] truncate">· {summary}</span> : null}
         </button>
-        {(info || hint) && <span className="ml-1 mr-auto"><Info text={[info, hint].filter(Boolean).join(' ')} /></span>}
+        {/* Kort custom-studio-shell: a closed section is quiet, its ⓘ shows once it is open. */}
+        {open && (info || hint) ? <span className="ml-1 mr-auto"><Info text={[info, hint].filter(Boolean).join(' ')} /></span> : <span className="mr-auto" />}
         {right}
       </div>
       {open && note && <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug">{note}</p>}
@@ -309,6 +401,7 @@ export default function CustomStudioPage() {
   const [brush, setBrush] = useState({ size: 60, softness: 0.5, erase: false });
   const [view, setView] = useState({ z: 1, x: 0, y: 0 });
   const viewRendered = useRef(view); viewRendered.current = view;
+  const autoFit = useRef(true); // until the hand zooms or pans, the view follows the layout
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [picking, setPicking] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
@@ -945,6 +1038,7 @@ export default function CustomStudioPage() {
     const rv = viewRendered.current;
     // Layout origin of the box (without our transform), from the rendered state.
     const ox = r.left - rv.x; const oy = r.top - rv.y;
+    autoFit.current = false;
     setView((v) => {
       const z = clamp(v.z * factor, 0.5, 16);
       const ux = (cx - ox - v.x) / v.z; const uy = (cy - oy - v.y) / v.z;
@@ -956,13 +1050,46 @@ export default function CustomStudioPage() {
     const r = st.getBoundingClientRect();
     zoomAt(r.left + r.width / 2, r.top + r.height / 2, factor);
   };
-  const zoomFit = () => setView({ z: 1, x: 0, y: 0 });
+  /**
+   * Kort custom-studio-shell: fit the PRODUCT, not the file. A packshot is mostly
+   * white air (the shoe was 17 % of the canvas, mätt 2026-11-09), so the view starts
+   * on the product's box + 8 % and ⌘0 / the percentage come back to it. A photo where
+   * the product already fills half of it stays at the whole photo.
+   */
+  const zoomFit = useCallback(() => {
+    autoFit.current = true;
+    const cache = cacheRef.current; const c = viewRef.current; const st = stageRef.current;
+    if (!cache || !c || !st || !c.offsetWidth) { setView({ z: 1, x: 0, y: 0 }); return; }
+    const W = cache.base.width; const H = cache.base.height;
+    if (c.width !== W) return; // the canvas is not drawn at the photo's size yet
+    const b = cache.zone(PRODUCT_ZONE).bounds;
+    if (!b || b.w * b.h > 0.5 * W * H) { setView({ z: 1, x: 0, y: 0 }); return; }
+    const k = c.offsetWidth / W; // layout px per photo px
+    const m = 0.08 * Math.max(b.w, b.h);
+    const bw = (b.w + 2 * m) * k; const bh = (b.h + 2 * m) * k;
+    const sr = st.getBoundingClientRect();
+    const z = clamp(Math.min((sr.width - 32) / bw, (sr.height - 32) / bh), 1, 4);
+    if (z < 1.05) { setView({ z: 1, x: 0, y: 0 }); return; }
+    const cx = (b.x + b.w / 2) * k; const cy = (b.y + b.h / 2) * k;
+    setView({ z, x: c.offsetWidth / 2 - z * cx, y: c.offsetHeight / 2 - z * cy });
+  }, []);
+  // A new photo opens on the product, and keeps fitting while the canvas gets its
+  // layout size (the first draw, the stage height), until the hand zooms or pans.
+  useEffect(() => {
+    if (!photoReady) return undefined;
+    autoFit.current = true;
+    const c = viewRef.current; if (!c) return undefined;
+    const ro = new ResizeObserver(() => { if (autoFit.current) zoomFit(); });
+    ro.observe(c);
+    const id = requestAnimationFrame(() => { if (autoFit.current) zoomFit(); });
+    return () => { ro.disconnect(); cancelAnimationFrame(id); };
+  }, [photoReady, zoomFit]);
   useEffect(() => {
     const el = stageRef.current; if (!el) return undefined;
     const onWheel = (e) => {
       if (!recipeRef.current.photo) return;
       if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.01)); }
-      else if (viewRendered.current.z > 1.01) { e.preventDefault(); setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY })); }
+      else if (viewRendered.current.z > 1.01) { e.preventDefault(); autoFit.current = false; setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY })); }
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -975,12 +1102,14 @@ export default function CustomStudioPage() {
   };
   const onStagePointerMove = (e) => {
     const p = panRef.current; if (!p) return;
+    autoFit.current = false;
     setView((v) => ({ ...v, x: p.vx + e.clientX - p.sx, y: p.vy + e.clientY - p.sy }));
   };
   const onStagePointerUp = () => { panRef.current = null; };
 
   // ── Keys (kort custom-undo-redo-keys) ──
   const keyHandler = useRef(null);
+  const pickToolRef = useRef(null);
   keyHandler.current = (e) => {
     if (e.type === 'keyup') {
       if (e.key === ' ') { spaceRef.current = false; setSpaceHeld(false); }
@@ -997,11 +1126,16 @@ export default function CustomStudioPage() {
     if (mod && k === 'd' && selLayer) { e.preventDefault(); duplicateLayer(selLayer.id); return; }
     if (mod && k === 'c' && selLayer && !window.getSelection()?.toString()) { clipLayerRef.current = JSON.parse(JSON.stringify(selLayer)); setStatus(s.layerCopied); return; }
     if (mod) return;
+    // Kort custom-canvas-toolbar: one key per tool, as in every drawing program.
+    const toolKeys = { v: 'select', w: 'wand', p: 'poly', b: 'paint' };
+    if (toolKeys[k] && recipe.photo && !parts && !e.altKey && !e.shiftKey) { e.preventDefault(); pickToolRef.current?.(toolKeys[k]); return; }
     if (k === ' ' && recipe.photo) { e.preventDefault(); if (!spaceRef.current) { spaceRef.current = true; setSpaceHeld(true); } return; }
     if (k === 'Escape') {
       if (strokeRef.current) { strokeRef.current = null; drawLiveStroke(); return; }
       if (node) { setNode(null); return; }
-      setSelected(null); return;
+      if (selLayer) { setOpenArea(selLayer.zone); setSelected(null); return; }
+      if (selZone) { setOpenArea(selZone.id); setSelected(null); return; }
+      setSelected(null); setOpenArea(null); return;
     }
     if (k === 'Delete' || k === 'Backspace') {
       if (selZone && node?.zoneId === selZone.id && selZone.kind !== 'paint') { e.preventDefault(); removeNode(selZone.id, nodeKey(selZone), node.index); return; }
@@ -1656,6 +1790,7 @@ export default function CustomStudioPage() {
     } catch { setTryLink({ state: 'failed', url: '', copied: false }); }
   };
 
+  const customerInputRef = useRef(null);
   const saveAsProduct = async () => {
     const c = viewRef.current;
     if (!c || !recipe.photo) return;
@@ -1704,6 +1839,38 @@ export default function CustomStudioPage() {
     setOpenArea(id);
     setSelected(z && !isDrawn(z) ? { type: 'zone', id } : null);
   };
+  /**
+   * Kort custom-canvas-toolbar: the palette by the picture says what the hand does.
+   * A shape tool works on the area in hand (or the open one); with none, it makes a
+   * new area, and an area the hand left without drawing anything goes away again.
+   */
+  const toolZoneRef = useRef(null);
+  const pickTool = (kind) => {
+    if (kind === 'select') { if (selZone) setOpenArea(selZone.id); setSelected(null); return; }
+    const open = openArea && openArea !== PRODUCT_ZONE.id ? recipe.zones.find((z) => z.id === openArea) : null;
+    const target = selZone || open;
+    if (target) {
+      setZone(target.id, chooseTool(target, kind));
+      if (!selZone) setSelected({ type: 'zone', id: target.id });
+      return;
+    }
+    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind, combine: true, strokes: [], pts: [], seeds: [], tolerance: 22, feather: 1, edge: 'print' };
+    toolZoneRef.current = z.id;
+    patch((r) => { r.zones.push(z); return r; });
+    setSelected({ type: 'zone', id: z.id });
+    setOpenSecs((o) => ({ ...o, zones: true }));
+  };
+  pickToolRef.current = pickTool;
+  useEffect(() => {
+    const id = toolZoneRef.current;
+    if (!id || selZone?.id === id) return;
+    toolZoneRef.current = null;
+    const z = recipeRef.current.zones.find((q) => q.id === id);
+    if (z && !isDrawn(z) && !recipeRef.current.layers.some((l) => l.zone === id)) {
+      patch((r) => { r.zones = r.zones.filter((q) => q.id !== id); return r; });
+    }
+  }, [selZone?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const fillLabel = (l) => {
     const what = l.kind === 'logo' ? recipe.logos?.[l.logo]?.name
       : l.kind === 'pattern' ? (l.tile === 'logo' ? s.tileLogo : s.tiles[l.tile]) : null;
@@ -1744,6 +1911,13 @@ export default function CustomStudioPage() {
     return Math.round((100 * c.offsetWidth * view.z) / c.width);
   })();
 
+  /** The one primary action: save as a product when it has a name, else ask for the name where it is typed. */
+  const toCatalog = () => {
+    if (customerName.trim()) { saveAsProduct(); setOpenSecs((o) => ({ ...o, save: true })); return; }
+    setOpenSecs((o) => ({ ...o, save: true }));
+    setTimeout(() => { const el = customerInputRef.current; el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); el?.focus(); }, 60);
+  };
+
   return (
     <div className="h-full flex flex-col md:flex-row min-h-0" data-custom-studio>
       {/* Stage */}
@@ -1768,7 +1942,16 @@ export default function CustomStudioPage() {
             {recipe.photo && (
               <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => setCompare(false)}>{s.holdToCompare}</button>
             )}
-            {recipe.photo && <button type="button" className="pl-btn pl-btn-sm" onClick={download} data-custom-download>{s.download}</button>}
+            {/* Kort custom-one-primary-action: ONE filled button, what the work is for.
+                The file things (PNG, the recipe) sit behind ⋯ beside it. */}
+            {recipe.photo && (
+              <MoreMenu label={s.moreActions}>
+                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={download} data-custom-download>{s.download}</button>
+                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={saveRecipe}>{s.saveRecipe}</button>
+                <label role="menuitem" className="block w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)] cursor-pointer">{s.openRecipe}<input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && openRecipe(e.target.files[0])} /></label>
+              </MoreMenu>
+            )}
+            {recipe.photo && <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" onClick={toCatalog} data-custom-to-catalog>{s.toCatalog}</button>}
           </div>
         </div>
         <div
@@ -1780,6 +1963,10 @@ export default function CustomStudioPage() {
           style={(spaceHeld || aiBusy || polishBusy) ? { cursor: stageCursor } : undefined}
           data-custom-stage
         >
+          {recipe.photo && !picking && (
+            <ToolPalette s={s} tool={selZone ? (selZone.kind || 'wand') : 'select'} onPick={pickTool}
+              onFindParts={findParts} findBusy={aiBusy} partsOpen={!!parts} />
+          )}
           {recipe.photo && !picking ? (
             <div
               ref={wrapRef}
@@ -1832,6 +2019,22 @@ export default function CustomStudioPage() {
 
       {/* Panel */}
       <aside className="w-full md:w-[320px] shrink-0 border-l border-[var(--line)] overflow-y-auto px-4 bg-[var(--bg)]" data-custom-panel>
+        {/* Kort custom-inspector-follows-selection: the panel says what the hand holds,
+            as a path one can walk up (Keynote, Figma). Esc goes one step up. */}
+        {(selLayer || selZone) && (() => {
+          const area = zoneById(recipe, selZone?.id || selLayer?.zone);
+          const areaName = area?.id === PRODUCT_ZONE.id ? s.productArea : area?.name;
+          return (
+            <nav className="sticky top-0 z-10 -mx-4 px-4 py-2 flex items-center gap-1 text-[12px] bg-[var(--bg)] border-b border-[var(--line)]" aria-label={s.crumbLabel} data-custom-crumb>
+              <button type="button" className="text-[var(--fg-3)] hover:text-[var(--fg)] shrink-0 max-w-[96px] truncate" onClick={() => { setSelected(null); setOpenArea(null); }}>{s.crumbAll}</button>
+              <span className="text-[var(--fg-3)]">›</span>
+              {selLayer
+                ? <><button type="button" className="text-[var(--fg-3)] hover:text-[var(--fg)] shrink-0 max-w-[96px] truncate" onClick={() => { setSelected(null); setOpenArea(area?.id || null); }}>{areaName}</button><span className="text-[var(--fg-3)]">›</span><span className="text-[var(--fg)] font-medium truncate min-w-0">{fillLabel(selLayer)}</span></>
+                : <span className="text-[var(--fg)] font-medium truncate min-w-0">{areaName} · {s.areaShape}</span>}
+              <span className="ml-auto text-[10px] text-[var(--fg-3)] shrink-0">Esc</span>
+            </nav>
+          );
+        })()}
         <Section {...sec('photo')} summary={recipe.photo ? (recipe.origin?.name || '✓') : null} title={s.secPhoto} note={recipe.origin?.name || null}>
           <div className="flex gap-2 flex-wrap">
             {recipe.photo && <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => setPicking((v) => !v)} data-custom-open-picker>{s.pickProduct}</button>}
@@ -1886,11 +2089,6 @@ export default function CustomStudioPage() {
 
         <Section {...sec('zones')} summary={recipe.zones.length ? String(recipe.zones.length) : null} title={s.secZones} info={s.zonesHint} right={<button type="button" className="text-[11px] underline text-[var(--fg-2)]" onClick={addZone} disabled={!recipe.photo}>{s.addZone}</button>}>
           {!recipe.zones.length && <p className="text-[11px] text-[var(--fg-3)] leading-snug" data-custom-areas-empty>{recipe.photo ? s.areasEmpty : s.areasNeedPhoto}</p>}
-          {recipe.photo && !parts && (
-            <button type="button" className="text-[11px] text-left text-[var(--fg-2)] hover:text-[var(--fg-1)] mb-1.5" onClick={findParts} disabled={aiBusy} title={s.partsTip} data-custom-find-parts>
-              {s.partsBtn}
-            </button>
-          )}
           {parts && (
             <div className="rounded border border-[var(--line)] p-2 mb-1.5 text-[11px]" data-custom-parts>
               <p className="text-[var(--fg-2)] leading-snug mb-2">{s.partsPick}</p>
@@ -1913,7 +2111,7 @@ export default function CustomStudioPage() {
                     className={`w-full flex items-center gap-1.5 text-left text-[12px] px-2 py-1.5 rounded ${open ? 'text-[var(--fg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)]'}`}>
                     <Chevron open={open} />
                     <span className="truncate">{z.name}</span>
-                    <span className="text-[var(--fg-3)] truncate flex items-center gap-1">{fillSummary(fills)}</span>
+                    <span className="text-[var(--fg-3)] truncate flex items-center gap-1">{!isProduct && !isDrawn(z) ? `· ${s.areaEmpty}` : fillSummary(fills)}</span>
                   </button>
                   {open && (
                     <div className="px-2 pb-2">
@@ -1925,6 +2123,7 @@ export default function CustomStudioPage() {
                                 <button type="button" onClick={() => pickListRow('layer', l.id)} aria-expanded={selLayer?.id === l.id ? bodyOpen : undefined} className="flex-1 min-w-0 text-left text-[12px] px-2 py-1.5 text-[var(--fg-2)] truncate">
                                   {l.kind === 'color' && <span className="inline-block w-3 h-3 rounded-full mr-1.5 align-middle border border-[var(--line)]" style={{ background: l.color }} />}
                                   {fillLabel(l)}
+                                  {l.kind === 'logo' && <span className="text-[var(--fg-3)]"> · {s.recolourModes[!l.tint ? 'own' : l.tintMode === 'keepInk' ? 'keepInk' : 'one']}</span>}
                                   {selLayer?.id === l.id && <span className="ml-1.5 inline-block align-middle"><Chevron open={bodyOpen} /></span>}
                                 </button>
                                 <button type="button" title={s.up} className="text-[11px] px-1 text-[var(--fg-3)]" disabled={i === 0} onClick={() => moveInArea(l.id, 1)}>↑</button>
@@ -1952,6 +2151,9 @@ export default function CustomStudioPage() {
 
                           {selLayer.kind === 'logo' && (
                             <>
+                              {/* Kort custom-pasted-logo-own-layer: the logo's colour is what people
+                                  came for (Calle 2026-11-09); size and angle have handles on the picture. */}
+                              <RecolourRow layer={selLayer} setLayer={setLayer} palette={palette} s={s} />
                               {logoIds.length > 1 && (
                                 <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.logo}</span>
                                   <select value={selLayer.logo} onChange={(e) => setLayer(selLayer.id, { logo: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
@@ -1964,7 +2166,6 @@ export default function CustomStudioPage() {
                               {recipe.surface?.depth
                                 ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
                                 : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
-                              <RecolourRow layer={selLayer} setLayer={setLayer} palette={palette} s={s} />
                               <Slider label={s.texture} title={s.textureTip} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
                               <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
                             </>
@@ -2004,11 +2205,9 @@ export default function CustomStudioPage() {
                             </div>
                           ))}
                         </div>
-                        <div className="flex gap-1.5 flex-wrap mt-1.5" data-custom-area-add>
-                          <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => addLayer('color', z.id)}>{s.addColor}</button>
-                          <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => addLayer('logo', z.id)}>{s.addLogo}</button>
-                          <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => addLayer('pattern', z.id)}>{s.addPattern}</button>
-                        </div>
+                        <AddMenu label={s.addTo.replace('{0}', isProduct ? s.addToProduct : z.name)} s={s}
+                          items={[['color', s.addColor, isProduct ? s.addColorProductTip : null], ['logo', s.addLogo, null], ['pattern', s.addPattern, null]]}
+                          onPick={(kind) => addLayer(kind, z.id)} />
                       {!isProduct && (
                       <div data-custom-area-shape className="mt-1 pt-1 border-t border-[var(--line)]">
                         <button type="button" onClick={() => setSelected(selZone?.id === z.id ? null : { type: 'zone', id: z.id })} aria-expanded={selZone?.id === z.id}
@@ -2020,11 +2219,6 @@ export default function CustomStudioPage() {
                         {selZone?.id === z.id && (
                   <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
                     <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
-                    <div className="pl-segmented mb-2 w-full" data-custom-zone-kind>
-                      <button type="button" className={selZone.kind === 'paint' ? 'active' : ''} title={s.paintHint} onClick={() => setZone(selZone.id, chooseTool(selZone, 'paint'))} data-custom-zone-paint>{s.paintMode}</button>
-                      <button type="button" className={selZone.kind === 'poly' ? 'active' : ''} title={s.polyHint} onClick={() => setZone(selZone.id, chooseTool(selZone, 'poly'))}>{s.polyMode}</button>
-                      <button type="button" className={selZone.kind === 'wand' || !selZone.kind ? 'active' : ''} title={s.wandHint} onClick={() => setZone(selZone.id, chooseTool(selZone, 'wand'))}>{s.wandMode}</button>
-                    </div>
                     {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
                     <div className="mb-2 flex items-center gap-1" data-custom-ai-zone>
                       <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={aiBusy || !isDrawn(selZone)} onClick={aiZone} data-custom-ai-snap={aiSnaps(selZone) ? '' : undefined}>
@@ -2074,10 +2268,12 @@ export default function CustomStudioPage() {
           <Section {...sec('polish')} title={s.secPolish} hint={s.polishHint}>
             <div data-custom-polish data-custom-polish-distance={polish?.distance ?? ''} data-custom-polish-size={polish?.size || ''}>
               {/* Kort custom-make-it-real-button: THE promoted action of the panel. */}
-              <button type="button" className="pl-btn pl-btn-sm w-full mb-1" disabled={realBusy || polishBusy || aiBusy || !recipe.layers.length} onClick={makeReal} data-custom-make-real>
-                {realBusy || polishBusy ? <Working label={s.realWorking} /> : s.realBtn}
-              </button>
-              <p className="text-[10px] text-[var(--fg-3)] leading-snug mb-2">{recipe.surface?.depth ? s.realHint : s.realHintFirst}</p>
+              <div className="flex items-center gap-1 mb-2">
+                <button type="button" className="pl-btn pl-btn-sm flex-1" disabled={realBusy || polishBusy || aiBusy || !recipe.layers.length} onClick={makeReal} data-custom-make-real>
+                  {realBusy || polishBusy ? <Working label={s.realWorking} /> : s.realBtn}
+                </button>
+                <Info text={recipe.surface?.depth ? s.realHint : s.realHintFirst} align="right" />
+              </div>
               <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
                 <span className="w-24 shrink-0">{s.polishMaterial}</span>
                 <select value={material} onChange={(e) => setMaterial(e.target.value)} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
@@ -2122,6 +2318,7 @@ export default function CustomStudioPage() {
           : recipe.origin?.name ? s.productHintPage.replace('{0}', [recipe.origin.name, recipe.origin.sku].filter(Boolean).join(' · ')) : s.productHint}>
           <div data-custom-save-product>
             <input
+              ref={customerInputRef}
               value={customerName}
               onChange={(e) => { setCustomerName(e.target.value); setSaved(null); }}
               placeholder={s.customerNamePh}
@@ -2139,11 +2336,7 @@ export default function CustomStudioPage() {
               </div>
             )}
           </div>
-          <div className="flex gap-2 flex-wrap items-center pb-4 mt-3 pt-3 border-t border-[var(--line)]">
-            <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={saveRecipe} disabled={!recipe.photo}>{s.saveRecipe}</button>
-            <label className="pl-btn pl-btn-sm pl-btn-line cursor-pointer">{s.openRecipe}<input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && openRecipe(e.target.files[0])} /></label>
-            <Info text={s.saveHint} align="right" />
-          </div>
+          <div className="pb-4" />
           {!isDemo && (
             <div className="pb-4" data-custom-try-link>
               <div className="flex items-center gap-1">

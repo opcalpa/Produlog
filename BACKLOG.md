@@ -38,7 +38,7 @@ KLART. Mätt i koden: raderna i menyn satte redan `selected` (`pickListRow`, :54
 
 ---
 id: custom-pasted-logo-own-layer
-status: todo
+status: done
 priority: P1
 tags: [reflektion, ux, customizer, ui-proffs, dömd]
 created: 2026-11-09
@@ -67,9 +67,12 @@ created: 2026-11-09
 
 **Calle 2026-11-09:** "gör detta custom till ett bättre mer proffsigt Canva / Apple / Adobe-likt verktyg i hur de hade behandlat det i UI/UX?" **Dom:** `specs/custom-studio-verktygs-ux-2026-11-09.md`. Mätt i prod: första vyn 10 reglage varav 5 är ⓘ; allt öppet 36 reglage, 145 ord; ett öppet ytkort 14 reglage; skon fyller 17 % av canvasen; verktygen (måla, rita, klicka) står tre nivåer ned i inspektorn; tre primära handlingar. Modellen under huven är rätt (ytan är objektet, verktygen bygger på varandra, enkelklick markerar). Skalet är ett inställningsformulär. De tre som vinner delar tre saker: verktygen vid canvasen, inspektorn visar det markerade, canvasen fyller sin yta. Korten nedan tas i ordning, vart och ett additivt, inget tas bort, allt flyttar.
 
+### Läge 2026-11-09 (produlog-4c, Opus)
+KLART via korten ovan: tilläggsraden säger räckvidd (`custom-studio-shell`), "Loggans färg" först med nya lägesord och läget i radens text (`custom-inspector-follows-selection` skiva 1).
+
 ---
 id: custom-studio-shell
-status: todo
+status: done
 priority: P1
 tags: [custom, ux, ui-proffs, arbetshäst]
 created: 2026-11-09
@@ -89,9 +92,12 @@ created: 2026-11-09
 **Mått efter:** första vyn ≤ 8 reglage; allt öppet ≤ 28; hjälpandel < 15 %. Skärmdump ljust + mörkt + 390 px.
 **End user:** skon är stor när du öppnar studion, panelen är lugn, och varje yta har en knapp som säger var det du lägger till hamnar.
 
+### Läge 2026-11-09 (produlog-4c, Opus)
+KLART. (1) `zoomFit` passar produktmaskens bbox + 8 % (skon 17 % → fyller bredden); följer layouten via ResizeObserver tills handen zoomar/panorerar; ⌘0 och procentknappen tillbaka dit; produkt > halva fotot = hela fotot. (2) Rubriker i gemener, ⓘ bara i öppen sektion; "Gör den riktig". (3) Hjälpstycket under knappen → ⓘ. (4) `AddMenu`: "Lägg till på {yta}" + "+ Lägg till ▾" (Färg · Logga · Mönster); "+ Färg" på hela produkten har titeln "Färgar hela produkten, inte loggan". (5) Tom yta: "· ingen form än, rita den". Mätt: första vyn 10 → 6 reglage, 24 → 16 ord.
+
 ---
 id: custom-canvas-toolbar
-status: todo
+status: done
 priority: P1
 tags: [custom, ux, ui-proffs, arbetshäst]
 created: 2026-11-09
@@ -109,6 +115,9 @@ created: 2026-11-09
 
 **Mått efter:** ytkort ≤ 8 reglage; handtestet: rita en yta och ge den färg = musen lämnar canvasen högst en gång.
 **End user:** verktygen ligger ovanför bilden som i varje ritprogram, med en tangent var, och du behöver inte öppna en yta för att börja rita.
+
+### Läge 2026-11-09 (produlog-4c, Opus)
+KLART. `ToolPalette` flyter på scenens vänsterkant (inte i toppraden, så bilden behåller bredden): Markera (V) · Klicka på ytan (W) · Rita konturen (P) · Måla (B) · ✨ Hitta delarna. `pickTool`: verktyget gäller ytan i handen eller den öppna; ingen yta = en ny skapas, och en yta handen lämnar utan att ha ritat tas bort igen (`toolZoneRef`). Verktygsvalet borta ur ytkortet; penselns Lägg till/Sudda, storlek och mjukhet står kvar där. Kvar (P3): penselns alternativ som flytande rad vid paletten.
 
 ---
 id: custom-inspector-follows-selection
@@ -132,9 +141,12 @@ created: 2026-11-09
 **Grind:** skärmdump på omdömesmodellen före done (skäms-testet: Keynote, Linear, Canva). Mått: första vyn ≤ 8 reglage; ett markerat objekt visar ≤ 6 reglage över vecket.
 **End user:** klickar du på en logga visar panelen loggans saker, klickar du på en yta visar den ytans. Det du ser hör alltid till det du pekar på.
 
+### Läge 2026-11-09 (produlog-4c, Opus) — skiva 1
+Byggt: brödsmula överst i panelen (`data-custom-crumb`, sticky): "Allt › Sidan › Logga · Pine Hollow", klick = gå upp; Esc går ett steg upp (lager → dess yta → inget). Loggans färg är första raden i loggans editor ("Loggans färg: Som filen · En färg · Behåll konturen"), och loggans rad visar läget även hopfälld. Kvar (skiva 2, granskas på omdömesmodellen först): att panelen BYTER till det markerade (editorn överst, övriga ytor som lista under) i stället för att fälla ut på plats.
+
 ---
 id: custom-one-primary-action
-status: todo
+status: done
 priority: P2
 tags: [custom, ux, ui-proffs, arbetshäst]
 created: 2026-11-09
@@ -151,6 +163,9 @@ created: 2026-11-09
 **Calle 2026-11-06 (skärmbild, tabellmallen, goatlane):** "default use case är att styra hela katalogen via jätteenkla ändringar eller enbart ett val av mall. Klickar man på ett produktnamn får man ändra bara produktnamn, men hur ska en ny användare förstå hur man får fonten i hela katalogen?" Plus förslaget: ska en fontändring på Produktnamn (alla) alltid ge en popup med valen alla produktnamn / all produktinfo / hela katalogen? Och fyndet: byte av font på Meta ändrar ingenting.
 
 **Dom (Fable):** popupen är fel form. Den frågar EFTER handlingen om det UI:t borde sagt FÖRE (säg vad som händer), den slår på det vanligaste fallet så Vanessa trycker förvalet varje gång, och mekanismen finns redan i koden men syns inte: `nameStyle` faller tillbaka på `headerFontFamily` som faller tillbaka på `fontFamily` (roleTypography.js), och de två katalogvida fonterna ligger under Varumärke i roten (a1:s `inspector/CatalogRoot.jsx`, steg 1). Scope ska vara en PLATS I STEGEN (brödsmulan uppåt, INSIDE-chipsen nedåt), aldrig en dialog. Det som saknas är att rollens fontval visar vad det ärver och erbjuder lyftet inline, efter, med ett klick (Canvas "Apply to all pages", inte en ruta). Meta-fyndet är en kontroll som ljuger i tabellmallen (mätt nedan), inte en del av scope-frågan.
+
+### Läge 2026-11-09 (produlog-4c, Opus)
+KLART. Toppraden: "Lägg i katalogen" (enda fyllda knappen; har kunden ett namn sparas produkten direkt, annars öppnas Spara med fokus i namnfältet) + ⋯ (Ladda ner bilden · Spara receptet · Öppna recept, `MoreMenu`). Receptraden borta ur Spara-sektionen.
 
 ---
 id: ci-minutes-smoke-nightly
