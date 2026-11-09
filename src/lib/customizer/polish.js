@@ -41,3 +41,23 @@ export async function requestPolish(imageDataUrl, { material, aspectRatio, origi
   }
   return { image: data.image, model: data.model, ms: data.ms };
 }
+
+/**
+ * Kort custom-parts-understand-product: ask what the product is and which of its
+ * visible parts can take a colour or print, each with a rough box (percent of the
+ * picture). Words and boxes only; SAM draws the edges. null when it cannot answer.
+ */
+export async function requestParts(imageDataUrl) {
+  let token = ANON_KEY;
+  try { token = (await supabase.auth.getSession()).data.session?.access_token || ANON_KEY; } catch { /* guest */ }
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/custom-parts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: ANON_KEY },
+      body: JSON.stringify({ imageBase64: imageDataUrl }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !Array.isArray(data.parts)) return null;
+    return data;
+  } catch { return null; }
+}

@@ -29,11 +29,11 @@ import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customize
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
 import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from '../../lib/transformGesture';
 import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea } from '../../lib/customizer/mask';
-import { maskToPolygon, pickParts, smoothContour, simplifyClosed } from '../../lib/customizer/contour';
+import { maskToPolygon, pickParts, smoothContour, simplifyClosed, partPrompts } from '../../lib/customizer/contour';
 import { logosInUse, swapLogo, clubColours } from '../../lib/customizer/club';
 import TryLinkQr from './TryLinkQr';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
-import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight, snapToPalette, markAgreement, meanColour } from '../../lib/customizer/polish';
+import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight, snapToPalette, markAgreement, meanColour, requestParts } from '../../lib/customizer/polish';
 import { nearestAspect, padToAspect, hexToRgb } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
@@ -643,6 +643,7 @@ export default function CustomStudioPage() {
   const polishNote = recipe.polishNote || '';
   const setPolishNote = (v) => setRecipe((r) => ({ ...r, polishNote: v.slice(0, 200) || undefined }));
   const [noteOpen, setNoteOpen] = useState(false);
+  const [materialOpen, setMaterialOpen] = useState(false);
   const designKey = designKeyOf(recipe);
   const polishOk = !!polish && polish.key === designKey && !polish.drift && !polish.frame;
   const aiVisible = !!polish && polish.key === designKey && showAi && (polishOk || polish.forced);
@@ -1518,17 +1519,63 @@ export default function CustomStudioPage() {
    * Kort custom-ai-find-all-areas: SAM over a grid of points on the product → every
    * part with its own edge (seams, material changes), as proposals to click yes to.
    */
+  /** An English part name from the AI → the studio's word for it (unknown = as said, capitalised). */
+  const partLabel = (name) => { const n = String(name || '').toLowerCase(); const t = s.partNames?.[n]; return t || (n ? n[0].toUpperCase() + n.slice(1) : ''); };
   const findParts = async () => {
     const cache = cacheRef.current;
     if (!cache || aiBusy) return;
     setAiBusy(true); setSelected(null); setOpenArea(null);
     const t0 = performance.now();
     try {
-      const { segmentAll } = await import('../../lib/customizer/segment');
+      const { segmentAll, segmentAt } = await import('../../lib/customizer/segment');
       const photo = recipe.photo || '';
       const key = `${photo.length}:${photo.slice(0, 120)}:${photo.slice(-60)}`;
       const { width: W, height: H } = cache.base;
       const product = cache.zone(PRODUCT_ZONE).mask;
+      // Kort custom-parts-understand-product, step 0: understand the product first. The
+      // AI names the parts and says roughly where they are; SAM draws each edge from
+      // there. No answer (offline, quota) = the grid below, as before.
+      setStatus(s.partsLooking);
+      const k = Math.min(1, 768 / Math.max(W, H));
+      const small = document.createElement('canvas'); small.width = Math.round(W * k); small.height = Math.round(H * k);
+      small.getContext('2d').drawImage(canvasOf(cache.base), 0, 0, small.width, small.height);
+      const answer = await requestParts(small.toDataURL('image/jpeg', 0.85));
+      const prompts = answer ? partPrompts(answer, product, W, H) : [];
+      if (prompts.length) {
+        const cell = Math.max(W, H) / 256;
+        const gw = Math.ceil(W / cell); const gh = Math.ceil(H / cell);
+        const list = [];
+        let prodN = 0; for (let p = 0; p < product.length; p++) if (product[p] > 127) prodN++;
+        for (const [i, pr] of prompts.entries()) {
+          setStatus(s.partsDrawing.replace('{0}', i + 1).replace('{1}', prompts.length));
+          const prefer = new Uint8Array(W * H);
+          for (let y = pr.box.y; y < pr.box.y + pr.box.h; y++) prefer.fill(255, y * W + pr.box.x, y * W + pr.box.x + pr.box.w);
+          let mask;
+          try { ({ mask } = await segmentAt(cache.base, key, [pr.point], null, null, prefer)); } catch { continue; }
+          let n = 0; for (let p = 0; p < mask.length; p++) { if (!(product[p] > 127)) mask[p] = 0; else if (mask[p]) n++; }
+          // Too small is noise; most of the product is the whole thing, not a part (as pickParts).
+          if (n < W * H * 0.002 || n > prodN * 0.6) continue;
+          const grid = new Uint8Array(gw * gh);
+          for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+            const px = Math.min(W - 1, Math.round((x + 0.5) * cell)); const py = Math.min(H - 1, Math.round((y + 0.5) * cell));
+            if (mask[py * W + px]) grid[y * gw + x] = 1;
+          }
+          // One area per part: a mask that mostly repeats an earlier one is the same part.
+          const dup = list.some((q) => { let a = 0; let b = 0; for (let j = 0; j < grid.length; j++) { if (grid[j] && q.mask[j]) a++; if (grid[j] || q.mask[j]) b++; } return b && a / b > 0.7; });
+          if (dup) continue;
+          const full = maskToPolygon(mask, W, H, [pr.point]);
+          if (full.length < 3) continue;
+          list.push({ mask: grid, share: n / (W * H), point: pr.point, poly: full, full, name: pr.name, edge: pr.edge });
+        }
+        trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: list.length > 0, prompt: 'understand', product: answer.product, named: prompts.length, proposed: list.length, ms: Math.round(performance.now() - t0) });
+        if (list.length) {
+          // The AI already knows what is worth colouring: all of it is proposed, chosen.
+          setParts({ list, gw, gh, cell, chosen: new Set(list.map((_, i) => i)), hover: -1, product: answer.product });
+          setOpenSecs((o) => ({ ...o, zones: true }));
+          setStatus(s.partsPickNamed.replace('{0}', answer.product || s.partsProduct));
+          return;
+        }
+      }
       const res = await segmentAll(cache.base, key, product, (p) => setStatus(
         p.phase === 'download' ? s.aiDownloading.replace('{0}', Math.round(p.fraction * 100))
           : p.phase === 'encode' ? s.aiEncoding : s.partsFinding.replace('{0}', Math.round((p.fraction || 0) * 100)),
@@ -1552,6 +1599,7 @@ export default function CustomStudioPage() {
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: list.length > 0, prompt: 'all', points: res.points, candidates: res.cands.length, proposed: list.length, ms: Math.round(performance.now() - t0) });
       if (!list.length) { setStatus(s.partsNone); return; }
       setParts({ list, gw, gh, cell, chosen: new Set(), hover: -1 });
+      setOpenSecs((o) => ({ ...o, zones: true }));
       setStatus(s.partsPick);
     } catch (e) {
       console.warn('[custom] find parts failed', e);
@@ -1574,6 +1622,10 @@ export default function CustomStudioPage() {
       const { width: W, height: H } = cache.base;
       const product = cache.zone(PRODUCT_ZONE).mask;
       for (const p of picks) {
+        if (p.full) {
+          zones.push({ id: newId('zone'), kind: 'poly', combine: true, pts: p.full, tolerance: 22, feather: 1, edge: p.edge || 'seam', aiFrom: 'understand', partName: partLabel(p.name) });
+          continue;
+        }
         const up = new Uint8Array(W * H);
         for (let y = 0; y < H; y++) {
           const gy = Math.min(pr.gh - 1, Math.floor(y / pr.cell));
@@ -1589,7 +1641,7 @@ export default function CustomStudioPage() {
         zones.push({ id: newId('zone'), kind: 'poly', combine: true, pts: poly, tolerance: 22, feather: 1, edge: 'print', aiFrom: 'all' });
       }
     } finally { setAiBusy(false); }
-    patch((r) => { zones.forEach((z) => r.zones.push({ ...z, name: `${s.part} ${r.zones.length + 1}` })); return r; });
+    patch((r) => { zones.forEach(({ partName, ...z }) => r.zones.push({ ...z, name: partName || `${s.part} ${r.zones.length + 1}` })); return r; });
     trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, prompt: 'all', kept: zones.length, proposed: pr.list.length });
     setParts(null); setStatus(s.partsSaved.replace('{0}', zones.length));
   };
@@ -2453,39 +2505,44 @@ export default function CustomStudioPage() {
         </Section>
 
         {recipe.photo && (
-          <Section {...sec('polish')} title={s.secPolish} hint={s.polishHint}>
+          <Section {...sec('polish')} title={s.secPolish} hint={`${recipe.surface?.depth ? s.realHint : s.realHintFirst} ${s.polishHint}`}>
             <div data-custom-polish data-custom-polish-distance={polish?.distance ?? ''} data-custom-polish-size={polish?.size || ''} data-custom-polish-marks={polish?.marks ? JSON.stringify(polish.marks) : ''}>
-              {/* Kort custom-make-it-real-button: THE promoted action of the panel. */}
-              <div className="flex items-center gap-1 mb-2">
-                <button type="button" className="pl-btn pl-btn-sm flex-1" disabled={realBusy || polishBusy || aiBusy || !recipe.layers.length} onClick={makeReal} data-custom-make-real>
-                  {realBusy || polishBusy ? <Working label={s.realWorking} /> : s.realBtn}
-                </button>
-                <Info text={recipe.surface?.depth ? s.realHint : s.realHintFirst} align="right" />
-              </div>
-              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
-                <span className="w-24 shrink-0">{s.polishMaterial}</span>
-                <select value={material} onChange={(e) => setMaterial(e.target.value)} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
-                  {Object.entries(s.materials).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </label>
-              <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={polishBusy || !recipe.layers.length} onClick={polishNow}>
-                {polishBusy ? <Working label={s.polishBusy} /> : polish ? s.polishAgain : s.polishBtn}
-              </button>
-              {/* Kort custom-polish-user-prompt: one line of the user's own, after our rules. */}
-              <div className="mt-1.5" data-custom-polish-note>
-                <button type="button" className="text-[11px] text-[var(--fg-3)] hover:text-[var(--fg-1)]" aria-expanded={noteOpen || !!polishNote} onClick={() => setNoteOpen((v) => !v)}>
-                  ⋯ {s.polishNoteToggle}{polishNote && !noteOpen ? `: “${polishNote.slice(0, 32)}${polishNote.length > 32 ? '…' : ''}”` : ''}
-                </button>
-                {noteOpen && (
-                  <div className="mt-1">
-                    <input value={polishNote} onChange={(e) => setPolishNote(e.target.value)} maxLength={200}
-                      placeholder={s.polishNotePh} aria-label={s.polishNoteToggle}
-                      className="w-full text-[11px] px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)]" />
-                    <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{s.polishNoteSent}</p>
-                  </div>
-                )}
-              </div>
-              {polish && polish.key !== designKey && <p className="text-[11px] text-[var(--fg-3)] mt-1.5 leading-snug">{s.polishStale}</p>}
+              {/* Kort custom-make-real-one-button: ONE button with two states (no finish yet or the
+                  design changed = the whole job; a current finish = only a new finish), the
+                  material as a quiet line, the rest behind ⋯. */}
+              {(() => {
+                const fresh = !!polish && polish.key === designKey;
+                const busyAny = realBusy || polishBusy;
+                return (
+                  <>
+                    <div className="flex items-center gap-1">
+                      <button type="button" className="pl-btn pl-btn-sm flex-1" disabled={busyAny || aiBusy || !recipe.layers.length} onClick={fresh ? polishNow : makeReal} data-custom-make-real={fresh ? 'again' : 'full'}>
+                        {busyAny ? <Working label={s.realWorking} /> : fresh ? s.realAgain : s.realBtn}
+                      </button>
+                      <MoreMenu label={s.realMore}>
+                        {fresh && <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={makeReal} disabled={busyAny}>{s.realAll}</button>}
+                        <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={() => setNoteOpen(true)}>{s.polishNoteToggle}{polishNote ? `: “${polishNote.slice(0, 24)}${polishNote.length > 24 ? '…' : ''}”` : ''}</button>
+                      </MoreMenu>
+                    </div>
+                    <div className="mt-1 text-[11px] text-[var(--fg-3)] flex items-center gap-1" data-custom-material-line>
+                      <span>{s.polishMaterial}:</span>
+                      {materialOpen
+                        ? <select autoFocus value={material} onChange={(e) => { setMaterial(e.target.value); setMaterialOpen(false); }} onBlur={() => setMaterialOpen(false)} className="text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
+                            {Object.entries(s.materials).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                          </select>
+                        : <><span className="text-[var(--fg-2)]">{s.materials[material] || s.materials['']}</span><span>·</span><button type="button" className="underline hover:text-[var(--fg)]" onClick={() => setMaterialOpen(true)}>{s.change}</button></>}
+                    </div>
+                    {noteOpen && (
+                      <div className="mt-1.5" data-custom-polish-note>
+                        <input value={polishNote} onChange={(e) => setPolishNote(e.target.value)} maxLength={200} autoFocus
+                          placeholder={s.polishNotePh} aria-label={s.polishNoteToggle}
+                          className="w-full text-[11px] px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)]" />
+                        <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{s.polishNoteSent}</p>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
               {polish && polish.key === designKey && (polishOk || polish.forced) && (
                 <div className="pl-segmented mt-2 w-full" data-custom-polish-toggle>
                   <button type="button" className={showAi ? 'active' : ''} onClick={() => setShowAi(true)}>{s.polishShowAi}</button>

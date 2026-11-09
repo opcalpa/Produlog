@@ -820,3 +820,24 @@ describe('custom-polish-mark-as-print: the mark is the customer\'s shape, not it
     expect(meanColour(a, new Uint8Array([0, 0, 255, 255]))).toEqual([200, 100, 50]);
   });
 });
+
+import { partPrompts } from '../../src/lib/customizer/contour.js';
+describe('custom-parts-understand-product: named parts become SAM prompts', () => {
+  const w = 100; const h = 50;
+  const product = new Uint8Array(w * h); for (let y = 10; y < 40; y++) for (let x = 10; x < 90; x++) product[y * w + x] = 255;
+  it('keeps printable parts, clips the box, puts the point on the product', () => {
+    const out = partPrompts({ parts: [
+      { name: 'toe cap', box: [70, 20, 40, 40], printable: true, edge: 'seam' },
+      { name: 'laces', box: [40, 10, 20, 10], printable: false },
+      { name: 'outsole', box: [0, 85, 100, 15], printable: true, edge: 'print' }, // below the product
+    ] }, product, w, h);
+    expect(out.map((p) => p.name)).toEqual(['toe cap']);
+    const [p] = out;
+    expect(p.box.x + p.box.w).toBeLessThanOrEqual(w);
+    expect(product[p.point[1] * w + p.point[0]]).toBe(255);
+    expect(p.edge).toBe('seam');
+  });
+  it('a box that misses the product gives no prompt', () => {
+    expect(partPrompts({ parts: [{ name: 'x', box: [0, 0, 8, 15] }] }, product, w, h)).toEqual([]);
+  });
+});

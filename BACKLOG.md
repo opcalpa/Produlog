@@ -275,9 +275,16 @@ created: 2026-11-09
 4. Domaren/mått: på Maja- och Tour-skon: dubbletter 0, "Yta N" 0, antal delar 4–7; tid ≤ 25 s totalt.
 **End user:** när AI:n letar delar heter de Tåhätta, Sidan, Hälkappa och Sula, och snörena föreslås inte.
 
+### Läge 2026-11-09 (produlog-4c, Opus)
+Byggt, VÄNTAR på driftsättning av den nya edgen `custom-parts` (Gemini 2.5 flash, JSON ut, gäst 10/dygn, inloggad 60). Klienten: `requestParts` (polish.js) → `partPrompts` (contour.js, testad: bara tryckbara delar, rutan klippt, punkten på produkten) → `segmentAt` per del med rutan som `prefer` → delar under 0,2 % av bilden eller över 60 % av produkten bort, dubbletter (IoU > 0,7) bort → alla förvalda, namn ur `s.partNames` (sv), kant ur svaret, statusraden säger vad AI:n ser. Uteblir svaret (ingen edge, kvot, offline) = rutnätet som förut. Provat med låtsat svar på :5003: Tåhätta + Hälflik, Under söm. Kvar: Calle driftsätter; mät på Maja- och Tour-skon (dubbletter 0, "Yta N" 0, 4–7 delar, ≤ 25 s).
+
+### Läge 2026-11-09
+driftsätt custom-parts, mät på två skor
+
+
 ---
 id: custom-make-real-one-button
-status: todo
+status: done
 priority: P1
 tags: [custom, ux, ui-proffs, arbetshäst]
 created: 2026-11-09
@@ -289,6 +296,9 @@ created: 2026-11-09
 **Fix:** (1) EN knapp: utan finish "✨ Gör den till en riktig produkt (≈30 s)" (= `makeReal`); med aktuell finish "Gör om med AI (≈15 s)" (= `polishNow`); när designen ändrats efter finishen byter knappen tillbaka till det första läget och AI-växeln tonas ned (`polishStale`-raden bort). (2) Rad under knappen i `--fg-3`: "Material: {valt eller 'låter AI:n se själv'} · ändra" (klick öppnar `select` inline). (3) ⋯ bakom knappen: "Gör om allt (≈30 s)" när finish finns, "Säg något eget till AI:n". (4) `polishBtn`/`polishAgain` strängar byts; e2e-fästena `data-custom-make-real`, `data-custom-polish-toggle` kvar.
 **Mått:** sektionen öppen = en knapp, en rad, ett ⋯ (i dag: två knappar, en select, en ⋯, en textrad).
 **End user:** en knapp gör skon riktig; vill du ha ett nytt förslag trycker du på samma knapp igen.
+
+### Läge 2026-11-09 (produlog-4c, Opus)
+KLART. En knapp: utan aktuell finish "✨ Gör den till en riktig produkt (≈30 s)" (`makeReal`, `data-custom-make-real="full"`), med aktuell finish "✨ Gör om med AI (ett nytt förslag, ≈15 s)" (`polishNow`, `="again"`); ändrad design = tillbaka till första läget, raden "Du har ändrat designen" borta. ⋯ = Gör om allt · Säg något eget till AI:n. Material som tyst rad "Material: Låt AI:n se själv · ändra". Ett ⓘ på sektionen (hint ihopslagen).
 
 ---
 id: custom-polish-free-interpretation

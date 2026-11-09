@@ -182,3 +182,31 @@ export function smoothContour(pts, { corner = 60, passes = 2 } = {}) {
   }
   return ring.map(({ p }) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
 }
+
+/**
+ * Kort custom-parts-understand-product: the parts the AI named → what SAM is asked.
+ * Boxes are percent of the picture; only printable parts; a box is clipped to the
+ * picture and must hold some of the product. Returns [{ name, edge, material,
+ * box: {x, y, w, h} in photo px, point: [x, y] }], the point being the product pixel
+ * nearest the box's centre (a box centre can fall between the laces).
+ */
+export function partPrompts(answer, product, w, h) {
+  const out = [];
+  for (const p of answer?.parts || []) {
+    if (p.printable === false || !Array.isArray(p.box)) continue;
+    const [bx, by, bw, bh] = p.box;
+    const x0 = Math.max(0, Math.floor((bx / 100) * w)); const y0 = Math.max(0, Math.floor((by / 100) * h));
+    const x1 = Math.min(w - 1, Math.ceil(((bx + bw) / 100) * w)); const y1 = Math.min(h - 1, Math.ceil(((by + bh) / 100) * h));
+    if (x1 - x0 < 4 || y1 - y0 < 4) continue;
+    const cx = (x0 + x1) / 2; const cy = (y0 + y1) / 2;
+    let best = null; let bd = Infinity;
+    const step = Math.max(1, Math.round(Math.min(x1 - x0, y1 - y0) / 24));
+    for (let y = y0; y <= y1; y += step) for (let x = x0; x <= x1; x += step) {
+      if (!(product[y * w + x] > 127)) continue;
+      const d = (x - cx) ** 2 + (y - cy) ** 2; if (d < bd) { bd = d; best = [x, y]; }
+    }
+    if (!best) continue;
+    out.push({ name: p.name, edge: p.edge === 'print' ? 'print' : 'seam', material: p.material || '', box: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }, point: best });
+  }
+  return out;
+}
