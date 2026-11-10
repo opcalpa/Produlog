@@ -936,3 +936,30 @@ describe('a logo is lit by the material under it (kort custom-logo-local-light)'
     expect(S[15 * W + 30]).toBeGreaterThan(0.9);
   });
 });
+
+import { productBox, registerBoxes } from '../../src/lib/customizer/paint.js';
+
+describe('the AI answer is lined up with ours (kort custom-polish-register)', () => {
+  const pic = (w, h, box) => {
+    const data = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4; const inside = x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h;
+      data[i] = inside ? 40 : 247; data[i + 1] = inside ? 50 : 247; data[i + 2] = inside ? 90 : 247; data[i + 3] = 255;
+    }
+    return { width: w, height: h, data };
+  };
+  it('finds the product box on a plain backdrop', () => {
+    const b = productBox(pic(100, 80, { x: 20, y: 30, w: 50, h: 20 }));
+    expect(b.x).toBe(20); expect(b.y).toBe(30);
+    expect(Math.abs(b.w - 50)).toBeLessThanOrEqual(2); expect(Math.abs(b.h - 20)).toBeLessThanOrEqual(2);
+  });
+  it('a product moved and a little bigger maps back onto ours; a reshaped one is a reframe', () => {
+    const ours = productBox(pic(100, 80, { x: 20, y: 30, w: 50, h: 20 }));
+    const theirs = productBox(pic(100, 80, { x: 24, y: 32, w: 54, h: 22 }));
+    const r = registerBoxes(ours, theirs, 100, 80);
+    expect(r.shape).toBeLessThan(0.05);
+    expect(r.x + 20 * (theirs.w / ours.w)).toBeCloseTo(theirs.x, 5);
+    const squashed = productBox(pic(100, 80, { x: 20, y: 20, w: 50, h: 40 }));
+    expect(registerBoxes(ours, squashed, 100, 80).shape).toBeGreaterThan(0.05);
+  });
+});

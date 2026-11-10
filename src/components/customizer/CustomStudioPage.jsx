@@ -33,7 +33,7 @@ import { maskToPolygon, pickParts, smoothContour, simplifyClosed, partPrompts } 
 import { logosInUse, swapLogo, clubColours } from '../../lib/customizer/club';
 import TryLinkQr from './TryLinkQr';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
-import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight, snapToPalette, markAgreement, meanColour, requestParts } from '../../lib/customizer/polish';
+import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight, snapToPalette, markAgreement, meanColour, requestParts, productBox, registerBoxes } from '../../lib/customizer/polish';
 import { nearestAspect, padToAspect, hexToRgb } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
@@ -1758,13 +1758,24 @@ export default function CustomStudioPage() {
         return;
       }
       const answer = await loadImage(res.image);
-      // Check: the model answered in the ratio we asked for (else it reframed).
-      const frame = Math.abs(answer.naturalWidth / answer.naturalHeight - pad.W / pad.H) > 0.02;
       // Crop the padding back off: the AI picture at exactly our size.
       const sx = answer.naturalWidth / pad.W; const sy = answer.naturalHeight / pad.H;
       const crop = document.createElement('canvas'); crop.width = W; crop.height = H;
-      crop.getContext('2d').drawImage(answer, pad.x * sx, pad.y * sy, W * sx, H * sy, 0, 0, W, H);
-      const theirs = crop.getContext('2d').getImageData(0, 0, W, H);
+      const cctx = crop.getContext('2d', { willReadFrequently: true });
+      cctx.drawImage(answer, pad.x * sx, pad.y * sy, W * sx, H * sy, 0, 0, W, H);
+      let theirs = cctx.getImageData(0, 0, W, H);
+      // Kort custom-polish-register: a model may answer in its own ratio (fal's 4:5 is
+      // 928×1152, Google's 896×1152) and set the product a few px off. Line the product's
+      // box up with ours; only a box of another SHAPE means the AI reframed.
+      const reg = registerBoxes(productBox(ours), productBox(theirs), W, H);
+      const frame = !reg || reg.shape > 0.05;
+      if (reg && !frame && (Math.abs(reg.x) > 1 || Math.abs(reg.y) > 1 || Math.abs(reg.w - W) > 2 || Math.abs(reg.h - H) > 2)) {
+        const shifted = document.createElement('canvas'); shifted.width = W; shifted.height = H;
+        const sh = shifted.getContext('2d', { willReadFrequently: true });
+        sh.fillStyle = `rgb(${corner[0]},${corner[1]},${corner[2]})`; sh.fillRect(0, 0, W, H);
+        sh.drawImage(crop, reg.x, reg.y, reg.w, reg.h, 0, 0, W, H);
+        theirs = sh.getImageData(0, 0, W, H);
+      }
       // Mätt 2026-11-09: the model can hand back the PHOTO instead of the design (all of it
       // gone, agreement 0). Where the design differs from the photo, is the answer nearer
       // the photo than the design? Then say so, and keep showing the design.

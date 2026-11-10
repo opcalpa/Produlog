@@ -405,3 +405,37 @@ export function meanColour(img, mask) {
   for (let p = 0, i = 0; p < mask.length; p++, i += 4) if (mask[p] > 127) { r += img.data[i]; g += img.data[i + 1]; b += img.data[i + 2]; n++; }
   return n ? [r / n, g / n, b / n] : null;
 }
+
+/**
+ * Kort custom-polish-register (mätt 2026-11-10: Nano Banana Pro håller utsnittet för
+ * ögat men skon ligger ~10 px förskjuten och något större, så loggan föll på drift 76):
+ * the box of everything that is not the backdrop (the corner colour). Returns
+ * { x, y, w, h } in pixels, or null when the picture is only backdrop.
+ */
+export function productBox(img, tol = 24) {
+  const { width: w, height: h, data: d } = img;
+  const ref = [0, 0, 0];
+  for (const p of [0, w - 1, (h - 1) * w, h * w - 1]) for (let c = 0; c < 3; c++) ref[c] += d[p * 4 + c] / 4;
+  let x0 = w; let y0 = h; let x1 = -1; let y1 = -1;
+  // Every other row and column: plenty for a box, a quarter of the work.
+  for (let y = 0; y < h; y += 2) {
+    for (let x = 0; x < w; x += 2) {
+      const i = (y * w + x) * 4;
+      if (Math.abs(d[i] - ref[0]) + Math.abs(d[i + 1] - ref[1]) + Math.abs(d[i + 2] - ref[2]) <= tol) continue;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+  }
+  return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
+/**
+ * Where to read the answer so its product lies on ours: the source rectangle (in the
+ * answer's pixels) that maps onto our whole W×H picture, plus how far the two boxes'
+ * shapes differ (0 = same shape; > 0.05 = the AI reframed or redrew the product).
+ */
+export function registerBoxes(ours, theirs, W, H) {
+  if (!ours || !theirs) return null;
+  const sx = theirs.w / ours.w; const sy = theirs.h / ours.h;
+  const shape = Math.abs(sx / sy - 1);
+  return { x: theirs.x - ours.x * sx, y: theirs.y - ours.y * sy, w: W * sx, h: H * sy, shape };
+}
