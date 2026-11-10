@@ -28,7 +28,7 @@ import { getActiveWorkspaceId } from '../../lib/workspaceKey';
 import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
 import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from '../../lib/transformGesture';
-import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea, fitToNeighbours, outlineOf } from '../../lib/customizer/mask';
+import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea, fitToNeighbours, outlineOf, gridOutline } from '../../lib/customizer/mask';
 import { maskToPolygon, pickParts, smoothContour, simplifyClosed, partPrompts } from '../../lib/customizer/contour';
 import { logosInUse, swapLogo, clubColours } from '../../lib/customizer/club';
 import TryLinkQr from './TryLinkQr';
@@ -779,11 +779,26 @@ export default function CustomStudioPage() {
         const on = parts.chosen.has(i); const hov = parts.hover === i;
         const hue = (i * 137) % 360;
         ctx.beginPath(); p.poly.forEach(([x, y], j) => (j ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
-        if (on || hov) { ctx.fillStyle = on ? 'rgba(22,163,74,0.35)' : `hsla(${hue},80%,50%,0.18)`; ctx.fill(); }
+        if (on || hov) { ctx.fillStyle = on ? (hov ? 'rgba(22,163,74,0.5)' : 'rgba(22,163,74,0.4)') : `hsla(${hue},80%,50%,0.22)`; ctx.fill(); }
         ctx.setLineDash(on ? [] : [6 * k, 4 * k]);
         ctx.lineWidth = (on || hov ? 3 : 1.5) * k; ctx.strokeStyle = on ? '#16a34a' : `hsl(${hue},80%,45%)`; ctx.stroke();
       });
       ctx.setLineDash([]);
+      // Kort custom-find-parts-clear-and-findable: a chosen part wears a tick, a part under
+      // the hand a ring with + (chosen: −), so one click visibly does one thing.
+      parts.list.forEach((p, i) => {
+        const on = parts.chosen.has(i); const hov = parts.hover === i;
+        if ((!on && !hov) || !p.point) return;
+        const [cx, cy] = p.point; const r = 11 * k;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = on ? '#16a34a' : '#fff'; ctx.fill();
+        ctx.lineWidth = 2 * k; ctx.strokeStyle = on ? '#fff' : '#16a34a'; ctx.stroke();
+        ctx.beginPath(); ctx.lineWidth = 2.5 * k; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        if (on && !hov) { ctx.moveTo(cx - 5 * k, cy); ctx.lineTo(cx - 1.5 * k, cy + 4 * k); ctx.lineTo(cx + 5 * k, cy - 4 * k); ctx.strokeStyle = '#fff'; }
+        else if (on) { ctx.moveTo(cx - 5 * k, cy); ctx.lineTo(cx + 5 * k, cy); ctx.strokeStyle = '#fff'; }
+        else { ctx.moveTo(cx - 5 * k, cy); ctx.lineTo(cx + 5 * k, cy); ctx.moveTo(cx, cy - 5 * k); ctx.lineTo(cx, cy + 5 * k); ctx.strokeStyle = '#16a34a'; }
+        ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+      });
       return;
     }
     // A selected logo always shows its frame, also where its zone clips it away.
@@ -1648,7 +1663,8 @@ export default function CustomStudioPage() {
       const picked = pickParts(res.cands.filter((c) => c.score >= 0.8), pg, { iou: 0.7, min: 0.01, max: 0.6 });
       const list = picked.map((p) => ({
         mask: p.mask, share: p.share, point: p.point,
-        poly: maskToPolygon(Uint8Array.from(p.mask, (v) => (v ? 255 : 0)), gw, gh, []).map(([x, y]) => [x * cell, y * cell]),
+        // Kort custom-find-parts-clear-and-findable: the preview looks like the area it saves.
+        poly: gridOutline(p.mask, gw, gh, cell),
       })).filter((p) => p.poly.length >= 3);
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: list.length > 0, prompt: 'all', points: res.points, candidates: res.cands.length, proposed: list.length, ms: Math.round(performance.now() - t0) });
       if (!list.length) { setStatus(s.partsNone); return; }
@@ -2446,6 +2462,17 @@ export default function CustomStudioPage() {
             <SelectedBar s={s} at={barPos || BAR_DOCK} layer={selLayer} zone={selZone} swatches={barSwatches}
               setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} onSmooth={smoothEdge} onFit={fitZone} onMove={moveBar} />
           )}
+          {recipe.photo && !picking && parts && (
+            // Kort custom-find-parts-clear-and-findable: the choice is made on the picture, so it
+            // is confirmed there too (replaces the box that sat in Layers).
+            <div className="absolute left-1/2 -translate-x-1/2 bottom-4 z-20 flex items-center gap-3 rounded-full border border-[var(--line)] bg-[var(--bg)] shadow-lg pl-4 pr-2 py-1.5 text-[12px]" style={{ lineHeight: 1.3 }} data-custom-parts>
+              <span className="text-[var(--fg-2)]">{s.partsBarHint}</span>
+              <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" onClick={keepParts} disabled={aiBusy} data-custom-parts-keep>
+                {parts.chosen.size ? s.partsKeep.replace('{0}', parts.chosen.size) : s.partsKeepNone}
+              </button>
+              <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => { setParts(null); setStatus(''); }} disabled={aiBusy}>{s.partsCancel}</button>
+            </div>
+          )}
           {recipe.photo && !picking && (
             <ToolPalette s={s} tool={selZone ? (selZone.kind || 'wand') : 'select'} onPick={pickTool}
               onFindParts={findParts} findBusy={aiBusy} partsOpen={!!parts} />
@@ -2595,19 +2622,18 @@ export default function CustomStudioPage() {
           )}
         </Section>
 
-        <Section {...sec('zones')} summary={recipe.zones.length ? String(recipe.zones.length) : null} title={s.secZones} info={s.zonesHint} right={recipe.photo ? <AddMenu bare s={s} button={s.addZone} items={[['brush', s.zoneByBrush, null], ['product', s.zoneFromProduct, s.zoneFromProductTip]]} onPick={addZone} /> : null}>
-          {!recipe.zones.length && <p className="text-[11px] text-[var(--fg-3)] leading-snug" data-custom-areas-empty>{recipe.photo ? s.areasEmpty : s.areasNeedPhoto}</p>}
-          {parts && (
-            <div className="rounded border border-[var(--line)] p-2 mb-1.5 text-[11px]" data-custom-parts>
-              <p className="text-[var(--fg-2)] leading-snug mb-2">{s.partsPick}</p>
-              <div className="flex gap-2">
-                <button type="button" className="pl-btn pl-btn-sm" onClick={keepParts} disabled={aiBusy}>
-                  {parts.chosen.size ? s.partsKeep.replace('{0}', parts.chosen.size) : s.partsKeepNone}
-                </button>
-                <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => { setParts(null); setStatus(''); }} disabled={aiBusy}>{s.partsCancel}</button>
-              </div>
+        <Section {...sec('zones')} summary={recipe.zones.length ? String(recipe.zones.length) : null} title={s.secZones} info={s.zonesHint} right={recipe.photo ? <AddMenu bare s={s} button={s.addZone} items={[['ai', s.zoneByAi, s.zoneByAiTip], ['brush', s.zoneByBrush, null], ['product', s.zoneFromProduct, s.zoneFromProductTip]]} onPick={(k) => (k === 'ai' ? findParts() : addZone(k))} /> : null}>
+          {!recipe.zones.length && !parts && (
+            <div className="mb-1.5" data-custom-areas-empty>
+              {/* Kort custom-find-parts-clear-and-findable: the AI's parts are the first suggestion
+                  where the areas start, not only a ✨ in the tool column (Calle 2026-11-10). */}
+              {recipe.photo && (
+                <button type="button" className="pl-btn pl-btn-sm w-full justify-center mb-1" onClick={findParts} disabled={aiBusy} data-custom-find-parts-suggest>{s.partsBtn}</button>
+              )}
+              <p className="text-[11px] text-[var(--fg-3)] leading-snug">{recipe.photo ? s.areasEmptyOr : s.areasNeedPhoto}</p>
             </div>
           )}
+          {parts && <p className="text-[11px] text-[var(--fg-2)] leading-snug mb-1.5">{s.partsPick}</p>}
           <div className="flex flex-col gap-1">
             {(recipe.photo ? [{ ...PRODUCT_ZONE, name: s.productArea }, ...recipe.zones] : []).map((z) => {
               const open = activeArea === z.id;

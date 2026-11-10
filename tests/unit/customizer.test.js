@@ -992,3 +992,39 @@ describe('putsens grindar: veto bara på märket (kort custom-polish-gates-mark-
     expect(panelColourMatch(ours, navy, photo, mask).dist).toBeGreaterThan(40);
   });
 });
+
+import { gridOutline } from '../../src/lib/customizer/mask.js';
+import { maskToPolygon as m2p } from '../../src/lib/customizer/contour.js';
+
+describe('gridOutline (kort custom-find-parts-clear-and-findable)', () => {
+  // A slanted band, like a sole seen from the side: on a coarse grid its top edge is a staircase.
+  const gw = 64; const gh = 32; const cell = 10;
+  const grid = new Uint8Array(gw * gh);
+  for (let x = 4; x < 60; x++) { const top = 10 + Math.floor(x / 6); for (let y = top; y < top + 8; y++) grid[y * gw + x] = 1; }
+  // One stray cell bitten out of the edge, the kind SAM leaves on a shadowed sole.
+  grid[(10 + Math.floor(30 / 6)) * gw + 30] = 0;
+  // And a row of teeth along the bottom edge, the saw the screenshot showed.
+  for (let x = 8; x < 56; x += 4) { const bottom = 10 + Math.floor(x / 6) + 7; grid[bottom * gw + x] = 0; grid[(bottom - 1) * gw + x] = 0; }
+
+  it('draws the band in photo pixels without the staircase', () => {
+    const raw = m2p(Uint8Array.from(grid, (v) => (v ? 255 : 0)), gw, gh, []);
+    const smooth = gridOutline(grid, gw, gh, cell);
+    expect(smooth.length).toBeGreaterThanOrEqual(3);
+    // Total turning: a clean outline turns ≈ 2π; a staircase turns back and forth at every step.
+    const turning = (poly) => poly.reduce((sum, p, i) => {
+      const a = poly[(i + poly.length - 1) % poly.length]; const b = poly[(i + 1) % poly.length];
+      let d = Math.atan2(b[1] - p[1], b[0] - p[0]) - Math.atan2(p[1] - a[1], p[0] - a[0]);
+      while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      return sum + Math.abs(d);
+    }, 0);
+    expect(turning(raw)).toBeGreaterThan(4 * Math.PI);
+    expect(turning(smooth)).toBeLessThan(2 * Math.PI + 0.5);
+    const xs = smooth.map((p) => p[0]); const ys = smooth.map((p) => p[1]);
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(35); expect(Math.max(...xs)).toBeLessThanOrEqual(605);
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(95); expect(Math.max(...ys)).toBeLessThanOrEqual(285);
+  });
+
+  it('returns [] for an empty grid', () => {
+    expect(gridOutline(new Uint8Array(16), 4, 4, 10)).toEqual([]);
+  });
+});

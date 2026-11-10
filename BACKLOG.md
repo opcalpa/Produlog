@@ -387,6 +387,13 @@ created: 2026-11-10
 
 **Frågor för omdömesmodellen:** (1) Tydligare val: räcker starkare skillnad vald/ej vald + en rad på canvasen ("Klicka = välj · klicka igen = släpp"), eller ska valda delar visa namn/bock? (2) Ska "✨ Låt AI hitta delarna" ligga som förslag överst under Layers när bara Hela produkten finns (WOW-grinden: vad ersätter den där)? (3) Sulan: jämna polygonen (`maskToPolygon` + smoothing / slå ihop SAM-bitar med samma Gemini-namn) innan fal-segmentering övervägs? (4) Pro-kvaliteten: döm på samma foto + samma ytor sida vid sida (Pro mot tidigare Pro/Seedream ur bake-offen), inte mot minnet.
 
+### Läge 2026-11-10 (produlog-4c, Opus; Calle "kör igenom allt du föreslagit för opus bygge")
+BYGGT (1)–(3), (4) kvar för omdömesmodellen. (1) Valda delar bär en grön bock på bilden; delen under handen visar en ring med + (välj) eller − (släpp); raden "Klicka på en del = välj · klicka igen = släpp · Spara N som ytor · Avbryt" ligger nu NERE PÅ BILDEN (ersätter rutan i Lager; Lager behåller bara förklaringsraden). Spara = acid-knapp. (2) "✨ Låt AI hitta produktens delar" är första valet i "+ Ny yta" (alltid) och en knapp överst i Lager när produkten saknar ytor (ersätter tom-raden, som blev "Eller gör det själv: + Ny yta …"). (3) Rutnätsvägen (när AI:n inte svarar med namn, Calles fall 14:13) ritar förslaget med `gridOutline` (mask.js): rutnätet uppskalas ×4, jämnas över två rutor, simplifieras vid 1,5 ruta → förslaget ser ut som ytan det sparar. Enhetstest med sågtand: total vridning 2π mot > 4π rått. Sidopanelens fel (tar inte överdelen vid kragen) är SAM, inte ritningen; inte rört. Verifierat live :5003 på exempelskon (6 namngivna delar, klick på sulan → "Spara 5", +-ring). Mätning: oförändrad (`CUSTOM_AI_ZONE` prompt understand/all).
+
+### Läge 2026-11-10
+(4) Pro-kvaliteten sida vid sida — omdömesmodellen
+
+
 ---
 id: custom-layer-drag-between-areas
 status: todo

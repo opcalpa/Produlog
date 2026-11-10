@@ -1,4 +1,4 @@
-import { curveThrough } from './contour.js';
+import { curveThrough, maskToPolygon } from './contour.js';
 
 // Zones on a product photo, as masks.
 //
@@ -349,6 +349,26 @@ export function smoothMask(mask, w, h, r = 4) {
   const out = new Uint8Array(mask.length);
   for (let i = 0; i < b.length; i++) out[i] = b[i] >= 128 ? 255 : 0;
   return out;
+}
+
+/**
+ * Kort custom-find-parts-clear-and-findable: SAM's "everything" answer is a coarse grid
+ * (≈256 cells across), and its outline drawn cell by cell is a staircase (Calle
+ * 2026-11-10: "sulan ... helt hackig"). Upsample the grid `up` times, smooth away
+ * wobbles smaller than a cell, then trace: the preview looks like the area it saves.
+ * Returns a polygon in photo pixels (cell = photo pixels per grid cell); [] if empty.
+ */
+export function gridOutline(grid, gw, gh, cell, up = 4) {
+  const W = gw * up; const H = gh * up;
+  const m = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) {
+    const row = Math.floor(y / up) * gw;
+    for (let x = 0; x < W; x++) if (grid[row + Math.floor(x / up)]) m[y * W + x] = 255;
+  }
+  // Smooth over two cells (a bite or a tooth that size is SAM's noise, not the part's
+  // shape) and simplify at a cell and a half, as maskToPolygon does on the raw grid.
+  const poly = maskToPolygon(smoothMask(m, W, H, 2 * up), W, H, [], { minEps: 1.5 * up });
+  return poly.map(([x, y]) => [Math.round((x * cell) / up), Math.round((y * cell) / up)]);
 }
 
 /** A blurred mask made crisp again: the ramp is squeezed to ~1 px, still antialiased. */
