@@ -1939,8 +1939,12 @@ export default function CustomStudioPage() {
         panels.push({ id: l.id, kind: 'color', dist: match ? Math.round(match.dist) : null, coloured: match ? Math.round(match.kept * 100) / 100 : 0, kept });
         if (kept) { for (let p = 0; p < own.length; p++) if (own[p] > keptMask[p]) keptMask[p] = own[p]; continue; }
         // Held (wrong colour): ours comes back, except where the AI went back to the photo.
-        const photoAgain = backToPhoto(theirs, cache.base, own);
-        for (let p = 0; p < own.length; p++) if (own[p] > cmask[p] && !photoAgain[p]) cmask[p] = own[p];
+        // Kort custom-polish-colour-as-instruction (mätt i prod 2026-11-10: Pro dyed "Hälkappa
+        // bak" burgundy, not navy): with the colour sent as an instruction the part's extent is
+        // already the AI's job, and carving photo holes into a held panel left blocks of navy
+        // and white. So the whole panel takes our colour with the AI's light and grain.
+        const photoAgain = recolour.length ? null : backToPhoto(theirs, cache.base, own);
+        for (let p = 0; p < own.length; p++) if (own[p] > cmask[p] && !photoAgain?.[p]) cmask[p] = own[p];
       }
       let lit = keepColour(ours, theirs, featherMask(cmask, W, H, 3));
       // Generic patterns: the AI's print, in the pattern's colours (plus any colour layer
@@ -1978,17 +1982,25 @@ export default function CustomStudioPage() {
       // Marks the AI invented elsewhere in the customer's colours go too.
       const pal = [...new Set([
         ...Object.values(recipe.logos || {}).flatMap((lg) => lg.palette || []),
-        ...vis.filter((l) => l.kind === 'color' && l.color).map((l) => l.color),
+        // Kort custom-polish-colour-as-instruction (mätt i prod 2026-11-10): asked colours are
+        // judged by instructedSpill; as "mark colours" here they took the dyed leather's own
+        // shadow at the collar for invented marks and pasted the white map back over it.
+        ...(recolour.length ? [] : vis.filter((l) => l.kind === 'color' && l.color).map((l) => l.color)),
       ])].map(hexToRgb);
       const known = new Uint8Array(W * H);
       for (let p = 0; p < known.length; p++) known[p] = Math.max(alpha[p], inkA[p], cmask[p], freeMask[p], keptMask[p], spill[p]);
       const invented = inventedMarks(ours, theirs, known, pal, { base: cache.base });
       const inventedPx = invented.reduce((n, v) => n + (v ? 1 : 0), 0);
-      if (inventedPx) {
+      // Kort custom-polish-colour-as-instruction (mätt i prod 2026-11-10, 3 Pro-svar): with the
+      // colour as an instruction no answer invented a mark, but this gate pasted our MAP (flat
+      // colour, white photo) over the dyed leather's shadows three times. Counted, not applied.
+      if (inventedPx && !recolour.length) {
         const m = featherMask(growMask(invented, W, H, Math.max(6, Math.round(W / 120))), W, H, 2);
         // …but never into a panel judged right as a whole (its grown edge ate Pro's seam).
         for (let p = 0; p < m.length; p++) if (m[p] > alpha[p] && !(keptMask[p] > 127)) alpha[p] = m[p];
       }
+      // Diagnostic (window.__produlogLastPolish.gates): how many pixels each gate took back.
+      try { window.__produlogLastPolish = { ...(window.__produlogLastPolish || {}), gates: { spill: spill.reduce((n, v) => n + (v ? 1 : 0), 0), recoloured, invented: inventedPx, pasted: alpha.reduce((n, v) => n + (v > 127 ? 1 : 0), 0), held: cmask.reduce((n, v) => n + (v > 127 ? 1 : 0), 0) } }; } catch { /* diagnostics only */ }
       let baked = pasteBack(ours, lit, alpha);
       if (panelSoft.some((v) => v)) baked = relight(ours, lit, panelSoft, { onto: baked });
       // Logos (kort custom-polish-mark-as-print): printed ON the material when the AI kept
@@ -2002,6 +2014,11 @@ export default function CustomStudioPage() {
         const print = agree >= MARK_AGREE && !drift;
         marks.push({ kind: 'logo', agree: Math.round(agree * 100) / 100, drift: Math.round(distance), print });
         if (print) baked = pasteBack(snapToPalette(lit, inkA, prints, { ground }), baked, inkA);
+        // Kort custom-polish-colour-as-instruction (mätt i prod 2026-11-10): with the colour sent
+        // as an instruction, OUR picture is only the map, so a grown patch of it around the logo
+        // showed the flat plate and white photo as a halo. The customer's logo is drawn straight
+        // onto the AI's material instead: its light and grain, nothing of ours outside the ink.
+        else if (recolour.length) baked = await renderDesign(createPhotoCache(baked), { ...recipe, layers: logos }, logoCanvases.current, surfaceRef.current);
         else baked = relight(ours, lit, inkA, { min: 0.6, max: 1.4, grain: 0.3, onto: baked });
       }
       const img = canvasOf(baked);

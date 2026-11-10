@@ -476,6 +476,13 @@ Modellen gör i studion exakt det vi ber om: retuscherar en plåt av matt bläck
 **Ordningen vid deploy (viktig):** först `supabase functions deploy custom-polish --project-ref ouobcxtqrpwilwoscqsq`, SEDAN push av klienten. Ny klient mot gammal server = fel (gamla prompten läser bild 1 som designen).
 **Fälla (för nästa mätning):** debug-Chrome :9003 kan ha flikar från andra sessioner (prod + /demo/custom); `bakeoff.mjs capture --page <adress>` väljer flik. chrome-devtools-MCP:ns flikar ligger INTE i :9003.
 
+### Läge 2026-11-10 kväll (produlog-4c, Opus): LIVE, och tre grindar rättade efter första prod-körningen
+custom-polish deployad (Calle), klienten fa3efa3 live, CI-lint rättad 1ab0df1 (`\-` i recolour.js; lint-staged tittar inte på `supabase/functions`). **Första riktiga körningen i prod** (exempelskon, Sidan burgundy + Hälflik/Hälkappa bak navy + flaggloggan): Pros råa svar = riktigt läder, loggan på plats. Det studion VISADE hade tre fel, alla våra grindar (mätt med replay av det sparade svaret, `window.__produlogLastPolish.gates`):
+1. **Hållen panel med fotohål** ("Hälkappa bak" färgad burgundy av Pro → dist 58 → hållen; `backToPhoto` stansade hål → block av navy/vitt). Med instruktion hålls panelen HEL: vår färg med Pros ljus (`keepColour`), inga fotohål.
+2. **Gloria runt loggan** (växt inkA klistrade in vår bild = KARTAN: platt färg + vitt foto). Med instruktion ritas kundens logga direkt på Pros läder (`renderDesign(createPhotoCache(baked), loggor)`), inget av kartan utanför bläcket.
+3. **"Påhittade märken" i kragens skugga** (268 px mörk skugga nära loggans mörka bläck → växt till 4 266 px vit karta). Tre Pro-svar med instruktion: inget hittade på ett märke. Med instruktion räknas grinden men tillämpas inte; beställda färger tas också ur dess palett.
+Kvar (P3): en liten grå fläck vid kragen ovanför hälen; statusraden säger "ritade om loggan" även när loggan bara lades tillbaka exakt (sant men oroande).
+
 ### Läge 2026-11-10
 deploy av custom-polish (Calle), sedan push av klienten, sedan en riktig körning i prod
 
