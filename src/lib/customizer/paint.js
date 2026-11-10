@@ -11,7 +11,7 @@
 //
 // Pure functions over ImageData-like { width, height, data }.
 
-import { srgbToLab } from './mask.js';
+import { srgbToLab, growMask } from './mask.js';
 
 /** Rec. 709 luma of every pixel, 0..1. */
 export function luminance(img) {
@@ -486,6 +486,37 @@ export function backToPhoto(theirs, base, mask, { photo = 24 } = {}) {
   for (let p = 0, i = 0; p < mask.length; p++, i += 4) {
     if (mask[p] < 128) continue;
     if (Math.hypot(t[i] - b[i], t[i + 1] - b[i + 1], t[i + 2] - b[i + 2]) < photo) out[p] = 255;
+  }
+  return out;
+}
+
+/**
+ * Kort custom-polish-colour-as-instruction (mätt 2026-11-10, ex-colour): asked to recolour
+ * "Sidan" the model dyes the whole panel to its seams, past our rough map. Those pixels
+ * are the instruction carried out, not a recolour nobody asked for and not an invented
+ * mark. Where the answer has one of the asked colours (the same hue angle in Lab, any shade
+ * of it: dyed leather in shadow is darker AND less saturated) within `reach` px of the area
+ * that colour was asked for: 255. Greys and whites never count (chroma below `minChroma`).
+ * zones: [{ mask: Uint8Array (0/255), rgb: [r, g, b] }].
+ */
+export function instructedSpill(theirs, zones, w, h, { reach = 0, maxHue = 20, minChroma = 8 } = {}) {
+  const out = new Uint8Array(w * h);
+  const t = theirs.data;
+  for (const { mask, rgb } of zones) {
+    const near = growMask(mask, w, h, reach);
+    const want = srgbToLab(rgb[0], rgb[1], rgb[2]);
+    // An asked colour that is itself grey/white has no hue to follow: nothing spills.
+    if (Math.hypot(want[1], want[2]) < minChroma) continue;
+    const wantHue = Math.atan2(want[2], want[1]);
+    const lim = (maxHue * Math.PI) / 180;
+    for (let p = 0, i = 0; p < out.length; p++, i += 4) {
+      if (out[p] || near[p] < 128) continue;
+      const got = srgbToLab(t[i], t[i + 1], t[i + 2]);
+      if (Math.hypot(got[1], got[2]) < minChroma) continue;
+      let d = Math.abs(Math.atan2(got[2], got[1]) - wantHue);
+      if (d > Math.PI) d = 2 * Math.PI - d;
+      if (d <= lim) out[p] = 255;
+    }
   }
   return out;
 }

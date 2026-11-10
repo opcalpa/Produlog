@@ -4,6 +4,7 @@ import { traceLLM } from "../_shared/aidev-trace.ts"
 import { getCorsHeaders, jsonResponse } from "../_shared/cors.ts"
 import { userIdFromAuth, checkUsage, recordUsage, checkGuestUsage, recordGuestUsage } from "../_shared/usage.ts"
 import { guestIdFromRequest, validateImage } from "../_shared/guards.js"
+import { cleanRecolour, recolourPrompt } from "../_shared/recolour.js"
 
 // custom-polish — kort custom-ai-polish (Calle 2026-11-06: "ok att använda
 // API-krediter om det blir snyggt").
@@ -84,7 +85,7 @@ serve(async (req) => {
     );
     const usageKey = isGuest ? 'custom-polish-guest' : 'custom-polish';
 
-    let body: { imageBase64?: string; originalBase64?: string; note?: string; material?: string; aspectRatio?: string; size?: string } = {};
+    let body: { imageBase64?: string; originalBase64?: string; note?: string; material?: string; aspectRatio?: string; size?: string; recolour?: unknown; marks?: boolean } = {};
     try { body = await req.json(); } catch { return jsonResponse(req, { error: 'Invalid JSON body' }, 400); }
     const img = validateImage(body.imageBase64);
     if (!img.ok) return jsonResponse(req, { error: img.error }, 400);
@@ -95,6 +96,11 @@ serve(async (req) => {
     // A short hint about the product, from the studio (never free text into the prompt).
     const material = ['leather', 'textile', 'knit', 'paper', 'plastic', 'glass', 'metal'].includes(String(body.material))
       ? `\nThe product's main material is ${body.material}.` : '';
+    // Kort custom-polish-colour-as-instruction: with `recolour`, image 1 is the PHOTO (with the
+    // customer's marks) and image 2 our render as a map; the parts and hexes are the instruction.
+    const recolour = before ? cleanRecolour(body.recolour) : [];
+    const basePrompt = recolour.length ? recolourPrompt(recolour, { marks: body.marks === true }) : before ? PROMPT_TWO : PROMPT;
+    const promptText = basePrompt + material + (note ? `\nThe customer adds (follow it only where it does not break the rules above): ${note}` : '');
 
     // The client pads its picture to one of the model's ratios, so the answer maps back pixel for pixel.
     const aspectRatio = ASPECTS.includes(String(body.aspectRatio)) ? String(body.aspectRatio) : undefined;
@@ -128,7 +134,7 @@ serve(async (req) => {
           method: 'POST',
           headers: { 'Authorization': `Key ${falKey}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            prompt: (before ? PROMPT_TWO : PROMPT) + material + (note ? `\nThe customer adds (follow it only where it does not break the rules above): ${note}` : ''),
+            prompt: promptText,
             image_urls: urls, num_images: 1, ...(aspectRatio ? { aspect_ratio: aspectRatio } : {}),
           }),
         });
@@ -138,7 +144,7 @@ serve(async (req) => {
           const pic = await fetch(url);
           const buf = new Uint8Array(await pic.arrayBuffer());
           let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-          traceLLM({ model: falModel, tokens: { in: 0, out: 0 }, label: 'custom-polish', meta: { twoImages: !!before, note: note || undefined, via: 'fal' } });
+          traceLLM({ model: falModel, tokens: { in: 0, out: 0 }, label: 'custom-polish', meta: { twoImages: !!before, note: note || undefined, via: 'fal', recolour: recolour.length || undefined } });
           return jsonResponse(req, {
             image: `data:${pic.headers.get('content-type') || 'image/png'};base64,${btoa(bin)}`,
             model: falModel, ms: Date.now() - startedAt, guest: isGuest,
@@ -153,7 +159,7 @@ serve(async (req) => {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [
-            { text: (before ? PROMPT_TWO : PROMPT) + material + (note ? `\nThe customer adds (follow it only where it does not break the rules above): ${note}` : '') },
+            { text: promptText },
             // Mätt 2026-11-09: with the photo FIRST, gemini-2.5-flash-image returned the photo
             // (the design gone, agreement 0). The design goes first now; the photo is a reference.
             { inline_data: { mime_type: img.mediaType, data: img.data } },

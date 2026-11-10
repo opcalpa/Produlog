@@ -469,6 +469,17 @@ Modellen gör i studion exakt det vi ber om: retuscherar en plåt av matt bläck
 5. **Replay-test:** `page.route` mockar custom-polish med `combo.png` som svar på tour-side-receptet; mät att grindarna visar Pros pixlar (`data-custom-polish-panels` → `shown:true` per panel) och att statusraden inte säger "ritade om loggan". Enhetstest på prompt-bygget (part/hex-listan, maxtak, hex-validering) i `custom-polish` (Deno-test som cleanNote).
 **Vad som INTE byggs:** ingen prompt-ruta, inget "instruktionsläge", ingen ändring i hur ytor ritas. **PLG:** ingen ny förmåga, samma knapp "Gör den riktig"; mätningen är `recolour: n` + `shown`-andelen per panel före/efter. **Kostnad:** oförändrad.
 
+### Läge 2026-11-10 kväll (produlog-4c, Opus): BYGGT och testat, väntar på deploy av custom-polish
+**Bake-off (≈0,60 USD, `shots/ex-colour`, `shots/ex-logo`, exempelskon):** fotot som bild 1 + vår rendering som karta + "färga Sidan #6d1f2b, Hälflik/Hälkappa bak #1f3a5f, som infärgat läder" → Pro färgar det riktiga lädret till panelens sömmar trots en grov rektangel som karta (`ex-colour/nano-banana-pro-sv.png`); svenska delnamn fungerar lika bra som engelska. Med logga (bild 1 = fotot + loggan): loggan står kvar på rätt plats, något omritad (agree 0,82 < 0,85 → studion lägger tillbaka kundens exakta, relitad). Skiss: `ex-colour/sheets/jamforelse-instruktion.png`, `ex-logo/sheets/jamforelse-instruktion.png`. Lärdom: färg-bara-fallet ger störst lyft; med logga blir Pros läder jämnare (mindre korn) än utan.
+**Byggt:** `supabase/functions/_shared/recolour.js` (`cleanRecolour` max 8, namn ≤ 40 tecken utan skiljetecken, hex validerad; `recolourPrompt`), `custom-polish` väljer den prompten när `recolour` finns (bild 2 krävs). Klienten (`polishNow`): synliga färglager → bild 1 = `renderDesign` utan färglager (fotot + märken + mönster), bild 2 = hela renderingen (kartan), `recolour` = `recolourList(recipe, colours)` (ytans namn; "Yta 3"/"Part 4" → "the part painted #hex in image 2"; Hela produkten → "the whole product"; översta färgen per yta vinner), `marks` = finns andra synliga lager. Utan färglager: exakt som förut. **Grind:** `instructedSpill` (paint.js): där svaret har en beställd färg (samma nyansvinkel i Lab ±20°, mättnad ≥ 8, alla skuggor) inom 10 % av bildens sida från ytan den beställdes på = instruktionen utförd → undantas från "omfärgat där ingen ritat" och från "påhittade märken". Utan det klipptes Pros färg av vid kartans kant igen. Händelsen `CUSTOM_AI_ZONE kind:polish` har `recolour: n`.
+**Mätt i studion (replay av Pros riktiga svar, debug-Chrome :9003, ingen kvot):** alla tre färgpanelerna `kept: true` (dist 4/35/1), loggan tillbakalagd exakt, kragen och tån vita. Tester: 6 nya enhetstester (prompt + spill), hela enhetssviten 1423, studion e2e 10/10, edge-guards 40/40.
+**Ordningen vid deploy (viktig):** först `supabase functions deploy custom-polish --project-ref ouobcxtqrpwilwoscqsq`, SEDAN push av klienten. Ny klient mot gammal server = fel (gamla prompten läser bild 1 som designen).
+**Fälla (för nästa mätning):** debug-Chrome :9003 kan ha flikar från andra sessioner (prod + /demo/custom); `bakeoff.mjs capture --page <adress>` väljer flik. chrome-devtools-MCP:ns flikar ligger INTE i :9003.
+
+### Läge 2026-11-10
+deploy av custom-polish (Calle), sedan push av klienten, sedan en riktig körning i prod
+
+
 ---
 id: custom-instruction-edits
 status: done

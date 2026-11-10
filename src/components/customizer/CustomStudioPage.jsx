@@ -33,7 +33,7 @@ import { maskToPolygon, pickParts, smoothContour, simplifyClosed, partPrompts } 
 import { logosInUse, swapLogo, clubColours } from '../../lib/customizer/club';
 import TryLinkQr from './TryLinkQr';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
-import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight, snapToPalette, markAgreement, meanColour, requestParts, productBox, registerBoxes, panelColourMatch, backToPhoto } from '../../lib/customizer/polish';
+import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight, snapToPalette, markAgreement, meanColour, requestParts, productBox, registerBoxes, panelColourMatch, backToPhoto, instructedSpill } from '../../lib/customizer/polish';
 import { nearestAspect, padToAspect, hexToRgb } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
@@ -398,6 +398,23 @@ function Section({ id, title, hint, info, note, children, right, open = true, on
 }
 
 /** What a polish was made from: a newer design makes the AI version stale. */
+/**
+ * Kort custom-polish-colour-as-instruction: the visible colour layers as { part, hex } for the
+ * AI. The area's own name is the part ("Sidan", "Heel tab"); a numbered default name or the
+ * whole product says where on the map instead. The topmost colour on an area wins.
+ */
+export function recolourList(recipe, colours) {
+  const byZone = new Map();
+  for (const l of colours) byZone.set(l.zone, l);
+  return [...byZone.values()].map((l) => {
+    const hex = String(l.color || '').toLowerCase();
+    if (l.zone === PRODUCT_ZONE.id) return { part: 'the whole product', hex };
+    const name = String(zoneById(recipe, l.zone)?.name || '').trim();
+    const generic = !name || /^(yta|area|del|part)\s*\d+$/i.test(name);
+    return { part: generic ? `the part painted ${hex} in image 2` : name, hex };
+  }).filter((r) => /^#[0-9a-f]{6}$/.test(r.hex));
+}
+
 // productZone only when corrected, so a finish made before the correction existed stays current.
 const designKeyOf = (r) => JSON.stringify([r.zones, r.layers, r.material || '', (r.photo || '').length, (r.surface?.depth || '').length, ...(r.productZone?.strokes?.length || r.productZone?.aiPts ? [r.productZone] : [])]);
 
@@ -1761,13 +1778,31 @@ export default function CustomStudioPage() {
       sctx.fillRect(0, 0, send.width, send.height);
       sctx.drawImage(canvasOf(ours), pad.x * k, pad.y * k, W * k, H * k);
       const designUrl = send.toDataURL('image/jpeg', 0.9);
-      // Kort custom-polish-relight-not-replace: the photo before the design, padded the
-      // same way, so the AI sees the real material and carries it across the print.
-      sctx.fillRect(0, 0, send.width, send.height);
-      sctx.drawImage(canvasOf(cache.base), pad.x * k, pad.y * k, W * k, H * k);
-      const res = await requestPolish(designUrl, {
+      // Kort custom-polish-colour-as-instruction (mätt 2026-11-10, ex-colour): a colour area
+      // goes as an INSTRUCTION on the real photo, our render is only the map of where. Asked
+      // to retouch our flat colour the model returns a painted plate; asked to recolour the
+      // photo it returns dyed leather. Marks and patterns stay pixels in image 1.
+      const colours = recipe.layers.filter((l) => l.kind === 'color' && !l.hidden);
+      const recolour = recolourList(recipe, colours);
+      let first = designUrl; let second;
+      if (recolour.length) {
+        const marksOnly = await renderDesign(cache, { ...recipe, layers: recipe.layers.filter((l) => l.kind !== 'color') }, logoCanvases.current, surfaceRef.current);
+        sctx.fillRect(0, 0, send.width, send.height);
+        sctx.drawImage(canvasOf(marksOnly), pad.x * k, pad.y * k, W * k, H * k);
+        first = send.toDataURL('image/jpeg', 0.9);
+        second = designUrl;
+      } else {
+        // Kort custom-polish-relight-not-replace: the photo before the design, padded the
+        // same way, so the AI sees the real material and carries it across the print.
+        sctx.fillRect(0, 0, send.width, send.height);
+        sctx.drawImage(canvasOf(cache.base), pad.x * k, pad.y * k, W * k, H * k);
+        second = send.toDataURL('image/jpeg', 0.9);
+      }
+      const res = await requestPolish(first, {
         material: material || undefined, aspectRatio: aspect,
-        originalDataUrl: send.toDataURL('image/jpeg', 0.9), note: polishNote.trim() || undefined,
+        originalDataUrl: second, note: polishNote.trim() || undefined,
+        recolour: recolour.length ? recolour : undefined,
+        marks: recolour.length ? recipe.layers.some((l) => l.kind !== 'color' && !l.hidden) : undefined,
       });
       if (res.error) {
         trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'polish', billing: !!res.billing, ms: Math.round(performance.now() - t0) });
@@ -1926,10 +1961,15 @@ export default function CustomStudioPage() {
       // a part nobody drew (the photo's navy heel tab painted white), our colour comes back.
       const productMask = cache.zone(productZoneOf(recipeRef.current)).mask;
       // Only where NOBODY drew (ours = the photo): a drawn panel was judged above.
+      // Kort custom-polish-colour-as-instruction: the asked colour carried past our rough map
+      // to the part's seams is the instruction done, not a recolour nobody asked for.
+      const spill = recolour.length
+        ? instructedSpill(theirs, colours.map((l) => ({ mask: cache.zone(zoneById(recipe, l.zone) || productZoneOf(recipe)).mask, rgb: hexToRgb(l.color) })), W, H, { reach: Math.round(Math.max(W, H) * 0.1) })
+        : new Uint8Array(W * H);
       const recolScope = new Uint8Array(W * H);
       { const o = ours.data; const b0 = cache.base.data;
         for (let p = 0, i = 0; p < recolScope.length; p++, i += 4) {
-          if (freeMask[p] > 127 || cmask[p] > 127) continue;
+          if (freeMask[p] > 127 || cmask[p] > 127 || spill[p]) continue;
           if (Math.hypot(o[i] - b0[i], o[i + 1] - b0[i + 1], o[i + 2] - b0[i + 2]) < 24) recolScope[p] = productMask[p];
         } }
       const recol = recolouredMask(ours, lit, recolScope);
@@ -1941,7 +1981,7 @@ export default function CustomStudioPage() {
         ...vis.filter((l) => l.kind === 'color' && l.color).map((l) => l.color),
       ])].map(hexToRgb);
       const known = new Uint8Array(W * H);
-      for (let p = 0; p < known.length; p++) known[p] = Math.max(alpha[p], inkA[p], cmask[p], freeMask[p], keptMask[p]);
+      for (let p = 0; p < known.length; p++) known[p] = Math.max(alpha[p], inkA[p], cmask[p], freeMask[p], keptMask[p], spill[p]);
       const invented = inventedMarks(ours, theirs, known, pal, { base: cache.base });
       const inventedPx = invented.reduce((n, v) => n + (v ? 1 : 0), 0);
       if (inventedPx) {
@@ -1970,7 +2010,7 @@ export default function CustomStudioPage() {
       try { window.__produlogLastPolish = { ...(window.__produlogLastPolish || {}), marks, panels }; } catch { /* diagnostics only */ }
       setPolish({ key, img, drift: false, moved: putBack, invented: inventedPx, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks, panels });
       setShowAi(true);
-      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', relit: true, marksPrinted: marks.filter((m) => m.print).length, marks: marks.length, note: !!polishNote.trim(), drift, invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', recolour: recolourList(recipe, recipe.layers.filter((l) => l.kind === 'color' && !l.hidden)).length, relit: true, marksPrinted: marks.filter((m) => m.print).length, marks: marks.length, note: !!polishNote.trim(), drift, invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
       setStatus(frame ? s.polishFrame : putBack ? s.polishPutBack : '');
     } catch (e) {
       console.warn('[custom] polish failed', e);

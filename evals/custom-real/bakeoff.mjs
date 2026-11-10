@@ -47,7 +47,9 @@ const dataToFile = (dataUrl, file) => {
 if (cmd === 'capture') {
   const { chromium } = await import(join(repo, 'node_modules/playwright/index.mjs'));
   const browser = await chromium.connectOverCDP('http://localhost:9003');
-  const page = browser.contexts()[0].pages().find((p) => p.url().includes('/custom'));
+  // --page <del av adressen> väljer fliken (debug-Chrome kan ha både prod och localhost öppna).
+  const want = opt('--page', '/custom');
+  const page = browser.contexts().flatMap((c) => c.pages()).find((p) => p.url().includes(want) && p.url().includes('/custom'));
   if (!page) { console.error('Öppna studion i Chrome :9003 först.'); process.exit(1); }
   let body = null;
   await page.route(/functions\/v1\/custom-polish/, async (route) => {
@@ -71,13 +73,22 @@ if (cmd === 'capture') {
 
 if (cmd === 'run') {
   const src = readFileSync(join(repo, 'supabase/functions/custom-polish/index.ts'), 'utf8');
-  // --prompt-file <fil> byter prompten (t.ex. vinklar); {material} ersätts inte, den läggs till.
-  const prompt = opt('--prompt-file', null) ? readFileSync(opt('--prompt-file'), 'utf8') : src.match(/const PROMPT_TWO = `([\s\S]*?)`;/)[1];
   const meta = existsSync(join(dir, 'input.json')) ? JSON.parse(readFileSync(join(dir, 'input.json'), 'utf8')) : {};
+  // Kort custom-polish-colour-as-instruction: --recolour = the photo (with the marks, if
+  // input-marks.png exists) is image 1, our render is the map (image 2), and the prompt
+  // names each part and hex from input.json "recolour". Same text as the edge function.
+  const recolour = args.includes('--recolour');
+  const { cleanRecolour, recolourPrompt } = await import(join(repo, 'supabase/functions/_shared/recolour.js'));
+  const marksFile = join(dir, 'input-marks.png');
+  // --prompt-file <fil> byter prompten (t.ex. vinklar); {material} ersätts inte, den läggs till.
+  const prompt = recolour ? recolourPrompt(cleanRecolour(meta.recolour), { marks: existsSync(marksFile) })
+    : opt('--prompt-file', null) ? readFileSync(opt('--prompt-file'), 'utf8') : src.match(/const PROMPT_TWO = `([\s\S]*?)`;/)[1];
+  if (recolour && !cleanRecolour(meta.recolour).length) { console.error('input.json saknar "recolour": [{ part, hex }]'); process.exit(1); }
   const material = meta.material ? `\nThe product's main material is ${meta.material}.` : '';
   const toData = (f) => `data:image/png;base64,${readFileSync(f).toString('base64')}`;
-  const design = toData(join(dir, 'input-design.png'));
-  const photo = !args.includes('--no-photo') && existsSync(join(dir, 'input-photo.png')) ? toData(join(dir, 'input-photo.png')) : null;
+  const design = recolour ? toData(existsSync(marksFile) ? marksFile : join(dir, 'input-photo.png')) : toData(join(dir, 'input-design.png'));
+  const photo = recolour ? toData(join(dir, 'input-design.png'))
+    : !args.includes('--no-photo') && existsSync(join(dir, 'input-photo.png')) ? toData(join(dir, 'input-photo.png')) : null;
   const size = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', join(dir, 'input-design.png')]).toString();
   const W = +size.match(/pixelWidth: (\d+)/)[1]; const H = +size.match(/pixelHeight: (\d+)/)[1];
   const engines = (opt('--engines', '') || DEFAULT_ENGINES.join(',')).split(',').filter(Boolean);
