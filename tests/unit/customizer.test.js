@@ -165,7 +165,7 @@ describe('custom edition = a product row', () => {
   ];
   it('copies the origin, names it after the customer, empties the image cell', () => {
     const p = planCustomEdition({ headers, rows, originRowId: 'r1', customerName: 'Trackman' });
-    expect(p.cells).toEqual(['TOUR-W-TRACKMAN', 'Tour Classic White · Trackman', '', '1200']);
+    expect(p.cells).toEqual(['TOUR-W-TRACKMAN', 'Tour Classic White · Trackman', '', '1200', 'Trackman']);
     expect(p.insertAfter).toBe(0);
   });
   it('keeps SKUs unique', () => {
@@ -174,12 +174,23 @@ describe('custom edition = a product row', () => {
   });
   it('without an origin: an empty row named after the customer', () => {
     const p = planCustomEdition({ headers, rows, customerName: 'Åre GK' });
-    expect(p.cells).toEqual(['CUSTOM-ARE-GK', 'Åre GK', '', '']);
+    expect(p.cells).toEqual(['CUSTOM-ARE-GK', 'Åre GK', '', '', 'Åre GK']);
     expect(p.insertAfter).toBe(-1);
   });
   it('from a pasted product page: the page\'s name and SKU lead', () => {
     const p = planCustomEdition({ headers, rows, customerName: 'Trackman', source: { name: 'Tour Mid Navy', sku: 'TM-N' } });
-    expect(p.cells).toEqual(['TM-N-TRACKMAN', 'Tour Mid Navy · Trackman', '', '']);
+    expect(p.cells).toEqual(['TM-N-TRACKMAN', 'Tour Mid Navy · Trackman', '', '', 'Trackman']);
+  });
+  it('the first edition adds the Custom column with the customer\'s name; the next reuses it (kort custom-edition-column)', () => {
+    const first = planCustomEdition({ headers, rows, originRowId: 'r1', customerName: 'Trackman' });
+    expect(first.newHeader).toMatchObject({ name: 'Custom', role: 'custom-edition', type: 'text' });
+    expect(first.customColumn).toBe(4);
+    const h2 = [...headers, first.newHeader];
+    const r2 = [...rows.map((r) => ({ ...r, cells: [...r.cells, ''] })), { id: 'c1', cells: first.cells }];
+    const second = planCustomEdition({ headers: h2, rows: r2, originRowId: 'c1', customerName: 'Åre GK' });
+    expect(second.newHeader).toBeNull();
+    expect(second.cells[4]).toBe('Åre GK');
+    expect(second.cells).toHaveLength(5);
   });
   it('sku suffix is plain A–Z0–9', () => {
     expect(skuSuffix('Trump International Scotland')).toBe('TRUMP-INTERNATIO');
@@ -213,6 +224,17 @@ describe('pensel: en zon är dragen, inte pixlarna', () => {
     applyStrokes(m, w, h, [{ mode: 'erase', size: 8, softness: 0, pts: [[20, 10]] }]);
     expect(m[10 * w + 20]).toBe(0);
     expect(m[10 * w + 30]).toBe(255);
+  });
+  it('a zone from the whole product is the product, and an erase stroke takes from it (kort custom-zone-from-product)', () => {
+    const img = photo(30, 30);
+    rect(img, 5, 5, 24, 24, [120, 120, 120, 255]);
+    const whole = zoneMask(img, { kind: 'paint', combine: true, base: 'product', feather: 0, strokes: [] });
+    expect(whole[10 * 30 + 10]).toBe(255);
+    expect(whole[2 * 30 + 2]).toBe(0);
+    const cut = zoneMask(img, { kind: 'paint', combine: true, base: 'product', feather: 0, strokes: [{ mode: 'erase', size: 8, softness: 0, pts: [[20, 20]] }] });
+    expect(cut[20 * 30 + 20]).toBe(0);
+    expect(cut[8 * 30 + 8]).toBe(255);
+    expect(zoneParts({ kind: 'paint', combine: true, base: 'product' }).base).toBe(1);
   });
   it('a paint zone is only its strokes; a wand zone is corrected by them', () => {
     const img = photo(30, 30);

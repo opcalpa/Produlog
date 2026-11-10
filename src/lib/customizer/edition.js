@@ -10,6 +10,7 @@
 // stores' public actions only (skyddsräcke 1).
 
 import { NAME_PATTERNS, SKU_PATTERNS } from '../../utils/cardColumns';
+import { CUSTOM_COLUMN_NAME, CUSTOM_ROLE, customColumnIndex } from '../customColumn.js';
 
 const isImageHeader = (h) => h?.type === 'image' || h?.type === 'image-library';
 
@@ -41,6 +42,11 @@ export function skuSuffix(name) {
  *    ({ name, sku } read from a pasted product page) names it
  * The SKU is `<origin SKU or CUSTOM>-<NAME>`, made unique against the table.
  */
+/**
+ * Kort custom-edition-column: the plan also says which column holds the customer's
+ * name. The first edition ever adds that column (last, role `custom-edition`);
+ * later ones reuse it. Nothing is added for a sheet that never saves an edition.
+ */
 export function planCustomEdition({ headers = [], rows = [], originRowId = null, customerName = '', source = null }) {
   if (!headers.length) return null;
   const idx = originRowId ? rows.findIndex((r) => r.id === originRowId) : -1;
@@ -65,7 +71,17 @@ export function planCustomEdition({ headers = [], rows = [], originRowId = null,
   const name = originName && label ? `${originName} · ${label}` : (originName || label || 'Custom edition');
   if (nameIdx >= 0) cells[nameIdx] = name;
 
-  return { cells, sku, name, insertAfter: idx, skuColumn: skuIdx };
+  let customIdx = customColumnIndex(headers);
+  let newHeader = null;
+  if (customIdx < 0) {
+    newHeader = { id: `col-custom-${Date.now().toString(36)}`, name: CUSTOM_COLUMN_NAME, type: 'text', role: CUSTOM_ROLE };
+    customIdx = headers.length;
+    cells.length = headers.length;
+    cells.push('');
+  }
+  cells[customIdx] = label || 'Custom';
+
+  return { cells, sku, name, insertAfter: idx, skuColumn: skuIdx, customColumn: customIdx, newHeader };
 }
 
 /**
@@ -79,7 +95,9 @@ export function applyCustomEdition(stores, { originRowId, customerName, imageDat
   if (!plan) throw new Error('no-table');
   const rowId = `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
   const newRow = { id: rowId, cells: plan.cells };
-  const rows = [...table.rows];
+  // The first edition: the column comes first, every existing row gets an empty cell.
+  if (plan.newHeader) table.setHeaders([...table.headers, plan.newHeader]);
+  const rows = plan.newHeader ? table.rows.map((r) => ({ ...r, cells: [...r.cells, ''] })) : [...table.rows];
   rows.splice(plan.insertAfter >= 0 ? plan.insertAfter + 1 : rows.length, 0, newRow);
   table.setRows(rows);
 

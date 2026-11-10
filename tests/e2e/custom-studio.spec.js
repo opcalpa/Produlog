@@ -154,6 +154,7 @@ test('högerklick på en produkt → custom edition → ny produkt i tabellen oc
 
   const panel = page.locator('[data-custom-panel]');
   await panel.getByRole('button', { name: /^\+ (Ny yta|New area)$/ }).click();
+  await page.locator('[data-custom-menu-item="brush"]').click();
   const box = await canvas.boundingBox();
   await canvas.click({ position: { x: box.width / 2, y: box.height * 0.75 } });
   // Kort custom-studio-shell: en "+ Lägg till" per yta, raden säger var det hamnar.
@@ -194,6 +195,7 @@ test('välj produkt, rätta konturen, ångra, måla, zooma — och högerklick p
 
   const panel = page.locator('[data-custom-panel]');
   await panel.getByRole('button', { name: /^\+ (Ny yta|New area)$/ }).click();
+  await page.locator('[data-custom-menu-item="brush"]').click();
   // Kort custom-canvas-toolbar: verktygen står vid bilden.
   await page.locator('[data-custom-toolbar]').getByRole('button', { name: /rita konturen|draw the outline/i }).click();
 
@@ -419,3 +421,30 @@ test('klicka på loggan i bilden och dra: den flyttas utan att raden valts förs
   await expect(page.getByText(/din butik|your shop/i)).toHaveCount(0);
 });
 
+
+// Kort custom-edition-column: en sparad edition syns i kundens tabell som kolumnen
+// "Custom" med kundens namn; första sparningen skapar kolumnen.
+test('Spara som ny produkt ger raden och kolumnen Custom med kundens namn', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await expect.poll(() => page.locator('[data-custom-canvas]').evaluate((c) => c.width)).toBe(1638);
+
+  await page.locator('[data-custom-to-catalog]').click();
+  await page.getByPlaceholder(/Kundens namn|Customer name/).fill('Pine Hollow GC');
+  await page.locator('[data-custom-save-product]').getByRole('button', { name: /Lägg i katalogen|Add to the catalogue/ }).click();
+
+  await expect(page.locator('[data-custom-topbar]')).not.toContainText(/fel|error/i);
+  await page.getByRole('button', { name: /Visa i tabellen|Show in the table/ }).click();
+  // Namnet (exempelskon har ingen ursprungsrad) och kolumnen Custom.
+  await expect(page.getByText('Pine Hollow GC', { exact: true })).toHaveCount(2, { timeout: 15_000 });
+  await expect(page.getByRole('columnheader', { name: /Custom/ })).toBeVisible();
+});

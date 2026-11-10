@@ -339,8 +339,27 @@ created: 2026-11-09
 KLART. (1) Raden ovanför det markerade: Täckning för färg, mönster och logga, Glans för färg (`data-custom-bar-slider`); Täckning även i färgens inspektor. (2) Klick på scenen utanför bilden = avmarkera. (3) ⋯ uppe till höger: Kopiera bilden (urklipp, ⌘V i mejl/chatt) · Dela bilden… (där webbläsaren kan dela filer) · Ladda ner som JPG (vit bakgrund) · PNG; filnamn = kundens/produktens namn; alltid den version som visas. Händelse `CUSTOM_EXPORT {how}`. PDF medvetet inte (en bild på en sida = JPG). (4) `fitToNeighbours` i `mask.js` (4 enhetstester): smala glipor (≤ 0,8 % av bilden) mot grannyta, produktkant eller söm i fotot fylls, växten stannar vid sömmar; ett smalt överlapp på grannen ges tillbaka. Knappen "Passa mot grannarna" i raden ovanför en yta och i Formen, ett ångra-steg, en lätt utjämning efteråt. Kvar (P3): röd hårlinje som visar gliporna innan man trycker; automatisk passning efter varje penseldrag om knappen visar sig rätt.
 
 ---
-id: custom-save-means-four-things
+id: custom-polish-model-bakeoff
 status: todo
+priority: P1
+tags: [custom, ai, eval, fal]
+created: 2026-11-10
+---
+## Putsen: testa bästa bildmotorn via fal.ai mot Gemini, på samma fall, med domaren
+
+**Calle 2026-11-10:** "ska vi testa andra modeller kanske? openAI anthropic eller mera bild/media-specifika via fal ai? tänker vi testar fal.ai så kör vi bästa bildmotorn via den."
+
+**Läge:** Anthropic gör inga bilder (bortvalt). Supabase har GEMINI_API_KEY men ingen FAL_KEY eller OPENAI-nyckel (mätt `supabase secrets list` 2026-11-10). Bildordningsfelet (dc1f6e6) gör att Gemini aldrig fått en ärlig chans, så Gemini ingår som baslinje.
+
+**Plan (bygg när FAL_KEY finns):**
+1. `evals/custom-real/bakeoff.mjs` körs LOKALT (nyckeln i `.env.local`, aldrig i repot): samma två bilder per fall (designen = bild 1, fotot = referens) och samma prompt (PROMPT_TWO) till varje modell. Kandidater på fal: FLUX.2 [pro] edit, Nano Banana 2 edit (Gemini via fal), Seedream (senaste), plus vår direkta Gemini som baslinje. Fallen: burgundy-skon med logga + mönster, Tour med hälflik, en ren färgyta.
+2. Varje svar mäts med det vi redan har: `markAgreement` + `meanColour`-drift per märke (loggan ska vara samma märke) + domaren (judge) mot "riktig produkt"-frågan + tid + pris per bild. En tabell per modell.
+3. Vinnaren kopplas in i `custom-polish` som första modell i kedjan bakom `FAL_KEY` (Gemini som reserv), samma klientgrindar. Ingen ändring i klienten om svaret är en bild i samma storlek.
+**Calle gör:** skapar konto på fal.ai, lägger till lite kredit (~10 USD räcker för bake-off), skapar en API-nyckel och lägger den lokalt i `.env.local` som `FAL_KEY=...` (och senare i Supabase: `supabase secrets set FAL_KEY=... --remote=ouobcxtqrpwilwoscqsq`).
+
+---
+id: custom-save-means-four-things
+status: done
 priority: P1
 tags: [custom, ux, copy]
 created: 2026-11-09
@@ -358,9 +377,13 @@ created: 2026-11-09
 4. `secSave`-hjälpen (ⓘ) säger: "Produkten blir en rad i tabellen med bilden som huvudbild. Bilden som fil och receptet finns under ⋯."
 Mät före done: inga två kontroller med samma ord och olika utfall; orden i panelen räknas (hjälpandel < 25 %). e2e: `data-custom-to-catalog` finns, sektionens knapp har samma `onClick`-väg (saveAsProduct), provlänken ligger i `data-custom-send`.
 
+
+### Läge 2026-11-10 (produlog-4c, Opus)
+KLART. Sektionen heter "Till katalogen" med knappen "Lägg i katalogen" (samma som toppraden) och ⓘ som säger var bilden och receptet finns; provlänk + QR är egen sektion "Skicka till kunden" (`data-custom-send`, dold i demot som förut); ⋯ har rubrikerna "Bilden ut" och "Receptet", "Spara receptet som fil (öppna igen senare)".
+
 ---
 id: custom-zone-from-product
-status: todo
+status: done
 priority: P1
 tags: [custom, ux, mask]
 created: 2026-11-09
@@ -378,9 +401,13 @@ created: 2026-11-09
 4. Mocka-flödet i e2e: skapa ytan från produkten, ett sudd över hälen, mät att maskarean minskade och att resten av produkten är kvar (`maskArea`).
 Risk att mäta först: produktmasken tar med skuggan under skon (kort custom-product-mask-includes-shadow, P2). Med den här gesten blir det synligt direkt (kunden suddar skuggan för hand varje gång). Ta P2-kortet i samma skiva om mätningen visar skugga i masken på demoskon.
 
+
+### Läge 2026-11-10 (produlog-4c, Opus)
+KLART. "+ Ny yta" är en meny: "Rita ytan med penseln" · "Börja med hela produkten, sudda bort resten" (`base: 'product'`, penseln i sudd-läge, ⌥ målar tillbaka). `zoneMask` startar från produktmasken, `zoneParts.base`, cache-nyckeln har `z.base`; utjämning, passning och AI-kanten tar bort basen (konturen är då hela formen). Enhetstest. Mätt live: skuggan under sulan följer med i masken, som befarat; man suddar den med ett drag. Skuggkortet (P2) står kvar, nu med det här som skäl att lyfta det.
+
 ---
 id: custom-edition-column
-status: todo
+status: done
 priority: P1
 tags: [custom, table, data]
 created: 2026-11-09
@@ -397,6 +424,10 @@ created: 2026-11-09
 3. Tabellen: sidofiltret får "Custom" som ja/nej (tom/ej tom), samma UI som Collection-filtret. Raden visar inget extra (kolumnen är synlig, det räcker).
 4. Katalogen: MÄT FÖRST vad renderarna gör med en kolumn med okänd roll (PreviewCards/Grid/Table). Hamnar den som spec-rad på produkten ska den döljas per default för den här rollen, som bildkolumnernas rubriker i PreviewTable; hamnar den ingenstans är det klart. Skriv svaret på kortet.
 5. CSV-export tar med kolumnen oförändrad (ingen kod). Linesheet-filtret (ur-goatlane) kan senare utesluta custom-rader med ett klick, det är poängen med data i stället för lins.
+
+
+### Läge 2026-11-10 (produlog-4c, Opus)
+KLART. `src/lib/customColumn.js` (roll `custom-edition`, namnet `Custom`); `planCustomEdition` lägger till kolumnen vid första sparningen (sist, befintliga rader får tom cell) och skriver kundnamnet. Enhetstest + e2e (sparad edition ger kolumnen och namnet i tabellen). Mätt i katalogen: kolumnen syns inte på produktsidorna (katalogen visar bara valda kolumner, auto-valet tar bara nyckelkolumner); sidofiltret i katalogen tar upp den av sig själv när två eller fler kunder finns. Ingen tabellfilter byggd (kolumnen är synlig och sorterbar). Fynd på vägen: i gästdemot försvinner ALLA tabelländringar vid omladdning (även en vanlig cell), alltså även en sparad edition; det är demots beteende sedan tidigare, inte studions.
 
 ---
 id: custom-studio-reflections-0911

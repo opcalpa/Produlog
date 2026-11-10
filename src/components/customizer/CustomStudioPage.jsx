@@ -188,7 +188,7 @@ function RecolourRow({ layer, setLayer, palette, s }) {
  * the line says WHERE it lands ("Lägg till på hela produkten"), so a colour meant for
  * the logo is never added to the whole shoe by mistake (Calle 2026-11-09).
  */
-function AddMenu({ label, items, onPick, s }) {
+function AddMenu({ label, items, onPick, s, bare = false, button = null }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return undefined;
@@ -199,13 +199,13 @@ function AddMenu({ label, items, onPick, s }) {
     return () => { window.removeEventListener('keydown', key); window.removeEventListener('pointerdown', away); };
   }, [open]);
   return (
-    <div className="relative flex items-center gap-2 mt-1.5" data-custom-area-add onPointerDown={(e) => e.stopPropagation()}>
-      <span className="text-[11px] text-[var(--fg-3)] truncate">{label}</span>
-      <button type="button" className="pl-btn pl-btn-sm pl-btn-line ml-auto shrink-0" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-custom-add-menu>{s.addMenu}</button>
+    <div className={`relative flex items-center gap-2 ${bare ? '' : 'mt-1.5'}`} data-custom-area-add={bare ? undefined : ''} data-custom-new-area={bare ? '' : undefined} onPointerDown={(e) => e.stopPropagation()}>
+      {!bare && <span className="text-[11px] text-[var(--fg-3)] truncate">{label}</span>}
+      <button type="button" className={bare ? 'text-[11px] underline text-[var(--fg-2)]' : 'pl-btn pl-btn-sm pl-btn-line ml-auto shrink-0'} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-custom-add-menu={bare ? undefined : ''}>{button || s.addMenu}</button>
       {open && (
-        <div role="menu" className="absolute right-0 top-full mt-1 z-30 min-w-[140px] py-1 rounded border border-[var(--line)] bg-[var(--bg)] shadow-lg">
+        <div role="menu" className={`absolute right-0 top-full mt-1 z-30 ${bare ? 'w-[230px]' : 'min-w-[140px] whitespace-nowrap'} py-1 rounded border border-[var(--line)] bg-[var(--bg)] shadow-lg`}>
           {items.map(([kind, text, tip]) => (
-            <button key={kind} type="button" role="menuitem" title={tip || undefined} className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]"
+            <button key={kind} type="button" role="menuitem" title={tip || undefined} data-custom-menu-item={kind} className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]"
               onClick={() => { setOpen(false); onPick(kind); }}>{text}</button>
           ))}
         </div>
@@ -1384,12 +1384,17 @@ export default function CustomStudioPage() {
     trackActivation(FUNNEL.CUSTOM_FILL_ADDED, { kind: 'color', clubColours: true, areas: res?.count || 0 });
     setStatus(res?.count ? s.clubColoursDone.replace('{0}', res.count) : s.clubColoursNone);
   };
-  const addZone = () => {
+  const addZone = (from = 'brush') => {
     // Kort custom-area-brush-first: a rough brush cannot go wrong; the wand took the
     // whole white Tour shoe (mocka L≈205 vs läder L≈225, Calle 2026-11-06).
-    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind: 'paint', combine: true, strokes: [], tolerance: 22, feather: 1, edge: 'seam' };
+    // Kort custom-zone-from-product: or start as the whole product and erase what is not in it
+    // (Photoshop's Select Subject + Alt-brush; Calle 2026-11-09).
+    const whole = from === 'product';
+    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind: 'paint', combine: true, strokes: [], tolerance: 22, feather: 1, edge: 'seam', ...(whole ? { base: 'product' } : {}) };
     patch((r) => { r.zones.push(z); return r; });
     setSelected({ type: 'zone', id: z.id });
+    setBrush((b) => ({ ...b, erase: whole }));
+    if (whole) setStatus(s.fromProductHint);
   };
 
   const addLayer = (kind, zoneId, { logoId = null, at = null } = {}) => {
@@ -1442,7 +1447,7 @@ export default function CustomStudioPage() {
     const poly = maskToPolygon(cache.zone(z).mask, W, H, [], { maxPts: 80 });
     if (poly.length < 3) return;
     const pts = fewNodes(smoothContour(poly, { corner: 60, passes: 2 }), W, H, 28);
-    patch((r) => { const q = r.zones.find((t) => t.id === zoneId); Object.assign(q, { kind: 'poly', combine: true, curve: true, pts, strokes: [], seeds: [], subtract: [], edge: q.edge || 'seam' }); return r; });
+    patch((r) => { const q = r.zones.find((t) => t.id === zoneId); Object.assign(q, { kind: 'poly', combine: true, curve: true, pts, strokes: [], seeds: [], subtract: [], edge: q.edge || 'seam' }); delete q.base; return r; });
     setSelected({ type: 'zone', id: zoneId });
     setStatus(s.smoothEdgeDone);
   };
@@ -1522,7 +1527,7 @@ export default function CustomStudioPage() {
       const poly = got > painted * 0.1 ? maskToPolygon(mask, width, height, pos) : [];
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: poly.length >= 3, prompt: 'brush', colourKept: +agree.kept.toFixed(2), colourCut: agree.applied, points: poly.length, ratio: painted ? +(got / painted).toFixed(2) : 0, ms: Math.round(performance.now() - t0) });
       if (poly.length < 3) { setStatus(s.aiKeptPaint); return; }
-      patch((r) => { const q = r.zones.find((x) => x.id === z.id); if (q) { q.kind = 'poly'; q.pts = poly; q.strokes = []; if (q.combine) q.seeds = []; q.aiFrom = 'brush'; } return r; });
+      patch((r) => { const q = r.zones.find((x) => x.id === z.id); if (q) { q.kind = 'poly'; q.pts = poly; q.strokes = []; delete q.base; if (q.combine) q.seeds = []; q.aiFrom = 'brush'; } return r; });
       setStatus(s.aiDone);
     } catch (e) {
       console.warn('[custom] AI snap failed', e);
@@ -2171,7 +2176,7 @@ export default function CustomStudioPage() {
     if (raw.length < 3) return;
     // The fitted edge follows the leather's grain pixel by pixel: one gentle smoothing pass, corners kept.
     const poly = fewNodes(smoothContour(raw, { corner: 60, passes: 1 }), W, H, 40);
-    patch((rr) => { const q = rr.zones.find((t) => t.id === zoneId); Object.assign(q, { kind: 'poly', combine: true, curve: true, pts: poly, strokes: [], seeds: [], subtract: [], edge: q.edge || 'seam' }); return rr; });
+    patch((rr) => { const q = rr.zones.find((t) => t.id === zoneId); Object.assign(q, { kind: 'poly', combine: true, curve: true, pts: poly, strokes: [], seeds: [], subtract: [], edge: q.edge || 'seam' }); delete q.base; return rr; });
     setSelected({ type: 'zone', id: zoneId });
     setStatus(s.fitDone);
   };
@@ -2196,7 +2201,7 @@ export default function CustomStudioPage() {
     // What the area is made of, all tools together ("kontur · 3 klick · 2 drag").
     const p = zoneParts(z);
     const pt = (n) => `${n} ${n === 1 ? s.point : s.points}`;
-    const how = [p.pts && `${s.outline}, ${pt(p.pts)}`, p.seeds && `${s.wandShort}, ${pt(p.seeds)}`, p.strokes && `${p.strokes} ${s.strokes}`].filter(Boolean);
+    const how = [p.base && s.wholeProductBase, p.pts && `${s.outline}, ${pt(p.pts)}`, p.seeds && `${s.wandShort}, ${pt(p.seeds)}`, p.strokes && `${p.strokes} ${s.strokes}`].filter(Boolean);
     return [...(how.length ? how : [s.notDrawn]), s.edges[z.edge || 'soft']].join(' · ');
   };
   const canvasHint = hover === 'node' ? s.nodeHover : hover === 'edge' ? s.edgeHover
@@ -2377,11 +2382,13 @@ export default function CustomStudioPage() {
                 The file things (PNG, the recipe) sit behind ⋯ beside it. */}
             {recipe.photo && (
               <MoreMenu label={s.moreActions}>
+                <p className="px-3 pt-1 pb-0.5 text-[10px] uppercase tracking-wide text-[var(--fg-3)]">{s.menuImageOut}</p>
                 <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={copyImage} data-custom-copy-image>{s.copyImage}</button>
                 {canShare && <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={shareImage}>{s.shareImage}</button>}
                 <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={downloadJpg} data-custom-download-jpg>{s.downloadJpg}</button>
                 <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={download} data-custom-download>{s.download}</button>
                 <span className="block h-px my-1 bg-[var(--line)]" />
+                <p className="px-3 pt-1 pb-0.5 text-[10px] uppercase tracking-wide text-[var(--fg-3)]">{s.menuRecipe}</p>
                 <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={saveRecipe}>{s.saveRecipe}</button>
                 <label role="menuitem" className="block w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)] cursor-pointer">{s.openRecipe}<input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && openRecipe(e.target.files[0])} /></label>
               </MoreMenu>
@@ -2552,7 +2559,7 @@ export default function CustomStudioPage() {
           )}
         </Section>
 
-        <Section {...sec('zones')} summary={recipe.zones.length ? String(recipe.zones.length) : null} title={s.secZones} info={s.zonesHint} right={<button type="button" className="text-[11px] underline text-[var(--fg-2)]" onClick={addZone} disabled={!recipe.photo}>{s.addZone}</button>}>
+        <Section {...sec('zones')} summary={recipe.zones.length ? String(recipe.zones.length) : null} title={s.secZones} info={s.zonesHint} right={recipe.photo ? <AddMenu bare s={s} button={s.addZone} items={[['brush', s.zoneByBrush, null], ['product', s.zoneFromProduct, s.zoneFromProductTip]]} onPick={addZone} /> : null}>
           {!recipe.zones.length && <p className="text-[11px] text-[var(--fg-3)] leading-snug" data-custom-areas-empty>{recipe.photo ? s.areasEmpty : s.areasNeedPhoto}</p>}
           {parts && (
             <div className="rounded border border-[var(--line)] p-2 mb-1.5 text-[11px]" data-custom-parts>
@@ -2680,7 +2687,10 @@ export default function CustomStudioPage() {
           </Section>
         )}
 
-        <Section {...sec('save')} title={s.secSave} hint={recipe.origin?.rowId && recipe.origin?.name ? s.productHintFrom.replace('{0}', recipe.origin.name)
+        {/* Kort custom-save-means-four-things: this section is "into the catalogue" (the same
+            act as the top bar's button); sending to the customer is its own section; the
+            image and the recipe as files live behind ⋯. One word per outcome. */}
+        <Section {...sec('save')} title={s.secSave} info={s.toCatalogInfo} hint={recipe.origin?.rowId && recipe.origin?.name ? s.productHintFrom.replace('{0}', recipe.origin.name)
           : recipe.origin?.name ? s.productHintPage.replace('{0}', [recipe.origin.name, recipe.origin.sku].filter(Boolean).join(' · ')) : s.productHint}>
           <div data-custom-save-product>
             <input
@@ -2691,7 +2701,7 @@ export default function CustomStudioPage() {
               aria-label={s.customerName}
               className="w-full text-[12px] mb-2 px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)]"
             />
-            <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" disabled={!recipe.photo || !customerName.trim()} onClick={saveAsProduct}>{s.saveAsProduct}</button>
+            <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" disabled={!recipe.photo || !customerName.trim()} onClick={saveAsProduct}>{s.toCatalog}</button>
             {saved && (
               <div className="mt-2 text-[11px] text-[var(--fg-2)] leading-snug" data-custom-saved>
                 <p className="mb-1">{s.savedAs.replace('{0}', saved.name).replace('{1}', saved.sku)}</p>
@@ -2703,8 +2713,11 @@ export default function CustomStudioPage() {
             )}
           </div>
           <div className="pb-4" />
-          {!isDemo && (
-            <div className="pb-4" data-custom-try-link>
+        </Section>
+
+        {!isDemo && (
+          <Section {...sec('send')} title={s.secSend}>
+            <div className="pb-4" data-custom-try-link data-custom-send>
               <div className="flex items-center gap-1">
                 <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={!recipe.photo || tryLink.state === 'busy'} onClick={makeTryLink}>
                   {tryLink.state === 'busy' ? s.tryLinkBusy : s.tryLinkBtn}
@@ -2723,8 +2736,8 @@ export default function CustomStudioPage() {
                 </div>
               )}
             </div>
-          )}
-        </Section>
+          </Section>
+        )}
       </aside>
     </div>
   );

@@ -305,8 +305,12 @@ export function zoneMask(img, zone) {
   else if (zone.combine) {
     // Kort custom-tools-add-up: the tools add up. The outline and the clicks are
     // one base together; `kind` only says which tool the hand holds now.
-    m = new Uint8Array(w * h);
-    if ((zone.pts || []).length >= 3) m = polygonMask(w, h, outlineOf(zone));
+    // Kort custom-zone-from-product: a zone may start as the whole product; strokes erase from it.
+    m = zone.base === 'product' ? productMask(img).slice() : new Uint8Array(w * h);
+    if ((zone.pts || []).length >= 3) {
+      const pm = polygonMask(w, h, outlineOf(zone));
+      for (let i = 0; i < m.length; i++) if (pm[i] > m[i]) m[i] = pm[i];
+    }
     if ((zone.seeds || []).length) {
       const wm = closeHoles(wandUnion(img, zone.seeds, zone.tolerance ?? 24), w, h, 2);
       for (let i = 0; i < m.length; i++) if (wm[i] > m[i]) m[i] = wm[i];
@@ -548,6 +552,7 @@ export function zoneParts(zone) {
     pts: (all || zone.kind === 'poly') && (zone.pts || []).length >= 3 ? zone.pts.length : 0,
     seeds: (all || zone.kind === 'wand' || !zone.kind) && (zone.seeds || []).length ? zone.seeds.length : 0,
     strokes: (zone.strokes || []).length,
+    ...(zone.base === 'product' ? { base: 1 } : {}),
   };
 }
 
