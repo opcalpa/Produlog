@@ -386,6 +386,21 @@ created: 2026-11-10
 **Öppna frågor för omdömesmodellen innan bygge:** (1) är vinklarna en försäljningsbild (mässan, klubbens offert) eller ett beslutsunderlag, och tål de då att baksidan är gissad? (2) relation till `custom-3d-turntable` (mesh per skomodell + vår deterministiska textur): vinklar via AI är billigare att bygga men loggan ritas om per bild; turntable håller loggan exakt. (3) gästen: hur många vinklar bjuder vi på (adoption före monetarisering, spec kommersiell-modell)? (4) grind: samma märkesgrind som putsen (loggan ska vara samma märke) går inte att köra pixel mot pixel på en ny vinkel; domaren eller en logga-likhetsmätning behövs.
 
 ---
+id: custom-instruction-edits
+status: todo
+priority: P1
+tags: [custom, ai, ux, strategi, reflektion]
+created: 2026-11-10
+---
+## Färgbyten som instruktion: hur gör användaren dem, och behövs verktyget då?
+
+**Calle 2026-11-10:** "Hur ska dessa typer av ändringar enkelt kunna göras av användarna i verktyget? du gjorde en riktad prompt nu? kan man replikera skosnöre-ändringen i verktyget? eller tar detta bort behovet av verktyget helt och vi borde bara ha en API-gatead prompt-input?"
+
+**Fakta (mätt 2026-11-10, kort custom-polish-model-bakeoff):** skosnörena, ovandelen och kombinationen gjordes med en handskriven prompt per fall (`evals/custom-real/prompts/recolour-*.txt`): delen namngiven + färgen som hex + "allt annat exakt som det är". Nano Banana Pro följde alla tre; Nano Banana färgade hela skon; Seedream hittade på. Studion har redan: delar med namn (custom-parts ger "laces", "quarter", "heel tab" …), en färg per yta, och en fri rad till putsen (`note`, rensad från ord som rör logga/beskärning). Det som INTE finns: att en färg på en yta skickas som en instruktion ("färga snörena #6d1f2b") i stället för som pixlar.
+
+**Frågor för omdömesmodellen:** (1) Ytan som instruktion: en färg på ytan "Snören" blir texten "recolour the laces to #6d1f2b" + ytans mask som grind för var AI:n fick ändra (allt utanför = vårt foto tillbaka); användaren gör samma sak som i dag, AI:n gör det verkligt. (2) Vad verktyget fortfarande äger som en prompt inte kan: kundens logga exakt (märket), placering och storlek, upprepbarhet (samma recept = samma resultat för 100 klubbar), en offert/linesheet med exakt samma bild. (3) Prompt-rutan: en fri rad finns (note); ska den lyftas till huvudgesten ("Beskriv ändringen") med verktygen som precision under, och vad gör det med gästkvoten och kostnaden (0,15 USD/bild)? (4) Kostnad och adoption: kommersiell-modell-specen säger adoption före monetarisering; hur många Pro-körningar bjuder gästen på?
+
+---
 id: custom-polish-model-bakeoff
 status: todo
 priority: P1
@@ -439,6 +454,10 @@ Pro är den enda som följer DEL-instruktioner; Nano Banana färgar "skon". Seed
 
 ### Läge 2026-11-10 (produlog-4c, Opus): Seedream med låst storlek (1200×1536) — underkänd på trohet
 Calle: "Seedream är ju typ lika billig som standard nano men ger samma kvalitet som nano pro, så självklart kör vi Seedream." Mätt med `image_size` låst (deploy 87a9e63): putsen (strikt prompt) flyttar och zoomar skon och byter loggans färger (mörkblå/guld → klarblå/gul = loggdrift); färgbyten: "bara snörena" färgade även hälfliken, "ovandelen navy" blev en närbild, "combo" vände skon åt andra hållet. Snygg yta, men den följer varken utsnitt, del-instruktion eller märket. Rangordning på trohet: Nano Banana Pro > Nano Banana > Seedream. Kostnad: Pro 0,15, Nano 0,039, Seedream ~0,03 USD. Bilder: `shots/tour-recolour/sheets/jamforelse-seedream.png`, `shots/tour-demo/off-frame/jamforelse-seedream-puts.png`.
+
+
+### Läge 2026-11-10 (produlog-4c, Opus): Nano Banana Pro inkopplad i putsen
+Calle: "ja vi kör Nano Pro!" `custom-polish` provar `fal-ai/nano-banana-pro/edit` först (FAL_KEY, `CUSTOM_POLISH_FAL_MODEL` byter eller `off` stänger av), med `aspect_ratio` från klienten; Gemini flash-kedjan är reserv. PROMPT_TWO fick raden som låser utsnittet (mätt: utan den zoomar Pro). Klientens grindar oförändrade. Kostnad: 0,15 USD/bild (förut ~0,04); gäst 3/dygn, inloggad 40/dygn, globalt 2000/månad = högst ~300 USD/månad i värsta fall (Calle avgör om taket ska ner). Väntar: deploy av custom-polish, sedan en mätkörning.
 
 ---
 id: custom-save-means-four-things

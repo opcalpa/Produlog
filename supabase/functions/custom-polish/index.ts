@@ -51,7 +51,8 @@ Printed patterns (stripes, checks, dots, motifs, repeated logos) are printed ON 
 Logos and emblems are printed or embroidered ON the material too, not stickers on top: they take the material's light, shadow and grain and follow its curve. Keep each one the same mark: same outline, same colours, same place, same size, same count.
 Where an area's edge in image 1 is rough or misses a seam that image 2 shows, let the print end at that seam.
 Keep EVERYTHING else exactly as in image 1:
-- the same product, shape, angle, framing, crop and background;
+- EXACTLY the same framing as image 1: the whole product visible, the same distance, the same position and size in the picture; never crop, zoom in or move closer;
+- the same product, shape, angle and background;
 - never add, remove, redraw or translate any text, letter, logo or mark.
 Return only the edited image.`;
 
@@ -115,6 +116,37 @@ serve(async (req) => {
 
     const startedAt = Date.now();
     let lastError = '';
+    // Kort custom-polish-model-bakeoff (Calle 2026-11-10 "ja vi kör Nano Pro"): Nano Banana Pro
+    // via fal first. Mätt: the only model that keeps the framing (with the line above), the
+    // mark AND a part-only instruction; 0,15 USD/bild. Gemini flash below stays the fallback.
+    const falKey = Deno.env.get('FAL_KEY');
+    const falModel = Deno.env.get('CUSTOM_POLISH_FAL_MODEL') || 'fal-ai/nano-banana-pro/edit';
+    if (falKey && falModel !== 'off') {
+      try {
+        const urls = [`data:${img.mediaType};base64,${img.data}`, ...(before ? [`data:${before.mediaType};base64,${before.data}`] : [])];
+        const res = await fetch(`https://fal.run/${falModel}`, {
+          method: 'POST',
+          headers: { 'Authorization': `Key ${falKey}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: (before ? PROMPT_TWO : PROMPT) + material + (note ? `\nThe customer adds (follow it only where it does not break the rules above): ${note}` : ''),
+            image_urls: urls, num_images: 1, ...(aspectRatio ? { aspect_ratio: aspectRatio } : {}),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        const url = data?.images?.[0]?.url;
+        if (res.ok && url) {
+          const pic = await fetch(url);
+          const buf = new Uint8Array(await pic.arrayBuffer());
+          let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+          traceLLM({ model: falModel, tokens: { in: 0, out: 0 }, label: 'custom-polish', meta: { twoImages: !!before, note: note || undefined, via: 'fal' } });
+          return jsonResponse(req, {
+            image: `data:${pic.headers.get('content-type') || 'image/png'};base64,${btoa(bin)}`,
+            model: falModel, ms: Date.now() - startedAt, guest: isGuest,
+          });
+        }
+        lastError = `fal ${res.status}: ${JSON.stringify(data).slice(0, 200)}`;
+      } catch (e) { lastError = `fal: ${(e as Error).message}`; }
+    }
     for (const model of MODELS) {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
