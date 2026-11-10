@@ -518,7 +518,7 @@ Live fd9267c (CI, edge-guards, Pages gröna; strängen i den serverade bundlen).
 
 ---
 id: custom-polish-keep-history
-status: todo
+status: done
 priority: P1
 tags: [custom, ai, ux, reflektion]
 created: 2026-11-10
@@ -540,6 +540,9 @@ created: 2026-11-10
 ### Dom 2026-11-10 kväll (produlog-4c, Fable)
 Med grindarna borta (kort `custom-polish-trust-pro-or-tools`) är varje Pro-svar ett förslag, och Prova igen är det enda sättet att rätta ett dåligt; då får förslagen inte skriva över varandra. (1) **Ja, en remsa, max 3 senaste, i minnet.** Växeln "AI-versionen / Min version" blir en rad: tre miniatyrer (nyast först, "1", "2", "3") + "Min version". Klick = visa, och designen följer med (skiva 1 bär receptet per förslag). Ett fjärde förslag knuffar ut det äldsta. Ersätter växeln, lägger inget nytt på ytan; inte en förstavy. (2) **Inte spara över omladdning nu.** Adoption före monetarisering: det som ska överleva är katalogbilden, och "Lägg i katalogen" sparar det som syns. Mät först hur ofta Prova igen trycks (händelsen finns: `data-custom-make-real="again"` → `CUSTOM_AI_ZONE`); överstiger det 1,5 per session byggs IndexedDB per studio-nyckel. (3) **Jämföra: remsan + håll in räcker.** Ingen A/B-vy. (4) **Spara-raden säger vilket:** "Lägger in AI-förslag 2 i katalogen" / "Lägger in din version". Händelsen `CUSTOM_SAVE` får `picked: 'ai-2' | 'mine'`.
 **Exakt fix (Opus, efter trust-pro):** `polish` blir `polishes: [{ id, key, recipe, img, warn, frame, at }]` (max 3, unshift), `shown: id | 'mine'`; `aiVisible` = shown ≠ 'mine' och förslagets key === designKey; stale-raden från skiva 1 gäller det valda förslaget; "Tillbaka till AI-bilden" återställer det valda förslagets recept. Remsan: `data-custom-polish-strip`, knappar `data-custom-polish-pick="<id>|mine"`, miniatyr 48 px (canvas → toDataURL jpeg 0,6 en gång per förslag). e2e: två mockade svar (olika färg på en pixel) → remsan har 2, klick på "2" visar det andra svarets pixel, "Min version" visar vår. Copy: "Förslag 1", "Min version", Spara-raden ovan.
+
+### Läge 2026-11-10 natt (produlog-4c, Opus)
+Skiva 2 byggd: `polishes` (max 3, nyast först, stabilt nummer `n`) + `pickId`; remsan `data-custom-polish-strip` ersätter växeln (miniatyrer 48 px med numret + "Min version"); klick på ett förslag vars design är äldre lägger tillbaka dess recept (ett ångra-steg). Spara-raden `data-custom-save-picked`: "Lägger in AI-förslag 2 i katalogen." / "Lägger in din version i katalogen."; `CUSTOM_EDITION_SAVED` får `picked` + `proposals` (kortet sa `CUSTOM_SAVE`, händelsen heter `CUSTOM_EDITION_SAVED`). **Fynd på vägen:** canvasen ritades inte om när ett nytt svar kom medan AI-bilden redan syntes (`renderKey` saknade förslaget), så "Prova igen" visade det GAMLA svaret tills något annat ändrades. Rättat: förslagets id ingår i `renderKey`. Ny e2e: två svar → remsan har 2, klick växlar exakt bild (fingeravtryck), ingen ny AI-körning.
 
 ---
 id: custom-polish-colour-as-instruction

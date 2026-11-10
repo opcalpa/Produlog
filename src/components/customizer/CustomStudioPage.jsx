@@ -535,8 +535,13 @@ export default function CustomStudioPage() {
   const [shapeBusy, setShapeBusy] = useState(false);
   const surfaceRef = useRef(null);
   const [surfaceReady, setSurfaceReady] = useState(0);
-  // AI finish (kort custom-ai-polish): { key, img, drift, frame } for the design it was made from.
-  const [polish, setPolish] = useState(null);
+  // AI finish (kort custom-ai-polish): { key, recipe, img, warn, frame } for the design it was made from.
+  // Kort custom-polish-keep-history skiva 2: the last three proposals, newest first, so "Prova
+  // igen" never overwrites one (each cost ≈25 s); `pickId` is the one shown. Memory only.
+  const [polishes, setPolishes] = useState([]);
+  const [pickId, setPickId] = useState(null);
+  const polishSeq = useRef(0);
+  const polish = polishes.find((p) => p.id === pickId) || polishes[0] || null;
   const [polishBusy, setPolishBusy] = useState(false);
   const [showAi, setShowAi] = useState(true);
   const [urlOpen, setUrlOpen] = useState(false);
@@ -716,7 +721,8 @@ export default function CustomStudioPage() {
   const designKey = designKeyOf(recipe);
   const polishOk = !!polish && polish.key === designKey && !polish.frame;
   const aiVisible = !!polish && polish.key === designKey && showAi && (polishOk || polish.forced);
-  const renderKey = JSON.stringify([recipe.zones, recipe.productZone || null, recipe.layers, recipe.material || '', photoReady, logosReady, compare, surfaceReady, aiVisible]);
+  // The shown proposal's id too: "Prova igen" while the AI picture was visible never redrew (mätt 2026-11-10).
+  const renderKey = JSON.stringify([recipe.zones, recipe.productZone || null, recipe.layers, recipe.material || '', photoReady, logosReady, compare, surfaceReady, aiVisible, aiVisible ? polish?.id : 0]);
   useEffect(() => {
     const cache = cacheRef.current;
     const canvas = viewRef.current;
@@ -1945,7 +1951,13 @@ export default function CustomStudioPage() {
       const img = canvasOf(theirs);
       // Kort custom-polish-keep-history skiva 1: the design the finish was made from, so an
       // edit afterwards hides the AI picture but never loses it ("Tillbaka till AI-bilden").
-      setPolish({ key, recipe, img, frame, warn, invented: inventedPx, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks, panels });
+      const n = ++polishSeq.current;
+      const tk = 48 / H; const tc = document.createElement('canvas');
+      tc.width = Math.max(1, Math.round(W * tk)); tc.height = 48;
+      tc.getContext('2d').drawImage(img, 0, 0, tc.width, tc.height);
+      const thumb = tc.toDataURL('image/jpeg', 0.6);
+      setPolishes((list) => [{ id: n, n, thumb, key, recipe, img, frame, warn, invented: inventedPx, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks, panels }, ...list].slice(0, 3));
+      setPickId(n);
       setShowAi(true);
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', recolour: recolour.length, exact: recolour.filter((r) => r.edge === 'exact').length, marks: marks.length, warn, agree: marks.length ? Math.min(...marks.map((m) => m.agree)) : null, panelsHeld: panels.filter((p) => !p.kept).length, note: !!polishNote.trim(), invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
       setStatus(frame ? s.polishFrame : warn ? s.polishCheck : '');
@@ -2104,7 +2116,7 @@ export default function CustomStudioPage() {
         },
       );
       setSaved(res);
-      trackActivation(FUNNEL.CUSTOM_EDITION_SAVED, { fromRow: !!recipe.origin?.rowId, layers: recipe.layers.length });
+      trackActivation(FUNNEL.CUSTOM_EDITION_SAVED, { fromRow: !!recipe.origin?.rowId, layers: recipe.layers.length, picked: aiVisible ? `ai-${polish.n}` : 'mine', proposals: polishes.length });
       setStatus('');
     } catch { setStatus(s.saveFailed); }
   };
@@ -2736,10 +2748,28 @@ export default function CustomStudioPage() {
                   </>
                 );
               })()}
-              {polish && polish.key === designKey && (polishOk || polish.forced) && (
-                <div className="pl-segmented mt-2 w-full" data-custom-polish-toggle>
-                  <button type="button" className={showAi ? 'active' : ''} onClick={() => setShowAi(true)}>{s.polishShowAi}</button>
-                  <button type="button" className={!showAi ? 'active' : ''} onClick={() => setShowAi(false)}>{s.polishShowMine}</button>
+              {/* Kort custom-polish-keep-history skiva 2: the proposals as a strip (newest first) +
+                  Min version. A click shows it, and the design it was made from comes with it. */}
+              {polishes.length > 0 && !polishBusy && !realBusy && (
+                <div className="mt-2 flex items-stretch gap-1.5" data-custom-polish-toggle data-custom-polish-strip>
+                  {polishes.map((p) => {
+                    const on = aiVisible && polish?.id === p.id;
+                    return (
+                      <button key={p.id} type="button" data-custom-polish-pick={p.id} aria-pressed={on}
+                        title={s.polishPick.replace('{0}', p.n)} aria-label={s.polishPick.replace('{0}', p.n)}
+                        className={`relative rounded overflow-hidden border-2 ${on ? 'border-[var(--fg)]' : 'border-transparent opacity-80 hover:opacity-100'}`}
+                        onClick={() => {
+                          setPickId(p.id); setShowAi(true);
+                          if (p.key !== designKey && p.recipe) { const r = p.recipe; patch(() => structuredClone(r)); }
+                        }}>
+                        <img src={p.thumb} alt="" className="block h-12 w-auto" />
+                        <span className="absolute left-0.5 bottom-0.5 text-[10px] leading-none px-1 py-0.5 rounded bg-[var(--bg)] text-[var(--fg)]">{p.n}</span>
+                      </button>
+                    );
+                  })}
+                  <button type="button" data-custom-polish-pick="mine" aria-pressed={!aiVisible}
+                    className={`px-2 rounded border text-[11px] ${!aiVisible ? 'border-[var(--fg)] text-[var(--fg)]' : 'border-[var(--line)] text-[var(--fg-2)]'}`}
+                    onClick={() => setShowAi(false)}>{s.polishShowMine}</button>
                 </div>
               )}
               {/* Kort custom-polish-keep-history skiva 1: an edit after the finish hid the AI
@@ -2754,7 +2784,7 @@ export default function CustomStudioPage() {
               {polish && polish.key === designKey && !polishOk && !polish.forced && (
                 <div className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug">
                   <p>{s.polishFrame}</p>
-                  <button type="button" className="underline text-[var(--fg-3)]" onClick={() => { setPolish((p) => ({ ...p, forced: true })); setShowAi(true); }}>{s.polishShowAnyway}</button>
+                  <button type="button" className="underline text-[var(--fg-3)]" onClick={() => { const id = polish.id; setPolishes((list) => list.map((p) => (p.id === id ? { ...p, forced: true } : p))); setShowAi(true); }}>{s.polishShowAnyway}</button>
                 </div>
               )}
             </div>
@@ -2776,6 +2806,9 @@ export default function CustomStudioPage() {
               className="w-full text-[12px] mb-2 px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)]"
             />
             <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" disabled={!recipe.photo || !customerName.trim()} onClick={saveAsProduct}>{s.toCatalog}</button>
+            {polishes.length > 0 && (
+              <p className="mt-1 text-[11px] text-[var(--fg-3)] leading-snug" data-custom-save-picked>{aiVisible ? s.savePickedAi.replace('{0}', polish.n) : s.savePickedMine}</p>
+            )}
             {saved && (
               <div className="mt-2 text-[11px] text-[var(--fg-2)] leading-snug" data-custom-saved>
                 <p className="mb-1">{s.savedAs.replace('{0}', saved.name).replace('{1}', saved.sku)}</p>

@@ -544,11 +544,11 @@ test('AI-bilden tappas inte: klick behåller den, en ändring döljer den med en
   // En ändring (piltangent flyttar loggan): AI-bilden döljs, men raden säger att den finns kvar.
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('[data-custom-polish-stale]')).toBeVisible();
-  await expect(page.locator('[data-custom-polish-toggle]')).toHaveCount(0);
+  await expect(page.locator('[data-custom-polish-pick="mine"]')).toHaveAttribute('aria-pressed', 'true');
 
   // Tillbaka: designen blir den AI-bilden gjordes av, utan ny AI-körning.
   await page.locator('[data-custom-polish-restore]').click();
-  await expect(page.locator('[data-custom-polish-toggle]')).toBeVisible();
+  await expect(page.locator('[data-custom-polish-pick="1"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-custom-polish-stale]')).toHaveCount(0);
   expect(polishCalls).toBe(1);
   // ⌘Z tar tillbaka ändringen (och döljer AI-bilden igen).
@@ -620,4 +620,78 @@ test('AI-svaret visas rakt: inga tillbakaklistrade pixlar, en varning när logga
   expect(diff.warn).toBe(true);
   expect(diff.toAnswer).toBeLessThan(50);
   expect(diff.toOurs).toBeGreaterThan(1000);
+});
+
+// Kort custom-polish-keep-history skiva 2: Prova igen skriver inte över förra förslaget. Två
+// mockade svar (gråskala, sedan designen som den är) → remsan har två, klick växlar bild.
+test('AI-förslagen ligger kvar som en remsa: Prova igen skriver inte över, klick visar förslaget', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  let calls = 0;
+  await page.route(/functions\/v1\/custom-polish/, async (route) => {
+    calls++;
+    const body = JSON.parse(route.request().postData() || '{}');
+    const src = body.recolour ? body.originalBase64 : body.imageBase64;
+    const img = calls === 1 ? await page.evaluate(async (u) => {
+      const im = new Image(); im.src = u; await im.decode();
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const x = c.getContext('2d'); x.filter = 'grayscale(1)'; x.drawImage(im, 0, 0);
+      return c.toDataURL('image/png');
+    }, src) : src;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ image: img, model: 'mock' }) });
+  });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.endsWith('pl-custom-studio-v1'));
+    const r = JSON.parse(localStorage.getItem(k));
+    const g = document.createElement('canvas'); g.width = 8; g.height = 8;
+    const ctx = g.getContext('2d'); ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, 8, 8);
+    r.zones.forEach((z) => { z.aiFrom = 'make-real'; });
+    r.surface = { ...(r.surface || {}), depth: g.toDataURL('image/png') };
+    localStorage.setItem(k, JSON.stringify(r));
+  });
+  await page.reload();
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+
+  // Ett fingeravtryck av det canvasen visar.
+  const print = () => canvas.evaluate((c) => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0;
+    for (let i = 0; i < d.length; i += 28) h = (h * 31 + d[i]) % 1000000007;
+    return h;
+  });
+  await page.getByRole('button', { name: /^(Gör den riktig|Make it real)/ }).click();
+  await page.locator('[data-custom-make-real]').click();
+  await expect(page.locator('[data-custom-polish-pick="1"]')).toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 });
+  const p1 = await print();
+  await page.locator('[data-custom-make-real="again"]').click();
+  await expect(page.locator('[data-custom-polish-pick="2"]')).toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 });
+  expect(calls).toBe(2);
+  await expect(page.locator('[data-custom-polish-strip] [data-custom-polish-pick]:not([data-custom-polish-pick="mine"])')).toHaveCount(2);
+  await expect.poll(print).not.toBe(p1);
+  const p2 = await print();
+  await page.getByRole('button', { name: /^(Till katalogen|Into the catalogue)/ }).first().click();
+  await expect(page.locator('[data-custom-save-picked]')).toHaveText(/AI-förslag 2|AI proposal 2/);
+
+  // Förslag 1 finns kvar: klick visar exakt den bilden igen, utan ny AI-körning.
+  await page.locator('[data-custom-polish-pick="1"]').click();
+  await expect(page.locator('[data-custom-polish-pick="1"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(print).toBe(p1);
+  await expect(page.locator('[data-custom-save-picked]')).toHaveText(/AI-förslag 1|AI proposal 1/);
+  await page.locator('[data-custom-polish-pick="2"]').click();
+  await expect.poll(print).toBe(p2);
+
+  await page.locator('[data-custom-polish-pick="mine"]').click();
+  await expect(page.locator('[data-custom-polish-pick="mine"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-custom-save-picked]')).toHaveText(/din version|your version/);
+  expect(calls).toBe(2);
 });
