@@ -2025,10 +2025,13 @@ export default function CustomStudioPage() {
       try { window.__produlogLastPolish = { ...(window.__produlogLastPolish || {}), marks }; } catch { /* diagnostics only */ }
       const putBack = marks.some((m) => !m.print);
       try { window.__produlogLastPolish = { ...(window.__produlogLastPolish || {}), marks, panels }; } catch { /* diagnostics only */ }
-      setPolish({ key, img, drift: false, moved: putBack, invented: inventedPx, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks, panels });
+      // Kort custom-polish-keep-history skiva 1: the design the finish was made from, so an
+      // edit afterwards hides the AI picture but never loses it ("Tillbaka till AI-bilden").
+      setPolish({ key, recipe, img, drift: false, moved: putBack, invented: inventedPx, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks, panels });
       setShowAi(true);
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', recolour: recolourList(recipe, recipe.layers.filter((l) => l.kind === 'color' && !l.hidden)).length, relit: true, marksPrinted: marks.filter((m) => m.print).length, marks: marks.length, note: !!polishNote.trim(), drift, invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
-      setStatus(frame ? s.polishFrame : putBack ? s.polishPutBack : '');
+      // The logo laid back exactly is not news to worry about; only an invented mark pasted over is.
+      setStatus(frame ? s.polishFrame : putBack ? ((inventedPx && !recolour.length) ? s.polishPutBack : s.polishLogoExact) : '');
     } catch (e) {
       console.warn('[custom] polish failed', e);
       setStatus(s.polishFailed);
@@ -2820,6 +2823,15 @@ export default function CustomStudioPage() {
                 <div className="pl-segmented mt-2 w-full" data-custom-polish-toggle>
                   <button type="button" className={showAi ? 'active' : ''} onClick={() => setShowAi(true)}>{s.polishShowAi}</button>
                   <button type="button" className={!showAi ? 'active' : ''} onClick={() => setShowAi(false)}>{s.polishShowMine}</button>
+                </div>
+              )}
+              {/* Kort custom-polish-keep-history skiva 1: an edit after the finish hid the AI
+                  picture without a word. Say so, and offer the way back as one undoable step. */}
+              {polish && polish.key !== designKey && polish.recipe && !polishBusy && !realBusy && (
+                <div className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug" data-custom-polish-stale>
+                  <p>{s.polishStale}</p>
+                  <button type="button" className="underline text-[var(--fg-3)]" data-custom-polish-restore
+                    onClick={() => { const r = polish.recipe; patch(() => structuredClone(r)); setShowAi(true); setStatus(s.polishRestored); }}>{s.polishRestore}</button>
                 </div>
               )}
               {polish && polish.key === designKey && !polishOk && !polish.forced && (

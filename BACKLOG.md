@@ -442,13 +442,37 @@ created: 2026-11-10
 (1) Det är en SÄLJBILD (klubbens "så här blir den"), inte beslutsunderlag; en gissad baksida är ok om den är konsekvent, vilket Pro var. (2) Billigare än 3D och gott nog för mässan; `custom-3d-turntable` står kvar som steg två om klubbarna vill vrida själva. (3) Inte för gäster: en sats om 3 vinklar = 0,45 USD, bakom konto. (4) Märket kontrolleras av domaren (samma märke? ja/nej per vinkel, Opus-vision ≈ 0,01 USD) eftersom pixel-jämförelse inte går på en ny vinkel; en vinkel som faller visas inte. **Men inte nu:** blockerat på att Fabian/Gustav ber om det (mät i custom-fair-pitch-flow). Kvar P2.
 
 ---
-id: custom-polish-colour-as-instruction
+id: custom-polish-keep-history
 status: todo
+priority: P1
+tags: [custom, ai, ux, reflektion]
+created: 2026-11-10
+---
+## AI-bilderna tappas inte: jämföra förslag och gå tillbaka
+
+**Calle 2026-11-10:** "undra ifall man kör ai putsning och den gör skillnad, och sedan klickar man på ytan eller areas ute på canvas, försvinner AI jobbet då? tänker bara så vi säkerställer att man kan jämför och gå tillbaka så inte AI genereringar tappas bort heller"
+
+**Mätt i koden (produlog-4c, Opus):** att markera (klick på yta/lager) ändrar inte designnyckeln (`designKeyOf`, CustomStudioPage.jsx), så AI-bilden står kvar; e2e bevisar det. En ändring (flytta, färg, punkt) döljer AI-bilden direkt; den låg kvar i minnet men utan ett ord (strängen `polishStale` fanns, kopplades aldrig in). Ångra tillbaka till exakt samma design tar fram den.
+
+**Skiva 1 BYGGD 2026-11-10 (Opus):** raden "Du har ändrat designen, så AI-bilden visas inte. Den finns kvar." + "Tillbaka till AI-bilden (ändringarna efter den ångras, ⌘Z tar tillbaka dem)" (`data-custom-polish-stale`, `data-custom-polish-restore`); polish bär nu receptet den gjordes av, återgången är ETT ångra-steg, ingen ny AI-körning. e2e: "AI-bilden tappas inte".
+
+**Kvar, frågor för omdömesmodellen (Fable):**
+1. **Bara en AI-bild i taget.** "Prova igen" skriver över förra förslaget (≈1,60 kr och 25 s var). Ska tidigare förslag ligga kvar som en remsa med miniatyrer (klick = visa, design följer med som i skiva 1)? Hur många? Var på ytan (WOW-grinden: vad ersätter den)?
+2. **AI-bilden sparas inte.** Den lever bara i React-state: omladdning, nytt foto eller byte av varumärke = borta. Receptet sparas i localStorage, bilden ryms inte där (MB-stora). IndexedDB per studio-nyckel, eller Supabase Storage för inloggade? Gästen?
+3. **Jämföra:** AI-versionen/Min version finns. Räcker det, eller behövs förslag mot förslag (A/B) och håll-in-för-originalet över AI-bilden?
+4. **Vilken bild går till katalogen?** "Spara som produkt" tar det som syns just då. Ska den ta det valda förslaget uttryckligen och säga det i raden?
+
+---
+id: custom-polish-colour-as-instruction
+status: doing
 priority: P1
 tags: [custom, ai, fal, eval]
 created: 2026-11-10
+owner: produlog-4c [399bee]
+claimed: 2026-11-10 15:46
 ---
 ## Putsen: en färgad yta skickas som INSTRUKTION på fotot, inte som en platta att retuschera
+Rör: src/components/customizer/CustomStudioPage.jsx, src/components/customizer/strings.js, tests/e2e/custom*, BACKLOG.md
 
 **Calle 2026-11-10 kl. 14:13:** "minns dessutom fix av helfärgad sida från Pro som du delade i förra session, tyckte inte det såg imponerande ut likt tidigare Pro och seedream bilder som såg äkta ut! även fast kanske olika vinklar"
 

@@ -487,3 +487,72 @@ test('Hela produkten går att rätta: sudda bort skuggan, receptet minns, Ta bor
   await page.locator('[data-custom-product-reset]').click();
   await expect.poll(async () => (await recipe()).productZone?.strokes?.length).toBe(0);
 });
+
+// Kort custom-polish-keep-history skiva 1 (Calle 2026-11-10: "försvinner AI-jobbet då?"): att
+// klicka på en yta behåller AI-bilden; en ändring döljer den MED en rad, och "Tillbaka till
+// AI-bilden" tar fram den igen som ett steg ⌘Z kan ångra. Putsen svarar med kartan (ingen kvot).
+test('AI-bilden tappas inte: klick behåller den, en ändring döljer den med en väg tillbaka', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  let polishCalls = 0;
+  await page.route(/functions\/v1\/custom-polish/, async (route) => {
+    polishCalls++;
+    const body = JSON.parse(route.request().postData() || '{}');
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ image: body.originalBase64, model: 'mock' }) });
+  });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  // Kanterna och formen redan gjorda (ingen SAM, ingen djupmodell i testet): knappen går direkt till putsen.
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.endsWith('pl-custom-studio-v1'));
+    const r = JSON.parse(localStorage.getItem(k));
+    const g = document.createElement('canvas'); g.width = 8; g.height = 8;
+    const ctx = g.getContext('2d'); ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, 8, 8);
+    r.zones.forEach((z) => { z.aiFrom = 'make-real'; });
+    r.surface = { ...(r.surface || {}), depth: g.toDataURL('image/png') };
+    localStorage.setItem(k, JSON.stringify(r));
+  });
+  await page.reload();
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+
+  await page.getByRole('button', { name: /^(Gör den riktig|Make it real)/ }).click();
+  await page.locator('[data-custom-make-real]').click();
+  await expect(page.locator('[data-custom-polish-toggle]')).toBeVisible({ timeout: 30_000 });
+  expect(polishCalls).toBe(1);
+  await expect(page.locator('[data-custom-polish-stale]')).toHaveCount(0);
+
+  const toScreen = async (x, y) => canvas.evaluate((c, [px, py]) => {
+    const r = c.getBoundingClientRect();
+    return [r.left + (px / c.width) * r.width, r.top + (py / c.height) * r.height];
+  }, [x, y]);
+  // Ett klick på loggan markerar den: AI-bilden står kvar.
+  const [ax, ay] = await toScreen(430, 1030);
+  await page.mouse.click(ax, ay);
+  await expect(page.locator('[data-custom-layer-row="layer-logo"]')).toHaveClass(/bg-\[var\(--bg-3\)\]/);
+  await expect(page.locator('[data-custom-polish-toggle]')).toBeVisible();
+  await expect(page.locator('[data-custom-polish-stale]')).toHaveCount(0);
+
+  // En ändring (piltangent flyttar loggan): AI-bilden döljs, men raden säger att den finns kvar.
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('[data-custom-polish-stale]')).toBeVisible();
+  await expect(page.locator('[data-custom-polish-toggle]')).toHaveCount(0);
+
+  // Tillbaka: designen blir den AI-bilden gjordes av, utan ny AI-körning.
+  await page.locator('[data-custom-polish-restore]').click();
+  await expect(page.locator('[data-custom-polish-toggle]')).toBeVisible();
+  await expect(page.locator('[data-custom-polish-stale]')).toHaveCount(0);
+  expect(polishCalls).toBe(1);
+  // ⌘Z tar tillbaka ändringen (och döljer AI-bilden igen).
+  await canvas.focus().catch(() => {});
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(page.locator('[data-custom-polish-stale]')).toBeVisible();
+});
