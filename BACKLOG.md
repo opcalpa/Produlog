@@ -400,6 +400,10 @@ created: 2026-11-10
 
 **Frågor för omdömesmodellen:** (1) Ytan som instruktion: en färg på ytan "Snören" blir texten "recolour the laces to #6d1f2b" + ytans mask som grind för var AI:n fick ändra (allt utanför = vårt foto tillbaka); användaren gör samma sak som i dag, AI:n gör det verkligt. (2) Vad verktyget fortfarande äger som en prompt inte kan: kundens logga exakt (märket), placering och storlek, upprepbarhet (samma recept = samma resultat för 100 klubbar), en offert/linesheet med exakt samma bild. (3) Prompt-rutan: en fri rad finns (note); ska den lyftas till huvudgesten ("Beskriv ändringen") med verktygen som precision under, och vad gör det med gästkvoten och kostnaden (0,15 USD/bild)? (4) Kostnad och adoption: kommersiell-modell-specen säger adoption före monetarisering; hur många Pro-körningar bjuder gästen på?
 
+
+**Calle 2026-11-10 (forts.):** "om vi tvingar användaren att rita ut mer själv, borde inte priset per Pro-prompt kunna gå ned om den bara ska putsa det användaren först skapat? och ska det finnas två vägar: rita själv och få puts-hjälp, eller beskriv det du vill i en prompt, placera ut de områden som AI:n undrar om, lite mänsklig assistans, och sedan få färdig bild?"
+**Fakta:** fal tar betalt per BILD, inte per hur mycket som ändras: Pro 0,15 USD oavsett om den putsar eller målar om hela skon. Billigare puts = billigare MODELL: Nano Banana 0,039 USD håller designen lika troget i putsen (vann domaren), men klarar inte del-instruktioner. Alltså en möjlig delning: rita själv → puts med Nano Banana (≈0,40 kr); beskriv → Pro (≈1,60 kr), med ytorna som grind. (5) Två vägar eller en väg med två lägen, och hur ser "AI:n frågar var snörena är, du pekar" ut (human-in-the-loop: AI:n markerar sina gissningar på bilden, användaren bekräftar eller rättar med penseln)?
+
 ---
 id: custom-polish-model-bakeoff
 status: todo
@@ -458,6 +462,10 @@ Calle: "Seedream är ju typ lika billig som standard nano men ger samma kvalitet
 
 ### Läge 2026-11-10 (produlog-4c, Opus): Nano Banana Pro inkopplad i putsen
 Calle: "ja vi kör Nano Pro!" `custom-polish` provar `fal-ai/nano-banana-pro/edit` först (FAL_KEY, `CUSTOM_POLISH_FAL_MODEL` byter eller `off` stänger av), med `aspect_ratio` från klienten; Gemini flash-kedjan är reserv. PROMPT_TWO fick raden som låser utsnittet (mätt: utan den zoomar Pro). Klientens grindar oförändrade. Kostnad: 0,15 USD/bild (förut ~0,04); gäst 3/dygn, inloggad 40/dygn, globalt 2000/månad = högst ~300 USD/månad i värsta fall (Calle avgör om taket ska ner). Väntar: deploy av custom-polish, sedan en mätkörning.
+
+
+### Läge 2026-11-10 (produlog-4c, Opus): Pro live, mätt i prod
+Deploy av custom-polish (Pro via fal) + ee1fc3e (registrering). Första riktiga körningen förkastades ("beskar bilden annorlunda"): fal:s 4:5 är 928×1152 (0,806), Googles 896×1152 (0,778), och kontrollen jämförde bildformat. Nu läggs svaret på produktens ram (`productBox`/`registerBoxes` i paint.js, enhetstest) och bara en produkt av annan FORM (> 5 %) räknas som omkomponerad. Mätt i prod på exempelskon efter rättningen: modell `fal-ai/nano-banana-pro/edit`, 21 s, loggan agree 0,70 drift 33 (Pro ritar om ringen tunnare → vår logga ligger kvar, omljussatt), AI-versionen visas. Kvar (P2): en ljus kant runt den återlagda loggan där Pros läder är gråare än vårt; tiden på knapparna ändrad till ≈25 s och ⓘ säger "Nano Banana Pro, via fal.ai".
 
 ---
 id: custom-save-means-four-things
