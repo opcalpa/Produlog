@@ -54,6 +54,12 @@ serve(async (req) => {
       if (/^(num_images|output_format|image_size|aspect_ratio|resolution|guidance_scale|num_inference_steps|seed|enable_safety_checker|safety_tolerance)$/.test(k)
         && ['string', 'number', 'boolean'].includes(typeof v)) extra[k] = v;
     }
+    // Seedream wants the size as { width, height } (no 4:5 preset): two numbers, nothing else.
+    const size = (body.extra as Record<string, unknown> | undefined)?.image_size as { width?: unknown; height?: unknown } | undefined;
+    if (size && typeof size === 'object' && Number.isInteger(size.width) && Number.isInteger(size.height)
+      && (size.width as number) >= 256 && (size.width as number) <= 4096 && (size.height as number) >= 256 && (size.height as number) <= 4096) {
+      extra.image_size = { width: size.width, height: size.height };
+    }
     const urls = [`data:${img.mediaType};base64,${img.data}`, ...(before ? [`data:${before.mediaType};base64,${before.data}`] : [])];
     const startedAt = Date.now();
     const res = await fetch(`https://fal.run/${engine}`, {
