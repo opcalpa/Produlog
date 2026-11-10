@@ -340,7 +340,7 @@ KLART. (1) Raden ovanför det markerade: Täckning för färg, mönster och logg
 
 ---
 id: custom-whole-product-correctable
-status: todo
+status: done
 priority: P1
 tags: [custom, mask, ai, reflektion]
 created: 2026-11-10
@@ -357,6 +357,11 @@ created: 2026-11-10
 - Seedream/Pro är BILD-modeller (de returnerar en bild, inte en mask); de kan inte direkt "hitta delarna" som masker. Masker kommer från SAM eller en segmenteringsmodell.
 
 **Frågor för omdömesmodellen:** (1) Ska Hela produkten bli en vanlig, rättbar yta (pensel/sudd på den, "Formen" i trädet), och ska den räknas om av SAM (största objektet, utan skugga) när fotot laddas i stället för flood-fill? Generellt för alla produkter, inte bara skor. (2) Är Hela produkten basen/bakgrunden alla andra ytor ligger på, eller en yta bland andra? (3) Delarna via AI: SAM + Geminis namn i dag; finns en segmenteringsmodell på fal (t.ex. SAM 2/3, "grounded" segmentering med text) som slår browser-SAM på kvalitet för en rimlig kostnad? Mät före beslut. (4) Skoblock och andra föremål som inte hör till produkten: ett "Ta bort från produkten"-penseldrag, eller AI-instruktionen "allt som inte är skon"?
+
+
+### Dom 2026-11-10 (produlog-4c, Fable)
+(1) **Ja: Hela produkten blir en vanlig, rättbar yta.** Den är fortfarande grunden (ritas först, kort custom-whole-product-draws-first), men får pensel, sudd, "Formen"-rad och "Jämna till kanten" som alla andra. Startmasken räknas av SAM när fotot laddas (`segmentAt` i mitten av flood-fill-masken, största komponenten, utan skugga), med dagens flood-fill som reserv när SAM inte laddar. Generellt: skuggan, skoblocket, prislappen, hängaren på en jacka, allt sådant suddas bort med ett drag om SAM missar. (2) **Grund, inte en yta bland andra:** den ligger kvar överst i trädet och kan inte tas bort, bara rättas. (3) **Delarna via fal: nej nu.** Browser-SAM + Geminis namn gav 7 rätt delar på 19 s; mät om bara om "Hitta delarna" faller på två riktiga produkter som inte är skor. (4) **Skoblocket:** löses av (1) med ett sudd; putsen rör det inte (prompten säger "samma produkt").
+**Exakt fix:** `PRODUCT_ZONE` slutar vara en fryst konstant: receptet får `productZone: { strokes: [], subtract: [], aiMask?: <komprimerad mask eller polygon> }`; `cache.zone(PRODUCT_ZONE)` bygger masken = (aiMask ?? productMask(img)) + strokes. Trädet visar "Formen · automatisk" under Hela produkten med samma rad som andra ytor; penseln fungerar när Hela produkten är markerad. SAM-steget körs tyst vid foto-laddning (≈1 s, första gången nedladdning som i dag) och sparar polygonet i receptet (`maskToPolygon`), så det är ett recept, inte en bitmap. Enhetstest: strokes på produktzonen ändrar masken; e2e: sudda ett hörn av exempelskon, mät `maskArea` ned. Tar P2-kortet `custom-product-mask-includes-shadow` i samma skiva (det är (1)).
 
 ---
 id: custom-layer-drag-between-areas
@@ -385,9 +390,13 @@ created: 2026-11-10
 **Mätt (bake-off, fall tour-demo):** Nano Banana Pro ger tre konsekventa vinklar på ~20 s styck (0,15 USD/bild), Seedream hittar på detaljer. Bilderna: `evals/custom-real/shots/tour-demo/angles/`.
 **Öppna frågor för omdömesmodellen innan bygge:** (1) är vinklarna en försäljningsbild (mässan, klubbens offert) eller ett beslutsunderlag, och tål de då att baksidan är gissad? (2) relation till `custom-3d-turntable` (mesh per skomodell + vår deterministiska textur): vinklar via AI är billigare att bygga men loggan ritas om per bild; turntable håller loggan exakt. (3) gästen: hur många vinklar bjuder vi på (adoption före monetarisering, spec kommersiell-modell)? (4) grind: samma märkesgrind som putsen (loggan ska vara samma märke) går inte att köra pixel mot pixel på en ny vinkel; domaren eller en logga-likhetsmätning behövs.
 
+
+### Dom 2026-11-10 (produlog-4c, Fable)
+(1) Det är en SÄLJBILD (klubbens "så här blir den"), inte beslutsunderlag; en gissad baksida är ok om den är konsekvent, vilket Pro var. (2) Billigare än 3D och gott nog för mässan; `custom-3d-turntable` står kvar som steg två om klubbarna vill vrida själva. (3) Inte för gäster: en sats om 3 vinklar = 0,45 USD, bakom konto. (4) Märket kontrolleras av domaren (samma märke? ja/nej per vinkel, Opus-vision ≈ 0,01 USD) eftersom pixel-jämförelse inte går på en ny vinkel; en vinkel som faller visas inte. **Men inte nu:** blockerat på att Fabian/Gustav ber om det (mät i custom-fair-pitch-flow). Kvar P2.
+
 ---
 id: custom-instruction-edits
-status: todo
+status: done
 priority: P1
 tags: [custom, ai, ux, strategi, reflektion]
 created: 2026-11-10
@@ -403,6 +412,29 @@ created: 2026-11-10
 
 **Calle 2026-11-10 (forts.):** "om vi tvingar användaren att rita ut mer själv, borde inte priset per Pro-prompt kunna gå ned om den bara ska putsa det användaren först skapat? och ska det finnas två vägar: rita själv och få puts-hjälp, eller beskriv det du vill i en prompt, placera ut de områden som AI:n undrar om, lite mänsklig assistans, och sedan få färdig bild?"
 **Fakta:** fal tar betalt per BILD, inte per hur mycket som ändras: Pro 0,15 USD oavsett om den putsar eller målar om hela skon. Billigare puts = billigare MODELL: Nano Banana 0,039 USD håller designen lika troget i putsen (vann domaren), men klarar inte del-instruktioner. Alltså en möjlig delning: rita själv → puts med Nano Banana (≈0,40 kr); beskriv → Pro (≈1,60 kr), med ytorna som grind. (5) Två vägar eller en väg med två lägen, och hur ser "AI:n frågar var snörena är, du pekar" ut (human-in-the-loop: AI:n markerar sina gissningar på bilden, användaren bekräftar eller rättar med penseln)?
+
+
+### Dom 2026-11-10 (produlog-4c, Fable)
+**En väg, inte två.** Mätningen i tour-side visar varför: det grova polygonet ÄR instruktionen. Pro läste "burgundy ungefär här" som "färga ovandelen" och slutade vid sömmen själv. Att rita är att peka, färgen är ordet; en separat promptväg skulle be användaren beskriva med text det hen redan visat med handen. Den fria raden (`note`) finns kvar som tillägg för det handen inte kan säga ("matt", "mockaliknande"), inte som egen väg. Calles "AI:n frågar var snörena är, du pekar" finns redan som gest: ✨ Hitta delarna föreslår, användaren bockar och rättar med penseln. Så: ingen prompt-ruta som huvudgest, inget "prompt-läge". Priset: Pro på allt, ≈1,60 kr/bild; gäst 3/dygn kvar (adoption före monetarisering); inloggad 40/dygn tills vi ser verklig användning. Vad verktyget äger som en prompt aldrig kan: märket exakt, placeringen, upprepbarheten (100 klubbar, samma recept) och att offert/linesheet visar samma bild. Byggs: inget nytt UI; korten `custom-polish-gates-mark-only` (så att pekandet faktiskt når skärmen) och `custom-whole-product-correctable` är det som saknas.
+
+---
+id: custom-polish-gates-mark-only
+status: todo
+priority: P1
+tags: [custom, ai, render]
+created: 2026-11-10
+---
+## Putsens grindar: veto bara på kundens MÄRKE, aldrig på att AI:n återställer fotot eller slutar vid sömmen
+
+**Mätt 2026-11-10 (Fable, fall tour-side, Pro):** Pros svar var rätt (burgundy sida, vita snören, kant vid sömmen); studion visade vår platta bild. Två grindar gjorde det: (a) `inventedMarks(ours, theirs, known, pal)` räknar varje pixel där AI:n avviker från oss i en färg ur kundens palett/vitt som "påhittat märke", och vita snören där vi hade burgundy träffar det; (b) `keepColour(ours, lit, cmask)` håller vår nyans pixel för pixel över färgpanelen. Skyddsräcke v2 ("kunden äger form, färg, plats, antal; produkten äger ljus, textur, böj") är rätt som princip men fel som PIXEL-veto: kundens form var ett grovt polygon, och Pros rättning till sömmen är det kunden menade.
+
+**Exakt fix (polishNow i CustomStudioPage.jsx + paint.js, enhetstest på varje):**
+1. **Att återgå till fotot är aldrig påhitt.** I `inventedMarks`: en pixel där `theirs ≈ base` (fotot, RGB-avstånd < 24) räknas aldrig, oavsett vår färg där. Det frigör snören, plös och allt utanför den verkliga sömmen.
+2. **Färgpaneler döms per PANEL, inte per pixel.** För varje färglager: mät medelfärg av Pros pixlar i masken (bara där Pro inte återgått till fotot) mot vår färg; ligger den inom tolerans (RGB-avstånd < 40, samma tecken på nyansen) tas Pros pixlar rakt av i hela panelen (ljus, korn, veck). Utanför tolerans: dagens `keepColour`. `panelSoft`/`relight` bara när Pro inte svarat alls i panelen.
+3. **Kanten är AI:ns där den slutar vid fotot.** Följer av 1: utanför vår mask där Pro = fotot händer inget; innanför vår mask där Pro = fotot (snörena) vinner Pro. Vår polygonkant ersätts alltså av sömmen utan egen kod.
+4. **Märkena oförändrade.** Logga/mönster: `markAgreement ≥ 0,85` och drift < 38 → Pros pixlar snappade till märkets färger; annars vår logga omljussatt (dagens kod). Det är det enda pixel-vetot som ska finnas.
+5. **Statusraden ljuger inte:** texten "ritade om loggan eller hittade på nya" visas bara när ett märke faktiskt lades tillbaka (`marks.some(m => !m.print)`), inte för `inventedPx`.
+**Mät före done:** tour-side: visat ≈ Pro rå (snörena vita i visat; medel-RGB i panelen inom 15 av Pro); tour-demo: loggan fortfarande vår när agree < 0,85; domaren: visat mot Pro rå = oavgjort eller visat vinner. Diagnostik finns i `window.__produlogLastPolish`.
 
 ---
 id: custom-polish-model-bakeoff
@@ -466,6 +498,11 @@ Calle: "ja vi kör Nano Pro!" `custom-polish` provar `fal-ai/nano-banana-pro/edi
 
 ### Läge 2026-11-10 (produlog-4c, Opus): Pro live, mätt i prod
 Deploy av custom-polish (Pro via fal) + ee1fc3e (registrering). Första riktiga körningen förkastades ("beskar bilden annorlunda"): fal:s 4:5 är 928×1152 (0,806), Googles 896×1152 (0,778), och kontrollen jämförde bildformat. Nu läggs svaret på produktens ram (`productBox`/`registerBoxes` i paint.js, enhetstest) och bara en produkt av annan FORM (> 5 %) räknas som omkomponerad. Mätt i prod på exempelskon efter rättningen: modell `fal-ai/nano-banana-pro/edit`, 21 s, loggan agree 0,70 drift 33 (Pro ritar om ringen tunnare → vår logga ligger kvar, omljussatt), AI-versionen visas. Kvar (P2): en ljus kant runt den återlagda loggan där Pros läder är gråare än vårt; tiden på knapparna ändrad till ≈25 s och ⓘ säger "Nano Banana Pro, via fal.ai".
+
+
+### Dom 2026-11-10 (produlog-4c, Fable): Pro på allt, och det är GRINDARNA som äter resultatet
+Calle: "vanliga Nano klarade inte ens finputs, för liten skillnad; skulle inte kunna hantera en ändrad hel färg på sidan och få det att kännas äkta, lika bra att köra Pro på allt." **Ja.** Nano är billig men ger inget någon vill ha (returnerar nära fotot); en billig väg utan värde är värd noll, och EN modell = en prompt, en kedja, en grindkalibrering. Nano stannar som reserv när fal ligger nere, inget annat. `CUSTOM_POLISH_FAL_MODEL` får vara.
+**Det avgörande fyndet (fall `tour-side`, burgundy över hela sidan som ett grovt polygon, Pro live 24 s):** Pros råa svar är precis det Calle vill ha: burgundyn följer lädret, slutar vid sömmarna, snörena och plösen är VITA fast vårt slarviga polygon täckte dem (modellen läste polygonet som "färga ovandelen", inte som pixelgräns). Men det studion VISAR är nästan identiskt med vår platta bild: burgundy snören, hårda polygonkanter, platt färg. Statusraden sa "AI:n ritade om loggan eller hittade på nya" fast receptet inte har någon logga: `inventedMarks` räknade Pros vita snören (= fotots färg) som påhittade märken i kundens palett och la tillbaka vår bild; `keepColour` höll vår platta nyans över panelen. Grindarna (skyddsräcke v2 som pixel-veto) tog 100 % av Pros värde på det här fallet. Alltså: "för liten skillnad" var med Nano modellens fel, med Pro är det våra grindars. Fix: kort `custom-polish-gates-mark-only`. Bilder: `shots/tour-side/sheets/jamforelse-sidan.png` (ours · Pro rå · visat).
 
 ---
 id: custom-save-means-four-things
