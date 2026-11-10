@@ -99,7 +99,7 @@ export const STRINGS = {
     edge: 'Kanten',
     edges: { print: 'Tryckt', seam: 'Under söm', soft: 'Mjuk' },
     edgeHints: {
-      print: 'Slutar skarpt, som ett tryck på materialet.',
+      print: 'Slutar skarpt, som ett tryck på materialet. AI:n färgar exakt den här formen, inte hela delen.',
       seam: 'Slutar under en söm: en tunn skugga där panelen viker in.',
       soft: 'Tonar ut mot kanten. Bra när ytan inte följer en riktig kant.',
     },
@@ -384,7 +384,7 @@ export const STRINGS = {
     edge: 'Edge',
     edges: { print: 'Printed', seam: 'Under seam', soft: 'Soft' },
     edgeHints: {
-      print: 'Ends sharply, like a print on the material.',
+      print: 'Ends sharply, like a print on the material. The AI colours exactly this shape, not the whole part.',
       seam: 'Ends under a seam: a thin shadow where the panel folds in.',
       soft: 'Fades out at the edge. Good when the area does not follow a real edge.',
     },

@@ -401,17 +401,20 @@ function Section({ id, title, hint, info, note, children, right, open = true, on
 /**
  * Kort custom-polish-colour-as-instruction: the visible colour layers as { part, hex } for the
  * AI. The area's own name is the part ("Sidan", "Heel tab"); a numbered default name or the
- * whole product says where on the map instead. The topmost colour on an area wins.
+ * whole product says where on the map instead. The topmost colour on an area wins. An area whose
+ * Kant is Tryckt goes as edge 'exact' (only that shape); everything else as 'part'.
  */
 export function recolourList(recipe, colours) {
   const byZone = new Map();
   for (const l of colours) byZone.set(l.zone, l);
   return [...byZone.values()].map((l) => {
     const hex = String(l.color || '').toLowerCase();
-    if (l.zone === PRODUCT_ZONE.id) return { part: 'the whole product', hex };
-    const name = String(zoneById(recipe, l.zone)?.name || '').trim();
+    if (l.zone === PRODUCT_ZONE.id) return { part: 'the whole product', hex, edge: 'part' };
+    const zone = zoneById(recipe, l.zone);
+    const name = String(zone?.name || '').trim();
     const generic = !name || /^(yta|area|del|part)\s*\d+$/i.test(name);
-    return { part: generic ? `the part painted ${hex} in image 2` : name, hex };
+    // Kort custom-recolour-edge-to-prompt: Kant = Tryckt means exactly this shape, not the part.
+    return { part: generic ? `the part painted ${hex} in image 2` : name, hex, edge: zone?.edge === 'print' ? 'exact' : 'part' };
   }).filter((r) => /^#[0-9a-f]{6}$/.test(r.hex));
 }
 
@@ -2038,7 +2041,7 @@ export default function CustomStudioPage() {
       // edit afterwards hides the AI picture but never loses it ("Tillbaka till AI-bilden").
       setPolish({ key, recipe, img, drift: false, moved: putBack, invented: inventedPx, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks, panels });
       setShowAi(true);
-      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', recolour: recolourList(recipe, recipe.layers.filter((l) => l.kind === 'color' && !l.hidden)).length, relit: true, marksPrinted: marks.filter((m) => m.print).length, marks: marks.length, note: !!polishNote.trim(), drift, invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', recolour: recolour.length, exact: recolour.filter((r) => r.edge === 'exact').length, relit: true, marksPrinted: marks.filter((m) => m.print).length, marks: marks.length, note: !!polishNote.trim(), drift, invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
       // The logo laid back exactly is not news to worry about; only an invented mark pasted over is.
       setStatus(frame ? s.polishFrame : putBack ? ((inventedPx && !recolour.length) ? s.polishPutBack : s.polishLogoExact) : '');
     } catch (e) {
