@@ -157,6 +157,32 @@ export function createPhotoCache(base) {
   };
 }
 
+/**
+ * Kort custom-logo-local-light (Calle 2026-11-10: a magenta logo on navy leather came
+ * out black): a logo's light is measured against the material UNDER the logo, not
+ * against the brightest part of its area. On "Hela produkten" that was the white sole,
+ * so dark leather read as shading 0.2 and every colour went black. Cached per placement.
+ */
+const logoShadeCache = new WeakMap();
+const L0 = (cache) => cache.L;
+export function logoShading(L, mask, layer, logos, W, H) {
+  const src = logos[layer.logo];
+  let per = logoShadeCache.get(mask);
+  if (!per) { per = new Map(); logoShadeCache.set(mask, per); }
+  const key = `${layer.x}|${layer.y}|${layer.width}|${layer.rotation || 0}|${layer.contrast ?? 1}`;
+  if (per.has(key)) return per.get(key);
+  const w = layer.width || 1; const h = src ? (w * src.height) / src.width : w;
+  const r = Math.hypot(w, h) * 0.6; // the rotated box, a little grown
+  const x0 = Math.max(0, Math.floor(layer.x - r)); const x1 = Math.min(W - 1, Math.ceil(layer.x + r));
+  const y0 = Math.max(0, Math.floor(layer.y - r)); const y1 = Math.min(H - 1, Math.ceil(layer.y + r));
+  const local = new Uint8Array(mask.length);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const p = y * W + x; local[p] = mask[p]; }
+  const S = zoneShading(L, local, { contrast: layer.contrast ?? 1, q: 0.9 });
+  if (per.size > 32) per.clear();
+  per.set(key, S);
+  return S;
+}
+
 /** Draw one layer's albedo (colour + coverage) on a photo-sized canvas. */
 async function albedoFor(layer, zoneHit, W, H, logos) {
   const c = makeCanvas(W, H);
@@ -241,7 +267,9 @@ export async function renderDesign(cache, recipe, logos = {}, surface = null) {
     const hit = cache.zone(z);
     let albedo = await albedoFor(layer, hit, W, H, logos);
     if (!albedo) continue;
-    let shading = cache.shading(z, layer.contrast ?? 1);
+    let shading = layer.kind === 'logo'
+      ? logoShading(L0(cache), hit.mask, layer, logos, W, H)
+      : cache.shading(z, layer.contrast ?? 1);
     // Kort custom-surface-maps: a logo/pattern follows the product's shape.
     const bend = layer.kind !== 'color' && surface?.normals ? (layer.bend || 0) : 0;
     if (bend > 0) {

@@ -921,3 +921,18 @@ describe('outlineOf (kort custom-curve-nodes)', () => {
     expect(outlineOf({ pts })).toBe(pts);
   });
 });
+
+import { logoShading } from '../../src/lib/customizer/compose.js';
+import { zoneShading as zoneShading2 } from '../../src/lib/customizer/paint.js';
+
+describe('a logo is lit by the material under it (kort custom-logo-local-light)', () => {
+  it('on dark leather above a white sole, the logo keeps its colour (shading near 1, not 0.2)', () => {
+    const W = 60; const H = 60;
+    const L = new Float32Array(W * H); const mask = new Uint8Array(W * H).fill(255);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) L[y * W + x] = y < 40 ? (40 + (x % 3)) / 255 : 240 / 255; // navy upper, white sole
+    const whole = zoneShading2(L, mask);
+    expect(whole[15 * W + 30]).toBeLessThan(0.3); // the bug: against the sole, leather reads as near black
+    const S = logoShading(L, mask, { logo: 'a', x: 30, y: 15, width: 10, rotation: 0 }, { a: { width: 10, height: 10 } }, W, H);
+    expect(S[15 * W + 30]).toBeGreaterThan(0.9);
+  });
+});

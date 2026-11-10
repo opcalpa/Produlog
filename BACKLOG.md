@@ -436,6 +436,10 @@ Calle: "testa när vi gör mer än en liten logga: byter färg på skosnörena, 
 | ovandel burgundy + hälflik navy + snören cream | FEL: färgade sulan | rätt |
 Pro är den enda som följer DEL-instruktioner; Nano Banana färgar "skon". Seedream väntar på deploy av image_size (87a9e63). Skiss: `shots/tour-recolour/sheets/jamforelse-fargbyte.png`. Riktningen detta öppnar (Fable-fråga): färg som INSTRUKTION per namngiven del (delarna AI:n redan hittar via custom-parts) i stället för en pixelyta, med vår yta som grind för var färgen får hamna.
 
+
+### Läge 2026-11-10 (produlog-4c, Opus): Seedream med låst storlek (1200×1536) — underkänd på trohet
+Calle: "Seedream är ju typ lika billig som standard nano men ger samma kvalitet som nano pro, så självklart kör vi Seedream." Mätt med `image_size` låst (deploy 87a9e63): putsen (strikt prompt) flyttar och zoomar skon och byter loggans färger (mörkblå/guld → klarblå/gul = loggdrift); färgbyten: "bara snörena" färgade även hälfliken, "ovandelen navy" blev en närbild, "combo" vände skon åt andra hållet. Snygg yta, men den följer varken utsnitt, del-instruktion eller märket. Rangordning på trohet: Nano Banana Pro > Nano Banana > Seedream. Kostnad: Pro 0,15, Nano 0,039, Seedream ~0,03 USD. Bilder: `shots/tour-recolour/sheets/jamforelse-seedream.png`, `shots/tour-demo/off-frame/jamforelse-seedream-puts.png`.
+
 ---
 id: custom-save-means-four-things
 status: done
