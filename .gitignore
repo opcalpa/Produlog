@@ -48,3 +48,6 @@ evals/custom-real/cache/
 # Kort custom-polish-model-bakeoff: bake-off-fall med kunders foton stannar lokalt
 evals/custom-real/shots/tour-*/
 evals/custom-real/shots/*/input-*.png
+
+# skärmdumpar från studiomätningar (kan innehålla kundfoton)
+.claude/*.png

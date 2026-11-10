@@ -340,7 +340,7 @@ KLART. (1) Raden ovanför det markerade: Täckning för färg, mönster och logg
 
 ---
 id: custom-whole-product-correctable
-status: done
+status: todo
 priority: P1
 tags: [custom, mask, ai, reflektion]
 created: 2026-11-10
@@ -362,6 +362,9 @@ created: 2026-11-10
 ### Dom 2026-11-10 (produlog-4c, Fable)
 (1) **Ja: Hela produkten blir en vanlig, rättbar yta.** Den är fortfarande grunden (ritas först, kort custom-whole-product-draws-first), men får pensel, sudd, "Formen"-rad och "Jämna till kanten" som alla andra. Startmasken räknas av SAM när fotot laddas (`segmentAt` i mitten av flood-fill-masken, största komponenten, utan skugga), med dagens flood-fill som reserv när SAM inte laddar. Generellt: skuggan, skoblocket, prislappen, hängaren på en jacka, allt sådant suddas bort med ett drag om SAM missar. (2) **Grund, inte en yta bland andra:** den ligger kvar överst i trädet och kan inte tas bort, bara rättas. (3) **Delarna via fal: nej nu.** Browser-SAM + Geminis namn gav 7 rätt delar på 19 s; mät om bara om "Hitta delarna" faller på två riktiga produkter som inte är skor. (4) **Skoblocket:** löses av (1) med ett sudd; putsen rör det inte (prompten säger "samma produkt").
 **Exakt fix:** `PRODUCT_ZONE` slutar vara en fryst konstant: receptet får `productZone: { strokes: [], subtract: [], aiMask?: <komprimerad mask eller polygon> }`; `cache.zone(PRODUCT_ZONE)` bygger masken = (aiMask ?? productMask(img)) + strokes. Trädet visar "Formen · automatisk" under Hela produkten med samma rad som andra ytor; penseln fungerar när Hela produkten är markerad. SAM-steget körs tyst vid foto-laddning (≈1 s, första gången nedladdning som i dag) och sparar polygonet i receptet (`maskToPolygon`), så det är ett recept, inte en bitmap. Enhetstest: strokes på produktzonen ändrar masken; e2e: sudda ett hörn av exempelskon, mät `maskArea` ned. Tar P2-kortet `custom-product-mask-includes-shadow` i samma skiva (det är (1)).
+
+### Läge 2026-11-10 (produlog-4c, Opus)
+EJ BYGGT. Nästa Opus-kort i ordningen Calle godkände (efter `custom-polish-gates-mark-only`, live ec4b1a2). Börja med att läsa hur `PRODUCT_ZONE` och `cache.zone` byggs (compose.js, mask.js `productMask`), och `addZone('product')` (base:'product') som redan finns.
 
 ---
 id: custom-layer-drag-between-areas
@@ -14811,15 +14814,12 @@ KLAR i 94e8faa. Promotad knapp överst i putsens sektion, statusraden visar steg
 
 ---
 id: custom-polish-pattern-follows-surface
-status: doing
+status: done
 priority: P1
 tags: [custom, ai, polish]
 created: 2026-11-08
-owner: produlog-4c [399bee]
-claimed: 2026-11-08 19:22
 ---
 ## Putsen får forma MÖNSTRET efter skon, bara loggan läggs tillbaka exakt
-Rör: src/lib/customizer/ src/components/customizer/ supabase/functions/custom-polish/ tests/unit/customizer.test.js tests/e2e/custom-studio.spec.js evals/custom-real/ specs/custom-puts-dom-2026-11.md
 **Mätt i koden (Fable 2026-11-08):** `polishNow` lägger tillbaka vår mönsterpanel (relight behåller vår geometri, bandet runt klistras platt) och klipper varje förändring AI:n gjort i mönstrets flöde. Det var rätt när räcket var "rör inget", och fel under skyddsräcke v2: ett rutmönster måste få bågna över vristen och försvinna in under sömmen, och det kan bara den som ser skon göra.
 **Exakt fix (hypotes, mät först):** (1) I `polishNow`: paste-back/relight gäller bara LOGGOR (`inkAlpha` räknad mot ett recept utan logolager, inte utan alla icke-färglager), och påhittade märken (`inventedMarks`) som förut. (2) Inuti en mönsterpanel: AI:ns pixlar, men med `keepColour` mot vår rendering i ett brett band (0,6–1,4) så kulörerna förblir klubbens; mönstret får alltså flytta sig, inte byta färg. Mönster med `tile: 'logo'` räknas som logga (kundens märke) och behåller dagens relight. (3) Prompten får panelmasken som tredje bild ("the printed area; let the print follow the material's surface and disappear under the seams; keep the print's colours") och meningen "the pattern may bend with the shoe's shape". (4) Drift-mätningen (`logoDrift`) körs bara på loggorna; för panelen mäts i stället "pattern follows surface": korrelation mellan AI:ns och vår panel i lågupplöst (blur 2 %), som ska vara hög (samma mönster) medan högfrekvensen får skilja. (5) A/B i samma sele: Gemini 2.5 Flash Image (finns) mot FLUX Kontext via fal.ai (`FAL_KEY` finns i planen för `custom-surface-maps`); samma prompt, samma bilder, domaren avgör. Först då är "fal.ai i stället?" en fråga med svar.
 **End user:** rutorna följer skons form och viker in under sömmen, i exakt klubbens färger, och vapnet står stilla.
