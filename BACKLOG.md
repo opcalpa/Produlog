@@ -367,6 +367,27 @@ created: 2026-11-10
 EJ BYGGT. Nästa Opus-kort i ordningen Calle godkände (efter `custom-polish-gates-mark-only`, live ec4b1a2). Börja med att läsa hur `PRODUCT_ZONE` och `cache.zone` byggs (compose.js, mask.js `productMask`), och `addZone('product')` (base:'product') som redan finns.
 
 ---
+id: custom-find-parts-clear-and-findable
+status: todo
+priority: P2
+tags: [custom, ai, ux, plg, reflektion]
+created: 2026-11-10
+---
+## "Hitta delarna": otydligt vad som är valt, svårt att hitta, och sulan blir hackig
+
+**Calle 2026-11-10 kl. 14:13 (skärmbild: vit Tour, "Hitta delarna" har föreslagit delar; sulans kontur är en sågtandad linje):** "är detta rimligt att Pro fixar? kanske är standard Nano som gör? kolla på sulan som såklart är 1 del, den är helt hackig, och minns dessutom fix av helfärgad sida från Pro som du delade i förra session, tyckte inte det såg imponerande ut likt tidigare Pro och seedream bilder som såg äkta ut! även fast kanske olika vinklar"
+
+**Calle 2026-11-10 kl. 14:15 (skärmbild: 4 delar gröna, panelen "Save 4 as areas"):** "kanske tydligare bekräftelse när man bett AI göra markeringen, ute på canvas ytan får man välja att skapa Areas från dom som man markerat, kanske räcker med ett klick för extra tydlig UI markering och klick tillbaka för att släppa markering, snarare än att hålla in shift/eller fn och klicka i alla? samt att skapa alla ytor med ai hjälp kanske ska ligga som initial knapp under Layers som föreslagen test feature? lite svår att hitta själv ute i canvas menyn?"
+
+**Fakta (mätt 2026-11-10, produlog-4c Opus):**
+- Skärmbilden 14:13 är INTE en puts. PostHog: enda AI-händelsen i dag 13:12 UTC = `prompt:'all'` (Hitta delarna), 138 kandidater → 10 förslag, 24,7 s. Ingen `kind:'polish'` i dag; senaste putsen i appen 2026-11-09 18:44 gick på `gemini-2.5-flash-image` (före Pro-bytet). Pro i appen är alltså omätt av Calle; Pro-bilden från förra passet kom ur `custom-bakeoff`.
+- Konturerna är browser-SAM (`segmentAll`) ritade rakt ur maskens pixelkant (`p.poly`), ingen utjämning. Sulan delas av ljus/skugga → sågtand. Fable-domen på `custom-whole-product-correctable` (3) sa "fal-segmentering: nej nu, mät om Hitta delarna faller på två riktiga produkter" — detta är fall 1 (en sko).
+- Ett klick växlar redan (CustomStudioPage.jsx:1035, ingen shift/fn behövs). Vald = grön fyllning + hel linje; ej vald = streckad tunn linje i egen färg (rad 776–787). Calle trodde att man måste hålla shift: alltså syns inte att ett klick räcker.
+- Knappen finns bara som ✨ i verktygsraden på canvasen (`data-custom-find-parts`, rad 247); ingen väg från Layers.
+
+**Frågor för omdömesmodellen:** (1) Tydligare val: räcker starkare skillnad vald/ej vald + en rad på canvasen ("Klicka = välj · klicka igen = släpp"), eller ska valda delar visa namn/bock? (2) Ska "✨ Låt AI hitta delarna" ligga som förslag överst under Layers när bara Hela produkten finns (WOW-grinden: vad ersätter den där)? (3) Sulan: jämna polygonen (`maskToPolygon` + smoothing / slå ihop SAM-bitar med samma Gemini-namn) innan fal-segmentering övervägs? (4) Pro-kvaliteten: döm på samma foto + samma ytor sida vid sida (Pro mot tidigare Pro/Seedream ur bake-offen), inte mot minnet.
+
+---
 id: custom-layer-drag-between-areas
 status: todo
 priority: P1
