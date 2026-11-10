@@ -16,7 +16,7 @@ export function cleanRecolour(raw) {
     const hex = String(r?.hex ?? '').trim().toLowerCase();
     if (!/^#[0-9a-f]{6}$/.test(hex)) continue;
     // A part name is words, nothing that could carry an instruction of its own.
-    const part = String(r?.part ?? '').replace(/[^\p{L}\p{N} '\-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const part = String(r?.part ?? '').replace(/[^\p{L}\p{N} '-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
     if (!part) continue;
     const key = part.toLowerCase();
     if (seen.has(key)) continue;
