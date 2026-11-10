@@ -341,7 +341,7 @@ KLART. (1) Raden ovanför det markerade: Täckning för färg, mönster och logg
 ---
 id: custom-whole-product-correctable
 status: todo
-priority: P1
+priority: P3
 tags: [custom, mask, ai, reflektion]
 created: 2026-11-10
 ---
@@ -382,7 +382,7 @@ skiva 2 (AI-startmask) väntar på omdömesmodellen, se Läge kväll
 ---
 id: custom-find-parts-clear-and-findable
 status: todo
-priority: P2
+priority: P1
 tags: [custom, ai, ux, plg, reflektion]
 created: 2026-11-10
 ---
@@ -442,6 +442,26 @@ created: 2026-11-10
 (1) Det är en SÄLJBILD (klubbens "så här blir den"), inte beslutsunderlag; en gissad baksida är ok om den är konsekvent, vilket Pro var. (2) Billigare än 3D och gott nog för mässan; `custom-3d-turntable` står kvar som steg två om klubbarna vill vrida själva. (3) Inte för gäster: en sats om 3 vinklar = 0,45 USD, bakom konto. (4) Märket kontrolleras av domaren (samma märke? ja/nej per vinkel, Opus-vision ≈ 0,01 USD) eftersom pixel-jämförelse inte går på en ny vinkel; en vinkel som faller visas inte. **Men inte nu:** blockerat på att Fabian/Gustav ber om det (mät i custom-fair-pitch-flow). Kvar P2.
 
 ---
+id: custom-recolour-edge-to-prompt
+status: todo
+priority: P1
+tags: [custom, ai, fal, edge]
+created: 2026-11-10
+---
+## Kanten på ytan (Exakt / Söm / Mjuk) når AI:n
+
+**Mätt 2026-11-10 (fall C, Contour mörkbrun):** en liten yta "Hälflik" på hälen, vinröd → Pro färgade hela bakpanelen. Rätt enligt prompten ("the colour fills the whole part the map touches and ends at that part's own seams"), fel mot avsikten. Ytan har redan kontrollen **Kant** (`zone.edge` = soft | seam | print, inspektorn `CustomStudioPage.jsx:2480`), men `recolourList` skickar bara `{ part, hex }` och `recolourPrompt` säger alltid "till sömmarna". Handarbetsgrinden baklänges: kontrollen finns, värdet når inte resultatet.
+
+**Exakt fix (Opus, litet; edge FÖRE klient):**
+- `recolourList(recipe, colours)` (`CustomStudioPage.jsx:~406`): lägg till `edge: zone.edge === 'print' ? 'exact' : 'part'` per rad (`soft` och `seam` = `part`; Hela produkten = `part`).
+- `_shared/recolour.js`: `cleanRecolour` släpper igenom `edge` ∈ {part, exact}, annars `part`. `recolourPrompt` delar listan: part-raderna får dagens mening; exact-raderna får "Paint ONLY the exact shape image 2 shows for <part>, in <hex>, as a painted or dyed patch with the shape's own edge; do not extend it to the rest of the part." Raden "Image 2 is a rough map…" gäller bara part-raderna.
+- Enhetstest i `tests/unit/recolourPrompt.test.js`: en exact-rad ger "exact shape", en part-rad ger "whole part"; blandad lista ger båda meningarna; okänt edge → part.
+- Edge-guards oförändrade. Deploy: `supabase functions deploy custom-polish` (Calle) FÖRE push av klienten; gammal server ignorerar fältet, så ordningen är säker åt båda hållen.
+- Bake-off (0,15 USD): fall C igen med "Hälflik" som exact → fläcken stannar på hälen. Spara i `angles/C-contour-brun-sida/pro-exact.png`.
+- UI: ingen ny kontroll. Hjälptexten för Kant = Exakt (`edgeHints.print`) får en rad till: "AI:n färgar exakt den här formen, inte hela delen."
+- PLG: yta = Kant-raden (finns), gest = valet Exakt, tillstånd = ytan markerad, mätning = `CUSTOM_EDGE_SET` (finns) + `recolour` i polish-händelsen får `exact: n`.
+
+---
 id: custom-polish-trust-pro-or-tools
 status: todo
 priority: P1
@@ -467,6 +487,28 @@ created: 2026-11-10
 2. Calles riktning: lägg tiden på verktygen FÖRE AI:n (rita ytan, färga, logga, Hitta delarna, delnamn) som Gustav styr själv, och låt AI-putsen vara ett enda steg vi inte finlirar på. Vad betyder det för korten `custom-polish-keep-history`, Hälkappa bak-randen och `custom-whole-product-correctable` skiva 2?
 3. Fall C: hur gör användaren en del smalare när Pro tar för mycket ("bara hälfliken, inte panelen")? Ytans namn, en rad till AI:n, eller penseln?
 
+### Dom 2026-11-10 kväll (produlog-4c, Fable)
+**Fakta, fem mätta fall** (tour-side, ex-logo i prod, A, B, C): Pro rått rätt i färg och material 5/5; märket kvar 5/5 (form, färger, plats, antal, lätt stiliserat, se `angles/loggor-narbild.png`); det studion visade sämre 5/5, varje gång genom en ANNAN grind. Trösklarna har bytts fyra gånger på två dygn (dist 40, agree 0,85, L < 25, reach 10 %/1 %) och varje nytt foto gav en ny. I fall A sa måttet agree 0,72 fast loggan var rätt, så även måttet som skulle skydda märket är opålitligt.
+
+**Felet är modellen, inte kalibreringen.** Grindarna dömer Pro pixel för pixel mot vår bild, men vår bild är sedan 2026-11-10 en KARTA: grovt polygon, platt färg, vitt foto. En karta är inte facit. Ett pixelveto mot en karta kommer att falla på nästa foto oavsett tröskel. Det är inte förgäves: det som byggdes före grinden (ytan som pekare, färgen som instruktion, fotot som bild 1, kartan som bild 2, registreringen) är exakt det som gör att Pro svarar rätt på tre skor den aldrig sett. Det som ska bort är det som kom EFTER Pro.
+
+**1. Pros svar visas rakt. Grindarna blir mätningar, inga veton.** Kvar som grind: registreringen (ett omramat svar, `frame`, kan inte läggas på vår canvas) och "fotot tillbaka" (en hel-bild-dom). Allt annat (keepColour, backToPhoto, recoloured, inventedMarks, hållna paneler, relight/snapToPalette av märken, pasteBack av loggan) körs inte på bilden. Måtten (panels dist, mark agree, drift, invented px) sparas i `__produlogLastPolish` och i händelsen `CUSTOM_AI_ZONE kind:polish`, så vi lär oss var Pro felar på riktigt i stället för att gissa. Användarens grind är jämförelsen: AI-versionen / Min version / håll in / Prova igen. Statusraden VARNAR när ett mått är dåligt, rättar inte: agree < 0,85 eller en panel i fel färg → "Kolla loggan och färgerna: AI:n kan ha ändrat dem. Håll in för originalet, eller prova igen (≈25 s)." Skyddsräcke v2 (kunden äger form, färg, plats, antal; produkten äger ljus, struktur, böj) står kvar som princip i prompten och som mätning; som pixelveto har det tagit värde i 5 av 5 mätta fall, och det har inte en enda gång skyddat mot något Pro faktiskt gjorde. Händer det en dag ska användaren SE det och trycka Prova igen, inte få vår dekal. Samma dom för legacy-vägen utan färglager (PROMPT_TWO): loggan tillbakaklistrad = dekal (mätt 2026-11-09). En väg. Löftet i copyn ändras: "står kvar exakt" blir "kolla loggan efteråt". Hälkappa bak-randen och den grå fläcken försvinner med detta (hållen panel respektive recoloured); d70c3e9:s tre grindfixar blir överflödiga men ofarliga.
+
+**2. Calles riktning: ja, med en precisering.** Avkastningen ligger i INDATAN, och indatan är verktygen: delnamnet, var ytan är, färgen, loggan och dess plats, kanten, en rad till AI:n. Fall C bevisar det: Pro gjorde rätt enligt sin regel (panelen som rymmer markeringen, till sömmarna); felet var vårt, "Hälflik" är ingen egen panel på Contour och vi sa inte att kanten skulle vara exakt. Konsekvenser: inga fler grindkort, ingen mer tröskelkalibrering. `custom-whole-product-correctable` skiva 2 → P3 (Hela produkten som instruktion är "the whole product", Pro avgör kanten; SAM-kanten spelar bara roll i Min version). `custom-find-parts-clear-and-findable` → P1 (rätt delnamn = rätt instruktion; fall C hade fått "heel counter", inte "Hälflik"). `custom-layer-drag-between-areas` kvar P1. `custom-polish-keep-history`: dom på kortet.
+
+**3. "Bara den här biten" finns redan som vokabulär, men når inte AI:n.** `zone.edge` = soft | seam | print, synlig kontroll "Kant" i inspektorn (`CustomStudioPage.jsx:2480`). `recolourPrompt` säger alltid "fills the whole part to its seams". Kort `custom-recolour-edge-to-prompt` (P1, litet, byggs FÖRE punkt 1 eftersom det kräver en edge-deploy). Fall C hade blivit: Kant = Exakt → en vinröd fläck på hälen, inte hela panelen.
+
+**Exakt fix för punkt 1 (Opus, ett pass, klient bara, ingen edge-deploy):**
+- `polishNow` (`CustomStudioPage.jsx` ~1858–2030): behåll registreringen, `frame` och "fotot tillbaka"-kontrollen som i dag. Därefter: räkna måtten som nu (`panelColourMatch` per färglager → `panels`, `markAgreement`/`logoDrift` → `marks`, `inventedMarks` → `inventedPx`, `instructedSpill` → `spill`) men rör inte bilden: ingen `lit`, ingen `keepColour`, ingen `pasteBack`, ingen `relight`, ingen `snapToPalette`, ingen `renderDesign` av loggan på svaret. `img = canvasOf(theirs)`.
+- `setPolish({ key, recipe, img, frame, warn, marks, panels, model, size, distance, invented: inventedPx, forced: false })` där `warn = marks.some((m) => m.agree < MARK_AGREE) || panels.some((p) => !p.kept)`. `drift` tas bort ur objektet; `polishOk = polish.key === designKey && !polish.frame`; `polishShowAnyway` bara för `frame`.
+- Statusrad: `frame` → `polishFrame`; `warn` → ny sträng `polishCheck` ("Kolla loggan och färgerna: AI:n kan ha ändrat dem. Håll in för originalet, eller prova igen (≈25 s).", en: "Check the logo and colours: the AI may have changed them. Hold to see the original, or try again (≈25 s)."); annars tom. `polishPutBack`, `polishLogoExact`, `polishDrift` stryks (sv + en).
+- Copy (copywriter-skillen): `polishHint`, `realHint`, `realHintFirst`: "Loggan … står kvar exakt" / "Loggan står kvar exakt" ersätts med "AI:n färgar materialet och trycker loggan där du satte den. Kolla loggan efteråt, håll in för originalet." Samma i en.
+- Händelsen `CUSTOM_AI_ZONE kind:polish` får `warn`, `agree` (lägsta), `panelsHeld` (antal), i stället för `relit`/`marksPrinted`.
+- `__produlogLastPolish.gates` blir `{ spill, recoloured, invented, held }` som RÄKNADE mått (inte tillämpade); `pasted` stryks.
+- Tester: enhetstesterna för grindfunktionerna står kvar (funktionerna lever som mått). Ny e2e (replay, ingen kvot): svaret är vår karta med loggan ritad 40 px åt höger och en extra gul prick i kragen → canvasen visar svarets pixlar på båda ställena (ingen tillbakaklistring), statusraden innehåller "Kolla loggan", `[data-custom-polish-toggle]` finns. Befintligt e2e "AI-bilden tappas inte" ska gå grönt oförändrat. Hela e2e-sviten före push.
+- PLG: ingen ny förmåga, bara ärligare copy. WOW: inspektorsektion efter första resultatet, ingen förstavy. Skyddsräcke 1: manuellt läge orört.
+- Verifiering i prod: replay av `angles/A-contour-vit-sida/pro-raa.png` i prod-studion → loggan navy med gul flagga (inte svart); `angles/B-tour-vit-bakifran/pro-raa.png` → ingen vit rand vid hälen. Sedan EN riktig körning på fall A (0,15 USD) för att se att vägen håller utan replay. Sedan `done` på detta kort OCH på `custom-polish-colour-as-instruction` (Goatlane-fotot är kört: A, B och C är Goatlanes egna foton).
+
 ---
 id: custom-polish-keep-history
 status: todo
@@ -487,6 +529,10 @@ created: 2026-11-10
 2. **AI-bilden sparas inte.** Den lever bara i React-state: omladdning, nytt foto eller byte av varumärke = borta. Receptet sparas i localStorage, bilden ryms inte där (MB-stora). IndexedDB per studio-nyckel, eller Supabase Storage för inloggade? Gästen?
 3. **Jämföra:** AI-versionen/Min version finns. Räcker det, eller behövs förslag mot förslag (A/B) och håll-in-för-originalet över AI-bilden?
 4. **Vilken bild går till katalogen?** "Spara som produkt" tar det som syns just då. Ska den ta det valda förslaget uttryckligen och säga det i raden?
+
+### Dom 2026-11-10 kväll (produlog-4c, Fable)
+Med grindarna borta (kort `custom-polish-trust-pro-or-tools`) är varje Pro-svar ett förslag, och Prova igen är det enda sättet att rätta ett dåligt; då får förslagen inte skriva över varandra. (1) **Ja, en remsa, max 3 senaste, i minnet.** Växeln "AI-versionen / Min version" blir en rad: tre miniatyrer (nyast först, "1", "2", "3") + "Min version". Klick = visa, och designen följer med (skiva 1 bär receptet per förslag). Ett fjärde förslag knuffar ut det äldsta. Ersätter växeln, lägger inget nytt på ytan; inte en förstavy. (2) **Inte spara över omladdning nu.** Adoption före monetarisering: det som ska överleva är katalogbilden, och "Lägg i katalogen" sparar det som syns. Mät först hur ofta Prova igen trycks (händelsen finns: `data-custom-make-real="again"` → `CUSTOM_AI_ZONE`); överstiger det 1,5 per session byggs IndexedDB per studio-nyckel. (3) **Jämföra: remsan + håll in räcker.** Ingen A/B-vy. (4) **Spara-raden säger vilket:** "Lägger in AI-förslag 2 i katalogen" / "Lägger in din version". Händelsen `CUSTOM_SAVE` får `picked: 'ai-2' | 'mine'`.
+**Exakt fix (Opus, efter trust-pro):** `polish` blir `polishes: [{ id, key, recipe, img, warn, frame, at }]` (max 3, unshift), `shown: id | 'mine'`; `aiVisible` = shown ≠ 'mine' och förslagets key === designKey; stale-raden från skiva 1 gäller det valda förslaget; "Tillbaka till AI-bilden" återställer det valda förslagets recept. Remsan: `data-custom-polish-strip`, knappar `data-custom-polish-pick="<id>|mine"`, miniatyr 48 px (canvas → toDataURL jpeg 0,6 en gång per förslag). e2e: två mockade svar (olika färg på en pixel) → remsan har 2, klick på "2" visar det andra svarets pixel, "Min version" visar vår. Copy: "Förslag 1", "Min version", Spara-raden ovan.
 
 ---
 id: custom-polish-colour-as-instruction
