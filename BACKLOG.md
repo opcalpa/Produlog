@@ -339,6 +339,19 @@ created: 2026-11-09
 KLART. (1) Raden ovanför det markerade: Täckning för färg, mönster och logga, Glans för färg (`data-custom-bar-slider`); Täckning även i färgens inspektor. (2) Klick på scenen utanför bilden = avmarkera. (3) ⋯ uppe till höger: Kopiera bilden (urklipp, ⌘V i mejl/chatt) · Dela bilden… (där webbläsaren kan dela filer) · Ladda ner som JPG (vit bakgrund) · PNG; filnamn = kundens/produktens namn; alltid den version som visas. Händelse `CUSTOM_EXPORT {how}`. PDF medvetet inte (en bild på en sida = JPG). (4) `fitToNeighbours` i `mask.js` (4 enhetstester): smala glipor (≤ 0,8 % av bilden) mot grannyta, produktkant eller söm i fotot fylls, växten stannar vid sömmar; ett smalt överlapp på grannen ges tillbaka. Knappen "Passa mot grannarna" i raden ovanför en yta och i Formen, ett ångra-steg, en lätt utjämning efteråt. Kvar (P3): röd hårlinje som visar gliporna innan man trycker; automatisk passning efter varje penseldrag om knappen visar sig rätt.
 
 ---
+id: custom-layer-drag-between-areas
+status: todo
+priority: P1
+tags: [custom, ux]
+created: 2026-11-10
+---
+## Dra ett lager (t.ex. en logga) till en annan yta i trädet, och "fritt lager" utan yta
+
+**Calle 2026-11-10:** "osäker på hur jag ändrar overlay-färg bara på en adderad logga som råkat hamna på Whole product … ska jag inte kunna drag n droppa den till att ligga som eget Layer, och därmed enbart färgändra den? … nu ändrar dess color-ändringar för hela produkten och inte bara logon."
+**Mätt i prod 2026-11-10 (demo, logga lagd på Hela produkten via + Lägg till → Logga):** loggan blir eget lager, raden ovanför säger "Loggans färg", ett färgklick sätter `tint` på LOGGAN och ingen färglagret ändras (`colourChanged: false`). Så mekaniken är rätt; det som kan ha hänt hos Calle (be om skärmbild): (a) raden "Hela produkten" eller dess Färg-lager var markerat, inte loggan; (b) läget "En färg" fyller hela loggans siluett, och en PNG med vit, ej bortklippt bakgrund blir då en färgad rektangel som ser ut som en ytfärg; "Behåll konturen" färgar bara trycket. 
+**Exakt fix (oavsett orsak):** (1) dra en lagerrad i trädet och släpp på en annan yta (ändrar `layer.zone`, samma som Yta-väljaren i inspektorn i dag); (2) en logga som läggs på Hela produkten visar i raden ovanför en rad "Bara loggan" så det är otvetydigt vad som färgas; (3) mät om (b): vit bakgrund som inte klipptes bort vid uppladdning → erbjud "Ta bort den vita bakgrunden" i raden.
+
+---
 id: custom-angle-views
 status: todo
 priority: P2
@@ -392,6 +405,16 @@ Domaren (2 körningar/par): nano-banana-45 > nano-banana > sketch. Loggan är pl
 - **Nano Banana Pro med låst utsnitt** (`prompts/strict-framing.txt`: "EXACTLY the same framing … never crop, zoom in"): håller nu utsnittet exakt (928×1152 vid 4:5). Domaren: nano-banana-45 slår pro-strict 4–0; pro-strict slår skissen 4–0. Skälet domaren ger: Pro behåller designens marinblå remsa längs hälkanten troget (designens eget spill), Nano Banana städar bort den till sömmen. Pro är alltså TROGNARE, Nano Banana "riktigare" enligt domaren. Calle såg Pro/Seedream som "otroligt bra" (närbilderna).
 - **Vinklar ur EN manipulerad bild** (`prompts/angle-*.txt`, bara designen, ingen referens): Pro ger konsekvent produkt i 3/4 fram, 3/4 bak och ovanifrån (hälflik + logga på rätt plats, ingen logga ovanifrån = rätt). Seedream hittar på (loggan på innersulan ovanifrån, svävande sko). → kort `custom-angle-views`.
 - **Kostnad per bild på fal (listpris, nov 2026):** Nano Banana (gemini-2.5-flash-image) ≈ 0,039 USD; Nano Banana Pro 0,15 USD (4K dubbelt); Seedream ≈ 0,03–0,035 USD; FLUX.2 pro ej mätt. Vår direkta Gemini ≈ 0,04 USD. En vinkelsats om fyra med Pro ≈ 0,60 USD. Hela bake-offen hittills ≈ 2 USD.
+
+
+### Läge 2026-11-10 kväll (produlog-4c, Opus): färgbyten med instruktion, direkt på fotot
+Calle: "testa när vi gör mer än en liten logga: byter färg på skosnörena, hela skon (utan att snören, plös, sula ändrar färg) … realistiska färgändringar, inte overlay som ändrar allt". Fall `tour-recolour` (originalfotot + en instruktion, ingen platt färgyta), `prompts/recolour-*.txt`:
+| Instruktion | Nano Banana | Nano Banana Pro |
+|---|---|---|
+| bara snörena burgundy | rätt | rätt |
+| bara ovandelen navy (snören vita, hälflik grå, sula off-white) | FEL: färgade snören och sula också | rätt |
+| ovandel burgundy + hälflik navy + snören cream | FEL: färgade sulan | rätt |
+Pro är den enda som följer DEL-instruktioner; Nano Banana färgar "skon". Seedream väntar på deploy av image_size (87a9e63). Skiss: `shots/tour-recolour/sheets/jamforelse-fargbyte.png`. Riktningen detta öppnar (Fable-fråga): färg som INSTRUKTION per namngiven del (delarna AI:n redan hittar via custom-parts) i stället för en pixelyta, med vår yta som grind för var färgen får hamna.
 
 ---
 id: custom-save-means-four-things
