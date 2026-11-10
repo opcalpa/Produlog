@@ -361,6 +361,18 @@ created: 2026-11-10
 ### Läge 2026-11-10 (produlog-4c, Opus)
 Verktyget byggt, väntar på deploy + nyckelns namn. `supabase/functions/custom-bakeoff` (fal.run/<modell-id>, designen först + fotot, prompten från skriptet, tak 30/dygn och 150/månad, läser `FAL_KEY` eller `FALAI_API_KEY`). `evals/custom-real/bakeoff.mjs capture <fall>` fångar studions äkta indata ur Chrome :9003 (avlyssnar custom-polish, ingen kvot), `run <fall>` kör modellerna och lägger <modell>.png bredvid sketch.png, sedan `run.mjs --case <fall>` (domaren). Fall `tour-demo` fångat (1195×1536, 4:5). Kunders foton i shots/ är gitignorerade. Secreten heter i dag `FALAI_API_KEY=` (likhetstecknet ingår i namnet) och måste läggas om.
 
+
+### Läge 2026-11-10 förmiddag (produlog-4c, Opus): första omgången mätt
+Fall `tour-demo` (exempelskon: marinblå hälflik + flaggloggan), samma PROMPT_TWO, designen först + fotot:
+| Modell (fal) | Tid | Utsnitt | Dom |
+|---|---|---|---|
+| flux-2-pro/edit | 20 s | rätt | UNDERKÄND: ritade om designen (marinblå paneler + vit rand som inte fanns) |
+| nano-banana/edit (= vår gemini-2.5-flash-image) | 12–14 s | rätt | håller designen; med `aspect_ratio: 4:5` (896×1152) vann den 2–0 mot både skissen och sig själv utan låst ratio: hälfliken stannar i sin söm och får mockastruktur |
+| nano-banana-pro/edit | 21–23 s | FEL | mest verklig logga (ser broderad ut) men zoomar in på hälen även med 4:5 låst; kan inte läggas tillbaka på vår bild |
+| bytedance/seedream/v4/edit | 31 s | FEL | verklig struktur men närbild; behöver `image_size {width,height}` som funktionen inte släpper igenom än |
+Domaren (2 körningar/par): nano-banana-45 > nano-banana > sketch. Loggan är platt i alla tre enligt domaren.
+**Slutsats:** modellen vi redan har är den bästa av de fyra på att HÅLLA designen; problemet var bildordningsbuggen, inte modellen. Inget byte till fal nu. Kvar att pröva (billigt): (1) Nano Banana Pro med en prompt som låser utsnittet hårdare ("same framing, the whole product visible, do not crop or zoom") eller med fotot borttaget; (2) Seedream med `image_size` (släpp igenom objektet i custom-bakeoff, ny deploy); (3) mät studions HELA kedja inloggad (putsen + klientgrindarna) på burgundy-skon, vilket fortfarande är mätregeln före varje omtag av putsen.
+
 ---
 id: custom-save-means-four-things
 status: done

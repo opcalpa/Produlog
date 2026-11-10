@@ -71,6 +71,7 @@ async function judge(aB64, bB64) {
       const data = await res.json();
       const text = (data.content || []).find((b) => b.type === 'text')?.text || '';
       const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+      if (!json) { console.log(`  (domaren svarade utan JSON, stop=${data.stop_reason}: ${text.slice(0, 160)})`); return { winner: 'tie', why: 'no verdict' }; }
       return JSON.parse(json);
     }
     if (attempt >= 4 || ![0, 429, 500, 502, 503, 504, 529].includes(res.status)) throw new Error(`judge ${res.status}: ${(await res.text()).slice(0, 200)}`);
@@ -86,7 +87,7 @@ const cases = readdirSync(shotsDir, { withFileTypes: true }).filter((d) => d.isD
 const report = [];
 for (const c of cases) {
   const dir = join(shotsDir, c);
-  const variants = readdirSync(dir).filter((f) => f.endsWith('.png')).map((f) => {
+  const variants = readdirSync(dir).filter((f) => f.endsWith('.png') && !f.startsWith('input-')).map((f) => {
     const buf = readFileSync(join(dir, f));
     const metaPath = join(dir, f.replace(/\.png$/, '.json'));
     const meta = existsSync(metaPath) ? JSON.parse(readFileSync(metaPath, 'utf8')) : {};

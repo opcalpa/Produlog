@@ -86,16 +86,18 @@ if (cmd === 'run') {
     const res = await fetch(`${URL_}/functions/v1/custom-bakeoff`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${ANON}`, apikey: ANON, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ engine, prompt: prompt + material, imageBase64: design, originalBase64: photo }),
+      body: JSON.stringify({ engine, prompt: prompt + material, imageBase64: design, originalBase64: photo, extra: JSON.parse(opt('--extra', '{}')) }),
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j.image) { rows.push({ engine, ok: false, error: j.error, detail: j.detail?.slice(0, 200) }); console.log(engine, '✗', j.error, j.detail?.slice(0, 200) || ''); continue; }
-    const out = join(dir, `${slug(engine)}.png`);
+    const out = join(dir, `${slug(engine)}${opt('--tag', '')}.png`);
     dataToFile(j.image, out);
+    const raw = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', out]).toString();
+    const rawSize = `${raw.match(/pixelWidth: (\d+)/)[1]}×${raw.match(/pixelHeight: (\d+)/)[1]}`;
     // Same pixel grid as the design, so the judge compares like with like.
     execFileSync('sips', ['-s', 'format', 'png', '-z', String(H), String(W), out, '--out', out], { stdio: 'ignore' });
-    rows.push({ engine, ok: true, ms: j.ms, wall: Date.now() - t0, file: out });
-    console.log(engine, '✓', `${Math.round(j.ms / 1000)} s`);
+    rows.push({ engine, ok: true, ms: j.ms, wall: Date.now() - t0, file: out, rawSize });
+    console.log(engine, '✓', `${Math.round(j.ms / 1000)} s`, rawSize);
   }
   writeFileSync(join(dir, 'bakeoff.json'), JSON.stringify({ at: new Date().toISOString(), engines: rows }, null, 2));
 }
