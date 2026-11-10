@@ -339,6 +339,26 @@ created: 2026-11-09
 KLART. (1) Raden ovanför det markerade: Täckning för färg, mönster och logga, Glans för färg (`data-custom-bar-slider`); Täckning även i färgens inspektor. (2) Klick på scenen utanför bilden = avmarkera. (3) ⋯ uppe till höger: Kopiera bilden (urklipp, ⌘V i mejl/chatt) · Dela bilden… (där webbläsaren kan dela filer) · Ladda ner som JPG (vit bakgrund) · PNG; filnamn = kundens/produktens namn; alltid den version som visas. Händelse `CUSTOM_EXPORT {how}`. PDF medvetet inte (en bild på en sida = JPG). (4) `fitToNeighbours` i `mask.js` (4 enhetstester): smala glipor (≤ 0,8 % av bilden) mot grannyta, produktkant eller söm i fotot fylls, växten stannar vid sömmar; ett smalt överlapp på grannen ges tillbaka. Knappen "Passa mot grannarna" i raden ovanför en yta och i Formen, ett ångra-steg, en lätt utjämning efteråt. Kvar (P3): röd hårlinje som visar gliporna innan man trycker; automatisk passning efter varje penseldrag om knappen visar sig rätt.
 
 ---
+id: custom-whole-product-correctable
+status: todo
+priority: P1
+tags: [custom, mask, ai, reflektion]
+created: 2026-11-10
+---
+## "Hela produkten" tar med skuggan och skoblocket och går inte att rätta
+
+**Calle 2026-11-10 (skärmbild: navy Tour med grön hälflik och skoblock i trä; konturen runt Hela produkten går ut i skuggan under sulan och tar med skoblocket):** "det blir inte bra om man gör färgoverlay på hela direkt, kan det lösas? verktyg där man snabbt kan korrigera själv vad Whole product innebär? … vi bygger inte verktyg enbart för skor … Dagens Whole product görs automatiskt?! men hur korrigerar man? … hitta delarna kanske ska gå via AI också? i så fall Seedream som gör det bättre? … ska man kunna dra en logga eller mönster inom en yta och droppa den på en annan area? och ska Whole product alltid vara default base layer/background?"
+
+**Fakta (mätt i koden 2026-11-10):**
+- Hela produkten = `productMask` (mask.js): en ren pixel-flood-fill från bildens hörn med tolerans 5 mot hörnens färg. Ingen AI. Allt som inte är bakgrundsfärg blir "produkt": skuggan (grå mot vit), skoblocket, en hängande prislapp.
+- Den går INTE att rätta: `PRODUCT_ZONE` är en fryst konstant (compose.js), inga penseldrag, ingen Formen-rad. Det enda sättet i dag är "+ Ny yta → Börja med hela produkten, sudda bort resten" (byggt 2026-11-10), som ger en NY yta men inte ändrar Hela produkten.
+- SAM finns i webbläsaren (`segmentAt`, `segmentAll`) och "Hitta delarna" använder redan Gemini-text för att förstå produkten (custom-parts).
+- Att dra en logga på bilden flyttar den redan till ytan där den släpps (statusraden säger det; `l.zone = PRODUCT_ZONE` under draget, ytan under handen vid släpp). Att dra mellan ytor i TRÄDET finns inte (kort `custom-layer-drag-between-areas`).
+- Seedream/Pro är BILD-modeller (de returnerar en bild, inte en mask); de kan inte direkt "hitta delarna" som masker. Masker kommer från SAM eller en segmenteringsmodell.
+
+**Frågor för omdömesmodellen:** (1) Ska Hela produkten bli en vanlig, rättbar yta (pensel/sudd på den, "Formen" i trädet), och ska den räknas om av SAM (största objektet, utan skugga) när fotot laddas i stället för flood-fill? Generellt för alla produkter, inte bara skor. (2) Är Hela produkten basen/bakgrunden alla andra ytor ligger på, eller en yta bland andra? (3) Delarna via AI: SAM + Geminis namn i dag; finns en segmenteringsmodell på fal (t.ex. SAM 2/3, "grounded" segmentering med text) som slår browser-SAM på kvalitet för en rimlig kostnad? Mät före beslut. (4) Skoblock och andra föremål som inte hör till produkten: ett "Ta bort från produkten"-penseldrag, eller AI-instruktionen "allt som inte är skon"?
+
+---
 id: custom-layer-drag-between-areas
 status: todo
 priority: P1
