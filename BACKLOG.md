@@ -482,6 +482,7 @@ custom-polish deployad (Calle), klienten fa3efa3 live, CI-lint rättad 1ab0df1 (
 2. **Gloria runt loggan** (växt inkA klistrade in vår bild = KARTAN: platt färg + vitt foto). Med instruktion ritas kundens logga direkt på Pros läder (`renderDesign(createPhotoCache(baked), loggor)`), inget av kartan utanför bläcket.
 3. **"Påhittade märken" i kragens skugga** (268 px mörk skugga nära loggans mörka bläck → växt till 4 266 px vit karta). Tre Pro-svar med instruktion: inget hittade på ett märke. Med instruktion räknas grinden men tillämpas inte; beställda färger tas också ur dess palett.
 Kvar (P3): en liten grå fläck vid kragen ovanför hälen; statusraden säger "ritade om loggan" även när loggan bara lades tillbaka exakt (sant men oroande).
+**Verifierat i prod 37af32e** (replay av det sparade prod-svaret i prod-studion: gates `pasted: 0`, bilder i `shots/ex-logo/prod/`). **Nästa session (Calle: "slutför i ny sesh"):** (1) statusraden: säg "Din logga ligger exakt som du ritade den, ljuset är AI:ns" när loggan lagts tillbaka utan att något hittats på (copywriter-skillen), (2) den grå fläcken vid kragen: mät med `__produlogLastPolish.gates` vilken grind som ger den, (3) en riktig körning på ett Goatlane-foto (inte exempelskon) innan Gustav ser det, (4) sedan `done`. Hela produkten skiva 2 (P2) väntar bakom detta.
 
 ### Läge 2026-11-10
 deploy av custom-polish (Calle), sedan push av klienten, sedan en riktig körning i prod
