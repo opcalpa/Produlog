@@ -442,6 +442,32 @@ created: 2026-11-10
 (1) Det är en SÄLJBILD (klubbens "så här blir den"), inte beslutsunderlag; en gissad baksida är ok om den är konsekvent, vilket Pro var. (2) Billigare än 3D och gott nog för mässan; `custom-3d-turntable` står kvar som steg två om klubbarna vill vrida själva. (3) Inte för gäster: en sats om 3 vinklar = 0,45 USD, bakom konto. (4) Märket kontrolleras av domaren (samma märke? ja/nej per vinkel, Opus-vision ≈ 0,01 USD) eftersom pixel-jämförelse inte går på en ny vinkel; en vinkel som faller visas inte. **Men inte nu:** blockerat på att Fabian/Gustav ber om det (mät i custom-fair-pitch-flow). Kvar P2.
 
 ---
+id: custom-polish-trust-pro-or-tools
+status: todo
+priority: P1
+tags: [custom, ai, strategi, reflektion]
+created: 2026-11-10
+---
+## Tre andra skor: Pro klarar dem, våra grindar gör varje bild sämre
+
+**Calle 2026-11-10:** "vad händer när gustav testar med bilder på andra skomodeller och kanske från annan vinkel?! är allt vårt tweakande förgäves då?! isåfall börjar jag känna att vi kanske inte ska lägga så mycket mer tid på våra AI funktioner här, snarare att ha grymma allt upp till AI funktioner, som dom kan hantera själva direkt i Custom verktyget"
+
+**Mätt 2026-11-10 (produlog-4c, Opus, ≈0,45 USD):** tre Goatlane-foton från butiken, grova ytor som Gustav skulle rita, Pros riktiga svar genom studions alla grindar (prod-koden d70c3e9). Bilder: `evals/custom-real/shots/angles/<fall>/jamforelse.png` (foto+märke · vår karta · Pro rå · studion visar), översikt `alla-tre.png`; `diag.json` per fall.
+
+| Fall | Pro rått | Studion visar | Grinden som gjorde det |
+|---|---|---|---|
+| A Contour vit, sidan (ny modell) | Rent: navy hälflik + mocka, vinrött läder med korn, loggan på plats | **Loggan blev en svart skiva** | märket tillbakalagt (agree 0,72 < 0,85) och relit på det mörka lädret → svart |
+| B Tour vit, snett bakifrån närbild (ny vinkel) | Utmärkt: hela kvartern vinröd, navy mocka på hälen och remsan, loggan tryckt | **Vit-grå rand längs hälens kant** | `recoloured` 13 320 px: Pro färgade till kanten där vår karta var vit |
+| C Contour mörkbrun, sidan (mörkt läder) | Bra, ett tolkningsfel: "Hälflik" vinröd spred sig över hela bruna bakpanelen; mittpanel navy och mocka grön rätt | **Vår platta röda rektangel syns** + fläckar | hållna paneler (dist 41/42, gränsen 40) klistrar in vår grova karta |
+
+**Slutsats (fakta, inte dom):** på alla tre nya foton var Pros råa svar bättre än det studion visade, och på varje var det en av våra grindar som förstörde. Samma mönster som kragen och Hälkappa bak på exempelskon. Gränsvärdena (40, 0,85, L<25) är kalibrerade på ett foto. Pros enda fel (C) var att tolka ett delnamn för brett, vilket är ett instruktions-/ytfel, inte ett pixelfel.
+
+**Frågor för omdömesmodellen (Fable):**
+1. Ska grindarna bort utom en: kundens logga (och kanske inte ens den, se A)? Visa Pros svar rakt, med "Min version" och håll-in som jämförelse.
+2. Calles riktning: lägg tiden på verktygen FÖRE AI:n (rita ytan, färga, logga, Hitta delarna, delnamn) som Gustav styr själv, och låt AI-putsen vara ett enda steg vi inte finlirar på. Vad betyder det för korten `custom-polish-keep-history`, Hälkappa bak-randen och `custom-whole-product-correctable` skiva 2?
+3. Fall C: hur gör användaren en del smalare när Pro tar för mycket ("bara hälfliken, inte panelen")? Ytans namn, en rad till AI:n, eller penseln?
+
+---
 id: custom-polish-keep-history
 status: todo
 priority: P1
