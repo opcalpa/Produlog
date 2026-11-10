@@ -511,6 +511,13 @@ Kvar (P3): en liten grå fläck vid kragen ovanför hälen; statusraden säger "
 ### Läge 2026-11-10
 deploy av custom-polish (Calle), sedan push av klienten, sedan en riktig körning i prod
 
+### Läge 2026-11-10 sen eftermiddag (produlog-4c, Opus): punkt 1 och 2 klara, kvar = Goatlane-foto + Hälkappa bak-randen
+**(1) Statusraden** (copywriter): loggan tillbakalagd utan påhittat märke säger nu "Din logga ligger exakt som du ritade den. Ljuset och materialet är AI:ns." (`polishLogoExact`), live 54f1f47. Sett i replay.
+**(2) Den grå fläcken vid kragen, mätt (replay av prod-svaret, maskerna dumpade):** grinden `recoloured`. Kragens skugga under hälfliken är Lab L≈11, kulör 27° från den beställda navyn, så `instructedSpill` räknade den inte; vår karta (vitt foto) lades tillbaka med Pros mörka ljus = grått. Och lösa recoloured-prickar mitt i den färgade hälfliken, växta 2 px + fjädrade 3 px, smetade grått över pixlar som redan var instruktionen. Rättat i tre steg: `instructedSpill({ shadowReach })` (mörk pixel L < 25 inom 1 % av sidan från en räknad = samma läder i skugga), växt kant läggs aldrig över en instruerad pixel, och en prick mest omgiven av instruktionen stryks. Kragen: 3 138 → 702 px skilda från Pros svar, recoloured 314 → 51. Bild: `evals/custom-real/shots/ex-logo/prod/kragen-pro-fore-efter.png` (Pro · före · efter).
+**Kvar för omdömesmodellen:** den blå randen längs hälens bakkant = "Hälkappa bak" HÅLLEN (Pro färgade den vinröd, dist 61 > 40), och vår grova kontur sticker ut bakom lädret. Pros val ser rätt ut (en smal remsa i en annan färg än Sidan läses som en kant, inte en del). Fråga: ska en hållen panel som är smal (< N px bred) eller som Pro färgat som grannen få Pros färg, eller ska en hållen panel klippas till Pros produktkant? Inget byggt.
+**(3)** Riktig körning på ett Goatlane-foto: väntar på fotot från Calle. **(4)** sedan done.
+
+
 
 ---
 id: custom-instruction-edits

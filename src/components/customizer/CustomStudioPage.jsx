@@ -1968,7 +1968,7 @@ export default function CustomStudioPage() {
       // Kort custom-polish-colour-as-instruction: the asked colour carried past our rough map
       // to the part's seams is the instruction done, not a recolour nobody asked for.
       const spill = recolour.length
-        ? instructedSpill(theirs, colours.map((l) => ({ mask: cache.zone(zoneById(recipe, l.zone) || productZoneOf(recipe)).mask, rgb: hexToRgb(l.color) })), W, H, { reach: Math.round(Math.max(W, H) * 0.1) })
+        ? instructedSpill(theirs, colours.map((l) => ({ mask: cache.zone(zoneById(recipe, l.zone) || productZoneOf(recipe)).mask, rgb: hexToRgb(l.color) })), W, H, { reach: Math.round(Math.max(W, H) * 0.1), shadowReach: Math.round(Math.max(W, H) * 0.01) })
         : new Uint8Array(W * H);
       const recolScope = new Uint8Array(W * H);
       { const o = ours.data; const b0 = cache.base.data;
@@ -1977,8 +1977,17 @@ export default function CustomStudioPage() {
           if (Math.hypot(o[i] - b0[i], o[i + 1] - b0[i + 1], o[i + 2] - b0[i + 2]) < 24) recolScope[p] = productMask[p];
         } }
       const recol = recolouredMask(ours, lit, recolScope);
+      // …and a stray dot mostly surrounded by the instructed colour is the same dyed material.
+      if (recolour.length) { const around = featherMask(spill, W, H, 4); for (let p = 0; p < recol.length; p++) if (recol[p] && around[p] > 127) recol[p] = 0; }
       let recoloured = 0; for (let p = 0; p < recol.length; p++) if (recol[p]) recoloured++;
-      if (recoloured) lit = keepColour(ours, lit, featherMask(growMask(recol, W, H, 2), W, H, 3));
+      if (recoloured) {
+        const back = featherMask(growMask(recol, W, H, 2), W, H, 3);
+        // Mätt 2026-11-10 (ex-logo replay, kragen): stray recoloured dots among the dyed heel
+        // tab's shadow, grown and feathered, smeared our grey map over pixels the instruction
+        // already covered. Never over an instructed pixel.
+        if (recolour.length) for (let p = 0; p < back.length; p++) if (spill[p]) back[p] = 0;
+        lit = keepColour(ours, lit, back);
+      }
       // Marks the AI invented elsewhere in the customer's colours go too.
       const pal = [...new Set([
         ...Object.values(recipe.logos || {}).flatMap((lg) => lg.palette || []),

@@ -497,9 +497,12 @@ export function backToPhoto(theirs, base, mask, { photo = 24 } = {}) {
  * mark. Where the answer has one of the asked colours (the same hue angle in Lab, any shade
  * of it: dyed leather in shadow is darker AND less saturated) within `reach` px of the area
  * that colour was asked for: 255. Greys and whites never count (chroma below `minChroma`).
+ * Shadows (mätt 2026-11-10, ex-logo replay: the collar under the heel tab, Lab L≈11, hue 27°
+ * off the asked navy): near-black has no reliable hue, so a dark pixel (L < `shadowL`) within
+ * `shadowReach` px of a pixel already counted is the same dyed material in shadow: 255 too.
  * zones: [{ mask: Uint8Array (0/255), rgb: [r, g, b] }].
  */
-export function instructedSpill(theirs, zones, w, h, { reach = 0, maxHue = 20, minChroma = 8 } = {}) {
+export function instructedSpill(theirs, zones, w, h, { reach = 0, maxHue = 20, minChroma = 8, shadowReach = 0, shadowL = 25 } = {}) {
   const out = new Uint8Array(w * h);
   const t = theirs.data;
   for (const { mask, rgb } of zones) {
@@ -517,6 +520,15 @@ export function instructedSpill(theirs, zones, w, h, { reach = 0, maxHue = 20, m
       if (d > Math.PI) d = 2 * Math.PI - d;
       if (d <= lim) out[p] = 255;
     }
+  }
+  if (shadowReach > 0) {
+    const close = growMask(out, w, h, shadowReach);
+    const shade = new Uint8Array(w * h);
+    for (let p = 0, i = 0; p < out.length; p++, i += 4) {
+      if (out[p] || close[p] < 128) continue;
+      if (srgbToLab(t[i], t[i + 1], t[i + 2])[0] < shadowL) shade[p] = 255;
+    }
+    for (let p = 0; p < out.length; p++) if (shade[p]) out[p] = 255;
   }
   return out;
 }

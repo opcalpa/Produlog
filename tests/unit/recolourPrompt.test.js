@@ -47,6 +47,16 @@ describe('instructedSpill: färgen som gick förbi den grova kartan till sömmen
     expect(m[5 * w + 45]).toBe(0); // white: not the asked colour
     expect(m[5 * w + 57]).toBe(0); // burgundy, but far from where it was asked for
   });
+  it('counts a near-black shadow next to the asked colour, but not one far from it (mätt: kragen)', () => {
+    // A dark, hue-less shadow at x 40..43 right after the dyed panel, and another at x 50..52.
+    const shaded = img((x) => (x >= 10 && x < 40 ? [109, 31, 43] : x >= 40 && x < 44 ? [32, 27, 41] : x >= 50 && x < 53 ? [32, 27, 41] : [245, 245, 245]));
+    const off = instructedSpill(shaded, [{ mask: map, rgb: [31, 58, 95] }], w, h, { reach: 30 });
+    expect(off[5 * w + 41]).toBe(0); // without shadowReach: hue too far from navy
+    const m = instructedSpill(shaded, [{ mask: map, rgb: [109, 31, 43] }], w, h, { reach: 30, shadowReach: 5 });
+    expect(m[5 * w + 41]).toBe(255); // the shadow next to the dyed panel
+    expect(m[5 * w + 51]).toBe(0); // a dark spot 10 px away is not the panel's shadow
+    expect(m[5 * w + 46]).toBe(0); // white stays out
+  });
   it('is empty when the AI used another colour', () => {
     const m = instructedSpill(theirs, [{ mask: map, rgb: [31, 58, 95] }], w, h, { reach: 12 });
     expect(m.some((v) => v)).toBe(false);
