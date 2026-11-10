@@ -301,7 +301,9 @@ export function productMask(img, tol = 5) {
 export function zoneMask(img, zone) {
   const { width: w, height: h } = img;
   let m;
-  if (zone.kind === 'product') m = productMask(img);
+  // Kort custom-whole-product-correctable: an AI start outline when there is one, else the
+  // backdrop flood fill; the strokes below correct either.
+  if (zone.kind === 'product') m = (zone.aiPts || []).length >= 3 ? polygonMask(w, h, zone.aiPts) : productMask(img);
   else if (zone.combine) {
     // Kort custom-tools-add-up: the tools add up. The outline and the clicks are
     // one base together; `kind` only says which tool the hand holds now.

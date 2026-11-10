@@ -448,3 +448,42 @@ test('Spara som ny produkt ger raden och kolumnen Custom med kundens namn', asyn
   await expect(page.getByText('Pine Hollow GC', { exact: true })).toHaveCount(2, { timeout: 15_000 });
   await expect(page.getByRole('columnheader', { name: /Custom/ })).toBeVisible();
 });
+
+test('Hela produkten går att rätta: sudda bort skuggan, receptet minns, Ta bort mina rättningar', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
+  });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  const picker = page.locator('[data-custom-picker]');
+  await picker.locator('input').fill('ML-103');
+  await picker.locator('[data-custom-pick-row]').click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => !(c.width === 300 && c.height === 150) && c.width > 100), { timeout: 20_000 }).toBe(true);
+
+  const product = page.locator('[data-custom-area="zone-product"]');
+  await product.locator(':scope > button').click();
+  const shape = product.locator('[data-custom-area-shape] button').first();
+  await expect(shape).toContainText(/hittad automatiskt|found automatically/);
+  await shape.click();
+  await expect(page.locator('[data-custom-product-shape]')).toBeVisible();
+  await expect(page.locator('[data-custom-product-reset]')).toBeDisabled();
+
+  const recipe = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))));
+  // Fractions of the picture, whatever size the demo photo has.
+  const toScreen = async (fx, fy) => canvas.evaluate((c, [px, py]) => {
+    const r = c.getBoundingClientRect();
+    return [r.left + px * r.width, r.top + py * r.height];
+  }, [fx, fy]);
+  const [ax, ay] = await toScreen(0.3, 0.55); const [bx, by] = await toScreen(0.6, 0.55);
+  await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(bx, by, { steps: 10 }); await page.mouse.up();
+  await expect.poll(async () => (await recipe()).productZone?.strokes?.length).toBe(1);
+  expect((await recipe()).productZone.strokes[0].mode).toBe('erase');
+  expect((await recipe()).zones.length).toBe(0); // no new area was made
+  await expect(shape).toContainText(/1 (penseldrag|brush strokes)/);
+
+  await page.locator('[data-custom-product-reset]').click();
+  await expect.poll(async () => (await recipe()).productZone?.strokes?.length).toBe(0);
+});

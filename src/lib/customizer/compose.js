@@ -115,8 +115,20 @@ async function genericTile(kind, size, a, b) {
  * recipes, try links and saved editions get it for free.
  */
 export const PRODUCT_ZONE = Object.freeze({ id: 'zone-product', kind: 'product', edge: 'print' });
-export const allZones = (recipe) => [...(recipe?.zones || []), PRODUCT_ZONE];
-export const zoneById = (recipe, id) => (id === PRODUCT_ZONE.id ? PRODUCT_ZONE : (recipe?.zones || []).find((z) => z.id === id) || null);
+/**
+ * Kort custom-whole-product-correctable: the whole product is still the ground every
+ * recipe has, but its outline can be corrected (brush/erase strokes, later an AI start
+ * outline `aiPts`). The corrections live in `recipe.productZone`; id and kind never change.
+ */
+export const productZoneOf = (recipe) => (recipe?.productZone ? { ...recipe.productZone, ...PRODUCT_ZONE } : PRODUCT_ZONE);
+export const allZones = (recipe) => [...(recipe?.zones || []), productZoneOf(recipe)];
+export const zoneById = (recipe, id) => (id === PRODUCT_ZONE.id ? productZoneOf(recipe) : (recipe?.zones || []).find((z) => z.id === id) || null);
+/** The zone object to change inside a draft recipe (the whole product's corrections included). */
+export const editableZone = (r, id) => {
+  if (id !== PRODUCT_ZONE.id) return (r.zones || []).find((z) => z.id === id) || null;
+  if (!r.productZone) r.productZone = {};
+  return r.productZone;
+};
 
 /**
  * Kort custom-material-neutral-terms: a colour's shine follows the material the
@@ -132,7 +144,7 @@ export function createPhotoCache(base) {
   return {
     base, L,
     zone(z) {
-      const key = JSON.stringify([z.kind, z.seeds, z.tolerance, z.pts, z.curve, z.base, z.subtract, z.feather, z.strokes, z.edge]);
+      const key = JSON.stringify([z.kind, z.seeds, z.tolerance, z.pts, z.curve, z.base, z.subtract, z.feather, z.strokes, z.edge, z.aiPts]);
       let hit = zones.get(z.id);
       if (!hit || hit.key !== key) {
         const mask = zoneMask(base, z);

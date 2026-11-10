@@ -1028,3 +1028,39 @@ describe('gridOutline (kort custom-find-parts-clear-and-findable)', () => {
     expect(gridOutline(new Uint8Array(16), 4, 4, 10)).toEqual([]);
   });
 });
+
+import { productZoneOf, editableZone, PRODUCT_ZONE as PZ } from '../../src/lib/customizer/compose.js';
+import { zoneMask as zm3, maskArea as ma3 } from '../../src/lib/customizer/mask.js';
+
+describe('Hela produkten går att rätta (kort custom-whole-product-correctable)', () => {
+  // A dark square product with a dark "shoe tree" sticking out on a white backdrop.
+  const w = 40; const h = 40;
+  const data = new Uint8ClampedArray(w * h * 4).fill(255);
+  const dark = (x, y) => { const i = (y * w + x) * 4; data[i] = 30; data[i + 1] = 30; data[i + 2] = 30; };
+  for (let y = 10; y < 30; y++) for (let x = 10; x < 30; x++) dark(x, y);
+  for (let y = 4; y < 10; y++) for (let x = 18; x < 22; x++) dark(x, y);
+  const img = { width: w, height: h, data };
+
+  it('a recipe without corrections gives the frozen zone, so old recipes are untouched', () => {
+    expect(productZoneOf({ zones: [] })).toBe(PZ);
+  });
+
+  it('an erase stroke takes the shoe tree out of the product', () => {
+    const before = ma3(zm3(img, productZoneOf({})));
+    const r = { zones: [] };
+    editableZone(r, PZ.id).strokes = [{ mode: 'erase', size: 8, softness: 0, pts: [[20, 4], [20, 9]] }];
+    const z = productZoneOf(r);
+    expect(z.id).toBe(PZ.id); expect(z.kind).toBe('product');
+    const after = ma3(zm3(img, z));
+    expect(after).toBeLessThan(before);
+    expect(zm3(img, z)[6 * w + 20]).toBe(0);
+    expect(zm3(img, z)[20 * w + 20]).toBe(255);
+  });
+
+  it('an AI start outline replaces the flood fill', () => {
+    const z = productZoneOf({ productZone: { aiPts: [[10, 10], [30, 10], [30, 30], [10, 30]] } });
+    const m = zm3(img, z);
+    expect(m[6 * w + 20]).toBe(0);
+    expect(m[20 * w + 20]).toBe(255);
+  });
+});

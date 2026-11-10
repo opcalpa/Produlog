@@ -12,7 +12,7 @@ import { useLang } from '../../i18n/useI18n';
 import { STRINGS } from './strings';
 import {
   loadImage, imageDataOf, canvasOf, createPhotoCache, renderDesign,
-  layersInDrawOrder, PRODUCT_ZONE, allZones, zoneById, defaultGloss,
+  layersInDrawOrder, PRODUCT_ZONE, allZones, zoneById, productZoneOf, editableZone, defaultGloss,
 } from '../../lib/customizer/compose';
 import { keyOutBackground, trimTransparent, logoPalette } from '../../lib/customizer/logo';
 import { LAYOUTS, GENERIC_TILES } from '../../lib/customizer/pattern';
@@ -398,7 +398,8 @@ function Section({ id, title, hint, info, note, children, right, open = true, on
 }
 
 /** What a polish was made from: a newer design makes the AI version stale. */
-const designKeyOf = (r) => JSON.stringify([r.zones, r.layers, r.material || '', (r.photo || '').length, (r.surface?.depth || '').length]);
+// productZone only when corrected, so a finish made before the correction existed stays current.
+const designKeyOf = (r) => JSON.stringify([r.zones, r.layers, r.material || '', (r.photo || '').length, (r.surface?.depth || '').length, ...(r.productZone?.strokes?.length || r.productZone?.aiPts ? [r.productZone] : [])]);
 
 function Slider({ label, value, min, max, step = 1, onChange, suffix = '', title }) {
   return (
@@ -695,7 +696,7 @@ export default function CustomStudioPage() {
   const designKey = designKeyOf(recipe);
   const polishOk = !!polish && polish.key === designKey && !polish.drift && !polish.frame;
   const aiVisible = !!polish && polish.key === designKey && showAi && (polishOk || polish.forced);
-  const renderKey = JSON.stringify([recipe.zones, recipe.layers, recipe.material || '', photoReady, logosReady, compare, surfaceReady, aiVisible]);
+  const renderKey = JSON.stringify([recipe.zones, recipe.productZone || null, recipe.layers, recipe.material || '', photoReady, logosReady, compare, surfaceReady, aiVisible]);
   useEffect(() => {
     const cache = cacheRef.current;
     const canvas = viewRef.current;
@@ -751,8 +752,8 @@ export default function CustomStudioPage() {
     else setSelected({ type, id });
   };
   const selLayer = selected?.type === 'layer' ? recipe.layers.find((l) => l.id === selected.id) : null;
-  const selZone = selected?.type === 'zone' ? recipe.zones.find((z) => z.id === selected.id) : null;
-  const brushOn = !!selZone && selZone.kind === 'paint';
+  const selZone = selected?.type === 'zone' ? zoneById(recipe, selected.id) : null;
+  const brushOn = !!selZone && (selZone.kind === 'paint' || selZone.kind === 'product');
   const [openArea, setOpenArea] = useState(null);
   const activeArea = selZone?.id || selLayer?.zone || openArea;
   const logoInputRef = useRef(null);
@@ -1140,7 +1141,7 @@ export default function CustomStudioPage() {
     if (transformRef.current) { transformRef.current = null; setHover(null); return; }
     const st = strokeRef.current; strokeRef.current = null;
     if (st) {
-      patch((r) => { const z = r.zones.find((q) => q.id === st.zoneId); if (z) z.strokes = [...(z.strokes || []), st.stroke]; return r; });
+      patch((r) => { const z = editableZone(r, st.zoneId); if (z) z.strokes = [...(z.strokes || []), st.stroke]; return r; });
       // The live stroke stays until the zone overlay has the new mask.
       setTimeout(drawLiveStroke, 120);
       return;
@@ -1187,7 +1188,7 @@ export default function CustomStudioPage() {
     if (!cache || !c || !st || !c.offsetWidth) { setView({ z: 1, x: 0, y: 0 }); return; }
     const W = cache.base.width; const H = cache.base.height;
     if (c.width !== W) return; // the canvas is not drawn at the photo's size yet
-    const b = cache.zone(PRODUCT_ZONE).bounds;
+    const b = cache.zone(productZoneOf(recipeRef.current)).bounds;
     if (!b || b.w * b.h > 0.5 * W * H) { setView({ z: 1, x: 0, y: 0 }); return; }
     const k = c.offsetWidth / W; // layout px per photo px
     const m = 0.08 * Math.max(b.w, b.h);
@@ -1303,7 +1304,7 @@ export default function CustomStudioPage() {
     const blob = c.convertToBlob ? await c.convertToBlob({ type: 'image/jpeg', quality: 0.92 }) : null;
     const dataUrl = blob ? await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }) : c.toDataURL('image/jpeg', 0.92);
     URL.revokeObjectURL(url);
-    patch((r) => ({ ...r, photo: dataUrl, zones: [], layers: [], origin: null }));
+    patch((r) => ({ ...r, photo: dataUrl, zones: [], layers: [], origin: null, productZone: null }));
     setSelected(null);
   };
 
@@ -1449,7 +1450,7 @@ export default function CustomStudioPage() {
   };
   // A slider drag sends many changes: one undo step per control (same key).
   const setLayer = (id, fields) => patch((r) => { Object.assign(r.layers.find((l) => l.id === id), fields); return r; }, { key: `layer:${id}:${Object.keys(fields).join(',')}` });
-  const setZone = (id, fields) => patch((r) => { Object.assign(r.zones.find((z) => z.id === id), fields); return r; }, { key: `zone:${id}:${Object.keys(fields).join(',')}` });
+  const setZone = (id, fields) => patch((r) => { const z = editableZone(r, id); if (z) Object.assign(z, fields); return r; }, { key: `zone:${id}:${Object.keys(fields).join(',')}` });
   /**
    * Kort custom-brush-smooth-edge, "Jämna till kanten": the area as drawn → its outline
    * → gentle bends rounded, sharp corners kept → an outline with points one can drag.
@@ -1479,7 +1480,7 @@ export default function CustomStudioPage() {
   const snapPolyOf = async (z, { quiet = false } = {}) => {
     const cache = cacheRef.current; const { width: W, height: H } = cache.base;
     const brushMask = cache.zone(z).mask;
-    const product = cache.zone(PRODUCT_ZONE).mask;
+    const product = cache.zone(productZoneOf(recipeRef.current)).mask;
     const { pos, neg, limit } = snapPrompt(brushMask, W, H, product);
     if (!pos.length) return { poly: [], reason: 'empty' };
     const t0 = performance.now();
@@ -1507,7 +1508,7 @@ export default function CustomStudioPage() {
   const snapEdge = async (z) => {
     const cache = cacheRef.current; const { width: W, height: H } = cache.base;
     const brushMask = cache.zone(z).mask;
-    const product = cache.zone(PRODUCT_ZONE).mask;
+    const product = cache.zone(productZoneOf(recipeRef.current)).mask;
     const { pos, neg, limit } = snapPrompt(brushMask, W, H, product);
     if (!pos.length) { setStatus(s.aiNeedPaint); return; }
     setAiBusy(true);
@@ -1600,7 +1601,7 @@ export default function CustomStudioPage() {
       const photo = recipe.photo || '';
       const key = `${photo.length}:${photo.slice(0, 120)}:${photo.slice(-60)}`;
       const { width: W, height: H } = cache.base;
-      const product = cache.zone(PRODUCT_ZONE).mask;
+      const product = cache.zone(productZoneOf(recipeRef.current)).mask;
       // Kort custom-parts-understand-product, step 0: understand the product first. The
       // AI names the parts and says roughly where they are; SAM draws each edge from
       // there. No answer (offline, quota) = the grid below, as before.
@@ -1690,7 +1691,7 @@ export default function CustomStudioPage() {
       const photo = recipe.photo || '';
       const key = `${photo.length}:${photo.slice(0, 120)}:${photo.slice(-60)}`;
       const { width: W, height: H } = cache.base;
-      const product = cache.zone(PRODUCT_ZONE).mask;
+      const product = cache.zone(productZoneOf(recipeRef.current)).mask;
       for (const p of picks) {
         if (p.full) {
           zones.push({ id: newId('zone'), kind: 'poly', combine: true, pts: p.full, tolerance: 22, feather: 1, edge: p.edge || 'seam', aiFrom: 'understand', partName: partLabel(p.name) });
@@ -1923,7 +1924,7 @@ export default function CustomStudioPage() {
       }
       // The rest of the product is the customer's too: where the AI changed the COLOUR of
       // a part nobody drew (the photo's navy heel tab painted white), our colour comes back.
-      const productMask = cache.zone(PRODUCT_ZONE).mask;
+      const productMask = cache.zone(productZoneOf(recipeRef.current)).mask;
       // Only where NOBODY drew (ours = the photo): a drawn panel was judged above.
       const recolScope = new Uint8Array(W * H);
       { const o = ours.data; const b0 = cache.base.data;
@@ -2189,8 +2190,11 @@ export default function CustomStudioPage() {
   const toolZoneRef = useRef(null);
   const pickTool = (kind) => {
     if (kind === 'select') { if (selZone) setOpenArea(selZone.id); setSelected(null); return; }
+    // Kort custom-whole-product-correctable: the whole product is corrected with the brush
+    // only; another tool in hand starts a new area, as with nothing selected.
+    if (selZone?.kind === 'product' && kind === 'brush') return;
     const open = openArea && openArea !== PRODUCT_ZONE.id ? recipe.zones.find((z) => z.id === openArea) : null;
-    const target = selZone || open;
+    const target = (selZone?.kind === 'product' ? null : selZone) || open;
     if (target) {
       setZone(target.id, chooseTool(target, kind));
       if (!selZone) setSelected({ type: 'zone', id: target.id });
@@ -2223,7 +2227,7 @@ export default function CustomStudioPage() {
     const { width: W, height: H } = cache.base;
     const others = recipe.zones.filter((q) => q.id !== zoneId && isDrawn(q)).map((q) => cache.zone(q).mask);
     const r = Math.max(4, Math.round(Math.max(W, H) * 0.008));
-    const fitted = fitToNeighbours(cache.zone(z).mask, others, cache.zone(PRODUCT_ZONE).mask, cache.L, W, H, r);
+    const fitted = fitToNeighbours(cache.zone(z).mask, others, cache.zone(productZoneOf(recipeRef.current)).mask, cache.L, W, H, r);
     const raw = maskToPolygon(fitted, W, H, [], { maxPts: 90 });
     if (raw.length < 3) return;
     // The fitted edge follows the leather's grain pixel by pixel: one gentle smoothing pass, corners kept.
@@ -2250,6 +2254,10 @@ export default function CustomStudioPage() {
     );
   };
   const shapeSummary = (z) => {
+    if (z.kind === 'product') {
+      const n = (z.strokes || []).length;
+      return [z.aiPts?.length ? s.productShapeAi : s.productShapeAuto, n ? `${n} ${s.strokes}` : null].filter(Boolean).join(' · ');
+    }
     // What the area is made of, all tools together ("kontur · 3 klick · 2 drag").
     const p = zoneParts(z);
     const pt = (n) => `${n} ${n === 1 ? s.point : s.points}`;
@@ -2257,7 +2265,7 @@ export default function CustomStudioPage() {
     return [...(how.length ? how : [s.notDrawn]), s.edges[z.edge || 'soft']].join(' · ');
   };
   const canvasHint = hover === 'node' ? s.nodeHover : hover === 'edge' ? s.edgeHover
-    : selZone ? (brushOn ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.hintZone)
+    : selZone ? (selZone.kind === 'product' ? s.productPaintHint : brushOn ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.hintZone)
       : (hover === 'turning' || hover?.startsWith('h:')) ? s.hintHandle : hover === 'logo' ? s.hintDrag : hover === 'fill' ? s.hintPick : selLayer?.kind === 'logo' ? s.hintDrag : s.hintIdle;
   const stageCursor = (aiBusy || polishBusy) ? 'progress'
     : spaceHeld ? (panRef.current ? 'grabbing' : 'grab')
@@ -2357,7 +2365,25 @@ export default function CustomStudioPage() {
                           <div className="flex text-[11px] mt-1"><button type="button" className="underline text-red-500 ml-auto" onClick={() => removeLayer(selLayer.id)}>{s.remove}</button></div>
                         </div>
   );
-  const zoneEditor = selZone && (
+  const zoneEditor = selZone && (selZone.kind === 'product' ? (
+                  // Kort custom-whole-product-correctable: the ground's outline, corrected by hand.
+                  <div className="mt-2 p-2 rounded bg-[var(--bg-2)]" data-custom-product-shape>
+                    <p className="text-[11px] text-[var(--fg-2)] leading-snug mb-2">{s.productShapeHint}</p>
+                    <div className="mb-1.5" data-custom-brush>
+                      <div className="pl-segmented mb-1.5 w-full">
+                        <button type="button" className={brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: true }))} data-custom-brush-erase>{s.productErase}</button>
+                        <button type="button" className={!brush.erase ? 'active' : ''} onClick={() => setBrush((b) => ({ ...b, erase: false }))}>{s.productAdd}</button>
+                      </div>
+                      <Slider label={s.brushSize} value={brush.size} min={4} max={400} onChange={(v) => setBrush((b) => ({ ...b, size: v }))} suffix=" px" />
+                    </div>
+                    <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-2"><input type="checkbox" checked={showZones} onChange={(e) => setShowZones(e.target.checked)} />{s.showZone}</label>
+                    <div className="flex gap-3 text-[11px]">
+                      <button type="button" className="underline text-[var(--fg-2)]" onClick={() => stepHistory(-1)} disabled={!canUndo}>{s.undo}</button>
+                      <button type="button" className="underline text-[var(--fg-2)]" onClick={() => setSelected(null)}>{s.doneZone}</button>
+                      <button type="button" className="underline text-[var(--fg-2)] ml-auto" disabled={!recipe.productZone?.strokes?.length} onClick={() => patch((r) => { if (r.productZone) r.productZone.strokes = []; return r; })} data-custom-product-reset>{s.productReset}</button>
+                    </div>
+                  </div>
+  ) : (
                   <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
                     <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
                     {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
@@ -2397,7 +2423,7 @@ export default function CustomStudioPage() {
                       <button type="button" className="underline text-red-500 ml-auto" onClick={() => removeZone(selZone.id)}>{s.remove}</button>
                     </div>
                   </div>
-  );
+  ));
 
   /** The one primary action: save as a product when it has a name, else ask for the name where it is typed. */
   const toCatalog = () => {
@@ -2458,7 +2484,7 @@ export default function CustomStudioPage() {
           style={(spaceHeld || aiBusy || polishBusy) ? { cursor: stageCursor } : undefined}
           data-custom-stage
         >
-          {recipe.photo && !picking && barAt && (selLayer || selZone) && (
+          {recipe.photo && !picking && barAt && (selLayer || (selZone && selZone.kind !== 'product')) && (
             <SelectedBar s={s} at={barPos || BAR_DOCK} layer={selLayer} zone={selZone} swatches={barSwatches}
               setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} onSmooth={smoothEdge} onFit={fitZone} onMove={moveBar} />
           )}
@@ -2474,7 +2500,7 @@ export default function CustomStudioPage() {
             </div>
           )}
           {recipe.photo && !picking && (
-            <ToolPalette s={s} tool={selZone ? (selZone.kind || 'wand') : 'select'} onPick={pickTool}
+            <ToolPalette s={s} tool={selZone ? (selZone.kind === 'product' ? 'paint' : (selZone.kind || 'wand')) : 'select'} onPick={pickTool}
               onFindParts={findParts} findBusy={aiBusy} partsOpen={!!parts} />
           )}
           {recipe.photo && !picking ? (
@@ -2635,7 +2661,7 @@ export default function CustomStudioPage() {
           )}
           {parts && <p className="text-[11px] text-[var(--fg-2)] leading-snug mb-1.5">{s.partsPick}</p>}
           <div className="flex flex-col gap-1">
-            {(recipe.photo ? [{ ...PRODUCT_ZONE, name: s.productArea }, ...recipe.zones] : []).map((z) => {
+            {(recipe.photo ? [{ ...productZoneOf(recipe), name: s.productArea }, ...recipe.zones] : []).map((z) => {
               const open = activeArea === z.id;
               const isProduct = z.id === PRODUCT_ZONE.id;
               const fills = layersOfArea(z.id);
@@ -2674,9 +2700,9 @@ export default function CustomStudioPage() {
                         <AddMenu label={s.addTo.replace('{0}', isProduct ? s.addToProduct : z.name)} s={s}
                           items={[['color', s.addColor, isProduct ? s.addColorProductTip : null], ['logo', s.addLogo, null], ['pattern', s.addPattern, null]]}
                           onPick={(kind) => addLayer(kind, z.id)} />
-                      {!isProduct && (
+                      {(
                       <div data-custom-area-shape className="mt-1 pt-1 border-t border-[var(--line)]">
-                        <button type="button" onClick={() => setSelected(selZone?.id === z.id ? null : { type: 'zone', id: z.id })} aria-expanded={selZone?.id === z.id}
+                        <button type="button" onClick={() => { if (isProduct && selZone?.id !== z.id) setBrush((b) => ({ ...b, erase: true })); setSelected(selZone?.id === z.id ? null : { type: 'zone', id: z.id }); }} aria-expanded={selZone?.id === z.id}
                           className={`w-full flex items-center gap-1.5 text-left text-[12px] px-2 py-1.5 rounded ${selZone?.id === z.id ? 'bg-[var(--bg-3)] text-[var(--fg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-3)]'}`}>
                           <span>{s.areaShape}</span>
                           <span className="text-[var(--fg-3)] truncate flex-1">· {shapeSummary(z)}</span>

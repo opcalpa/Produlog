@@ -366,6 +366,15 @@ created: 2026-11-10
 ### Läge 2026-11-10 (produlog-4c, Opus)
 EJ BYGGT. Nästa Opus-kort i ordningen Calle godkände (efter `custom-polish-gates-mark-only`, live ec4b1a2). Börja med att läsa hur `PRODUCT_ZONE` och `cache.zone` byggs (compose.js, mask.js `productMask`), och `addZone('product')` (base:'product') som redan finns.
 
+
+### Läge 2026-11-10 kväll (produlog-4c, Opus) — skiva 1 BYGGD, skiva 2 (SAM-start) väntar på omdöme
+**Byggt:** `recipe.productZone = { strokes, aiPts? }`; `productZoneOf(recipe)` (compose.js) ger Hela produkten med rättningarna, id/kind fasta; `editableZone(r, id)` är skrivvägen (setZone + penseldraget). `zoneMask` för product: `aiPts` → polygon, annars flood-fill; strokes/smooth som andra ytor. Cache-nyckeln har `aiPts`. Trädet: Hela produkten har nu raden "Formen · hittad automatiskt · N penseldrag"; öppnad = penseln med "Sudda bort från produkten" förvald (Alt lägger till), storlek, Visa ytan, Ångra, Klar, "Ta bort mina rättningar". Inga Jämna/Passa/✨/kant/ta bort för grunden; markeringsraden visas inte för den. Ett annat verktyg i handen gör en ny yta. Nytt foto nollar rättningarna. `renderKey` + `designKeyOf` tar med productZone (designKeyOf bara när rättad, så gamla puts inte blir inaktuella). Tester: 3 enhet + 1 e2e (sudda → receptet har 1 erase-drag, ingen ny yta, raden säger 1 penseldrag, Ta bort mina rättningar → 0).
+**Inte byggt, fråga för omdömesmodellen (skiva 2, SAM-startmask "tyst vid foto-laddning"):** mätt i koden: (a) SlimSAM q8 + transformers från CDN laddas då för VARJE besök i studion, också de som aldrig rör en yta; (b) att skriva `aiPts` tyst ändrar Hela produkten i gamla recept och gör deras puts inaktuell (designKeyOf); (c) ett polygon på ≤60–120 punkter klipper produktens kant grövre än flood-fillens pixlar. Förslag att döma: `aiPts` som SNITT med flood-fill (flood ∧ växt polygon), körs när man öppnar Formen eller trycker "✨ Låt AI hitta produktens kant" i den, aldrig tyst.
+
+### Läge 2026-11-10
+skiva 2 (AI-startmask) väntar på omdömesmodellen, se Läge kväll
+
+
 ---
 id: custom-find-parts-clear-and-findable
 status: todo
