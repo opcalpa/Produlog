@@ -466,7 +466,7 @@ Byggt i bb20307: `cleanRecolour` släpper igenom `edge` (exact/part), `recolourP
 
 ---
 id: custom-polish-trust-pro-or-tools
-status: todo
+status: done
 priority: P1
 tags: [custom, ai, strategi, reflektion]
 created: 2026-11-10
@@ -514,6 +514,7 @@ created: 2026-11-10
 
 ### Läge 2026-11-10 kväll (produlog-4c, Opus)
 Byggt enligt domen: `polishNow` visar `canvasOf(theirs)` (registrerat), kvar som grindar bara `frame` och "fotot tillbaka". Måtten (märken agree/drift, paneler dist/kept, spill, recoloured, invented, held) räknas och sparas i `__produlogLastPolish` (`gates`, `marks`, `panels`, `warn`) och i `CUSTOM_AI_ZONE` (`warn`, `agree`, `panelsHeld`). Statusraden: `polishCheck` när `warn`. Strängarna `polishPutBack`, `polishDrift`, `polishLogoExact` borta; `polishHint`/`realHint`/`realHintFirst` lovar inte längre "står kvar exakt". Importerna `pasteBack`, `keepColour`, `relight`, `snapToPalette`, `backToPhoto`, `DRIFT_LIMIT` används inte längre i studion (funktionerna och deras enhetstester står kvar). Ny e2e: gråskalesvar → canvasen = svarets pixlar, varningen syns.
+Live fd9267c (CI, edge-guards, Pages gröna; strängen i den serverade bundlen). **Riktig körning i prod 2026-11-10 (fall A, Pro via custom-bakeoff med den deployade prompten, ≈0,15 USD):** loggan navy med gul flagga (förr svart skiva), vinrött läder med korn, navy hälflik och mocka; `warn: false` (agree 0,85, paneler dist 20–24). Bilder: `evals/custom-real/shots/angles-prod/A-contour-vit-sida/fore-efter.png` (foto · karta · studion förr · studion nu) och `loggan-narbild.png`. Replay av B i prod gjordes inte; B:s vita rand kom från `recoloured`, som inte längre rör bilden. **Done.**
 
 ---
 id: custom-polish-keep-history
@@ -542,15 +543,12 @@ Med grindarna borta (kort `custom-polish-trust-pro-or-tools`) är varje Pro-svar
 
 ---
 id: custom-polish-colour-as-instruction
-status: doing
+status: done
 priority: P1
 tags: [custom, ai, fal, eval]
 created: 2026-11-10
-owner: produlog-4c [399bee]
-claimed: 2026-11-10 15:46
 ---
 ## Putsen: en färgad yta skickas som INSTRUKTION på fotot, inte som en platta att retuschera
-Rör: src/components/customizer/CustomStudioPage.jsx, src/components/customizer/strings.js, tests/e2e/custom*, BACKLOG.md
 
 **Calle 2026-11-10 kl. 14:13:** "minns dessutom fix av helfärgad sida från Pro som du delade i förra session, tyckte inte det såg imponerande ut likt tidigare Pro och seedream bilder som såg äkta ut! även fast kanske olika vinklar"
 
