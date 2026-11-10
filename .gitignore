@@ -44,3 +44,7 @@ evals/design-judge/anchors/**/.DS_Store
 # custom-real-product-judge: bilderna och domcachen är lokala
 evals/custom-real/shots/
 evals/custom-real/cache/
+
+# Kort custom-polish-model-bakeoff: bake-off-fall med kunders foton stannar lokalt
+evals/custom-real/shots/tour-*/
+evals/custom-real/shots/*/input-*.png

@@ -357,6 +357,10 @@ created: 2026-11-10
 3. Vinnaren kopplas in i `custom-polish` som första modell i kedjan bakom `FAL_KEY` (Gemini som reserv), samma klientgrindar. Ingen ändring i klienten om svaret är en bild i samma storlek.
 **Calle gör:** skapar konto på fal.ai, lägger till lite kredit (~10 USD räcker för bake-off), skapar en API-nyckel och lägger den lokalt i `.env.local` som `FAL_KEY=...` (och senare i Supabase: `supabase secrets set FAL_KEY=... --remote=ouobcxtqrpwilwoscqsq`).
 
+
+### Läge 2026-11-10 (produlog-4c, Opus)
+Verktyget byggt, väntar på deploy + nyckelns namn. `supabase/functions/custom-bakeoff` (fal.run/<modell-id>, designen först + fotot, prompten från skriptet, tak 30/dygn och 150/månad, läser `FAL_KEY` eller `FALAI_API_KEY`). `evals/custom-real/bakeoff.mjs capture <fall>` fångar studions äkta indata ur Chrome :9003 (avlyssnar custom-polish, ingen kvot), `run <fall>` kör modellerna och lägger <modell>.png bredvid sketch.png, sedan `run.mjs --case <fall>` (domaren). Fall `tour-demo` fångat (1195×1536, 4:5). Kunders foton i shots/ är gitignorerade. Secreten heter i dag `FALAI_API_KEY=` (likhetstecknet ingår i namnet) och måste läggas om.
+
 ---
 id: custom-save-means-four-things
 status: done
