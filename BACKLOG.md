@@ -443,12 +443,15 @@ created: 2026-11-10
 
 ---
 id: custom-recolour-edge-to-prompt
-status: todo
+status: doing
 priority: P1
 tags: [custom, ai, fal, edge]
 created: 2026-11-10
+owner: produlog-4c [399bee]
+claimed: 2026-11-10 21:21
 ---
 ## Kanten på ytan (Exakt / Söm / Mjuk) når AI:n
+Rör: supabase/functions/_shared/recolour.js, src/components/customizer/CustomStudioPage.jsx, src/components/customizer/strings.js, tests/unit/recolourPrompt.test.js, BACKLOG.md
 
 **Mätt 2026-11-10 (fall C, Contour mörkbrun):** en liten yta "Hälflik" på hälen, vinröd → Pro färgade hela bakpanelen. Rätt enligt prompten ("the colour fills the whole part the map touches and ends at that part's own seams"), fel mot avsikten. Ytan har redan kontrollen **Kant** (`zone.edge` = soft | seam | print, inspektorn `CustomStudioPage.jsx:2480`), men `recolourList` skickar bara `{ part, hex }` och `recolourPrompt` säger alltid "till sömmarna". Handarbetsgrinden baklänges: kontrollen finns, värdet når inte resultatet.
 
@@ -460,6 +463,9 @@ created: 2026-11-10
 - Bake-off (0,15 USD): fall C igen med "Hälflik" som exact → fläcken stannar på hälen. Spara i `angles/C-contour-brun-sida/pro-exact.png`.
 - UI: ingen ny kontroll. Hjälptexten för Kant = Exakt (`edgeHints.print`) får en rad till: "AI:n färgar exakt den här formen, inte hela delen."
 - PLG: yta = Kant-raden (finns), gest = valet Exakt, tillstånd = ytan markerad, mätning = `CUSTOM_EDGE_SET` (finns) + `recolour` i polish-händelsen får `exact: n`.
+
+### Läge 2026-11-10 kväll (produlog-4c, Opus)
+Byggt i bb20307: `cleanRecolour` släpper igenom `edge` (exact/part), `recolourPrompt` delar listan, `recolourList` skickar `exact` för Kant = Tryckt, hjälptexten för Tryckt säger "AI:n färgar exakt den här formen, inte hela delen", polish-händelsen får `exact: n`. Enhetstest: 9/9. **Bake-off fall C (0,15 USD, via custom-bakeoff med den nya prompten): vinrött stannar på hälfliken**, bakpanelen förblir brun. Bild: `evals/custom-real/shots/angles/C-contour-brun-sida/exakt-jamforelse.png` (foto · karta · Pro förr · Pro med Exakt). Edge `custom-polish` deployad av Calle 2026-11-10 kväll.
 
 ---
 id: custom-polish-trust-pro-or-tools
@@ -508,6 +514,9 @@ created: 2026-11-10
 - Tester: enhetstesterna för grindfunktionerna står kvar (funktionerna lever som mått). Ny e2e (replay, ingen kvot): svaret är vår karta med loggan ritad 40 px åt höger och en extra gul prick i kragen → canvasen visar svarets pixlar på båda ställena (ingen tillbakaklistring), statusraden innehåller "Kolla loggan", `[data-custom-polish-toggle]` finns. Befintligt e2e "AI-bilden tappas inte" ska gå grönt oförändrat. Hela e2e-sviten före push.
 - PLG: ingen ny förmåga, bara ärligare copy. WOW: inspektorsektion efter första resultatet, ingen förstavy. Skyddsräcke 1: manuellt läge orört.
 - Verifiering i prod: replay av `angles/A-contour-vit-sida/pro-raa.png` i prod-studion → loggan navy med gul flagga (inte svart); `angles/B-tour-vit-bakifran/pro-raa.png` → ingen vit rand vid hälen. Sedan EN riktig körning på fall A (0,15 USD) för att se att vägen håller utan replay. Sedan `done` på detta kort OCH på `custom-polish-colour-as-instruction` (Goatlane-fotot är kört: A, B och C är Goatlanes egna foton).
+
+### Läge 2026-11-10 kväll (produlog-4c, Opus)
+Byggt enligt domen: `polishNow` visar `canvasOf(theirs)` (registrerat), kvar som grindar bara `frame` och "fotot tillbaka". Måtten (märken agree/drift, paneler dist/kept, spill, recoloured, invented, held) räknas och sparas i `__produlogLastPolish` (`gates`, `marks`, `panels`, `warn`) och i `CUSTOM_AI_ZONE` (`warn`, `agree`, `panelsHeld`). Statusraden: `polishCheck` när `warn`. Strängarna `polishPutBack`, `polishDrift`, `polishLogoExact` borta; `polishHint`/`realHint`/`realHintFirst` lovar inte längre "står kvar exakt". Importerna `pasteBack`, `keepColour`, `relight`, `snapToPalette`, `backToPhoto`, `DRIFT_LIMIT` används inte längre i studion (funktionerna och deras enhetstester står kvar). Ny e2e: gråskalesvar → canvasen = svarets pixlar, varningen syns.
 
 ---
 id: custom-polish-keep-history

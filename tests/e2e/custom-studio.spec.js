@@ -556,3 +556,68 @@ test('AI-bilden tappas inte: klick behåller den, en ändring döljer den med en
   await page.keyboard.press('ControlOrMeta+z');
   await expect(page.locator('[data-custom-polish-stale]')).toBeVisible();
 });
+
+// Kort custom-polish-trust-pro-or-tools (dom 2026-11-10): Pros svar visas rakt. Svaret här är
+// designen i gråskala, alltså fel färg på både loggan och panelerna. Förr klistrade grindarna
+// tillbaka vår logga och våra färger; nu står AI:ns pixlar kvar och statusraden varnar.
+test('AI-svaret visas rakt: inga tillbakaklistrade pixlar, en varning när loggan eller färgerna ändrats', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.route(/functions\/v1\/custom-polish/, async (route) => {
+    const body = JSON.parse(route.request().postData() || '{}');
+    const src = body.recolour ? body.originalBase64 : body.imageBase64;
+    const grey = await page.evaluate(async (u) => {
+      const im = new Image(); im.src = u; await im.decode();
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const x = c.getContext('2d'); x.filter = 'grayscale(1)'; x.drawImage(im, 0, 0);
+      return c.toDataURL('image/png');
+    }, src);
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ image: grey, model: 'mock' }) });
+  });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.endsWith('pl-custom-studio-v1'));
+    const r = JSON.parse(localStorage.getItem(k));
+    const g = document.createElement('canvas'); g.width = 8; g.height = 8;
+    const ctx = g.getContext('2d'); ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, 8, 8);
+    r.zones.forEach((z) => { z.aiFrom = 'make-real'; });
+    r.surface = { ...(r.surface || {}), depth: g.toDataURL('image/png') };
+    localStorage.setItem(k, JSON.stringify(r));
+  });
+  await page.reload();
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+
+  await page.getByRole('button', { name: /^(Gör den riktig|Make it real)/ }).click();
+  await page.locator('[data-custom-make-real]').click();
+  await expect(page.locator('[data-custom-polish-toggle]')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Kolla loggan och färgerna|Check the logo and colours/)).toBeVisible();
+
+  // Canvasen = AI:ns (registrerade) svar, pixel för pixel; långt från vår design.
+  const diff = await page.evaluate(async () => {
+    const c = document.querySelector('[data-custom-canvas]');
+    const shown = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const read = async (u) => {
+      const im = new Image(); im.src = u; await im.decode();
+      const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
+      const x = t.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height);
+      return x.getImageData(0, 0, c.width, c.height).data;
+    };
+    const lp = window.__produlogLastPolish;
+    // Pixels that differ clearly (the logo's and panels' colour vs their grey).
+    const off = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 45) n++; return n; };
+    return { toAnswer: off(shown, await read(lp.aligned)), toOurs: off(shown, await read(lp.ours)), warn: lp.warn };
+  });
+  expect(diff.warn).toBe(true);
+  expect(diff.toAnswer).toBeLessThan(50);
+  expect(diff.toOurs).toBeGreaterThan(1000);
+});
