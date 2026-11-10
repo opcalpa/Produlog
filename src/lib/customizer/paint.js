@@ -150,12 +150,17 @@ export function pasteBack(ours, theirs, alpha) {
  * colours where our picture had something else. Returns a 0/255 mask to grow
  * and paste back. `palette` = [[r,g,b], …] from the customer's logos.
  */
-export function inventedMarks(ours, theirs, alpha, palette, { near = 45, changed = 70 } = {}) {
+export function inventedMarks(ours, theirs, alpha, palette, { near = 45, changed = 70, base = null, photo = 24, slack = 8 } = {}) {
   const out = new Uint8Array(alpha.length);
   if (!palette.length) return out;
   const o = ours.data; const t = theirs.data;
+  const w = theirs.width; const h = theirs.height;
   for (let p = 0, i = 0; p < alpha.length; p++, i += 4) {
     if (alpha[p] > 127) continue;
+    // Kort custom-polish-gates-mark-only: going back to the PHOTO is never an invention
+    // (Pro left the laces white under a rough burgundy outline; that was the point).
+    // Near the photo within a few px: the answer is lined up by its box, not to the pixel.
+    if (base && nearPhoto(t, base, i, p % w, (p / w) | 0, w, h, photo, slack)) continue;
     const dr = t[i] - o[i]; const dg = t[i + 1] - o[i + 1]; const db = t[i + 2] - o[i + 2];
     if (Math.sqrt(dr * dr + dg * dg + db * db) < changed) continue;
     for (const [r, g, b] of palette) {
@@ -164,6 +169,20 @@ export function inventedMarks(ours, theirs, alpha, palette, { near = 45, changed
     }
   }
   return out;
+}
+
+/** Is the AI's pixel the photo's, here or within `slack` px (registration is not exact)? */
+function nearPhoto(t, base, i, x, y, w, h, photo, slack) {
+  const b = base.data;
+  for (let dy = -slack; dy <= slack; dy += slack) {
+    const yy = y + dy; if (yy < 0 || yy >= h) continue;
+    for (let dx = -slack; dx <= slack; dx += slack) {
+      const xx = x + dx; if (xx < 0 || xx >= w) continue;
+      const j = (yy * w + xx) * 4;
+      if (Math.hypot(t[i] - b[j], t[i + 1] - b[j + 1], t[i + 2] - b[j + 2]) < photo) return true;
+    }
+  }
+  return false;
 }
 
 /** Above this mean distance in the logo zones the AI changed the customer's mark. */
@@ -438,4 +457,35 @@ export function registerBoxes(ours, theirs, W, H) {
   const sx = theirs.w / ours.w; const sy = theirs.h / ours.h;
   const shape = Math.abs(sx / sy - 1);
   return { x: theirs.x - ours.x * sx, y: theirs.y - ours.y * sy, w: W * sx, h: H * sy, shape };
+}
+
+/**
+ * Kort custom-polish-gates-mark-only: a colour panel is judged as a PANEL. Mean colour of
+ * the AI's pixels and ours inside `mask`, leaving out where the AI went back to the photo
+ * (`base`). Returns { dist, kept } — dist = RGB distance of the two means (0..441),
+ * kept = share of the panel the AI coloured (not the photo). null when nothing to judge.
+ */
+export function panelColourMatch(ours, theirs, base, mask, { photo = 24 } = {}) {
+  const o = ours.data; const t = theirs.data; const b = base.data;
+  let n = 0; let all = 0; const so = [0, 0, 0]; const st = [0, 0, 0];
+  for (let p = 0, i = 0; p < mask.length; p++, i += 4) {
+    if (mask[p] < 128) continue;
+    all++;
+    if (Math.hypot(t[i] - b[i], t[i + 1] - b[i + 1], t[i + 2] - b[i + 2]) < photo) continue;
+    for (let c = 0; c < 3; c++) { so[c] += o[i + c]; st[c] += t[i + c]; }
+    n++;
+  }
+  if (!n) return null;
+  return { dist: Math.hypot(so[0] / n - st[0] / n, so[1] / n - st[1] / n, so[2] / n - st[2] / n), kept: n / all };
+}
+
+/** Where the AI's answer is the photo again (RGB distance < `photo`): 0/255 inside `mask`. */
+export function backToPhoto(theirs, base, mask, { photo = 24 } = {}) {
+  const out = new Uint8Array(mask.length);
+  const t = theirs.data; const b = base.data;
+  for (let p = 0, i = 0; p < mask.length; p++, i += 4) {
+    if (mask[p] < 128) continue;
+    if (Math.hypot(t[i] - b[i], t[i + 1] - b[i + 1], t[i + 2] - b[i + 2]) < photo) out[p] = 255;
+  }
+  return out;
 }

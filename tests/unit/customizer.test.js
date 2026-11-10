@@ -963,3 +963,32 @@ describe('the AI answer is lined up with ours (kort custom-polish-register)', ()
     expect(registerBoxes(ours, squashed, 100, 80).shape).toBeGreaterThan(0.05);
   });
 });
+
+import { panelColourMatch, backToPhoto, inventedMarks as inventedMarks2 } from '../../src/lib/customizer/paint.js';
+
+describe('putsens grindar: veto bara på märket (kort custom-polish-gates-mark-only)', () => {
+  const img = (w, h, f) => { const data = new Uint8ClampedArray(w * h * 4); for (let p = 0; p < w * h; p++) { const c = f(p % w, Math.floor(p / w)); data.set([...c, 255], p * 4); } return { width: w, height: h, data }; };
+  const W = 20; const H = 10;
+  const photo = img(W, H, () => [240, 240, 240]);             // white shoe
+  const ours = img(W, H, (x) => (x < 15 ? [110, 30, 45] : [240, 240, 240])); // flat burgundy, rough outline over the laces (x 10..14)
+  const pro = img(W, H, (x) => (x < 10 ? [100, 28, 40] : [240, 240, 240]));  // Pro: burgundy to the seam at x 10, laces white (= photo)
+  const mask = new Uint8Array(W * H); for (let p = 0; p < mask.length; p++) mask[p] = (p % W) < 15 ? 255 : 0;
+  it('going back to the photo is never an invented mark', () => {
+    const before = inventedMarks2(ours, pro, new Uint8Array(W * H), [[240, 240, 240]]);
+    expect(before.some((v) => v)).toBe(true); // the old gate: white laces = "invented"
+    const after = inventedMarks2(ours, pro, new Uint8Array(W * H), [[240, 240, 240]], { base: photo });
+    expect(after.some((v) => v)).toBe(false);
+  });
+  it('a panel in our colour is kept as the AI made it; the part back to the photo is found', () => {
+    const m = panelColourMatch(ours, pro, photo, mask);
+    expect(m.dist).toBeLessThan(40);
+    expect(m.kept).toBeCloseTo(10 / 15, 2);
+    const back = backToPhoto(pro, photo, mask);
+    expect(back[5 * W + 12]).toBe(255); // a lace pixel
+    expect(back[5 * W + 3]).toBe(0);    // the leather
+  });
+  it('a panel in the wrong colour is not a match', () => {
+    const navy = img(W, H, (x) => (x < 10 ? [30, 50, 95] : [240, 240, 240]));
+    expect(panelColourMatch(ours, navy, photo, mask).dist).toBeGreaterThan(40);
+  });
+});

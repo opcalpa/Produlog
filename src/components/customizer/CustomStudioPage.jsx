@@ -33,7 +33,7 @@ import { maskToPolygon, pickParts, smoothContour, simplifyClosed, partPrompts } 
 import { logosInUse, swapLogo, clubColours } from '../../lib/customizer/club';
 import TryLinkQr from './TryLinkQr';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
-import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight, snapToPalette, markAgreement, meanColour, requestParts, productBox, registerBoxes } from '../../lib/customizer/polish';
+import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour, recolouredMask, relight, snapToPalette, markAgreement, meanColour, requestParts, productBox, registerBoxes, panelColourMatch, backToPhoto } from '../../lib/customizer/polish';
 import { nearestAspect, padToAspect, hexToRgb } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
@@ -1798,7 +1798,8 @@ export default function CustomStudioPage() {
       // Diagnostic (window.__produlog*): the AI's raw answer and our design, to see why a mark fell.
       try {
         const oc = document.createElement('canvas'); oc.width = W; oc.height = H; oc.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(ours.data), W, H), 0, 0);
-        window.__produlogLastPolish = { answer: res.image, cropped: crop.toDataURL('image/jpeg', 0.85), ours: oc.toDataURL('image/jpeg', 0.85) };
+        const ac = document.createElement('canvas'); ac.width = W; ac.height = H; ac.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(theirs.data), W, H), 0, 0);
+        window.__produlogLastPolish = { answer: res.image, cropped: crop.toDataURL('image/jpeg', 0.85), aligned: ac.toDataURL('image/png'), ours: oc.toDataURL('image/png'), reg };
       } catch (err) { window.__produlogLastPolish = { error: String(err) }; }
       // Skyddsräcke v2 (kort custom-polish-pattern-follows-surface): the customer's MARK is
       // the logo (a logo layer, or a pattern made of the logo); that comes back exactly.
@@ -1868,11 +1869,26 @@ export default function CustomStudioPage() {
       // The colour is the customer's too (Calle 2026-11-06: the AI repainted half a navy
       // panel white). Inside a colour area the AI only brings light (keepColour), except
       // under a generic pattern, where the pattern's own colour snap does that job.
+      // Kort custom-polish-gates-mark-only (mätt 2026-11-10, tour-side): the customer drew a
+      // rough outline and meant "this part in burgundy"; Pro coloured the part, stopped at the
+      // seam and left the laces white. So a colour panel is judged as a PANEL: when the AI's
+      // mean colour is near ours, its pixels stay (light, grain, edge); where it went back to
+      // the photo inside our outline, the photo wins. Only a panel in the WRONG colour is held.
       const cmask = new Uint8Array(W * H);
+      const keptMask = new Uint8Array(W * H); // panels judged right as a whole: the AI's pixels stand
+      const panels = [];
       for (const l of vis) {
         if (l.kind !== 'color') continue;
         const z = zoneById(recipe, l.zone); if (!z) continue;
-        const m = cache.zone(z).mask; for (let p = 0; p < m.length; p++) if (m[p] > cmask[p] && !(freeMask[p] > 127)) cmask[p] = m[p];
+        const m = cache.zone(z).mask;
+        const own = new Uint8Array(W * H); for (let p = 0; p < m.length; p++) own[p] = freeMask[p] > 127 ? 0 : m[p];
+        const match = panelColourMatch(ours, theirs, cache.base, own);
+        const kept = !!match && match.dist < 40;
+        panels.push({ id: l.id, kind: 'color', dist: match ? Math.round(match.dist) : null, coloured: match ? Math.round(match.kept * 100) / 100 : 0, kept });
+        if (kept) { for (let p = 0; p < own.length; p++) if (own[p] > keptMask[p]) keptMask[p] = own[p]; continue; }
+        // Held (wrong colour): ours comes back, except where the AI went back to the photo.
+        const photoAgain = backToPhoto(theirs, cache.base, own);
+        for (let p = 0; p < own.length; p++) if (own[p] > cmask[p] && !photoAgain[p]) cmask[p] = own[p];
       }
       let lit = keepColour(ours, theirs, featherMask(cmask, W, H, 3));
       // Generic patterns: the AI's print, in the pattern's colours (plus any colour layer
@@ -1892,7 +1908,13 @@ export default function CustomStudioPage() {
       // The rest of the product is the customer's too: where the AI changed the COLOUR of
       // a part nobody drew (the photo's navy heel tab painted white), our colour comes back.
       const productMask = cache.zone(PRODUCT_ZONE).mask;
-      const recolScope = new Uint8Array(W * H); for (let p = 0; p < recolScope.length; p++) recolScope[p] = freeMask[p] > 127 ? 0 : productMask[p];
+      // Only where NOBODY drew (ours = the photo): a drawn panel was judged above.
+      const recolScope = new Uint8Array(W * H);
+      { const o = ours.data; const b0 = cache.base.data;
+        for (let p = 0, i = 0; p < recolScope.length; p++, i += 4) {
+          if (freeMask[p] > 127 || cmask[p] > 127) continue;
+          if (Math.hypot(o[i] - b0[i], o[i + 1] - b0[i + 1], o[i + 2] - b0[i + 2]) < 24) recolScope[p] = productMask[p];
+        } }
       const recol = recolouredMask(ours, lit, recolScope);
       let recoloured = 0; for (let p = 0; p < recol.length; p++) if (recol[p]) recoloured++;
       if (recoloured) lit = keepColour(ours, lit, featherMask(growMask(recol, W, H, 2), W, H, 3));
@@ -1902,12 +1924,13 @@ export default function CustomStudioPage() {
         ...vis.filter((l) => l.kind === 'color' && l.color).map((l) => l.color),
       ])].map(hexToRgb);
       const known = new Uint8Array(W * H);
-      for (let p = 0; p < known.length; p++) known[p] = Math.max(alpha[p], inkA[p], cmask[p], freeMask[p]);
-      const invented = inventedMarks(ours, theirs, known, pal);
+      for (let p = 0; p < known.length; p++) known[p] = Math.max(alpha[p], inkA[p], cmask[p], freeMask[p], keptMask[p]);
+      const invented = inventedMarks(ours, theirs, known, pal, { base: cache.base });
       const inventedPx = invented.reduce((n, v) => n + (v ? 1 : 0), 0);
       if (inventedPx) {
         const m = featherMask(growMask(invented, W, H, Math.max(6, Math.round(W / 120))), W, H, 2);
-        for (let p = 0; p < m.length; p++) if (m[p] > alpha[p]) alpha[p] = m[p];
+        // …but never into a panel judged right as a whole (its grown edge ate Pro's seam).
+        for (let p = 0; p < m.length; p++) if (m[p] > alpha[p] && !(keptMask[p] > 127)) alpha[p] = m[p];
       }
       let baked = pasteBack(ours, lit, alpha);
       if (panelSoft.some((v) => v)) baked = relight(ours, lit, panelSoft, { onto: baked });
@@ -1926,10 +1949,12 @@ export default function CustomStudioPage() {
       }
       const img = canvasOf(baked);
       try { window.__produlogLastPolish = { ...(window.__produlogLastPolish || {}), marks }; } catch { /* diagnostics only */ }
-      setPolish({ key, img, drift: false, moved: drift || inventedPx > W * H * 0.0005, invented: inventedPx, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks });
+      const putBack = marks.some((m) => !m.print);
+      try { window.__produlogLastPolish = { ...(window.__produlogLastPolish || {}), marks, panels }; } catch { /* diagnostics only */ }
+      setPolish({ key, img, drift: false, moved: putBack, invented: inventedPx, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks, panels });
       setShowAi(true);
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', relit: true, marksPrinted: marks.filter((m) => m.print).length, marks: marks.length, note: !!polishNote.trim(), drift, invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
-      setStatus(frame ? s.polishFrame : (drift || inventedPx > W * H * 0.0005) ? s.polishPutBack : '');
+      setStatus(frame ? s.polishFrame : putBack ? s.polishPutBack : '');
     } catch (e) {
       console.warn('[custom] polish failed', e);
       setStatus(s.polishFailed);
@@ -2645,7 +2670,7 @@ export default function CustomStudioPage() {
 
         {recipe.photo && (
           <Section {...sec('polish')} title={s.secPolish} hint={`${recipe.surface?.depth ? s.realHint : s.realHintFirst} ${s.polishHint}`}>
-            <div data-custom-polish data-custom-polish-distance={polish?.distance ?? ''} data-custom-polish-size={polish?.size || ''} data-custom-polish-marks={polish?.marks ? JSON.stringify(polish.marks) : ''}>
+            <div data-custom-polish data-custom-polish-distance={polish?.distance ?? ''} data-custom-polish-size={polish?.size || ''} data-custom-polish-marks={polish?.marks ? JSON.stringify(polish.marks) : ''} data-custom-polish-panels={polish?.panels ? JSON.stringify(polish.panels) : ''}>
               {/* Kort custom-make-real-one-button: ONE button with two states (no finish yet or the
                   design changed = the whole job; a current finish = only a new finish), the
                   material as a quiet line, the rest behind ⋯. */}

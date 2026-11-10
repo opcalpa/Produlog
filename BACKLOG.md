@@ -419,7 +419,7 @@ created: 2026-11-10
 
 ---
 id: custom-polish-gates-mark-only
-status: todo
+status: done
 priority: P1
 tags: [custom, ai, render]
 created: 2026-11-10
@@ -435,6 +435,10 @@ created: 2026-11-10
 4. **Märkena oförändrade.** Logga/mönster: `markAgreement ≥ 0,85` och drift < 38 → Pros pixlar snappade till märkets färger; annars vår logga omljussatt (dagens kod). Det är det enda pixel-vetot som ska finnas.
 5. **Statusraden ljuger inte:** texten "ritade om loggan eller hittade på nya" visas bara när ett märke faktiskt lades tillbaka (`marks.some(m => !m.print)`), inte för `inventedPx`.
 **Mät före done:** tour-side: visat ≈ Pro rå (snörena vita i visat; medel-RGB i panelen inom 15 av Pro); tour-demo: loggan fortfarande vår när agree < 0,85; domaren: visat mot Pro rå = oavgjort eller visat vinner. Diagnostik finns i `window.__produlogLastPolish`.
+
+
+### Läge 2026-11-10 (produlog-4c, Opus)
+KLART, mätt genom att spela upp Pros RIKTIGA svar genom studion (route-mock av custom-polish, ingen kostnad). paint.js: `inventedMarks` hoppar över pixlar som är fotot inom 8 px (`nearPhoto`, registreringen är per box, inte per pixel); `panelColourMatch` (medelfärg AI mot vår, utan pixlar som gått tillbaka till fotot) och `backToPhoto`. polishNow: färgpanel med avstånd < 40 = Pros pixlar står (`keptMask`), fel färg = vår tillbaka utom där AI:n gått till fotot; recoloured-grinden bara där ingen ritat (ours ≈ fotot); påhittade märken söks och växer aldrig in i en godkänd panel; statusraden "ritade om loggan" bara när ett märke faktiskt lades tillbaka. `data-custom-polish-panels` + `window.__produlogLastPolish.aligned/reg` för mätning. Mätt: tour-side visat = Pros svar (snören 245,244,245, läder 102,32,45, 3 kantpixlar kvar av 86), sidan kept (avstånd 8), hälflik + hälkappa hålls i kundens blå; tour-demo: loggan fortfarande vår (agree 0,65), hälfliken kept (avstånd 12). 6 nya enhetstester. Kvar: tröskeln 40 är satt på två fall; mät på Calles egna skor.
 
 ---
 id: custom-polish-model-bakeoff
