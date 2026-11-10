@@ -443,15 +443,12 @@ created: 2026-11-10
 
 ---
 id: custom-recolour-edge-to-prompt
-status: doing
+status: done
 priority: P1
 tags: [custom, ai, fal, edge]
 created: 2026-11-10
-owner: produlog-4c [399bee]
-claimed: 2026-11-10 21:21
 ---
 ## Kanten på ytan (Exakt / Söm / Mjuk) når AI:n
-Rör: supabase/functions/_shared/recolour.js, src/components/customizer/CustomStudioPage.jsx, src/components/customizer/strings.js, tests/unit/recolourPrompt.test.js, BACKLOG.md
 
 **Mätt 2026-11-10 (fall C, Contour mörkbrun):** en liten yta "Hälflik" på hälen, vinröd → Pro färgade hela bakpanelen. Rätt enligt prompten ("the colour fills the whole part the map touches and ends at that part's own seams"), fel mot avsikten. Ytan har redan kontrollen **Kant** (`zone.edge` = soft | seam | print, inspektorn `CustomStudioPage.jsx:2480`), men `recolourList` skickar bara `{ part, hex }` och `recolourPrompt` säger alltid "till sömmarna". Handarbetsgrinden baklänges: kontrollen finns, värdet når inte resultatet.
 
