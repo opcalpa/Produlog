@@ -339,6 +339,20 @@ created: 2026-11-09
 KLART. (1) Raden ovanför det markerade: Täckning för färg, mönster och logga, Glans för färg (`data-custom-bar-slider`); Täckning även i färgens inspektor. (2) Klick på scenen utanför bilden = avmarkera. (3) ⋯ uppe till höger: Kopiera bilden (urklipp, ⌘V i mejl/chatt) · Dela bilden… (där webbläsaren kan dela filer) · Ladda ner som JPG (vit bakgrund) · PNG; filnamn = kundens/produktens namn; alltid den version som visas. Händelse `CUSTOM_EXPORT {how}`. PDF medvetet inte (en bild på en sida = JPG). (4) `fitToNeighbours` i `mask.js` (4 enhetstester): smala glipor (≤ 0,8 % av bilden) mot grannyta, produktkant eller söm i fotot fylls, växten stannar vid sömmar; ett smalt överlapp på grannen ges tillbaka. Knappen "Passa mot grannarna" i raden ovanför en yta och i Formen, ett ångra-steg, en lätt utjämning efteråt. Kvar (P3): röd hårlinje som visar gliporna innan man trycker; automatisk passning efter varje penseldrag om knappen visar sig rätt.
 
 ---
+id: custom-angle-views
+status: todo
+priority: P2
+tags: [custom, ai, fal, goatlane, reflektion]
+created: 2026-11-10
+---
+## Fler vinklar ur en designad bild (3/4 fram, 3/4 bak, ovanifrån)
+
+**Calle 2026-11-10:** "Seedream verkar kunna ändra vinkeln också med snyggt ljus/skuggning … en framtida version där man kan dra och vrida produkten … få 3–4 olika bilder från olika vinklar baserat på 1 input-bild som manipulerats."
+
+**Mätt (bake-off, fall tour-demo):** Nano Banana Pro ger tre konsekventa vinklar på ~20 s styck (0,15 USD/bild), Seedream hittar på detaljer. Bilderna: `evals/custom-real/shots/tour-demo/angles/`.
+**Öppna frågor för omdömesmodellen innan bygge:** (1) är vinklarna en försäljningsbild (mässan, klubbens offert) eller ett beslutsunderlag, och tål de då att baksidan är gissad? (2) relation till `custom-3d-turntable` (mesh per skomodell + vår deterministiska textur): vinklar via AI är billigare att bygga men loggan ritas om per bild; turntable håller loggan exakt. (3) gästen: hur många vinklar bjuder vi på (adoption före monetarisering, spec kommersiell-modell)? (4) grind: samma märkesgrind som putsen (loggan ska vara samma märke) går inte att köra pixel mot pixel på en ny vinkel; domaren eller en logga-likhetsmätning behövs.
+
+---
 id: custom-polish-model-bakeoff
 status: todo
 priority: P1
@@ -372,6 +386,12 @@ Fall `tour-demo` (exempelskon: marinblå hälflik + flaggloggan), samma PROMPT_T
 | bytedance/seedream/v4/edit | 31 s | FEL | verklig struktur men närbild; behöver `image_size {width,height}` som funktionen inte släpper igenom än |
 Domaren (2 körningar/par): nano-banana-45 > nano-banana > sketch. Loggan är platt i alla tre enligt domaren.
 **Slutsats:** modellen vi redan har är den bästa av de fyra på att HÅLLA designen; problemet var bildordningsbuggen, inte modellen. Inget byte till fal nu. Kvar att pröva (billigt): (1) Nano Banana Pro med en prompt som låser utsnittet hårdare ("same framing, the whole product visible, do not crop or zoom") eller med fotot borttaget; (2) Seedream med `image_size` (släpp igenom objektet i custom-bakeoff, ny deploy); (3) mät studions HELA kedja inloggad (putsen + klientgrindarna) på burgundy-skon, vilket fortfarande är mätregeln före varje omtag av putsen.
+
+
+### Läge 2026-11-10 eftermiddag (produlog-4c, Opus): Pro strikt + vinklar + kostnad
+- **Nano Banana Pro med låst utsnitt** (`prompts/strict-framing.txt`: "EXACTLY the same framing … never crop, zoom in"): håller nu utsnittet exakt (928×1152 vid 4:5). Domaren: nano-banana-45 slår pro-strict 4–0; pro-strict slår skissen 4–0. Skälet domaren ger: Pro behåller designens marinblå remsa längs hälkanten troget (designens eget spill), Nano Banana städar bort den till sömmen. Pro är alltså TROGNARE, Nano Banana "riktigare" enligt domaren. Calle såg Pro/Seedream som "otroligt bra" (närbilderna).
+- **Vinklar ur EN manipulerad bild** (`prompts/angle-*.txt`, bara designen, ingen referens): Pro ger konsekvent produkt i 3/4 fram, 3/4 bak och ovanifrån (hälflik + logga på rätt plats, ingen logga ovanifrån = rätt). Seedream hittar på (loggan på innersulan ovanifrån, svävande sko). → kort `custom-angle-views`.
+- **Kostnad per bild på fal (listpris, nov 2026):** Nano Banana (gemini-2.5-flash-image) ≈ 0,039 USD; Nano Banana Pro 0,15 USD (4K dubbelt); Seedream ≈ 0,03–0,035 USD; FLUX.2 pro ej mätt. Vår direkta Gemini ≈ 0,04 USD. En vinkelsats om fyra med Pro ≈ 0,60 USD. Hela bake-offen hittills ≈ 2 USD.
 
 ---
 id: custom-save-means-four-things
@@ -742,21 +762,22 @@ Plus de redan kortade: 1200-teckensklippet och "Alla 2" (`story-cut-midword-and-
 
 ---
 id: ingest-currency-param-fallback
-status: doing
+status: todo
 priority: P1
 tags: [ingest, currency, bug, outreach]
 created: 2026-11-06
-owner: produlog-a1 [d31dd5]
-claimed: 2026-11-06 14:13
 ---
 ## Svensk Shopify-butik importeras i USD: cookien räcker inte, `?currency=` gör det
-Rör: supabase/functions/_shared/storeCrawl.js supabase/functions/_shared/storeCascade.js tests/unit/storeCurrency.test.js
 
 **Mätt 2026-11-06 (outreach omgång 2, finelittleday.com):** meta.json säger SEK/SE, men products.json och cart.js svarar i USD (Shopify.currency active USD, rate 0.103). Omhämtningen med `localization=SE` (kort `ingest-price-currency-presentment`) ger fortfarande USD i den här butiken. `products.json?currency=SEK` ger 325/1195 (rätt, mot 27/121 USD) och `cart.js?currency=SEK` bekräftar SEK. Björk fungerar med båda vägarna.
 
 **Fix:** tredje steget i `storeCascade.js`: hjälpte inte cookien, hämta om med `?currency=<meta.currency>` på products.json och cart.js och verifiera mot kundvagnen som i dag. Testfall i `tests/unit/storeCurrency.test.js` för en butik där bara parametern fungerar.
 
 **End user:** en svensk butik får sina kronpriser i katalogen, var i världen vår server än står.
+
+### Läge 2026-11-10
+Koden pushad (1f9b234, test grönt) men EJ deployad: Calle kör ! supabase functions deploy ingest-store --project-ref ouobcxtqrpwilwoscqsq. Verifiera sedan: importera finelittleday.com → priser i SEK (325/1195, inte 27/121 USD). Samma deploy tar ut clipAtSentence för produktbeskrivningar (3a0e6fd). Därefter outreach: Fine Little Day (varumärket finns tomt på Calles konto) + Klong (skapa), mall v2, PDF ≤10 MB (shrinkpdf), utkast med bilaga via Chrome, se Outreach/README.md.
+
 
 ---
 id: story-cut-midword-and-contact-all

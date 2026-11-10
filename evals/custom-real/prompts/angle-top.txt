@@ -1,0 +1,4 @@
+Image 1 is a finished product with a custom design: colours, logos and patterns. Show THIS exact product as a real studio photograph from a top-down view from above, showing the laces and the toe.
+It must be the same product: the same model, materials, every colour in the same place, every logo the same mark (same shape, colours and size relative to the product) on the same part of the product. Do not add, remove or invent any logo, text, stripe or panel. Parts that are hidden in image 1 keep the colours of the nearest visible part of the same panel.
+Plain light grey studio background, soft natural shadow under the product, the whole product in frame.
+Return only the image.

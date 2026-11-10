@@ -71,12 +71,13 @@ if (cmd === 'capture') {
 
 if (cmd === 'run') {
   const src = readFileSync(join(repo, 'supabase/functions/custom-polish/index.ts'), 'utf8');
-  const prompt = src.match(/const PROMPT_TWO = `([\s\S]*?)`;/)[1];
+  // --prompt-file <fil> byter prompten (t.ex. vinklar); {material} ersätts inte, den läggs till.
+  const prompt = opt('--prompt-file', null) ? readFileSync(opt('--prompt-file'), 'utf8') : src.match(/const PROMPT_TWO = `([\s\S]*?)`;/)[1];
   const meta = existsSync(join(dir, 'input.json')) ? JSON.parse(readFileSync(join(dir, 'input.json'), 'utf8')) : {};
   const material = meta.material ? `\nThe product's main material is ${meta.material}.` : '';
   const toData = (f) => `data:image/png;base64,${readFileSync(f).toString('base64')}`;
   const design = toData(join(dir, 'input-design.png'));
-  const photo = existsSync(join(dir, 'input-photo.png')) ? toData(join(dir, 'input-photo.png')) : null;
+  const photo = !args.includes('--no-photo') && existsSync(join(dir, 'input-photo.png')) ? toData(join(dir, 'input-photo.png')) : null;
   const size = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', join(dir, 'input-design.png')]).toString();
   const W = +size.match(/pixelWidth: (\d+)/)[1]; const H = +size.match(/pixelHeight: (\d+)/)[1];
   const engines = (opt('--engines', '') || DEFAULT_ENGINES.join(',')).split(',').filter(Boolean);
@@ -94,8 +95,8 @@ if (cmd === 'run') {
     dataToFile(j.image, out);
     const raw = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', out]).toString();
     const rawSize = `${raw.match(/pixelWidth: (\d+)/)[1]}×${raw.match(/pixelHeight: (\d+)/)[1]}`;
-    // Same pixel grid as the design, so the judge compares like with like.
-    execFileSync('sips', ['-s', 'format', 'png', '-z', String(H), String(W), out, '--out', out], { stdio: 'ignore' });
+    // Same pixel grid as the design, so the judge compares like with like (not for new views).
+    if (!args.includes('--keep-size')) execFileSync('sips', ['-s', 'format', 'png', '-z', String(H), String(W), out, '--out', out], { stdio: 'ignore' });
     rows.push({ engine, ok: true, ms: j.ms, wall: Date.now() - t0, file: out, rawSize });
     console.log(engine, '✓', `${Math.round(j.ms / 1000)} s`, rawSize);
   }

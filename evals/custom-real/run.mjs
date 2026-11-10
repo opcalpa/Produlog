@@ -52,7 +52,7 @@ Answer ONLY with JSON: {"winner":"A"|"B"|"tie","why":"one sentence"}.`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function judge(aB64, bB64) {
   const body = {
-    model, max_tokens: 400, system: SYSTEM,
+    model, max_tokens: 800, system: SYSTEM,
     messages: [{ role: 'user', content: [
       { type: 'text', text: 'Picture A:' },
       { type: 'image', source: { type: 'base64', media_type: 'image/png', data: aB64 } },
