@@ -836,7 +836,7 @@ Plus de redan kortade: 1200-teckensklippet och "Alla 2" (`story-cut-midword-and-
 
 ---
 id: ingest-currency-param-fallback
-status: todo
+status: done
 priority: P1
 tags: [ingest, currency, bug, outreach]
 created: 2026-11-06
@@ -852,6 +852,8 @@ created: 2026-11-06
 ### Läge 2026-11-10
 Koden pushad (1f9b234, test grönt) men EJ deployad: Calle kör ! supabase functions deploy ingest-store --project-ref ouobcxtqrpwilwoscqsq. Verifiera sedan: importera finelittleday.com → priser i SEK (325/1195, inte 27/121 USD). Samma deploy tar ut clipAtSentence för produktbeskrivningar (3a0e6fd). Därefter outreach: Fine Little Day (varumärket finns tomt på Calles konto) + Klong (skapa), mall v2, PDF ≤10 MB (shrinkpdf), utkast med bilaga via Chrome, se Outreach/README.md.
 
+### KLART 2026-11-10
+Deployad av Calle (`--remote=… --yes`). Verifierat i prod: finelittleday.com → `currency SEK`, notes `currency:param:SEK`, Skogen & Slöjden Book 325.00 · Grid Silk Scarf 1195.00 · Barr Brooch 395.00. Kvar för outreach (inte kortets): Fine Little Day + Klong-katalogerna och utkasten, se Outreach/README.md.
 
 ---
 id: story-cut-midword-and-contact-all
