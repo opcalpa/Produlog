@@ -824,6 +824,17 @@ test('ytans form: Rundare och Större / mindre ändrar bilden, dubbelklick tillb
   await expect.poll(pixels, { timeout: 5_000 }).not.toBe(before);
   // Raden vid bilden visar samma värde.
   await expect(page.locator('[data-custom-bar-slider="grow"]')).toContainText('+100');
+  // Calle 2026-11-11: with the hand on a slider the picture is clean (no blue area, no points),
+  // and back on the picture the area and its points return for editing.
+  const overlay = page.locator('[data-looking]');
+  await grow.hover();
+  await grow.fill('0.5');
+  await expect(overlay).toHaveAttribute('data-looking', 'clean');
+  const cb = await canvas.boundingBox();
+  await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2);
+  await expect(overlay).toHaveAttribute('data-looking', '');
+  await grow.hover();
+  await expect(overlay).toHaveAttribute('data-looking', 'outline');
   await grow.dblclick();
   await expect(card.locator('[data-custom-grow]')).toContainText(/(mindre|smaller)0$/);
   await expect.poll(pixels, { timeout: 5_000 }).toBe(before);

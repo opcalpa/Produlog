@@ -301,7 +301,7 @@ const fewNodes = (pts, w, h, max) => {
 const BAR_DOCK = { left: 12, top: 12 };
 const BAR_POS_KEY = 'produlog_custom_bar_pos';
 
-function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, onShapeCommit, onMove }) {
+function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, onShapeCommit, onMove, onHand }) {
   const sw = (c, active, onClick) => (
     <button key={c} type="button" title={c} onClick={onClick} aria-pressed={active}
       className={`w-5 h-5 rounded-full border ${active ? 'ring-2 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--bg)]' : ''} border-[var(--line)]`} style={{ background: c }} />
@@ -353,7 +353,9 @@ function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, 
   if (!body) return null;
   return (
     <div className="absolute z-20 flex items-center gap-1.5 px-1.5 py-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] shadow-md whitespace-nowrap"
-      style={{ left: at.left, top: at.top }} onPointerDown={(e) => e.stopPropagation()} data-custom-selected-bar>
+      style={{ left: at.left, top: at.top }} onPointerDown={(e) => e.stopPropagation()} data-custom-selected-bar
+      onPointerEnter={() => onHand?.(true, false)} onPointerLeave={() => onHand?.(false, false)}
+      onInput={(e) => { if (zone && e.target?.type === 'range') onHand?.(true, true); }}>
       {/* Kort custom-bar-dock: the bar sits in the canvas corner, off the product; the grip
           moves it anywhere, a double-click sends it home (Calle 2026-11-09). */}
       <span role="button" tabIndex={-1} title={s.barMove} aria-label={s.barMove} data-custom-bar-grip
@@ -564,6 +566,12 @@ export default function CustomStudioPage() {
   const [selected, setSelected] = useState(null); // { type: 'zone'|'layer', id }
   const [showZones, setShowZones] = useState(true);
   const [renamingZone, setRenamingZone] = useState(null);
+  // Calle 2026-11-11: "svårt att dra baren och granska hur snyggt det blir om hela ytan blir
+  // blå och full av noder". The hand in the panel (or on the bar) = you are LOOKING at the
+  // result: a thin outline says which area; once a shape slider is touched, nothing at all.
+  // The hand on the picture = you are editing: the blue area and its points, as before.
+  const [handOff, setHandOff] = useState(false);
+  const [tuning, setTuning] = useState(false);
   // Kort custom-customer-kit-from-url: what the customer's site gave, until Fabian picks.
   const [kit, setKit] = useState(null); // { host, state: 'busy'|'done'|'failed', candidates: [{dataUrl, from}], used: [] }
   // Kort custom-bar-dock: where the user dragged the bar (stage px), remembered per browser; null = the corner.
@@ -939,9 +947,12 @@ export default function CustomStudioPage() {
     // Kort custom-whole-product-draws-first: so does an area opened in the panel with
     // nothing marked. Kort custom-menu-selects-on-canvas: the whole product too, so
     // opening it in the menu shows where it is (it used to draw nothing at all).
-    const outlined = selLayer && selLayer.kind !== 'logo' && !selZone ? selLayer.zone
-      : (!selLayer && !selZone && openArea ? openArea : null);
+    const looking = handOff && !!selZone && selZone.kind !== 'product';
+    const outlined = looking ? (tuning ? null : selZone.id)
+      : selLayer && selLayer.kind !== 'logo' && !selZone ? selLayer.zone
+        : (!selLayer && !selZone && openArea ? openArea : null);
     ov.dataset.outlined = outlined || '';
+    ov.dataset.looking = looking ? (tuning ? 'clean' : 'outline') : '';
     if (outlined) {
       const z = zoneById(recipeRef.current, outlined);
       if (z) {
@@ -961,7 +972,7 @@ export default function CustomStudioPage() {
       }
     }
     const zone = selZone;
-    if (!showZones || !zone) return;
+    if (!showZones || !zone || looking) return;
     const { mask } = cache.zone(zone);
     // Zooming redraws the points only: the blue mask is built once per mask.
     if (maskImgRef.current?.mask !== mask) {
@@ -988,7 +999,7 @@ export default function CustomStudioPage() {
       ctx.fillStyle = active ? '#ffffff' : '#2563eb'; ctx.fill();
       ctx.lineWidth = 2 * k; ctx.strokeStyle = active ? '#2563eb' : '#ffffff'; ctx.stroke();
     });
-  }, [selZone, selLayer, openArea, showZones, photoReady, node, view, logosReady, parts]);
+  }, [selZone, selLayer, openArea, showZones, photoReady, node, view, logosReady, parts, handOff, tuning]);
 
   const toPhoto = (e) => {
     const c = viewRef.current; const r = c.getBoundingClientRect();
@@ -2658,7 +2669,8 @@ export default function CustomStudioPage() {
         >
           {recipe.photo && !picking && barAt && (selLayer || (selZone && selZone.kind !== 'product')) && (
             <SelectedBar s={s} at={barPos || BAR_DOCK} layer={selLayer} zone={selZone} swatches={barSwatches}
-              setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} onShapeCommit={shapeCommit} onMove={moveBar} />
+              setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} onShapeCommit={shapeCommit} onMove={moveBar}
+              onHand={(on, tune) => { setHandOff(on); setTuning(on && (tune || tuning)); }} />
           )}
           {recipe.photo && !picking && parts && (
             // Kort custom-find-parts-clear-and-findable: the choice is made on the picture, so it
@@ -2728,7 +2740,9 @@ export default function CustomStudioPage() {
       </div>
 
       {/* Panel */}
-      <aside className="w-full md:w-[320px] shrink-0 border-l border-[var(--line)] overflow-y-auto px-4 bg-[var(--bg)]" data-custom-panel>
+      <aside className="w-full md:w-[320px] shrink-0 border-l border-[var(--line)] overflow-y-auto px-4 bg-[var(--bg)]" data-custom-panel
+        onPointerEnter={() => setHandOff(true)} onPointerLeave={() => { setHandOff(false); setTuning(false); }}
+        onInput={(e) => { if (e.target?.type === 'range' && e.target.closest('[data-custom-zone-card]')) setTuning(true); }}>
         {/* Kort custom-inspector-follows-selection: the panel says what the hand holds,
             as a path one can walk up (Keynote, Figma). Esc goes one step up. */}
         {(selLayer || selZone) && (() => {
