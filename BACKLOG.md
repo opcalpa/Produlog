@@ -95,6 +95,44 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 **End user:** den som klickar på Calles länk kommer fram till sin katalog eller sin sko utan att fastna.
 
 ---
+id: custom-area-shape-sliders
+status: todo
+priority: P2
+tags: [custom, studio, ui, ux-feel]
+created: 2026-11-11
+---
+## Ytans form styrs med två reglage man ser verkan av, och "kant" betyder en sak
+
+**Calle 2026-11-11 (skärmbild av Shape-panelen):** "hade vi inte en drag bar där man kunde styra själv att få en utritad area lite mer smooth lines/curves? hittar inte den nu … gillar drag bars så att man själv kan se vilket läge det hjälper och när det blir too much … fattar inte riktigt varför vi har två knappar smooth the edge, fit to neighbours, och sen Edge, Printed, under seam, soft, och AI-hjälp, lite spretiga".
+
+**Mätt i koden 2026-11-11 (Fable):**
+- Något reglage för linjens jämnhet har aldrig funnits (`git log -S` på reglagen i studion). Reglagen på en yta är: Tolerans (bara trollstaven, `CustomStudioPage.jsx:2462`), penselns storlek och mjukhet, och **"Mjuk kant" 0–4 px, som bara visas när Kant = Mjuk** (rad 2491). Det är troligen den Calle minns: den försvinner när Tryckt är vald, och den tonar kanten, den rundar inte linjen.
+- "Jämna till kanten" är ett engångsklick med fast styrka (`smoothContour` hörn 60°, 2 varv, högst 28 punkter, rad 1560). Den skriver över det ritade: penseldragen viks in i punkterna, och ett klick till jämnar det redan jämnade.
+- "Passa mot grannarna" är ett engångsklick med fast räckvidd (0,8 % av bildens långsida, rad 2302), också överskrivande.
+- Panelen blandar två olika saker utan rubrik: **linjens form** (Jämna, Passa, AI) och **hur kanten möter materialet** (Tryckt · Under söm · Mjuk). Båda heter "kant", och "smooth" och "soft" ligger tre rader från varandra.
+
+**Dom:**
+1. **Två reglage ersätter de två knapparna**, med verkan direkt på bilden medan man drar:
+   - **"Rundare linje"** 0–100. 0 = som du ritade.
+   - **"Fyll glipor mot grannen"** 0–100 (räckvidd 0 till cirka 2 % av bilden). 0 = rör inte.
+2. **Reglagen räknar alltid från det ritade**, aldrig från förra resultatet. Ytan sparar sin råa kontur (`zone.raw`) och två tal (`zone.round`, `zone.fit`); punkterna räknas fram. Då går det att dra tillbaka, och "too much" syns och ångras med samma hand. Drar Fabian i en punkt för hand blir resultatet ny råkontur och reglagen går till 0.
+3. **Två rubriker i panelen:** "Form" (AI-knappen först, sedan de två reglagen) och "Kanten mot materialet" (de tre valen). Ordet "kant" används bara under den andra.
+4. **De tre kantvalen säger vad som händer:** "Skarp, som ett tryck" · "Går in under sömmen" · "Tonar ut" (med reglaget "Toning 0–4 px" synligt direkt under när det är valt).
+5. Raden vid bilden (`SelectedBar`, rad 348–349) får samma två reglage i stället för knapparna, eller bara kantvalen om bredden inte räcker. Avgörs i bygget.
+
+**Exakt fix (hypotes, mät först):**
+- Mät `fitToNeighbours` i millisekunder på Tour-fotot. Över 60 ms: reglaget visar verkan när man släpper, annars medan man drar.
+- `round` → `smoothContour` varv 0–4 och `fewNodes` max 80→16; hörnvinkeln 60° står kvar (skarpa hörn ska överleva alla lägen).
+- Gamla ytor utan `raw`: nuvarande punkter blir `raw`, reglagen på 0. Inget ändras för sparade designer.
+- e2e: fästena `data-custom-smooth-edge` och `data-custom-fit-zone` flyttas till reglagen; hela sviten före push.
+- Upprepa mätningen i `specs/custom-studio-verktygs-ux-2026-11-09.md` (reglage, ord, hjälpandel) före done.
+
+**Känslan (när det blir för mycket, om reglaget följer handen) kan bara dömas med riktig mus: Calle eller Cowork efter bygget.**
+
+**Done:** Calle drar "Rundare linje" på en darrig pensel-yta, ser linjen runda sig, drar för långt, drar tillbaka och landar rätt, utan ⌘Z. Panelen har två rubriker och ordet "kant" på ett ställe.
+**End user:** dra i ett reglage och se ytan bli rundare eller sluta tätt mot grannen, och dra tillbaka när det blev för mycket.
+
+---
 id: custom-customer-kit-from-url
 status: todo
 priority: P2
@@ -149,6 +187,18 @@ Summa: 3 av 6 rätt märke direkt, 1 halv, 2 fel. Sajtens accent var klubbfärge
 Blek logga (St Andrews): miniatyren på mörk ruta, som redan står i fixlistan.
 
 Fyra sajter till behövs för de tio; tröskeln 6/10 gäller EFTER rättning 1–3, mätt som "rätt märke finns bland kandidaterna".
+
+### Formbeslut 2026-11-11 (Calle + Fable): ett förslag per del, Fabian godkänner
+
+Calle: "användaren får godkänna varje beståndsdel som föreslagen av verktyget efter import, Logga, Färger, Mönster, där det inte går att fylla någon av dessa är det helt ok … detta är bara en smidighetsfunktion, där den funkar". Det ersätter punkt 1–5 i domen ovan där de krockar:
+- **Efter avläsningen visas EN ruta "Förslag från dgk.nu"** med tre rader. Inget hamnar på skon eller i listan förrän Fabian valt.
+  - **Logga:** upp till fyra miniatyrer (på mörk ruta om märket är ljust). Klick = lägg i loggalistan. Flera får väljas (märke + ordmärke).
+  - **Färger:** prickar ur den valda loggan. Klick = av/på. Högst tre på från start.
+  - **Mönster:** tre miniatyrer gjorda av det som valts ovan (loggan upprepad, ränder, rutor). Klick = lägg till som mönster att använda.
+- **En tom rad är ett besked, inte ett fel:** "Hittade ingen logga. Klistra in den eller välj en fil." Raden under fungerar ändå.
+- **"Prova på skon"** finns kvar som valfri knapp i rutan, när modellen har ritade ytor.
+- **"Tränar över tiden" = vi rättar rangordningen efter vad som valdes, ingen modell tränas.** Varje godkännande loggas: `produlog_custom_kit_choice` { host, del, kandidatens källa (sidhuvud/sidfot/ikon/störst), plats i raden, vald eller förbigången }. Läses var tionde import; källan som oftast väljs flyttas först. Därtill minns kontot det godkända kitet per kundadress, så andra skissen åt samma klubb får kitet direkt utan ny avläsning.
+- **Mätt värde i dag:** 3 av 6 rätt märke direkt. Med kandidater väntas fler, men det är omätt tills rättning 1–3 är byggda.
 
 **Grindar:** PLG (yta: fältet som redan finns, platshållaren säger "bild eller kundens webbadress") · mätning: `produlog_custom_kit_from_url` med `logo: true/false`, `colours: n`.
 
