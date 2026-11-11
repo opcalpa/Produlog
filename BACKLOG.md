@@ -126,6 +126,35 @@ created: 2026-11-11
 **End user:** du lägger in ordmärket och symbolen en gång. På omslaget klickar du på loggan och väljer vilken som ska synas och i vilken färg, utan att ladda upp samma fil igen.
 **CTO:** en lista i profilen plus en väljare som ersätter en uppladdningsknapp; inga nya renderare. Risken ligger i PDF-pariteten för färgläggningen, därför mäts den först.
 
+---
+id: custom-many-designs-per-product
+status: todo
+priority: P2
+tags: [custom, goatlane, user-research, later]
+created: 2026-11-11
+---
+## Flera skisser igång samtidigt: per produkt, per kund och per person
+
+**Calle 2026-11-11:** "i praktiken kanske Gustav och Fabian jobbar parallellt … flera skisser igång samtidigt, parallella delskisser för samma slutkund, eller flera kundpitchar till olika klubbar samtidigt, hur administreras detta i verktyget nu? Precis som att vi tillåter flera kataloger inom samma brand."
+
+**Väntar på samtalet med Gustav** (`specs/lagesanalys-traction-2026-11-11.md`). Frågorna nedan ställs där; svaren avgör vilken av de tre luckorna som byggs först, om någon.
+
+**Mätt i koden 2026-11-11 (Fable, inte i webbläsaren):**
+- **Det som fungerar:** en sparad design ("Lägg i katalogen") blir en egen produktrad med kundens namn i kolumnen Custom och eget artikelnummer (`planCustomEdition`, `edition.js:50`). Flera klubbar samtidigt = flera rader; en katalog per klubb = ny katalog i varumärket med produkturvalet (`documentStyles.productFilter`, per katalog).
+- **Lucka 1, ett utkast per produkt:** studion minns EN pågående design per ursprungsprodukt (`byOrigin[rowId]`, `useCustomStore.js:42`, skrivs 0,8 s efter varje ändring, `CustomStudioPage.jsx:656`). Börjar man Djursholm på Tour Classic och sedan Saltsjöbaden på samma sko skrivs Djursholm-utkastet över, om det inte hunnit sparas som rad.
+- **Lucka 2, en sparad design går inte att öppna med sina lager:** receptet sparas (`editions[rowId]`, `useCustomStore.js:48`) men inget läser det. Öppnas den sparade raden i studion används dess färdiga bild som nytt foto (`byOrigin[row.id]` finns inte för raden, `:640`). "Flytta loggan lite" efter klubbens svar = börja om från ursprungsskon.
+- **Lucka 3, två personer:** ingen inbjudan finns i gränssnittet (tabellen `team_members` finns i databasen, inget UI). Delar Gustav och Fabian inloggning sparas varje del (tabellen, studions minne) som en helhet; den som sparar sist på en gammal version får "ladda om för att synka" (`cloudStorage.js:97-131`) och den enes ändring i samma del går förlorad. Varsin provlänk ger varsin kopia som aldrig möts.
+
+**Frågor till Gustav (läggs i samtalsmanuset, inget byggs före svaren):**
+1. Hur många custom-skisser har ni igång samtidigt en vanlig vecka, och efter mässan?
+2. Gör du och Fabian dem var för sig eller sitter ni i samma fil?
+3. Hur ofta kommer klubben tillbaka med "flytta loggan / byt färg", och hur många varv blir det?
+4. Visar ni klubben flera alternativ av samma sko bredvid varandra?
+
+**Hypotes om ordningen (prövas mot svaren):** lucka 2 först (öppna en sparad design med lagren: `editions[rowId]` läses när raden öppnas, annars som i dag), sedan lucka 1 (utkastet nycklas per produkt OCH kundnamn, och studion listar "Pågående: Djursholm · Saltsjöbaden" för produkten), lucka 3 sist och bara om de faktiskt jobbar två (inbjudan till varumärket är ett större bygge och hör ihop med `adopt-*`-korten).
+**End user:** i dag kan du ha hur många färdiga klubbdesigner som helst, som rader. Det du inte kan är att ha två halvfärdiga på samma sko, ändra en färdig i efterhand, eller jobba två i samma konto utan att störa varandra.
+**CTO:** lucka 1 och 2 är små (nyckel + en läsning i studion, receptet finns redan sparat). Lucka 3 är konto- och behörighetsarbete.
+
 ## ▶ STUDION: MENYN OCH BILDEN MARKERAR VARANDRA 2026-11-09 — Calles test av inklistrad logga
 
 **Calle 2026-11-09 (skärmbild, ytmenyn "Whole product · logo" / "Area 1"):** "när man markerar eller går in på en area i menyn så ska den bli markerad ute på designen också. Nu funkar det bara åt andra hållet." Och: "jag klistrade in en logga, den la sig fint på skon. Sen ville jag bara ändra färg på loggan, men den står under Whole product, och gör jag Color då lägger sig färgen över hela skon. Klistrar jag in en logga ska den vara ett lager i sig. Den får gärna ligga under en annan förälder, men det ska inte bli krångligt att ändra färg på bara den."
