@@ -129,6 +129,27 @@ created: 2026-11-11
 - `recipe.kit = { from: 'dgk.nu', colours: [...] }` bredvid `logos`; `clubPalette` läser loggans palett + `kit.colours`. Följer med utkastet (`saveDraft`) och kopian.
 - Kundnamnet förifylls ur sajtens namn (`og:site_name`) om fältet är tomt.
 
+### Läge 2026-11-11: sex av Calles klubbsajter mätta mot prod (`/api/capture-site`, en i taget, 7–35 s per sajt)
+
+| Sajt | Logga | Användbar? | Sajtens accent |
+|---|---|---|---|
+| standrews.com | ordmärke, SVG, gräddvit `#E9DFD7` | halvt: inget klubbmärke, syns inte på vitt, paletten blir en enda blek färg | `#4b1a57` |
+| pebblebeach.com | hittad men bilden svarade 403 (`header-named:http403`) | nej | vit |
+| ullnagolf.se | klubbmärke, SVG, marin + guld | ja | `#001442` = klubbfärgen |
+| brohofslott.se | vapen, PNG 304×163 | ja (liten) | `#efefef`, oanvändbar |
+| golf-alcanada.com | runt märke, PNG 260×260 | ja | vit, oanvändbar |
+| augustacountryclub.co | ett hänglås 24×33 (inloggningsikonen heter "logo") | nej, fel bild | svart; rubrikfärgen `#0c2d83` är klubbens |
+
+Summa: 3 av 6 rätt märke direkt, 1 halv, 2 fel. Sajtens accent var klubbfärgen på 1 av 6: domen "loggans palett först" står, och accenten ska INTE läggas i kitet oombedd. dgk.nu (tidigare i dag) gav en logga men bilden är inte granskad.
+
+**Tre rättningar mätningen ger, före bygget:**
+1. **Kandidater, inte en logga.** `capture-site` väljer en bild och har fel på 3 av 6. Låt den returnera upp till fyra kandidater (sidhuvudets, sidfotens, `apple-touch-icon`, största bilden med "logo"/"crest"/"emblem" i namnet) och visa dem som miniatyrer: "Vilken är kundens logga? (klicka = lägg i listan)". Fabian ser direkt, vi behöver inte gissa rätt.
+2. **Minsta storlek.** En bild under 64 px på längsta sidan är en ikon, aldrig en logga (Augusta). Hoppa till nästa kandidat.
+3. **403 på bildhämtningen.** Pebble Beach spärrar hämtning utan avsändare. Hämta bilden inne i webbläsarsessionen som redan har sidan öppen (eller med sajten som Referer) innan den ges upp.
+Blek logga (St Andrews): miniatyren på mörk ruta, som redan står i fixlistan.
+
+Fyra sajter till behövs för de tio; tröskeln 6/10 gäller EFTER rättning 1–3, mätt som "rätt märke finns bland kandidaterna".
+
 **Grindar:** PLG (yta: fältet som redan finns, platshållaren säger "bild eller kundens webbadress") · mätning: `produlog_custom_kit_from_url` med `logo: true/false`, `colours: n`.
 
 **Done:** Fabian klistrar in klubbens adress i studion och har inom en halv minut loggan i listan, klubbens färger som prickar och tre mönsterförslag, utan att lämna skärmen. Tio sajter mätta, tabellen i kortet.
