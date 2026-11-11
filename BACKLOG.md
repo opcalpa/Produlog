@@ -220,12 +220,37 @@ Calle har rätt: utjämningen skär hörn inåt (Chaikin), cirka 1,5 % av ytan p
 
 ---
 id: custom-customer-kit-from-url
-status: todo
+status: done
 priority: P2
 tags: [custom, studio, ingest, logo, later]
 created: 2026-11-11
 ---
 ## Kundens adress ger Fabian ett kit: logga, färger och mönster att leka med
+
+### Läge 2026-11-11: LIVE (Opus): servern 22aa1a4, studion ea22594, verifierat i prod med dgk.nu (5 s, 3 förslag, klick gav loggan, namnet Djursholms GK, tre färger, tre mönster)
+
+**Ommätt mot prod med `kit: true`, tio klubbsajter (rätt märke bland förslagen):**
+
+| Sajt | Förslag (källa) | Rätt märke finns? |
+|---|---|---|
+| standrews.com | ordmärket (sidhuvud) + Allianz, Callaway, Rolex (sidfot, sponsorer) | ja, först |
+| pebblebeach.com | trädet 1919 (sidhuvud) + ordmärket | ja, först (403 löst: bilden läses ur sidans egen kopia) |
+| ullnagolf.se | märket SVG + PNG + ikon | ja, först |
+| brohofslott.se | vapnet, ordmärket, båda ihop | ja, tre bra |
+| golf-alcanada.com | märket (sidhuvud) + tre tomma SVG:er (sidfot) | ja, först |
+| augustacountryclub.co | "cAc 1899" | ja (hänglåset sorteras bort) |
+| dgk.nu | märket ×2 + ett foto | ja, först |
+| bastadgolf.se | sajten stängde anslutningen (`ERR_CONNECTION_RESET`) | nej, besked "Kunde inte läsa" |
+| wentworthclub.com | ordmärke + märke + ikon | ja, först |
+| valderrama.com | ordmärket + runda märket | ja, först |
+
+**9 av 10** (grinden var 6). Sajtens namn kom på 8 av 9. 5–22 s per sajt.
+
+**Kvar att förbättra (små kort om det stör):** sponsorloggor i sidfoten (St Andrews) · tomma SVG:er som ritas med CSS-färg (Alcanada) · ett foto med "logo" i namnet (dgk). Förslagen är val, så inget av det hamnar på skon utan klick.
+
+**Byggt i studion:** sektionen heter Kunden (namn överst, flyttat från Till katalogen som nu säger "Sparas som Tour · Djursholms GK") · fältet tar en webbadress → "Läser dgk.nu (≈20 s)" → förslag som miniatyrer på grå ruta, klick = loggan på produkten (samma väg som en uppladdning, inklusive "nästa klubb" som byter ut förra loggan) och kundnamnet ur sajten · raden Färger (högst tre, klick = färga det markerade, × tar bort, + egen) sparad i `recipe.kit.colours` · raden Mönster (loggan upprepad, ränder, rutor i kundens färger) · "Färga ytorna i loggans färger" sist. Mätning: `produlog_custom_kit_read`, `produlog_custom_kit_choice`.
+
+**Avvikelse från domen:** klick på ett loggförslag lägger loggan PÅ produkten (inte bara i listan). Skäl: samma mekanism som uppladdning och ⌘V, och Fabian ser direkt om det var rätt märke; ⌘Z ångrar.
 
 ### SLUTDOM 2026-11-11 (Fable med ui-proffs, ersätter "Dom" och "Formbeslut" längre ned där de krockar; BYGG EFTER DEN HÄR)
 
