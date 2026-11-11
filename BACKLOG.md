@@ -40,15 +40,12 @@ Claude loggar utfallet i `outreach-intro-ask.md` och Outreach/README.md när Cal
 
 ---
 id: share-edit-door-to-try
-status: doing
+status: done
 priority: P1
 tags: [share, plg, custom, goatlane, outreach, wow]
 created: 2026-11-11
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-11 09:02
 ---
 ## En länk, två lägen: mottagaren ser katalogen som inköparen ser den, och en diskret dörr öppnar en egen kopia att ändra i
-Rör: src/components/share/ShareViewer.jsx src/lib/shareCatalog.js src/index.css tests/e2e
 
 **Calle 2026-11-11 (Gustav-utskicket):** "vill att gustav ska se den lika snyggt och viktigt som inköparen granskar på djursholms golfklubb, och med en Edit bakdörr eller liknande, diskret bar / knapp som öppnar user edit läget."
 **Fable-dom:** bitarna finns, de är inte ihopkopplade. En provlänk är samma rad i `shared_catalogs` som en delningslänk: `/share/<id>` visar läsrummet, `/try/<id>` hydrerar en egen kopia (`shareCatalog.js:171–196`, `tryLink.js`). Läsrummet har redan en ägardörr på `?owner=1` (`ShareViewer.jsx:371–423`), men den läser in butiken på nytt via `/demo/onboarding?feed=…` (≈90 s, och mottagaren landar i en ny katalog utan designen hen nyss såg). Ingen ny yta, ingen ny datamodell.
