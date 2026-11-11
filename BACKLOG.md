@@ -58,6 +58,9 @@ created: 2026-11-11
 **Verifiera:** privat fönster, `/share/<id>?owner=1` → rad syns → klick → studion med samma design i egen kopia; `/share/<id>` utan owner → ingen rad; befintliga ägarlänkar (Björk & Berries) går fortfarande till onboarding. e2e för båda grenarna.
 **End user:** Gustav ser Djursholm-katalogen precis som klubbens inköpare ser den, och ett klick på en liten rad överst ger honom en egen kopia där han byter logga och färg.
 
+### Läge 2026-11-11 (produlog-e6, Opus): LIVE 1654238
+Mätt före bygget: läsrummet på en provlänks rad visade katalogen men INGEN dörr (Goatlane-raden saknar `profile.websiteUrl`, så den gamla dörren föll bort); studion via `/try/<id>` fungerar i 390 px (canvasen 413 px bred, ingen sidled scroll), så mobilvarianten (4) byggdes inte. Byggt (1)–(3): `isTryRow` ur `snapshot.try` → dörren går till `/try/<id>` oavsett butiksadress, `data-share-door-kind="try"`, `door_click` med target `try`; `publishTryLink({ recipientName })` ur studions kundnamn; studion visar även katalog-länken `/share/<id>?owner=1` (`data-custom-try-view-url`). e2e i `try-link.spec.js`. Verifierat live i mobilbredd på goatlane-oqx67auoqp6h. Kvar utanför kortet: Djursholm-skon och länken till Gustav görs i Calles konto (`traction-send-what-is-ready`).
+
 ---
 id: outreach-mail-domain-auth
 status: todo
