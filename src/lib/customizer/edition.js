@@ -120,3 +120,50 @@ export function applyCustomEdition(stores, { originRowId, customerName, imageDat
   stores.custom.getState().saveEdition(rowId, { originRowId, customerName, recipe });
   return { rowId, sku: plan.sku, name: plan.name };
 }
+
+/**
+ * Kort custom-many-designs-per-product: save a design AGAIN onto the row it was
+ * saved as. The row keeps its id and SKU (catalogues and links point at them);
+ * the customer's name in the Custom column and the product name follow the
+ * field, and the picture is swapped. Returns { rowId, sku, name, updated: true },
+ * or null when the row is gone (the caller then saves a new edition).
+ */
+export function updateCustomEdition(stores, { rowId, customerName, imageDataUrl, recipe, folderName = 'Custom editions' }) {
+  const table = stores.table.getState();
+  const row = table.rows.find((r) => r.id === rowId);
+  if (!row) return null;
+  const { headers } = table;
+  const skuIdx = skuIndexOf(headers);
+  const nameIdx = nameIndexOf(headers);
+  const customIdx = customColumnIndex(headers);
+  const sku = skuIdx >= 0 ? String(row.cells[skuIdx] || '').trim() : '';
+  const label = String(customerName || '').trim();
+  const ed = stores.custom.getState().editions?.[rowId];
+  const originRowId = ed?.originRowId ?? recipe?.origin?.rowId ?? null;
+  const origin = originRowId ? table.rows.find((r) => r.id === originRowId) : null;
+  const originName = (nameIdx >= 0 && origin ? String(origin.cells[nameIdx] || '').trim() : '') || String(recipe?.origin?.name || '').trim();
+
+  const updates = [];
+  if (customIdx >= 0 && label) updates.push({ rowId, colIndex: customIdx, value: label });
+  let name = nameIdx >= 0 ? String(row.cells[nameIdx] || '') : '';
+  if (nameIdx >= 0 && label && originName) { name = `${originName} · ${label}`; updates.push({ rowId, colIndex: nameIdx, value: name }); }
+  if (updates.length) table.setCells(updates);
+
+  // The picture: the edition's main image is swapped, in the same folder.
+  const images = stores.images.getState();
+  const folder = images.folders.find((f) => f.name === folderName && !f.deletedAt);
+  const folderId = folder?.id || images.addFolder(null, folderName, { types: ['product'] });
+  if (sku && folder) {
+    for (const img of folder.images || []) {
+      if (img.tags?.skus?.includes(sku)) stores.images.getState().removeImage(img.id);
+    }
+  }
+  stores.images.getState().addImage(folderId, {
+    name: `${sku || 'custom'}.jpg`,
+    src: imageDataUrl,
+    tags: { skus: sku ? [sku] : [], roles: ['main'] },
+  });
+
+  stores.custom.getState().saveEdition(rowId, { originRowId, customerName: label, recipe });
+  return { rowId, sku, name, updated: true };
+}

@@ -172,6 +172,82 @@ test('högerklick på en produkt → custom edition → ny produkt i tabellen oc
   await expect.poll(() => card.locator('img').first().getAttribute('src')).toMatch(/^data:image\/jpeg/);
 });
 
+// Kort custom-many-designs-per-product: två klubbar på samma produkt samtidigt,
+// och en sparad design öppnas igen med sina lager och uppdaterar SIN rad.
+test('flera designer på en produkt: utkast sparas, byts med ett klick, och en sparad uppdaterar sin rad', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1') || k.includes('produlog-custom-editions')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
+  });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+
+  const rows = page.locator('tbody tr:has(td[data-row-handle])');
+  await expect(rows.first()).toBeVisible({ timeout: 20_000 });
+  const rowCount = await rows.count();
+  await rows.first().locator('td').nth(2).click({ button: 'right' });
+  await page.locator('[data-row-custom-edition]').click();
+  await expect(page).toHaveURL(/\/demo\/custom\?row=/);
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBeGreaterThan(100);
+
+  const panel = page.locator('[data-custom-panel]');
+  const designs = panel.locator('[data-custom-designs]');
+  await expect(designs).toBeVisible();
+  const addColour = async () => {
+    await panel.getByRole('button', { name: /^\+ (Ny yta|New area)$/ }).click();
+    await page.locator('[data-custom-menu-item="brush"]').click();
+    const box = await canvas.boundingBox();
+    await canvas.click({ position: { x: box.width / 2, y: box.height * 0.75 } });
+    await panel.locator('[data-custom-area-add]').last().getByRole('button', { name: /^\+ (Lägg till|Add)$/ }).click();
+    await panel.getByRole('menuitem', { name: /^\+ (Färg|Colour)$/ }).click();
+  };
+
+  // Klubb 1: sparas i katalogen.
+  await addColour();
+  const name = page.locator('[data-custom-save-product] input');
+  await name.fill('Klubb Ett');
+  await page.locator('[data-custom-save-product] button[data-custom-save-mode="new"]').click();
+  await expect(page.locator('[data-custom-saved]')).toContainText('Klubb Ett');
+  await expect(designs.locator('[data-custom-design-saved="yes"]')).toHaveCount(1);
+
+  // Klubb 2: en ny design på samma produkt, lämnas som utkast.
+  await designs.locator('[data-custom-design-new]').click();
+  await expect(page).toHaveURL(/draft=/);
+  await expect(name).toHaveValue('');
+  await addColour();
+  await name.fill('Klubb Två');
+  await expect.poll(() => page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.includes('produlog-custom-editions'));
+    const d = k ? JSON.parse(localStorage.getItem(k)).drafts || {} : {};
+    return Object.values(d).map((x) => x.customerName).sort().join('|');
+  }), { timeout: 5_000 }).toBe('Klubb Ett|Klubb Två');
+  await expect(designs.locator('[data-custom-design]')).toHaveCount(2);
+
+  // Tillbaka till klubb 1: namnet och lagren kommer med, och sparandet uppdaterar raden.
+  await designs.locator('[data-custom-design-saved="yes"] button').first().click();
+  await expect(name).toHaveValue('Klubb Ett');
+  await expect(page.locator('[data-custom-editing-edition]')).toBeVisible();
+  await expect(panel.locator('[data-custom-area]')).not.toHaveCount(0);
+  await page.locator('[data-custom-save-product] button[data-custom-save-mode="update"]').click();
+  await expect(page.locator('[data-custom-saved]')).toContainText('Klubb Ett');
+
+  // Tabellen: en ny rad totalt (klubb 1), inte två. Klubb 2 är bara ett utkast.
+  // (I appen, inte page.goto: en omladdning av /demo sår om demot.)
+  await page.locator('[data-custom-saved]').getByRole('button', { name: /tabellen|table/i }).click();
+  await expect(rows.first()).toBeVisible({ timeout: 20_000 });
+  await expect(rows).toHaveCount(rowCount + 1);
+  const edRow = rows.filter({ hasText: 'Klubb Ett' });
+  await expect(edRow).toHaveCount(1);
+
+  // Den sparade raden öppnad i studion = designen med lagren, inte en platt bild.
+  await edRow.locator('td').nth(2).click({ button: 'right' });
+  await page.locator('[data-row-custom-edition]').click();
+  await expect(page).toHaveURL(/draft=/);
+  await expect(name).toHaveValue('Klubb Ett');
+  await expect(page.locator('[data-custom-save-product] button[data-custom-save-mode="update"]')).toBeVisible();
+});
+
 // Korten custom-pick-product-first, custom-zone-node-edit, custom-undo-redo-keys,
 // custom-zone-brush, custom-canvas-zoom och dörr 3 i custom-editions-menu.
 test('välj produkt, rätta konturen, ångra, måla, zooma — och högerklick på kortet', async ({ page }) => {

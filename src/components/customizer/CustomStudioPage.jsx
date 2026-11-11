@@ -25,7 +25,8 @@ import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useCustomStore from '../../store/useCustomStore';
 import useWorkspaceStore from '../../store/useWorkspaceStore';
 import { getActiveWorkspaceId } from '../../lib/workspaceKey';
-import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
+import { applyCustomEdition, updateCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
+import { newDraftId, draftsForOrigin, draftToContinue, draftForEdition, blankFromDesign } from '../../lib/customizer/drafts';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
 import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from '../../lib/transformGesture';
 import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea, fitToNeighbours, outlineOf, gridOutline } from '../../lib/customizer/mask';
@@ -629,28 +630,74 @@ export default function CustomStudioPage() {
   useEffect(() => { trackActivation(FUNNEL.CUSTOM_OPENED, { via: viaParam }); }, [viaParam]);
   const [saved, setSaved] = useState(null); // { name, sku }
   const [customerName, setCustomerName] = useState('');
+  // Kort custom-many-designs-per-product: WHICH design on this product is open
+  // ({ id, originRowId, editionRowId }), and what was loaded, so opening a product
+  // writes nothing until the user changes something.
+  const draftParam = searchParams.get('draft');
+  const [draft, setDraft] = useState({ id: null, originRowId: null, editionRowId: null });
+  const draftRef = useRef(draft);
+  const loadedRef = useRef({ recipe: null, name: '' });
+  const drafts = useCustomStore((st) => st.drafts);
+  const tableRows = useTableStore((st) => st.rows);
+  const openDraft = (meta, rec, name) => {
+    draftRef.current = meta;
+    setDraft(meta);
+    logoCanvases.current = {};
+    setRecipe(rec, { fresh: true });
+    setCustomerName(name || '');
+    loadedRef.current = { recipe: recipeRef.current, name: name || '' };
+    setSelected(null);
+    setSaved(null);
+    setPicking(false);
+  };
+  const goToDraft = (originRowId, id) => navigate(`${base}/custom?row=${encodeURIComponent(originRowId)}&draft=${encodeURIComponent(id)}&via=${encodeURIComponent(viaParam)}`, { replace: true });
   useEffect(() => {
     if (!rowParam) return;
     const { headers, rows } = useTableStore.getState();
+    const store = useCustomStore.getState();
+    const nameIdx = nameIndexOf(headers);
+    const originOf = (row) => ({ rowId: row.id, name: nameIdx >= 0 ? String(row.cells[nameIdx] || '') : '' });
+
+    // A saved edition opened from its row: its own design, on the original photo.
+    const linked = draftForEdition(store, rowParam);
+    if (linked) {
+      if (!store.drafts[linked.id]) store.saveDraft(linked.id, linked);
+      const origin = linked.originRowId && rows.find((r) => r.id === linked.originRowId);
+      if (origin) { goToDraft(origin.id, linked.id); return; }
+      const photoUrl = linked.recipe?.photoUrl;
+      if (photoUrl) {
+        const { photoUrl: _u, ...rec } = linked.recipe;  
+        openDraft({ id: linked.id, originRowId: null, editionRowId: rowParam }, { zones: [], layers: [], logos: {}, ...structuredClone(rec), photo: photoUrl }, linked.customerName);
+        return;
+      }
+      // The original photo is gone: open the saved picture as a new design, as before.
+    }
+
     const row = rows.find((r) => r.id === rowParam);
     if (!row) { setStatus(s.rowMissing); return; }
     const photo = rowPhoto(headers, row, useImageStore.getState().folders);
     if (!photo) { setStatus(s.rowNoPhoto); return; }
-    const nameIdx = nameIndexOf(headers);
-    const remembered = useCustomStore.getState().byOrigin[row.id]?.recipe;
-    logoCanvases.current = {};
-    setRecipe((r) => ({
-      zones: [], layers: [],
-      ...(remembered || {}),
-      logos: { ...(remembered?.logos || {}), ...(r.logos || {}) },
-      photo,
-      origin: { rowId: row.id, name: nameIdx >= 0 ? String(row.cells[nameIdx] || '') : '' },
-    }), { fresh: true });
-    setSelected(null);
-    setSaved(null);
-    setPicking(false);
+    const live = new Set(rows.map((r) => r.id));
+    const named = draftParam && store.drafts[draftParam]?.originRowId === row.id ? store.drafts[draftParam] : null;
+    const pick = named || (draftParam ? null : draftToContinue(store.drafts, row.id, live));
+    if (pick) {
+      openDraft(
+        { id: pick.id, originRowId: row.id, editionRowId: pick.editionRowId && live.has(pick.editionRowId) ? pick.editionRowId : null },
+        { zones: [], layers: [], logos: {}, ...structuredClone(pick.recipe || {}), photo, origin: originOf(row) },
+        pick.customerName,
+      );
+      return;
+    }
+    // A new design on this product starts from the last one drawn on it (the areas
+    // are the one-off work per photo; a try link's recipient gets the whole design).
+    const remembered = store.byOrigin[row.id]?.recipe;
+    openDraft(
+      { id: draftParam || newDraftId(), originRowId: row.id, editionRowId: null },
+      { zones: [], layers: [], ...(remembered || {}), logos: { ...(remembered?.logos || {}) }, photo, origin: originOf(row) },
+      '',
+    );
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rowParam]);
+  }, [rowParam, draftParam]);
 
   // Remember the zones per origin product, so the next customer starts with them.
   useEffect(() => {
@@ -659,6 +706,34 @@ export default function CustomStudioPage() {
     return () => clearTimeout(tm);
   }, [recipe]);
 
+  // Keep the open design, once the user has changed something in it.
+  useEffect(() => {
+    const meta = draftRef.current;
+    if (!meta.id) return undefined;
+    const same = (recipe.origin?.rowId || null) === meta.originRowId;
+    if (!same || (!meta.originRowId && !meta.editionRowId)) return undefined;
+    if (recipe === loadedRef.current.recipe && customerName === loadedRef.current.name) return undefined;
+    const tm = setTimeout(() => useCustomStore.getState().saveDraft(meta.id, {
+      originRowId: meta.originRowId, customerName: customerName.trim(), recipe, editionRowId: meta.editionRowId || null,
+    }), 800);
+    return () => clearTimeout(tm);
+  }, [recipe, customerName]);
+
+  // The designs on this product, for the row at the top of the panel.
+  const liveRows = useMemo(() => new Set(tableRows.map((r) => r.id)), [tableRows]);
+  const designs = useMemo(() => {
+    const list = draftsForOrigin(drafts, recipe.origin?.rowId);
+    if (draft.id && draft.originRowId === recipe.origin?.rowId && !list.some((d) => d.id === draft.id)) list.unshift({ id: draft.id, customerName: customerName.trim(), unsaved: true });
+    return list.map((d) => ({ ...d, inCatalog: !!d.editionRowId && liveRows.has(d.editionRowId) }));
+  }, [drafts, draft, recipe.origin?.rowId, customerName, liveRows]);
+  const editingEdition = !!draft.editionRowId && liveRows.has(draft.editionRowId) && (recipe.origin?.rowId || null) === draft.originRowId;
+  const newDesign = (copy) => {
+    const originRowId = recipe.origin?.rowId; if (!originRowId) return;
+    const id = newDraftId();
+    const rec = copy ? recipe : blankFromDesign(recipe);
+    useCustomStore.getState().saveDraft(id, { originRowId, customerName: copy ? customerName.trim() : '', recipe: rec, editionRowId: null });
+    goToDraft(originRowId, id);
+  };
 
   // ── Photo → cache ──
   const [photoReady, setPhotoReady] = useState(0);
@@ -2110,13 +2185,20 @@ export default function CustomStudioPage() {
     small.getContext('2d').drawImage(c, 0, 0, small.width, small.height);
     const imageDataUrl = small.toDataURL('image/jpeg', 0.9);
     try {
-      const res = applyCustomEdition(
-        { table: useTableStore, images: useImageStore, prefs: useUiPrefsStore, custom: useCustomStore },
-        {
+      const stores = { table: useTableStore, images: useImageStore, prefs: useUiPrefsStore, custom: useCustomStore };
+      // Kort custom-many-designs-per-product: a design already in the catalogue is updated there.
+      const res = (editingEdition && updateCustomEdition(stores, { rowId: draft.editionRowId, customerName: name, imageDataUrl, recipe }))
+        || applyCustomEdition(stores, {
           originRowId: recipe.origin?.rowId || null, customerName: name, imageDataUrl, recipe,
           source: !recipe.origin?.rowId && recipe.origin?.name ? { name: recipe.origin.name, sku: recipe.origin.sku } : null,
-        },
-      );
+        });
+      const meta = draftRef.current;
+      if (meta.id && (meta.originRowId || meta.editionRowId)) {
+        const next = { ...meta, editionRowId: res.rowId };
+        draftRef.current = next; setDraft(next);
+        useCustomStore.getState().saveDraft(meta.id, { originRowId: meta.originRowId, customerName: name, recipe, editionRowId: res.rowId });
+        loadedRef.current = { recipe, name: customerName };
+      }
       setSaved(res);
       trackActivation(FUNNEL.CUSTOM_EDITION_SAVED, { fromRow: !!recipe.origin?.rowId, layers: recipe.layers.length, picked: aiVisible ? `ai-${polish.n}` : 'mine', proposals: polishes.length });
       setStatus('');
@@ -2564,6 +2646,31 @@ export default function CustomStudioPage() {
             </nav>
           );
         })()}
+        {/* Kort custom-many-designs-per-product: every design on this product, one click to switch. */}
+        {recipe.origin?.rowId && (
+          <div className="py-2.5 border-b border-[var(--line)]" data-custom-designs>
+            <p className="text-[10px] uppercase tracking-wide text-[var(--fg-3)] mb-1.5">{s.designsOn.replace('{0}', recipe.origin.name || s.thisProduct)}</p>
+            <div className="flex flex-wrap gap-1.5 items-center">
+              {designs.map((d) => {
+                const on = d.id === draft.id;
+                return (
+                  <span key={d.id} className={`inline-flex items-center rounded border text-[11px] ${on ? 'border-[var(--fg)] text-[var(--fg)]' : 'border-[var(--line)] text-[var(--fg-2)]'}`} data-custom-design={d.id} data-custom-design-saved={d.inCatalog ? 'yes' : 'no'}>
+                    <button type="button" aria-pressed={on} className="px-2 py-0.5 max-w-[150px] truncate" title={d.inCatalog ? s.designInCatalog : s.designDraft}
+                      onClick={() => { if (!on) goToDraft(recipe.origin.rowId, d.id); }}>
+                      {(on ? customerName.trim() : d.customerName) || s.designUntitled}{d.inCatalog ? ' ✓' : ''}
+                    </button>
+                    {!on && !d.inCatalog && !d.unsaved && (
+                      <button type="button" className="pr-1.5 text-[var(--fg-3)] hover:text-red-500" title={s.designRemove} aria-label={s.designRemove}
+                        onClick={() => useCustomStore.getState().removeDraft(d.id)} data-custom-design-remove>×</button>
+                    )}
+                  </span>
+                );
+              })}
+              <button type="button" className="text-[11px] px-1.5 text-[var(--fg-2)] hover:text-[var(--fg)] underline" title={s.designNewHint} onClick={() => newDesign(false)} data-custom-design-new>{s.designNew}</button>
+              <button type="button" className="text-[11px] px-1.5 text-[var(--fg-2)] hover:text-[var(--fg)] underline" title={s.designCopyHint} onClick={() => newDesign(true)} data-custom-design-copy>{s.designCopy}</button>
+            </div>
+          </div>
+        )}
         <Section {...sec('photo')} summary={recipe.photo ? (recipe.origin?.name || '✓') : null} title={s.secPhoto} note={recipe.origin?.name || null}>
           <div className="flex gap-2 flex-wrap">
             {recipe.photo && <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => setPicking((v) => !v)} data-custom-open-picker>{s.pickProduct}</button>}
@@ -2807,13 +2914,14 @@ export default function CustomStudioPage() {
               aria-label={s.customerName}
               className="w-full text-[12px] mb-2 px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)]"
             />
-            <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" disabled={!recipe.photo || !customerName.trim()} onClick={saveAsProduct}>{s.toCatalog}</button>
+            <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" disabled={!recipe.photo || !customerName.trim()} onClick={saveAsProduct} data-custom-save-mode={editingEdition ? 'update' : 'new'}>{editingEdition ? s.updateCatalog : s.toCatalog}</button>
+            {editingEdition && !saved && <p className="mt-1 text-[11px] text-[var(--fg-3)] leading-snug" data-custom-editing-edition>{s.editingEdition}</p>}
             {polishes.length > 0 && (
               <p className="mt-1 text-[11px] text-[var(--fg-3)] leading-snug" data-custom-save-picked>{aiVisible ? s.savePickedAi.replace('{0}', polish.n) : s.savePickedMine}</p>
             )}
             {saved && (
               <div className="mt-2 text-[11px] text-[var(--fg-2)] leading-snug" data-custom-saved>
-                <p className="mb-1">{s.savedAs.replace('{0}', saved.name).replace('{1}', saved.sku)}</p>
+                <p className="mb-1">{(saved.updated ? s.updatedAs : s.savedAs).replace('{0}', saved.name).replace('{1}', saved.sku)}</p>
                 <div className="flex gap-3">
                   <button type="button" className="underline" onClick={() => navigate(`${base}/`)}>{s.showInTable}</button>
                   <button type="button" className="underline" onClick={() => navigate(`${base}/catalog`)}>{s.showInCatalog}</button>
