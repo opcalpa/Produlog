@@ -30,7 +30,7 @@ import { newDraftId, draftsForOrigin, draftToContinue, draftForEdition, blankFro
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
 import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from '../../lib/transformGesture';
 import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea, fitToNeighbours, outlineOf, gridOutline } from '../../lib/customizer/mask';
-import { maskToPolygon, pickParts, smoothContour, simplifyClosed, partPrompts } from '../../lib/customizer/contour';
+import { maskToPolygon, pickParts, smoothContour, simplifyClosed, partPrompts, partChoices } from '../../lib/customizer/contour';
 import { logosInUse, swapLogo, clubColours } from '../../lib/customizer/club';
 import { kitGroups } from '../../lib/customizer/kitColours';
 import TryLinkQr from './TryLinkQr';
@@ -301,7 +301,7 @@ const fewNodes = (pts, w, h, max) => {
 const BAR_DOCK = { left: 12, top: 12 };
 const BAR_POS_KEY = 'produlog_custom_bar_pos';
 
-function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, onShapeCommit, onMove, onHand }) {
+function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, onShapeCommit, onMove, onHand, alt }) {
   const sw = (c, active, onClick) => (
     <button key={c} type="button" title={c} onClick={onClick} aria-pressed={active}
       className={`w-5 h-5 rounded-full border ${active ? 'ring-2 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--bg)]' : ''} border-[var(--line)]`} style={{ background: c }} />
@@ -374,6 +374,13 @@ function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, 
           const up = (ev) => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); onMove(at(ev), true); };
           window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
         }}>⠿</span>
+      {alt && (
+        <span className="flex items-center gap-0.5" title={s.partAltTip} data-custom-part-alt>
+          <button type="button" className={`${seg} text-[var(--fg-2)] hover:bg-[var(--bg-2)] disabled:opacity-35`} disabled={!alt.smaller} onClick={() => alt.step(-1)} data-custom-part-smaller>{s.partSmaller}</button>
+          <button type="button" className={`${seg} text-[var(--fg-2)] hover:bg-[var(--bg-2)] disabled:opacity-35`} disabled={!alt.larger} onClick={() => alt.step(1)} data-custom-part-larger>{s.partLarger}</button>
+          <span className="w-px h-4 bg-[var(--line)]" />
+        </span>
+      )}
       {body}
       <span className="w-px h-4 bg-[var(--line)]" />
       <button type="button" className="text-[13px] px-1.5 text-[var(--fg-2)] hover:text-[var(--fg)]" title={s.barMore} aria-label={s.barMore} onClick={onMore}>⋯</button>
@@ -575,6 +582,10 @@ export default function CustomStudioPage() {
   // Markera still in hand. Its points can be dragged; a click beside them does not add one
   // and the brush does not paint until a drawing tool is picked.
   const [shapeOnly, setShapeOnly] = useState(null);
+  // Kort custom-kit-drag-to-part: where a dragged colour would land, and the AI's other
+  // parts at the last drop ("Mindre del · Större del").
+  const [dropHint, setDropHint] = useState(null);
+  const [partAlt, setPartAlt] = useState(null); // { zoneId, polys, index }
   const [tuning, setTuning] = useState(false);
   // Kort custom-customer-kit-from-url: what the customer's site gave, until Fabian picks.
   const [kit, setKit] = useState(null); // { host, state: 'busy'|'done'|'failed', candidates: [{dataUrl, from}], used: [] }
@@ -953,9 +964,10 @@ export default function CustomStudioPage() {
     // nothing marked. Kort custom-menu-selects-on-canvas: the whole product too, so
     // opening it in the menu shows where it is (it used to draw nothing at all).
     const looking = handOff && !!selZone && selZone.kind !== 'product';
-    const outlined = looking ? (tuning ? null : selZone.id)
+    const dropZone = dropHint && dropHint !== 'part' && dropHint !== 'off' ? dropHint : null;
+    const outlined = dropZone || (looking ? (tuning ? null : selZone.id)
       : selLayer && selLayer.kind !== 'logo' && !selZone ? selLayer.zone
-        : (!selLayer && !selZone && openArea ? openArea : null);
+        : (!selLayer && !selZone && openArea ? openArea : null));
     ov.dataset.outlined = outlined || '';
     ov.dataset.looking = looking ? (tuning ? 'clean' : 'outline') : '';
     if (outlined) {
@@ -1004,7 +1016,7 @@ export default function CustomStudioPage() {
       ctx.fillStyle = active ? '#ffffff' : '#2563eb'; ctx.fill();
       ctx.lineWidth = 2 * k; ctx.strokeStyle = active ? '#2563eb' : '#ffffff'; ctx.stroke();
     });
-  }, [selZone, selLayer, openArea, showZones, photoReady, node, view, logosReady, parts, handOff, tuning]);
+  }, [selZone, selLayer, openArea, showZones, photoReady, node, view, logosReady, parts, handOff, tuning, dropHint]);
 
   const toPhoto = (e) => {
     const c = viewRef.current; const r = c.getBoundingClientRect();
@@ -1584,35 +1596,136 @@ export default function CustomStudioPage() {
     if (whole) setStatus(s.fromProductHint);
   };
 
-  const addLayer = (kind, zoneId, { logoId = null, at = null, color = null, tile = null, colorB = '' } = {}) => {
+  /** The fill a click or a drop makes, for `zone` (its box gives the logo's and the pattern's size). */
+  const buildFill = (kind, zone, { logoId = null, at = null, color = null, tile = null, colorB = '' } = {}) => {
+    const logosNow = recipeRef.current.logos || {};
+    const cache = cacheRef.current;
+    const b = cache?.zone(zone).bounds || { x: 0, y: 0, w: 400, h: 400 };
+    const firstLogo = (logoId && logosNow[logoId]) ? logoId : Object.keys(logosNow)[0];
+    const pal = firstLogo ? logosNow[firstLogo].palette : [];
+    const base = { id: newId('layer'), zone: zone.id, opacity: 1 };
+    if (kind === 'color') return { ...base, kind, color: color || pal[0] || '#1f3a5f', contrast: 1.4 };
+    if (kind === 'logo') {
+      if (!firstLogo) return null;
+      return { ...base, kind, logo: firstLogo, x: Math.round(at ? at[0] : b.x + b.w / 2), y: Math.round(at ? at[1] : b.y + b.h / 2), width: Math.round(Math.min(b.w, b.h, at ? 400 : Infinity) * 0.6), rotation: 0, contrast: 1.8 };
+    }
+    const t0 = tile || (firstLogo ? 'logo' : 'stripes');
+    const isLogo = t0 === 'logo' && !!firstLogo;
+    return { ...base, kind: 'pattern', tile: isLogo ? 'logo' : (t0 === 'logo' ? 'stripes' : t0), logo: firstLogo, size: Math.max(16, Math.round(Math.min(b.w, b.h) / 6)), gap: isLogo ? Math.round(Math.min(b.w, b.h) / 14) : 0, layout: 'grid', angle: 0, alternate: 0, whole: isLogo, colorA: color || pal[0] || '#1f3a5f', colorB: colorB || '', contrast: 1.6 };
+  };
+  const addLayer = (kind, zoneId, opts = {}) => {
     const zone = zoneById(recipe, zoneId) || selZone || zoneById(recipe, selLayer?.zone) || PRODUCT_ZONE;
     // "+ Logga" without a logo yet: the upload is the next step, open it.
     if (kind === 'logo' && !Object.keys(recipe.logos || {}).length) { setOpenArea(zone?.id || null); logoInputRef.current?.click(); return; }
     if (!zone) { setStatus(s.needZoneFirst); return; }
-    const cache = cacheRef.current;
-    const b = cache?.zone(zone).bounds || { x: 0, y: 0, w: 400, h: 400 };
-    const firstLogo = (logoId && recipe.logos?.[logoId]) ? logoId : Object.keys(recipe.logos || {})[0];
-    const pal = firstLogo ? recipe.logos[firstLogo].palette : [];
-    const base = { id: newId('layer'), zone: zone.id, opacity: 1 };
-    let layer;
-    if (kind === 'color') layer = { ...base, kind, color: color || pal[0] || '#1f3a5f', contrast: 1.4 };
-    else if (kind === 'logo') {
-      if (!firstLogo) { setStatus(s.needLogoFirst); return; }
-      layer = { ...base, kind, logo: firstLogo, x: Math.round(at ? at[0] : b.x + b.w / 2), y: Math.round(at ? at[1] : b.y + b.h / 2), width: Math.round(Math.min(b.w, b.h, at ? 400 : Infinity) * 0.6), rotation: 0, contrast: 1.8 };
-    } else {
-      const t0 = tile || (firstLogo ? 'logo' : 'stripes');
-      const isLogo = t0 === 'logo' && !!firstLogo;
-      layer = { ...base, kind: 'pattern', tile: isLogo ? 'logo' : (t0 === 'logo' ? 'stripes' : t0), logo: firstLogo, size: Math.max(16, Math.round(Math.min(b.w, b.h) / 6)), gap: isLogo ? Math.round(Math.min(b.w, b.h) / 14) : 0, layout: 'grid', angle: 0, alternate: 0, whole: isLogo, colorA: color || pal[0] || '#1f3a5f', colorB: colorB || '', contrast: 1.6 };
-    }
+    const layer = buildFill(kind, zone, opts);
+    if (!layer) { setStatus(s.needLogoFirst); return; }
     patch((r) => { r.layers.push(layer); return r; });
     setSelected({ type: 'layer', id: layer.id });
     trackActivation(FUNNEL.CUSTOM_FILL_ADDED, { kind });
   };
 
+  /** The drawn area under a photo point (the most specific one), or null. Not the whole product. */
+  const drawnZoneAt = (x, y) => {
+    const cache = cacheRef.current; if (!cache) return null;
+    const { width: W, height: H } = cache.base;
+    const p = Math.round(y) * W + Math.round(x);
+    if (x < 0 || y < 0 || x >= W || y >= H) return null;
+    let best = null; let bestSize = Infinity;
+    for (const z of recipeRef.current.zones || []) {
+      const hit = cache.zone(z);
+      if (!(hit.mask[p] > 127) || !hit.bounds) continue;
+      const size = hit.bounds.w * hit.bounds.h;
+      if (size < bestSize) { best = z; bestSize = size; }
+    }
+    return best;
+  };
+  const onProduct = (x, y) => {
+    const cache = cacheRef.current; if (!cache) return false;
+    const { width: W, height: H } = cache.base;
+    if (x < 0 || y < 0 || x >= W || y >= H) return false;
+    return cache.zone(productZoneOf(recipeRef.current)).mask[Math.round(y) * W + Math.round(x)] > 127;
+  };
+  /**
+   * Kort custom-kit-drag-to-part: the AI's parts at a point, smallest first, as outlines.
+   * `window.__produlogSegmentAt(point, w, h)` answers in its place when set (tests).
+   */
+  const partsAtPoint = async (pt) => {
+    const cache = cacheRef.current;
+    const { width: W, height: H } = cache.base;
+    let out;
+    if (typeof window.__produlogSegmentAt === 'function') out = await window.__produlogSegmentAt(pt, W, H);
+    else {
+      const { segmentAt } = await import('../../lib/customizer/segment');
+      const photo = recipeRef.current.photo || '';
+      const key = `${photo.length}:${photo.slice(0, 120)}:${photo.slice(-60)}`;
+      out = await segmentAt(cache.base, key, [pt], (p) => setStatus(
+        p.phase === 'download' ? s.aiDownloading.replace('{0}', Math.round(p.fraction * 100)) : p.phase === 'encode' ? s.aiEncoding : s.dropFinding,
+      ));
+    }
+    return partChoices(out.candidates || [{ mask: out.mask, area: maskArea(out.mask), score: 1 }], out.best || 0, W, H, pt);
+  };
+  /**
+   * A colour or a pattern dropped on the picture. On a drawn area it lands there. On a part
+   * nobody drew, the AI finds the part and the area + the fill are ONE undo step; the AI's
+   * other answers stay at hand as "Mindre del · Större del".
+   */
+  const dropFill = async (fill, x, y) => {
+    const opts = { color: fill.color, tile: fill.tile, colorB: fill.colorB };
+    const hit = drawnZoneAt(x, y);
+    if (hit) {
+      const layer = buildFill(fill.kind, hit, opts);
+      patch((r) => { r.layers.push(layer); return r; });
+      setOpenArea(hit.id); setSelected({ type: 'layer', id: layer.id });
+      trackActivation(FUNNEL.CUSTOM_FILL_ADDED, { kind: fill.kind, drop: 'area' });
+      return;
+    }
+    if (!onProduct(x, y)) { setStatus(s.dropOffProduct); return; }
+    if (aiBusy) return;
+    setAiBusy(true); setStatus(s.dropFinding);
+    const t0 = performance.now();
+    try {
+      const { polys, index } = await partsAtPoint([Math.round(x), Math.round(y)]);
+      if (!polys.length) { setStatus(s.aiNothing); trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'drop' }); return; }
+      const zone = { id: newId('zone'), name: `${s.zone} ${recipeRef.current.zones.length + 1}`, kind: 'poly', combine: true, pts: polys[index], strokes: [], seeds: [], tolerance: 22, feather: 1, edge: 'seam', aiFrom: 'drop' };
+      const step = { key: `drop:${zone.id}`, windowMs: Infinity };
+      patch((r) => { r.zones.push(zone); return r; }, step);
+      const layer = buildFill(fill.kind, zone, opts);
+      patch((r) => { r.layers.push(layer); return r; }, step);
+      setPartAlt(polys.length > 1 ? { zoneId: zone.id, polys, index } : null);
+      setOpenArea(zone.id); setSelected({ type: 'layer', id: layer.id });
+      setOpenSecs((o) => ({ ...o, zones: true }));
+      setStatus('');
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'drop', choices: polys.length, ms: Math.round(performance.now() - t0) });
+      trackActivation(FUNNEL.CUSTOM_FILL_ADDED, { kind: fill.kind, drop: 'part' });
+    } catch (e) {
+      console.warn('[custom] drop on a part failed', e);
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'drop', error: String(e?.message || e).slice(0, 80) });
+      setStatus(s.aiFailed);
+    } finally { setAiBusy(false); }
+  };
+  /** "Mindre del · Större del": the area takes the AI's next answer; what lies on it follows. */
+  const stepPart = (dir) => {
+    if (!partAlt) return;
+    const index = Math.max(0, Math.min(partAlt.polys.length - 1, partAlt.index + dir));
+    if (index === partAlt.index) return;
+    patch((r) => { const z = r.zones.find((q) => q.id === partAlt.zoneId); if (z) z.pts = partAlt.polys[index]; return r; }, { key: `part:${partAlt.zoneId}`, windowMs: Infinity });
+    setPartAlt({ ...partAlt, index });
+    trackActivation(FUNNEL.CUSTOM_KIT_CHOICE, { part: 'area', index, of: partAlt.polys.length });
+  };
+
   /** Kort custom-images-library: a picture dragged out of Bilder lands where it is dropped. */
   const onLibraryDrop = (e) => {
-    const id = e.dataTransfer.getData('application/x-produlog-logo');
     const cache = cacheRef.current;
+    setDropHint(null);
+    const rawFill = e.dataTransfer.getData('application/x-produlog-fill');
+    if (rawFill && cache) {
+      e.preventDefault();
+      let fill = null; try { fill = JSON.parse(rawFill); } catch { /* not ours */ }
+      if (fill?.kind) { const [fx, fy] = toPhoto(e); dropFill(fill, fx, fy); }
+      return;
+    }
+    const id = e.dataTransfer.getData('application/x-produlog-logo');
     if (!id || !cache) return;
     e.preventDefault();
     const [x, y] = toPhoto(e);
@@ -2631,6 +2744,10 @@ export default function CustomStudioPage() {
     return { background: `conic-gradient(${a} 25%, ${b} 0 50%, ${a} 0 75%, ${b} 0) 0 0 / 12px 12px` };
   };
 
+  useEffect(() => {
+    if (partAlt && selLayer?.zone !== partAlt.zoneId && selZone?.id !== partAlt.zoneId) setPartAlt(null);
+  }, [selLayer?.zone, selZone?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /** The one primary action: save as a product when it has a name, else ask for the name where it is typed. */
   const toCatalog = () => {
     if (customerName.trim()) { saveAsProduct(); setOpenSecs((o) => ({ ...o, save: true })); return; }
@@ -2693,7 +2810,8 @@ export default function CustomStudioPage() {
           {recipe.photo && !picking && barAt && (selLayer || (selZone && selZone.kind !== 'product')) && (
             <SelectedBar s={s} at={barPos || BAR_DOCK} layer={selLayer} zone={selZone} swatches={barSwatches}
               setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} onShapeCommit={shapeCommit} onMove={moveBar}
-              onHand={(on, tune) => { setHandOff(on); setTuning(on && (tune || tuning)); }} />
+              onHand={(on, tune) => { setHandOff(on); setTuning(on && (tune || tuning)); }}
+              alt={partAlt && (selLayer?.zone === partAlt.zoneId || selZone?.id === partAlt.zoneId) ? { smaller: partAlt.index > 0, larger: partAlt.index < partAlt.polys.length - 1, step: stepPart } : null} />
           )}
           {recipe.photo && !picking && parts && (
             // Kort custom-find-parts-clear-and-findable: the choice is made on the picture, so it
@@ -2725,7 +2843,21 @@ export default function CustomStudioPage() {
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
                 onPointerLeave={onPointerLeave}
-                onDragOver={(e) => { if (e.dataTransfer.types.includes('application/x-produlog-logo')) e.preventDefault(); }}
+                onDragOver={(e) => {
+                  const types = e.dataTransfer.types;
+                  if (types.includes('application/x-produlog-logo')) { e.preventDefault(); return; }
+                  if (!types.includes('application/x-produlog-fill')) return;
+                  e.preventDefault();
+                  // Where it would land: a drawn area lights up, an undrawn part gets the AI.
+                  const [x, y] = toPhoto(e);
+                  const z = drawnZoneAt(x, y);
+                  const next = z ? z.id : onProduct(x, y) ? 'part' : 'off';
+                  if (next !== dropHint) {
+                    setDropHint(next);
+                    setStatus(z ? s.dropHere.replace('{0}', z.name) : next === 'part' ? s.dropFindsPart : s.dropOffProduct);
+                  }
+                }}
+                onDragLeave={() => { if (dropHint) { setDropHint(null); setStatus(''); } }}
                 onDrop={onLibraryDrop}
                 className="max-w-full max-h-[calc(100vh-140px)] w-auto h-auto bg-white shadow"
                 style={{ cursor: stageCursor, touchAction: 'none', ...(stageH ? { maxHeight: stageH } : {}) }}
@@ -2917,7 +3049,8 @@ export default function CustomStudioPage() {
                 <span className="w-16 shrink-0">{s.kitColours}</span>
                 {kitG.logo.map((c) => (
                   <span key={c} className="relative group">
-                    <button type="button" onClick={() => paintWith(c)} title={`${c} · ${s.kitColourTip}`} aria-label={c} data-custom-kit-colour={c}
+                    <button type="button" onClick={() => paintWith(c)} title={`${c} · ${s.kitColourTip} ${s.dragTip}`} aria-label={c} data-custom-kit-colour={c}
+                      draggable onDragStart={(e) => { e.dataTransfer.setData('application/x-produlog-fill', JSON.stringify({ kind: 'color', color: c })); e.dataTransfer.effectAllowed = 'copy'; }}
                       className="w-6 h-6 rounded-full border border-[var(--line)] block" style={{ background: c }} />
                     <button type="button" onClick={() => setKitColours(kitG.logo.filter((x) => x !== c))} title={s.kitRemoveColour} aria-label={s.kitRemoveColour}
                       className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[var(--bg)] border border-[var(--line)] text-[9px] leading-none hidden group-hover:block" data-custom-kit-colour-remove>×</button>
@@ -2933,7 +3066,8 @@ export default function CustomStudioPage() {
                     <span className="w-px h-5 bg-[var(--line)]" />
                     {kitG.site.map((c) => (
                   <span key={c} className="relative group">
-                    <button type="button" onClick={() => paintWith(c)} title={`${c} · ${s.kitColourTip}`} aria-label={c} data-custom-kit-colour={c}
+                    <button type="button" onClick={() => paintWith(c)} title={`${c} · ${s.kitColourTip} ${s.dragTip}`} aria-label={c} data-custom-kit-colour={c}
+                      draggable onDragStart={(e) => { e.dataTransfer.setData('application/x-produlog-fill', JSON.stringify({ kind: 'color', color: c })); e.dataTransfer.effectAllowed = 'copy'; }}
                       className="w-6 h-6 rounded-full border border-[var(--line)] block" style={{ background: c }} />
                     <button type="button" onClick={() => setSiteColours(kitG.site.filter((x) => x !== c))} title={s.kitRemoveColour} aria-label={s.kitRemoveColour}
                       className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[var(--bg)] border border-[var(--line)] text-[9px] leading-none hidden group-hover:block" data-custom-kit-colour-remove>×</button>
@@ -2946,7 +3080,8 @@ export default function CustomStudioPage() {
                 <div className="flex items-center gap-2" data-custom-kit-patterns>
                   <span className="w-16 shrink-0">{s.kitPatterns}</span>
                   {(firstLogoUrl ? ['logo', 'stripes', 'checks'] : ['stripes', 'checks']).map((tile) => (
-                    <button key={tile} type="button" onClick={() => addKitPattern(tile)} title={`${s.kitPatternNames[tile]} · ${s.kitPatternTip}`} aria-label={s.kitPatternNames[tile]} data-custom-kit-pattern={tile}
+                    <button key={tile} type="button" onClick={() => addKitPattern(tile)} title={`${s.kitPatternNames[tile]} · ${s.kitPatternTip}. ${s.dragTip}`} aria-label={s.kitPatternNames[tile]} data-custom-kit-pattern={tile}
+                      draggable onDragStart={(e) => { e.dataTransfer.setData('application/x-produlog-fill', JSON.stringify({ kind: 'pattern', tile, color: kitColours[0], colorB: tile === 'logo' ? '' : (kitColours[1] || '#ffffff') })); e.dataTransfer.effectAllowed = 'copy'; }}
                       className="w-8 h-8 rounded border border-[var(--line)] hover:border-[var(--fg-2)]" style={patternThumb(tile)} />
                   ))}
                 </div>

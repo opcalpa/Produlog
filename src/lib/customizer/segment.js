@@ -79,10 +79,16 @@ export async function segmentAt(image, key, points, onProgress, labels = null, p
   } else {
     for (let i = 1; i < n; i++) if (scores[i] > scores[best]) best = i;
   }
-  const plane = m.data.subarray(best * H * W, (best + 1) * H * W);
-  const mask = new Uint8Array(W * H);
-  for (let i = 0; i < mask.length; i++) mask[i] = plane[i] ? 255 : 0;
-  return { mask, width: W, height: H, score: scores[best] };
+  const planeOf = (c) => {
+    const pl = m.data.subarray(c * H * W, (c + 1) * H * W);
+    const out = new Uint8Array(W * H); let area = 0;
+    for (let i = 0; i < out.length; i++) if (pl[i]) { out[i] = 255; area++; }
+    return { mask: out, area, score: scores[c] };
+  };
+  // Kort custom-kit-drag-to-part: SAM answers with three parts (small, middle, large); the
+  // other two used to be thrown away. `candidates` = all of them, `best` = the chosen one.
+  const candidates = Array.from({ length: n }, (_, c) => planeOf(c));
+  return { mask: candidates[best].mask, width: W, height: H, score: scores[best], candidates, best };
 }
 
 /** Encode the photo once per key (shared by segmentAt and segmentAll). */

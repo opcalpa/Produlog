@@ -241,3 +241,22 @@ export function curveThrough(pts, { corner = 60, steps = 8 } = {}) {
   }
   return out;
 }
+
+/**
+ * Kort custom-kit-drag-to-part: SAM's candidates at a point → the distinct parts as
+ * outlines, smallest first. Two answers of nearly the same size are one part; an answer
+ * that is almost the whole picture is no part. Returns { polys, index } where index is
+ * the place of the AI's own favourite among them.
+ */
+export function partChoices(candidates = [], best = 0, w, h, seed, { same = 1.15, max = 0.6 } = {}) {
+  const sorted = candidates.map((c, i) => ({ ...c, fav: i === best })).filter((c) => c.area > 0 && c.area < w * h * max).sort((a, b) => a.area - b.area);
+  const out = [];
+  for (const c of sorted) {
+    const prev = out[out.length - 1];
+    if (prev && c.area / prev.area < same) { if (c.fav) prev.fav = true; continue; }
+    const poly = maskToPolygon(c.mask, w, h, seed ? [seed] : []);
+    if (poly.length >= 3) out.push({ poly, area: c.area, fav: c.fav });
+  }
+  const index = Math.max(0, out.findIndex((c) => c.fav));
+  return { polys: out.map((c) => c.poly), index };
+}

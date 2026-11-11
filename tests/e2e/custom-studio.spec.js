@@ -998,3 +998,77 @@ test('+ Lägg till på ett lager visar tre rader som syns och går att läsa', a
     expect(b.color).not.toBe('rgb(0, 0, 0)'); // the dark theme: black on near-black was the bug
   }
 });
+
+// Kort custom-kit-drag-to-part (Calle 2026-11-11): a colour dragged from Kunden lands on the
+// drawn area under it; on a part nobody drew, the AI finds the part (mocked here with three
+// answers) and the area + the colour are one undo step; "Större del" takes the next answer.
+test('dra en färg från Kunden: på en ritad yta hamnar den där, på en oritad del hittar AI:n delen', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
+    // Three square "parts" around the point: 40, 90 and 160 px wide. The middle one is the favourite.
+    window.__produlogSegmentAt = async ([x, y], W, H) => {
+      const sq = (half) => { const m = new Uint8Array(W * H); let area = 0; for (let yy = Math.max(0, y - half); yy < Math.min(H, y + half); yy++) for (let xx = Math.max(0, x - half); xx < Math.min(W, x + half); xx++) { m[yy * W + xx] = 255; area++; } return { mask: m, area, score: 0.9 }; };
+      const candidates = [sq(20), sq(45), sq(80)];
+      return { mask: candidates[1].mask, candidates, best: 1, width: W, height: H };
+    };
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  const panel = page.locator('[data-custom-panel]');
+  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  const rec = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))));
+  await expect.poll(async () => (await rec())?.zones?.length).toBe(3);
+  const dropAt = (fill, x, y) => canvas.evaluate((c, [f, a, b]) => {
+    const r = c.getBoundingClientRect();
+    const at = { clientX: r.left + (a / c.width) * r.width, clientY: r.top + (b / c.height) * r.height, bubbles: true, cancelable: true };
+    const dt = new DataTransfer(); dt.setData('application/x-produlog-fill', JSON.stringify(f));
+    c.dispatchEvent(new DragEvent('dragover', { ...at, dataTransfer: dt }));
+    c.dispatchEvent(new DragEvent('drop', { ...at, dataTransfer: dt }));
+  }, [fill, x, y]);
+
+  // The dots under Kunden are draggable.
+  const sec = panel.locator('[data-custom-section="logo"]');
+  if ((await sec.getAttribute('data-open')) === 'false') await sec.locator('button').first().click();
+  await expect(panel.locator('[data-custom-kit-colour]').first()).toHaveAttribute('draggable', 'true');
+
+  // 1. On the drawn side panel: the colour lands in that area, no new area.
+  await dropAt({ kind: 'color', color: '#c8102e' }, 700, 1020);
+  await expect.poll(async () => (await rec()).layers.some((l) => l.kind === 'color' && l.zone === 'zone-side' && l.color === '#c8102e')).toBe(true);
+  expect((await rec()).zones).toHaveLength(3);
+
+  // 2. On the toe, where nothing is drawn: the AI's part becomes a new area with the colour on it.
+  await dropAt({ kind: 'color', color: '#00856f' }, 1300, 1130);
+  await expect.poll(async () => (await rec()).zones.length, { timeout: 10_000 }).toBe(4);
+  const made = (await rec()).zones[3];
+  expect((await rec()).layers.some((l) => l.zone === made.id && l.color === '#00856f')).toBe(true);
+  const widthOf = (z) => Math.max(...z.pts.map((p) => p[0])) - Math.min(...z.pts.map((p) => p[0]));
+  expect(widthOf(made)).toBeGreaterThan(70); expect(widthOf(made)).toBeLessThan(110); // the favourite, 90 px
+
+  // 3. "Större del" = the AI's larger answer; "Mindre del" twice = the smallest.
+  const alt = page.locator('[data-custom-part-alt]');
+  await expect(alt).toBeVisible();
+  await alt.locator('[data-custom-part-larger]').click();
+  await expect.poll(async () => widthOf((await rec()).zones[3])).toBeGreaterThan(140);
+  await expect(alt.locator('[data-custom-part-larger]')).toBeDisabled();
+  await alt.locator('[data-custom-part-smaller]').click();
+  await alt.locator('[data-custom-part-smaller]').click();
+  await expect.poll(async () => widthOf((await rec()).zones[3])).toBeLessThan(60);
+
+  // 4. Beside the product: nothing happens.
+  await dropAt({ kind: 'color', color: '#123456' }, 60, 60);
+  expect((await rec()).layers.some((l) => l.color === '#123456')).toBe(false);
+
+  // 5. ⌘Z takes the part's resizing, then the area AND its colour in one step.
+  const undo = page.locator('[data-custom-undo]');
+  await undo.click(); // the part choice
+  await undo.click(); // the drop
+  await expect.poll(async () => (await rec()).zones.length).toBe(3);
+  expect((await rec()).layers.some((l) => l.color === '#00856f')).toBe(false);
+});
