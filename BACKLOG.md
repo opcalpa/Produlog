@@ -95,6 +95,46 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 **End user:** den som klickar på Calles länk kommer fram till sin katalog eller sin sko utan att fastna.
 
 ---
+id: custom-customer-kit-from-url
+status: todo
+priority: P2
+tags: [custom, studio, ingest, logo, later]
+created: 2026-11-11
+---
+## Kundens adress ger Fabian ett kit: logga, färger och mönster att leka med
+
+**Calle 2026-11-11:** "tänk om allt sådant kunde importeras direkt från en URL, och det som saknas får man manuellt lägga in … kanske inte en färdig sko, men kanske ska vara ett alternativ, men framförallt färdiga verktyg att leka med". Fabian = custom-studions ICP-användare framöver (skisser per klubb).
+
+**Väntar på Gustavs svar** (`specs/lagesanalys-traction-2026-11-11.md`: studiokorten väntar). Frågan till Gustav/Fabian som avgör kortet: "var hämtar ni klubbens logga och färger i dag, och hur ofta är det sajten?"
+
+**Mätt 2026-11-11 (Fable, i koden + ett anrop mot prod):**
+- Studion tar i dag en BILD: fil, ⌘V bild eller bildadress (`addLogoFromUrl`, `CustomStudioPage.jsx:1461`). En sajtadress (dgk.nu) faller på "inte en bild". Fabian måste alltså lämna studion, högerklicka på klubbens logga och kopiera den (`custom-fair-pitch-flow` steg 2).
+- Färgerna kommer ur loggans egen palett (`recipe.logos[id].palette`, `clubPalette` rad 1489), och ett klick färgar ytorna (`clubColours`, `club.js`). Prickarna i raden = loggans palett + vitt + svart, max 6 (rad 2366).
+- Mönster finns som två slag: loggan som upprepad ruta, eller ränder/rutor/prickar/romber i två färger (`pattern.js`, `GENERIC_TILES`).
+- Sajtavläsningen finns och är gäst-öppen: `POST /api/capture-site` ger `domStyles.logo` (inbäddad data-URL), `accentColor`, `bgColor`, `textColor`, typsnitt. Den används bara för användarens EGET varumärke.
+- Prov mot prod: `https://www.dgk.nu` (Djursholms GK) gav logga (`logoFrom: header-named`, PNG) och accent `#be3b41` på ett anrop. n=1. Tar 10–40 s och kontot får starta få webbläsare åt gången (429, se `capture-site.js:44`).
+
+**Dom:**
+1. **Bygg kitet, inte en ny importväg.** Samma fält som i dag tar en bildadress tar också en sajtadress: svaret är inte en bild → `capture-site` → loggan går samma väg som en uppladdad (`addLogo`: plattan bort, paletten läst). Ingen ny panel, ingen ny dörr.
+2. **Färgerna: loggans palett först, sajtens accent som tillägg.** Klubbmärket är sanningen om klubbfärgerna; knappfärgen på en sajt är ofta temats. Högst tre kundfärger + vitt och svart, det är vad raden redan visar. Sajtens accent läggs till bara om den inte redan ligger nära en loggfärg.
+3. **Mönster importeras inte, de görs av kitet.** Ingen sajt bär ett mönster som fil. Tre färdiga förslag som miniatyrer under "+ Mönster": loggan upprepad, ränder i kundens två färger, rutor i samma. Det är `GENERIC_TILES` med kitets färger förvalda.
+4. **Färdig sko = ett val, redan nästan gratis.** När produkten har ritade ytor: knappen "Prova kitet på skon" kör det som finns (`swapLogo` + `clubColours`) i ett ångra-steg. Standard är att kitet bara ligger redo.
+5. **Det som saknas läggs in för hand, och raden säger vad som saknas:** "Hittade ingen logga på dgk.nu. Klistra in den eller välj en fil." Färger utan logga: färgväljaren som i dag.
+6. **Samma form som `brand-logo-set-and-colour`.** Varumärkets kit (Goatlanes get och ordmärke) och kundens kit (klubbens märke) är samma sak med olika ägare: namngivna loggor + färger. Byggs det ena, byggs det andra på samma lista.
+
+**Exakt fix (hypotes, mät först):**
+- Mät träffen INNAN kod: tio klubb- och föreningssajter genom `capture-site`, en i taget (429). Räkna: logga hittad, logga användbar (inte vit på genomskinligt, inte 40 px), accent = klubbfärg. Under 6/10 användbara loggor: kortet krymper till "färger ur sajten" och loggan förblir ⌘V.
+- `addLogoFromUrl`: vid `not-image` → `fetch('/api/capture-site')` → `domStyles.logo` → `addLogo(File)`. Status under väntan: "Läser dgk.nu, det tar upp till en halv minut".
+- Vit logga på mörk sidhuvud: `keyOutBackground` ser bara genomskinligt. Läs medelljuset på de ogenomskinliga pixlarna; är märket nästan vitt, visa det på mörk ruta i listan och förvälj färgen Svart.
+- `recipe.kit = { from: 'dgk.nu', colours: [...] }` bredvid `logos`; `clubPalette` läser loggans palett + `kit.colours`. Följer med utkastet (`saveDraft`) och kopian.
+- Kundnamnet förifylls ur sajtens namn (`og:site_name`) om fältet är tomt.
+
+**Grindar:** PLG (yta: fältet som redan finns, platshållaren säger "bild eller kundens webbadress") · mätning: `produlog_custom_kit_from_url` med `logo: true/false`, `colours: n`.
+
+**Done:** Fabian klistrar in klubbens adress i studion och har inom en halv minut loggan i listan, klubbens färger som prickar och tre mönsterförslag, utan att lämna skärmen. Tio sajter mätta, tabellen i kortet.
+**End user:** klistra in kundens webbadress, så ligger deras logga och färger redo att sätta på skon.
+
+---
 id: brand-logo-set-and-colour
 status: todo
 priority: P2
