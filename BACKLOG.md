@@ -96,12 +96,22 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 
 ---
 id: custom-area-shape-sliders
-status: todo
+status: done
 priority: P2
 tags: [custom, studio, ui, ux-feel]
 created: 2026-11-11
 ---
 ## Ytans form styrs med två reglage man ser verkan av, och "kant" betyder en sak
+
+### Läge 2026-11-11: LIVE 8edaad6 (Opus), verifierat i prod
+- Motorn: `zoneShape` → `refineMask` (round, grow) → `zoneEdge` i `mask.js`; cachen i `compose.js` håller den ritade formen för sig och stoppar "Större" vid grannytorna och produkten (`cache.context`). Rundare behåller ytan inom 0,5 % (enhetstest, rak och rund form).
+- Panelen: AI · Rundare · Större / mindre · Kanten ▸ (hopfälld) · Klar · ⋯ (Passa en gång, Gör om till punkter, Visa/Dölj ytorna, Byt namn, Ta bort ytan). Dubbelklick på rubriken byter också namn. Synligt i kortet: 12 → 6. Raden vid bilden: de två reglagen + ⋯.
+- Hittat under bygget: ⌘Z gjorde inget när ett reglage hade fokus. Rättat: på ett reglage når bara ⌘-genvägar studion, piltangenter och Delete stannar på reglaget.
+- Mätt lokalt (dev-bygge, 1638 px foto): 50–116 ms per reglageändring inklusive omritning. Verkan visas medan man drar.
+- Noderna på bilden visar fortfarande det RITADE; fyllningen visar resultatet. Vill Calle se resultatets kontur i stället: ett litet kort.
+- Mätning: `produlog_custom_shape_slider` {slider, value} när reglaget släpps.
+- Inte byggt (enligt domen): "Hoppa över annan färg" för snörena.
+- Kvar för Calle: känslan med riktig mus (följer reglaget handen, var blir det "för mycket").
 
 ### SLUTDOM 2026-11-11 (Fable med ui-proffs, ersätter punkterna 1–9 längre ned där de krockar; BYGG EFTER DEN HÄR)
 
