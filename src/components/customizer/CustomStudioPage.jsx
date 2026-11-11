@@ -36,7 +36,7 @@ import { kitGroups } from '../../lib/customizer/kitColours';
 import TryLinkQr from './TryLinkQr';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { requestPolish, logoDrift, inkAlpha, inventedMarks, recolouredMask, markAgreement, meanColour, requestParts, productBox, registerBoxes, panelColourMatch, instructedSpill } from '../../lib/customizer/polish';
-import { nearestAspect, padToAspect, hexToRgb } from '../../lib/customizer/paint';
+import { nearestAspect, padToAspect, hexToRgb, relight } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
 import { trackActivation, FUNNEL } from '../../lib/activation';
@@ -1924,7 +1924,9 @@ export default function CustomStudioPage() {
       // so the answer can be cropped back and lie exactly on ours.
       const aspect = nearestAspect(W, H);
       const pad = padToAspect(W, H, aspect);
-      const k = Math.min(1, 1536 / Math.max(pad.W, pad.H));
+      // Kort custom-polish-sharp-and-legible-mark: the photo's own size goes out (MAX_PHOTO),
+      // and the answer is asked for in 2K; 1536 px in and 1K back was a blurrier shoe than ours.
+      const k = Math.min(1, MAX_PHOTO / Math.max(pad.W, pad.H));
       const send = document.createElement('canvas');
       send.width = Math.round(pad.W * k); send.height = Math.round(pad.H * k);
       const sctx = send.getContext('2d');
@@ -1954,7 +1956,7 @@ export default function CustomStudioPage() {
         second = send.toDataURL('image/jpeg', 0.9);
       }
       const res = await requestPolish(first, {
-        material: material || undefined, aspectRatio: aspect,
+        material: material || undefined, aspectRatio: aspect, size: '2K',
         originalDataUrl: second, note: polishNote.trim() || undefined,
         recolour: recolour.length ? recolour : undefined,
         marks: recolour.length ? recipe.layers.some((l) => l.kind !== 'color' && !l.hidden) : undefined,
@@ -2091,9 +2093,23 @@ export default function CustomStudioPage() {
         ...(recolour.length ? [] : vis.filter((l) => l.kind === 'color' && l.color).map((l) => l.color)),
       ])].map(hexToRgb);
       const inventedPx = count(inventedMarks(ours, theirs, known, pal, { base: cache.base }));
-      const warn = marks.some((m) => m.agree < MARK_AGREE) || panels.some((p) => !p.kept);
+      // Kort custom-polish-sharp-and-legible-mark (Calle 2026-11-11: "Djursholms-loggan är
+      // svårtydlig"): a small mark with text is the customer's, not the AI's. When the logo is
+      // narrower than 220 px in the AI's own picture, or the measure says it changed, OUR logo
+      // goes back in with the AI's light. Large marks and logo patterns stay the AI's.
+      const aiScale = answer.naturalWidth / pad.W;
+      const logoMark = marks.find((m) => m.kind === 'logo');
+      const tooSmall = logos.some((l) => (l.width || 0) * aiScale < 220);
+      let restored = false;
+      if (hasInk && logos.length && (tooSmall || (logoMark && logoMark.agree < MARK_AGREE))) {
+        const noLogos = await renderDesign(cache, { ...recipe, layers: recipe.layers.filter((l) => l.kind !== 'logo') }, logoCanvases.current, surfaceRef.current);
+        theirs = relight(ours, theirs, inkAlpha(ours, noLogos), { min: 0.6, max: 1.4, grain: 0.3 });
+        restored = true;
+        if (logoMark) logoMark.restored = true;
+      }
+      const warn = marks.some((m) => m.agree < MARK_AGREE && !m.restored) || panels.some((p) => !p.kept);
       // Diagnostic (window.__produlogLastPolish): the measures, counted, none applied.
-      try { window.__produlogLastPolish = { ...(window.__produlogLastPolish || {}), gates: { spill: count(spill), recoloured, invented: inventedPx, held }, marks, panels, warn }; } catch { /* diagnostics only */ }
+      try { window.__produlogLastPolish = { ...(window.__produlogLastPolish || {}), gates: { spill: count(spill), recoloured, invented: inventedPx, held }, marks, panels, warn, restored }; } catch { /* diagnostics only */ }
       const img = canvasOf(theirs);
       // Kort custom-polish-keep-history skiva 1: the design the finish was made from, so an
       // edit afterwards hides the AI picture but never loses it ("Tillbaka till AI-bilden").
@@ -2106,7 +2122,7 @@ export default function CustomStudioPage() {
       setPickId(n);
       setShowAi(true);
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', recolour: recolour.length, exact: recolour.filter((r) => r.edge === 'exact').length, marks: marks.length, warn, agree: marks.length ? Math.min(...marks.map((m) => m.agree)) : null, panelsHeld: panels.filter((p) => !p.kept).length, note: !!polishNote.trim(), invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
-      setStatus(frame ? s.polishFrame : warn ? s.polishCheck : '');
+      setStatus(frame ? s.polishFrame : warn ? s.polishCheck : restored ? s.polishMarkKept : '');
     } catch (e) {
       console.warn('[custom] polish failed', e);
       setStatus(s.polishFailed);

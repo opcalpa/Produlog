@@ -136,6 +136,9 @@ serve(async (req) => {
           body: JSON.stringify({
             prompt: promptText,
             image_urls: urls, num_images: 1, ...(aspectRatio ? { aspect_ratio: aspectRatio } : {}),
+            // Kort custom-polish-sharp-and-legible-mark: fal answers in 1K unless asked
+            // (the parameter was read above but never sent; Calle 2026-11-11: "sämre upplösning").
+            ...(imageSize ? { resolution: imageSize } : {}),
           }),
         });
         const data = await res.json().catch(() => ({}));

@@ -646,7 +646,10 @@ test('AI-bilden tappas inte: klick behåller den, en ändring döljer den med en
 // Kort custom-polish-trust-pro-or-tools (dom 2026-11-10): Pros svar visas rakt. Svaret här är
 // designen i gråskala, alltså fel färg på både loggan och panelerna. Förr klistrade grindarna
 // tillbaka vår logga och våra färger; nu står AI:ns pixlar kvar och statusraden varnar.
-test('AI-svaret visas rakt: inga tillbakaklistrade pixlar, en varning när loggan eller färgerna ändrats', async ({ page }) => {
+// Kort custom-polish-sharp-and-legible-mark (Calle 2026-11-11): ETT undantag. En liten logga
+// (under 220 px i AI:ns bild) läggs tillbaka med AI:ns ljus, för text i den storleken ritar
+// AI:n om till krumelurer. Panelerna är fortfarande AI:ns.
+test('AI-svaret visas rakt: panelerna är AI:ns, en liten logga läggs tillbaka, en varning när färgerna ändrats', async ({ page }) => {
   await page.addInitScript(() => {
     try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ }
   });
@@ -701,10 +704,22 @@ test('AI-svaret visas rakt: inga tillbakaklistrade pixlar, en varning när logga
     const lp = window.__produlogLastPolish;
     // Pixels that differ clearly (the logo's and panels' colour vs their grey).
     const off = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 45) n++; return n; };
-    return { toAnswer: off(shown, await read(lp.aligned)), toOurs: off(shown, await read(lp.ours)), warn: lp.warn };
+    // Inside the logo's box: coloured pixels (ours, relit) where the answer was all grey.
+    const k = Object.keys(localStorage).find((x) => x.endsWith('pl-custom-studio-v1'));
+    const logo = JSON.parse(localStorage.getItem(k)).layers.find((l) => l.kind === 'logo');
+    let colouredInLogo = 0; let colouredElsewhere = 0;
+    const half = logo.width / 2 + 6;
+    for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) {
+      const i = (y * c.width + x) * 4;
+      if (Math.max(shown[i], shown[i + 1], shown[i + 2]) - Math.min(shown[i], shown[i + 1], shown[i + 2]) < 40) continue;
+      if (Math.abs(x - logo.x) <= half && Math.abs(y - logo.y) <= half) colouredInLogo++; else colouredElsewhere++;
+    }
+    return { toAnswer: off(shown, await read(lp.aligned)), toOurs: off(shown, await read(lp.ours)), warn: lp.warn, restored: lp.restored, colouredInLogo, colouredElsewhere };
   });
-  expect(diff.warn).toBe(true);
-  expect(diff.toAnswer).toBeLessThan(50);
+  expect(diff.warn).toBe(true); // the panels came back grey
+  expect(diff.restored).toBe(true);
+  expect(diff.colouredInLogo).toBeGreaterThan(200); // our logo, in its colours
+  expect(diff.colouredElsewhere).toBeLessThan(50); // everything else is the AI's grey answer
   expect(diff.toOurs).toBeGreaterThan(1000);
 });
 
