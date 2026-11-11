@@ -94,6 +94,38 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 **Done:** en tabell med tre dörrar × två bredder i `specs/lagesanalys-traction-2026-11-11.md`, och noll stoppande fynd öppna.
 **End user:** den som klickar på Calles länk kommer fram till sin katalog eller sin sko utan att fastna.
 
+---
+id: brand-logo-set-and-colour
+status: todo
+priority: P2
+tags: [brand, logo, cover, custom, later]
+created: 2026-11-11
+---
+## Varumärket har flera loggor, varje plats väljer en av dem och dess färg
+
+**Calle 2026-11-11 (efter att ha hämtat Goatlanes logga från sajten):** "han har ju likt flesta brands en titel-loga i sin egen font, men också en ren grafikfigur (geten), ska Produlog kunna hantera flera logos … döpas fritt av användaren … kanske man sparar en variant av varje och sedan kan styra color overlay i appen, med några sparade defaults." Och: "Front Page har ju Logo-aktivering och tar den enda logo-klassen vi har, men hur ska klasserna styras och kunna väljas mellan på ex. Front Page?"
+
+**Väntar på Gustavs svar** (`specs/lagesanalys-traction-2026-11-11.md`: inget byggs som inte ett samtal eller en mottagares besök har visat). Ingen mottagare har bett om detta; det hindrar inte utskicket, eftersom omslaget redan kan byta logga per sida.
+
+**Mätt i koden 2026-11-11 (Fable, inte i webbläsaren):**
+- Varumärket har EN logga: `useProfileStore.brandLogo` (data-URL, `useProfileStore.js:62`). Cirka tio ytor läser den: tre omslagsvarianter (`FrontCoverContent.jsx:224, 312, 402`), baksidan, varumärkesintrot, varumärkesväljaren, delningen, agentens snapshot.
+- Valet per plats finns redan till hälften: omslagets logga har knappen "Use a different logo" (`LogoBody`, `elementBodies.jsx:1540`) som sparar en egen bild på sidan (`overrides['front-logo'].imgSrc`) med "Återställ till varumärkets logga". Men den öppnar en uppladdning, inte varumärkets egna loggor, och bilden sparas inte på varumärket.
+- Färgläggning finns redan i ett fall: på mörkt omslag görs loggan helt vit med `filter: brightness(0) invert(1)` (`FrontCoverContent.jsx:224`). Det är Calles "100 % color overlay", låst till vitt och utan kontroll.
+- Custom-studion har en egen bildlista per design (`recipe.logos`) och ett eget färgläge per logga ("Som filen · En färg · Behåll konturen"). Den läser inte `brandLogo` alls: varumärkets logga måste laddas upp igen i varje design.
+- Biblioteket har redan taggen `logo` (`assetCategories.js:9`), utan koppling till `brandLogo`.
+
+**Dom:**
+1. **En lista på varumärket, första posten är huvudloggan.** `brandLogos: [{ id, src, name }]`; `brandLogo` blir en läsning av den första, så alla tio ytor fungerar orört (skyddsräcke 1). Ingen fast klass (ordmärke/symbol): uppsättningarna skiljer sig mellan varumärken, och en klass tvingar fram en regel per yta som ingen bett om. Namnet är fri text, förifyllt "Logga 1", "Logga 2", med exemplen "Ordmärke", "Symbol" som grå hjälptext. Dra en rad överst = den blir huvudlogga.
+2. **Platsen väljer, inte klassen.** "Use a different logo" blir en rad miniatyrer av varumärkets loggor (klick = använd här) följd av "Ladda upp en till" som också lägger bilden på varumärket. Samma väljare på omslag, baksida och varumärkesintro. Sidan sparar `logoId` (följer med när filen byts) med `imgSrc` kvar som reserv för gamla kataloger.
+3. **En fil per logga, färgen sätts på platsen.** Rad under väljaren: "Som filen · Svart · Vit · {varumärkets färger}". De sparade färgerna är varumärkets färger som redan finns (`brandColors`), ingen ny färglista. Dagens automatiska vitt på mörkt omslag blir förvalet "Vit" i samma kontroll i stället för en dold regel. Hjälptext: "Gör hela loggan enfärgad. Passar loggor i en färg." Teknik att mäta först: CSS-mask med bakgrundsfärg i både skärm och PDF (filtret klarar bara svart och vitt).
+4. **Studion erbjuder varumärkets loggor först.** "+ Logga" på en yta visar varumärkets loggor före uppladdningen (koppla före skapa). Studions färgläge finns redan och rörs inte.
+5. **Butiksimporten: mät innan något lovas.** Hypotes: sajtens sidhuvud ger ordmärket och ikonen (favicon/touch-icon) ger symbolen. Mät på goatlane.com och fem butiker till ur outreach-listan hur ofta ikonen är en användbar symbol innan importen fyller två loggor.
+
+**Ordning om kortet tas:** 1+2 (en skiva, ger valet på omslaget), sedan 3, sedan 4. Punkt 5 är en mätning, eget kort om den håller.
+**Grindar:** Handarbetsgrinden (en mall som sätter loggfärg kräver kontrollen i punkt 3), PLG (väljaren ÄR ytan, ingen ny panel), WOW-grinden berörs inte (inget nytt på en förstavy).
+**End user:** du lägger in ordmärket och symbolen en gång. På omslaget klickar du på loggan och väljer vilken som ska synas och i vilken färg, utan att ladda upp samma fil igen.
+**CTO:** en lista i profilen plus en väljare som ersätter en uppladdningsknapp; inga nya renderare. Risken ligger i PDF-pariteten för färgläggningen, därför mäts den först.
+
 ## ▶ STUDION: MENYN OCH BILDEN MARKERAR VARANDRA 2026-11-09 — Calles test av inklistrad logga
 
 **Calle 2026-11-09 (skärmbild, ytmenyn "Whole product · logo" / "Area 1"):** "när man markerar eller går in på en area i menyn så ska den bli markerad ute på designen också. Nu funkar det bara åt andra hållet." Och: "jag klistrade in en logga, den la sig fint på skon. Sen ville jag bara ändra färg på loggan, men den står under Whole product, och gör jag Color då lägger sig färgen över hela skon. Klistrar jag in en logga ska den vara ett lager i sig. Den får gärna ligga under en annan förälder, men det ska inte bli krångligt att ändra färg på bara den."
