@@ -242,6 +242,10 @@ export default function ShareViewer() {
   const [phase, setPhase] = useState('loading'); // loading | password | ready | notfound | expired | error
   const [meta, setMetaState] = useState(null);
   const [display, setDisplay] = useState(null); // { recipient_name, show_powered_by }
+  // Provlänkens rad (snapshot.try finns): ägardörren öppnar en EGEN kopia av
+  // just den här katalogen i stället för en ny butiksinläsning (kort
+  // share-edit-door-to-try). Ingen ny data: samma rad, adressen /try/<id>.
+  const [isTryRow, setIsTryRow] = useState(false);
   const [password, setPassword] = useState('');
   const [pwError, setPwError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -277,6 +281,7 @@ export default function ShareViewer() {
         if (!row || !row.snapshot) { setPhase('error'); return; }
         seedStores(row.snapshot);
         seeded.current = true;
+        setIsTryRow(!!row.snapshot.try);
         // render-pdf väntar på den här signalen innan den räknar sidorna klara.
         try { window.__produlog_data_synced = true; } catch { /* ignore */ }
         setDisplay({ recipient_name: row.recipient_name, show_powered_by: row.show_powered_by });
@@ -297,6 +302,7 @@ export default function ShareViewer() {
       if (!row || !row.snapshot) { setPwError(true); setSubmitting(false); return; }
       seedStores(row.snapshot);
       seeded.current = true;
+      setIsTryRow(!!row.snapshot.try);
       setDisplay({ recipient_name: row.recipient_name, show_powered_by: row.show_powered_by });
       setPhase('ready');
     } catch {
@@ -371,9 +377,15 @@ export default function ShareViewer() {
   // Ägardörren: bara på `?owner=1` och bara när butikens adress är känd. Den
   // leder till Produlogs onboarding med butiken redan inläst (mätt 2026-11-05:
   // landar på "bjorkandberries.com, de första 24 av 50 produkterna" + EN knapp).
-  const doorHref = isOwnerLink && host
-    ? `/demo/onboarding?feed=${encodeURIComponent(`https://${host}`)}&ref=owner&sid=${encodeURIComponent(id)}`
-    : null;
+  // På en provlänks rad leder dörren till provkopian (designen följer med,
+  // ingen väntan), oavsett om butikens adress är känd.
+  const doorHref = !isOwnerLink
+    ? null
+    : isTryRow
+      ? `/try/${encodeURIComponent(id)}`
+      : host
+        ? `/demo/onboarding?feed=${encodeURIComponent(`https://${host}`)}&ref=owner&sid=${encodeURIComponent(id)}`
+        : null;
   const canDownload = !meta?.has_password;
   const pdfLabel = pdf.state === 'working'
     ? 'Preparing PDF… (about 30 s)'
@@ -415,9 +427,14 @@ export default function ShareViewer() {
           rel="noopener noreferrer"
           className="pl-share-door"
           data-share-owner-door
-          onClick={() => { try { logShareEvent(id, 'door_click', null, shareSessionKey(id)); } catch { /* aldrig blockera länken */ } }}
+          data-share-door-kind={isTryRow ? 'try' : 'shop'}
+          onClick={() => { try { logShareEvent(id, 'door_click', null, shareSessionKey(id), isTryRow ? 'try' : null); } catch { /* aldrig blockera länken */ } }}
         >
-          This catalog was made from {host}. <span>Make your own version: Produlog opens with your shop already loaded →</span>
+          {isTryRow ? (
+            <>{host ? `Made from ${host}. ` : ''}<span>Change the logo and colours yourself: opens your own copy, no account needed →</span></>
+          ) : (
+            <>This catalog was made from {host}. <span>Make your own version: Produlog opens with your shop already loaded →</span></>
+          )}
         </a>
       )}
       {display?.recipient_name && (

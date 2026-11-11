@@ -14,6 +14,86 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
+## ▶ TRACTION FÖRE BYGGE 2026-11-11 — lägesanalysen (Fable-dom, Calle "ja tack")
+
+Plattformen är redo för de första WOW:en; det som saknas är utskick och samtal. Mätningen, domen och ordningen: `specs/lagesanalys-traction-2026-11-11.md`. Studiokorten väntar tills Gustav har svarat på provlänken. Fram till läsdatumet 2026-12-27 byggs bara det som ett samtal eller en mottagares besök har visat.
+
+---
+id: traction-send-what-is-ready
+status: todo
+priority: P1
+tags: [user-research, outreach, calle]
+created: 2026-11-11
+---
+## Skicka det som redan ligger färdigt: Gustav, Garbo, fem utkast, Håkan och Cathy (Calles uppgift, ingen kod)
+
+**Mätt 2026-11-11:** 3 utskick 6 nov, 0 svar, 0 öppningar av länkarna efter sänddagen. Färdigt men oskickat: provlänken till Gustav (sedan 6 nov), fem Gmail-utkast med PDF (Blue Billie, L:a Bruket, Sätila, Maria Nilsdotter, Växbo Lin, sedan 6 nov), intervjuförfrågan till Håkan och Cathy (sedan 31 aug). Garbo&Friends svarade med autosvar 6 nov 12:44: skicka till backoffice@ (deras autosvar stavar domänen fel, rätt är garboandfriends.com).
+**Steg för Calle:**
+1. Öppna https://getprodulog.com/try/goatlane-oqx67auoqp6h i ett privat fönster. Ser skon och märket rätt ut: skicka texten i `/Users/calpa/PA/l/goatlane-provlank.txt` till Gustav. Ser något fel ut: säg till, så lagas bara det.
+2. Vidarebefordra Garbo-mejlet (med PDF:en) till backoffice@garboandfriends.com.
+3. Gmail → Utkast: läs och skicka de fem. Status per butik: `/Users/calpa/PA/l/outreach-status.md`.
+4. Skicka Håkan och Cathy (utkasten `hakan-intervjuforfragan-2026-08-31.txt`, `cathy-intervjuforfragan-2026-08-31.txt` i Projekt/Produlog; läs om datumraderna först, de är från augusti).
+5. Följ upp Björk & Berries och Drakenberg Sjölin 13 nov.
+Claude loggar utfallet i `outreach-intro-ask.md` och Outreach/README.md när Calle säger vad som gått.
+**End user:** ingen märker något ännu. Det är så här de första användarna får veta att Produlog finns.
+**CTO:** läsdatumet 27 dec kräver 30 riktiga användare eller en ärlig nolla; i dag är talet 0 och ingen ny kod ändrar det.
+
+---
+id: share-edit-door-to-try
+status: doing
+priority: P1
+tags: [share, plg, custom, goatlane, outreach, wow]
+created: 2026-11-11
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-11 09:02
+---
+## En länk, två lägen: mottagaren ser katalogen som inköparen ser den, och en diskret dörr öppnar en egen kopia att ändra i
+Rör: src/components/share/ShareViewer.jsx src/lib/shareCatalog.js src/index.css tests/e2e
+
+**Calle 2026-11-11 (Gustav-utskicket):** "vill att gustav ska se den lika snyggt och viktigt som inköparen granskar på djursholms golfklubb, och med en Edit bakdörr eller liknande, diskret bar / knapp som öppnar user edit läget."
+**Fable-dom:** bitarna finns, de är inte ihopkopplade. En provlänk är samma rad i `shared_catalogs` som en delningslänk: `/share/<id>` visar läsrummet, `/try/<id>` hydrerar en egen kopia (`shareCatalog.js:171–196`, `tryLink.js`). Läsrummet har redan en ägardörr på `?owner=1` (`ShareViewer.jsx:371–423`), men den läser in butiken på nytt via `/demo/onboarding?feed=…` (≈90 s, och mottagaren landar i en ny katalog utan designen hen nyss såg). Ingen ny yta, ingen ny datamodell.
+**Exakt fix (hypotes, mät först att `/share/<id>` på en provlänksrad visar custom-raderna med sin design):**
+1. `ShareViewer.jsx`: bär ögonblicksbilden `try` → `doorHref = /try/<id>` (samma flik räcker inte: `target="_blank"` kvar, läsrummet ska ligga kvar). Annars dagens onboarding-väg, orörd.
+2. Dörrens text när den leder till provkopian, engelska som resten av läsrummet: "Made from {host}. <span>Change the logo and colours yourself: opens your own copy, no account →</span>". Samma `pl-share-door`, samma `door_click`-händelse med `kind: 'try'`. Dörren visas bara på `?owner=1`: utan den är länken exakt det inköparen får.
+3. `publishTryLink` (`shareCatalog.js:189`) tar `recipientName` i stället för `null`, så läsrummet visar "Prepared for Djursholms Golfklubb". Fältet i delningsdialogen finns redan för vanliga länkar; visa det även när kryssrutan för provlänk är på.
+4. Mobil 390 px: läsrummet är mätt (session 2026-11-05c). Mät vad `/try/<id>` → studion gör på mobil; är studion oanvändbar där byter dörren text på smal skärm till "Open on a computer to change the logo and colours" och kopierar adressen vid klick. Ingen studio-ombyggnad för mobil i det här kortet.
+**Grindar:** WOW-grinden (läsrummet är en förstavy: dörren ersätter dagens ägardörr, lägger inte till något), PLG (yta = läsrummets rad, gest = ett klick, tillstånd = bara `?owner=1`, mätning = `door_click` + `produlog_custom_try_link`).
+**Verifiera:** privat fönster, `/share/<id>?owner=1` → rad syns → klick → studion med samma design i egen kopia; `/share/<id>` utan owner → ingen rad; befintliga ägarlänkar (Björk & Berries) går fortfarande till onboarding. e2e för båda grenarna.
+**End user:** Gustav ser Djursholm-katalogen precis som klubbens inköpare ser den, och ett klick på en liten rad överst ger honom en egen kopia där han byter logga och färg.
+
+---
+id: outreach-mail-domain-auth
+status: todo
+priority: P1
+tags: [outreach, ops, email]
+created: 2026-11-11
+---
+## Mejlen från carl@getprodulog.com saknar DKIM och DMARC: risk att katalogmejlen hamnar i skräpposten
+
+**Mätt 2026-11-11 (dig):** `getprodulog.com` TXT = `v=spf1 include:_spf.mx.cloudflare.net ~all` (bara Cloudflares inkommande vidarebefordran), ingen post på `_dmarc.getprodulog.com`, ingen på `google._domainkey`. Utskicken har 1–3,6 MB bilaga och en länk, från en ny domän, till generiska inkorgar. Garbos autosvar visar att minst ett kom fram; var Björk- och Drakenberg-mejlen landade är okänt.
+**Mät först (hypotes, inte fix):** öppna ett av de skickade mejlen hos en mottagare vi äger (skicka ett prov till en Gmail- och en Outlook-adress), "Visa original": läs raderna SPF, DKIM, DMARC och vilken domän som signerat. Ta reda på hur carl@ skickar (Gmail "Skicka som" via smtp.gmail.com, eller Workspace).
+**Fix beroende på svaret:** (a) skickas via Gmail-alias: lägg `include:_spf.google.com` i SPF och en DMARC-post `v=DMARC1; p=none; rua=mailto:…` i Cloudflare DNS; DKIM för egen domän kräver Workspace eller en avsändartjänst, väg det mot kostnaden; (b) Workspace: slå på DKIM i adminkonsolen, lägg posten, sedan DMARC. Verifiera med ett nytt prov: alla tre "PASS".
+**Överväg samtidigt:** länk i stället för bilaga i första mejlet (PDF:en finns bakom "Download PDF" på delningslänken). Calle avgör, det ändrar mejlmallen.
+**End user (mottagaren):** mejlet med hennes egen katalog hamnar i inkorgen, inte i skräpposten.
+
+---
+id: traction-recipient-pass
+status: todo
+priority: P1
+tags: [wow, qa, outreach, guest]
+created: 2026-11-11
+---
+## Mottagarpasset: gå de tre dörrarna en mottagare möter, i färsk webbläsare på dator och mobil, och laga bara det som brister
+
+**Varför:** "redo för outreach" vilar i dag på att Calle godkände åtta kataloger. Ingen har gått mottagarens väg sedan studion och delningsvyn byggdes om (5–10 nov), och CI kör inte förrän 1 dec.
+**Passet (arbetshästen, mät och skriv ner, ingen kod före listan):** isolerad webbläsarprofil, 1440 px och 390 px.
+1. Ägarlänken `https://getprodulog.com/share/bjork-and-berries-hf4rfy1a1j5c?owner=1`: laddtid till första sidan, går PDF:en att ladda ner, vad händer vid "ta över katalogen", hamnar gästen i sin egen katalog och kan ändra en sak.
+2. Startsidan → klistra in en butik som inte lästs in förut (kolla gästkvoten först, `reference_guest_quota_measurement`): tid till färdig katalog, omslag med logga, rätt valuta, export.
+3. Provlänken `https://getprodulog.com/try/goatlane-oqx67auoqp6h`: öppnas studion med skon och märket, går en logga att ladda upp och placera, fungerar AI-finishen för en gäst.
+För varje dörr: tid till WOW, första stället en ny person skulle fastna, konsolfel. Fynd blir egna kort; bara det som STOPPAR ett WOW lagas före nästa utskicksvåg (WOW-grinden gäller för allt som rör förstavyn).
+**Done:** en tabell med tre dörrar × två bredder i `specs/lagesanalys-traction-2026-11-11.md`, och noll stoppande fynd öppna.
+**End user:** den som klickar på Calles länk kommer fram till sin katalog eller sin sko utan att fastna.
+
 ## ▶ STUDION: MENYN OCH BILDEN MARKERAR VARANDRA 2026-11-09 — Calles test av inklistrad logga
 
 **Calle 2026-11-09 (skärmbild, ytmenyn "Whole product · logo" / "Area 1"):** "när man markerar eller går in på en area i menyn så ska den bli markerad ute på designen också. Nu funkar det bara åt andra hållet." Och: "jag klistrade in en logga, den la sig fint på skon. Sen ville jag bara ändra färg på loggan, men den står under Whole product, och gör jag Color då lägger sig färgen över hela skon. Klistrar jag in en logga ska den vara ett lager i sig. Den får gärna ligga under en annan förälder, men det ska inte bli krångligt att ändra färg på bara den."

@@ -174,7 +174,7 @@ export async function publishCatalog(settings = {}) {
 // studions recept (`custom.byOrigin`: zoner, lager och loggor per produkt;
 // fotot kommer från raden). Adressen är /try/<id>; /share/<id> visar samma
 // katalog som läsrum.
-export async function publishTryLink({ next = '/', title, password, expiresAt, recipes = {} } = {}) {
+export async function publishTryLink({ next = '/', title, password, expiresAt, recipes = {}, recipientName } = {}) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('not-authenticated');
   const id = genShareId(useProfileStore.getState().brandName);
@@ -186,14 +186,21 @@ export async function publishTryLink({ next = '/', title, password, expiresAt, r
     p_snapshot: snapshot,
     p_password: password || null,
     p_expires_at: expiresAt || null,
-    p_recipient_name: null,
+    // Läsrummet (/share/<id>) visar "Prepared for …" ovanför katalogen
+    // (kort share-edit-door-to-try): klubben designen är gjord för.
+    p_recipient_name: recipientName || null,
     p_show_powered_by: true,
     p_og_title: null,
     p_og_description: null,
     p_og_image: null,
   });
   if (error) throw error;
-  return { id, url: `${window.location.origin}/try/${id}` };
+  return {
+    id,
+    url: `${window.location.origin}/try/${id}`,
+    // Samma rad som läsrum, med ägarens dörr till provkopian överst.
+    viewUrl: `${window.location.origin}/share/${id}?owner=1`,
+  };
 }
 
 // Update settings (and optionally re-snapshot) for a link the caller owns.

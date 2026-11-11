@@ -96,3 +96,32 @@ test('provlänken med lösenord frågar efter det, och fel lösenord släpper in
   await page.locator('[data-try-problem] button[type="submit"]').click();
   await expect(page).toHaveURL(/\/demo\/custom\?row=row-try-tour/, { timeout: 30_000 });
 });
+
+// Kort share-edit-door-to-try: samma rad som läsrum. Ägarens länk (?owner=1)
+// visar katalogen som kunden ser den plus EN rad som öppnar provkopian; utan
+// owner är länken exakt det kunden får (ingen rad).
+test('provlänkens läsrum: ägaren får en rad som öppnar en egen kopia, kunden får ingen', async ({ page, context }) => {
+  // Dörren öppnar en NY flik: mockarna ligger på kontexten så att den ser samma server.
+  await context.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ } });
+  await mockLink(context);
+  await context.route(/\/rest\/v1\/rpc\/get_shared_catalog$/, (route) => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify([{ snapshot: SNAPSHOT, title: 'Goatlane', recipient_name: 'Djursholms Golfklubb' }]),
+  }));
+
+  await page.goto('/share/goatlane-abc123');
+  await expect(page.locator('[data-share-bar]')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.pl-share-recipient')).toContainText('Djursholms Golfklubb');
+  await expect(page.locator('[data-share-owner-door]')).toHaveCount(0);
+
+  await page.goto('/share/goatlane-abc123?owner=1');
+  const door = page.locator('[data-share-owner-door]');
+  await expect(door).toBeVisible({ timeout: 30_000 });
+  await expect(door).toHaveAttribute('data-share-door-kind', 'try');
+  await expect(door).toHaveAttribute('href', '/try/goatlane-abc123');
+  await expect(door).toContainText('opens your own copy');
+
+  const [copy] = await Promise.all([context.waitForEvent('page'), door.click()]);
+  await expect(copy).toHaveURL(/\/demo\/custom\?row=row-try-tour&via=try/, { timeout: 30_000 });
+  await copy.close();
+});
