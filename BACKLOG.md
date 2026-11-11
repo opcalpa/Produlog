@@ -127,6 +127,28 @@ created: 2026-11-11
 - e2e: fästena `data-custom-smooth-edge` och `data-custom-fit-zone` flyttas till reglagen; hela sviten före push.
 - Upprepa mätningen i `specs/custom-studio-verktygs-ux-2026-11-09.md` (reglage, ord, hjälpandel) före done.
 
+### Tillägg 2026-11-11: Calle ritade Tour-skons sida för hand (skärmbild, marin sko med gul flagga)
+
+Calle: "lite pilligt att rita noder för att inte täcka skosnören, och ser lite kantigt ut här och där … vad skulle kunna växa det utritade lite, typ en glow-effekt, eller smooth edges som inte krymper det utritade, för vår nuvarande krymper typ hela utritade vilket inte är önskat".
+
+**Mätt 2026-11-11 (Fable, `smoothContour` + `fewNodes` + `curveThrough` på en syntetisk handritad panel 600×250 px med 3 px darr, inte på Calles yta):**
+
+| Ritade noder | Klick 1 | Klick 2 | Klick 3 |
+|---|---|---|---|
+| 20 | −2,1 % yta | −3,6 % | −5,4 % |
+| 54 | +0,2 % | −1,1 % | −2,4 % |
+| 80 | +0,8 % | −0,6 % | −2,2 % |
+
+Calle har rätt: utjämningen skär hörn inåt (Chaikin), cirka 1,5 % av ytan per klick, mer ju färre noder, och den lägger sig på hög eftersom varje klick räknar från förra resultatet. På en sko syns det som en glipa mot sömmen runt hela ytan.
+
+**Dom, läggs till de fyra punkterna ovan:**
+6. **"Rundare linje" får aldrig ändra ytans storlek.** Efter rundningen flyttas linjen ut tills ytan är lika stor som den ritade (förskjutning = tappad yta / omkrets), eller så byts metoden mot en som inte krymper (Taubin). Test: ytan inom ±0,3 % i alla lägen på reglaget, för 20, 54 och 80 noder.
+7. **Ett tredje reglage, "Väx eller krymp"**, mitten = som ritat, cirka ±12 px (`growMask` finns, krympning är samma åt andra hållet). Det är Calles "glow": rita snålt, dra ut tills ytan når sömmen.
+8. **Snörena: "Hoppa över det som har annan färg"** 0–100. Rita grovt rakt över snörena; det som avviker från ytans egen färg i originalfotot lyfts ur (`colourAgreement`, `mask.js:523`, mäter redan detta för AI-kanten). 0 = av. Gräns att säga i raden: fungerar när snörena skiljer sig från lädret i fotot, inte vita snören på vit sko; där är AI-knappen vägen.
+9. **Ordning under "Form":** AI-knappen · Rundare linje · Väx eller krymp · Hoppa över annan färg · Fyll glipor mot grannen. Fem kontroller i stället för tre; mätningen i studio-specen (antal reglage, ord) avgör om den sista fälls in under "Mer".
+
+**Mät först:** kör mätningen ovan på Calles riktiga yta (Tour, sidan) och notera hur många pixlar linjen flyttar sig, och prova `colourAgreement` över snörena på samma foto.
+
 **Känslan (när det blir för mycket, om reglaget följer handen) kan bara dömas med riktig mus: Calle eller Cowork efter bygget.**
 
 **Done:** Calle drar "Rundare linje" på en darrig pensel-yta, ser linjen runda sig, drar för långt, drar tillbaka och landar rätt, utan ⌘Z. Panelen har två rubriker och ordet "kant" på ett ställe.
