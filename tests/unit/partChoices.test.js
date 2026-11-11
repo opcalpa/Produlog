@@ -20,6 +20,12 @@ describe('partChoices', () => {
     expect(polys).toHaveLength(1);
     expect(index).toBe(0);
   });
+  it('a favourite that is most of the product gives way to the next smaller part', () => {
+    const cands = [box(15), box(30), box(60)];
+    const { polys, index } = partChoices(cands, 2, W, H, [100, 100], { productArea: cands[2].area * 1.1 });
+    expect(polys).toHaveLength(3);
+    expect(index).toBe(1);
+  });
   it('nothing found gives nothing', () => {
     expect(partChoices([{ mask: new Uint8Array(W * H), area: 0, score: 0 }], 0, W, H).polys).toEqual([]);
   });

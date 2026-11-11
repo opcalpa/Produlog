@@ -586,6 +586,7 @@ export default function CustomStudioPage() {
   // parts at the last drop ("Mindre del · Större del").
   const [dropHint, setDropHint] = useState(null);
   const [partAlt, setPartAlt] = useState(null); // { zoneId, polys, index }
+  const wandClickRef = useRef(null);
   const [tuning, setTuning] = useState(false);
   // Kort custom-customer-kit-from-url: what the customer's site gave, until Fabian picks.
   const [kit, setKit] = useState(null); // { host, state: 'busy'|'done'|'failed', candidates: [{dataUrl, from}], used: [] }
@@ -1208,6 +1209,8 @@ export default function CustomStudioPage() {
         return;
       }
       if (!toolHeld) { e.currentTarget.releasePointerCapture(e.pointerId); selectFromCanvas(fillAt(x, y), false); return; }
+      // Kort custom-click-finds-part: "Klicka på ytan" asks the AI for the part first.
+      if (selZone.kind === 'wand') { e.currentTarget.releasePointerCapture(e.pointerId); wandClickRef.current?.(selZone, x, y, k); return; }
       const pt = [Math.round(x), Math.round(y)];
       const index = hit?.type === 'edge' ? hit.index : list.length;
       patch((r) => { const z = r.zones.find((q) => q.id === selZone.id); const arr = [...(z[key] || [])]; arr.splice(index, 0, pt); z[key] = arr; return r; }, { key: session, windowMs: Infinity });
@@ -1663,7 +1666,8 @@ export default function CustomStudioPage() {
         p.phase === 'download' ? s.aiDownloading.replace('{0}', Math.round(p.fraction * 100)) : p.phase === 'encode' ? s.aiEncoding : s.dropFinding,
       ));
     }
-    return partChoices(out.candidates || [{ mask: out.mask, area: maskArea(out.mask), score: 1 }], out.best || 0, W, H, pt);
+    const productArea = maskArea(cache.zone(productZoneOf(recipeRef.current)).mask);
+    return partChoices(out.candidates || [{ mask: out.mask, area: maskArea(out.mask), score: 1 }], out.best || 0, W, H, pt, { productArea });
   };
   /**
    * A colour or a pattern dropped on the picture. On a drawn area it lands there. On a part
@@ -1704,6 +1708,39 @@ export default function CustomStudioPage() {
       setStatus(s.aiFailed);
     } finally { setAiBusy(false); }
   };
+  /**
+   * Kort custom-click-finds-part: the tool "Klicka på ytan". The first click on a new area
+   * asks the AI for the part there (≈1 s); a click on the same spot again takes the AI's
+   * next answer (smaller, middle, larger, round again). Anywhere else, and whenever the AI
+   * has no answer, the click adds what has the same colour, as before.
+   */
+  const wandClick = async (z, x, y, k) => {
+    const pt = [Math.round(x), Math.round(y)];
+    const addSeed = () => patch((r) => { const q = r.zones.find((t) => t.id === z.id); if (q) q.seeds = [...(q.seeds || []), pt]; return r; });
+    if (partAlt?.zoneId === z.id && partAlt.at && Math.hypot(x - partAlt.at[0], y - partAlt.at[1]) < 14 * k) {
+      const index = (partAlt.index + 1) % partAlt.polys.length;
+      patch((r) => { const q = r.zones.find((t) => t.id === z.id); if (q) q.pts = partAlt.polys[index]; return r; }, { key: `part:${z.id}`, windowMs: Infinity });
+      setPartAlt({ ...partAlt, index });
+      return;
+    }
+    const fresh = !(z.pts?.length) && !(z.seeds?.length) && !(z.strokes?.length);
+    if (!fresh || aiBusy || !onProduct(x, y)) { addSeed(); return; }
+    setAiBusy(true); setStatus(s.dropFinding);
+    const t0 = performance.now();
+    try {
+      const { polys, index } = await partsAtPoint(pt);
+      if (!polys.length) { addSeed(); setStatus(''); return; }
+      patch((r) => { const q = r.zones.find((t) => t.id === z.id); if (q) { q.pts = polys[index]; q.aiSeeds = [pt]; q.aiFrom = 'click'; } return r; });
+      setPartAlt({ zoneId: z.id, polys, index, at: pt });
+      setStatus(polys.length > 1 ? s.clickAgain : '');
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'click', choices: polys.length, ms: Math.round(performance.now() - t0) });
+    } catch (e) {
+      console.warn('[custom] click on a part failed', e);
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'click', error: String(e?.message || e).slice(0, 80) });
+      addSeed(); setStatus('');
+    } finally { setAiBusy(false); }
+  };
+  wandClickRef.current = wandClick;
   /** "Mindre del · Större del": the area takes the AI's next answer; what lies on it follows. */
   const stepPart = (dir) => {
     if (!partAlt) return;

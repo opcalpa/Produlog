@@ -1072,3 +1072,46 @@ test('dra en färg från Kunden: på en ritad yta hamnar den där, på en oritad
   await expect.poll(async () => (await rec()).zones.length).toBe(3);
   expect((await rec()).layers.some((l) => l.color === '#00856f')).toBe(false);
 });
+
+// Kort custom-click-finds-part: with "Klicka på ytan" in hand, a click on a new area asks the
+// AI for the part (mocked: three squares), and a click on the same spot takes the next answer.
+test('Klicka på ytan: AI:n hittar delen, ett klick till på samma ställe ger nästa förslag', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
+    window.__produlogSegmentAt = async ([x, y], W, H) => {
+      const sq = (half) => { const m = new Uint8Array(W * H); let area = 0; for (let yy = Math.max(0, y - half); yy < Math.min(H, y + half); yy++) for (let xx = Math.max(0, x - half); xx < Math.min(W, x + half); xx++) { m[yy * W + xx] = 255; area++; } return { mask: m, area, score: 0.9 }; };
+      const candidates = [sq(20), sq(45), sq(80)];
+      return { mask: candidates[1].mask, candidates, best: 1, width: W, height: H };
+    };
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  const rec = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))));
+  const toScreen = (x, y) => canvas.evaluate((c, [a, b]) => { const r = c.getBoundingClientRect(); return [r.left + (a / c.width) * r.width, r.top + (b / c.height) * r.height]; }, [x, y]);
+  const widthOf = (z) => Math.max(...z.pts.map((p) => p[0])) - Math.min(...z.pts.map((p) => p[0]));
+
+  await page.locator('[data-custom-tool="wand"]').click();
+  const [sx, sy] = await toScreen(1300, 1130);
+  await page.mouse.click(sx, sy);
+  await expect.poll(async () => (await rec()).zones[3]?.pts?.length || 0, { timeout: 10_000 }).toBeGreaterThan(2);
+  expect(widthOf((await rec()).zones[3])).toBeGreaterThan(70); // the favourite (90 px)
+  expect((await rec()).zones[3].seeds || []).toHaveLength(0); // the AI's part, not a colour click
+
+  await page.mouse.click(sx, sy); // the same spot: the next answer (larger)
+  await expect.poll(async () => widthOf((await rec()).zones[3])).toBeGreaterThan(140);
+  await page.mouse.click(sx, sy); // round again: the smallest
+  await expect.poll(async () => widthOf((await rec()).zones[3])).toBeLessThan(60);
+
+  // Somewhere else on the product: adds what has the same colour, as before.
+  const [tx, ty] = await toScreen(900, 1050);
+  await page.mouse.click(tx, ty);
+  await expect.poll(async () => ((await rec()).zones[3].seeds || []).length).toBe(1);
+});
