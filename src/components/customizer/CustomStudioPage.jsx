@@ -32,6 +32,7 @@ import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from 
 import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea, fitToNeighbours, outlineOf, gridOutline } from '../../lib/customizer/mask';
 import { maskToPolygon, pickParts, smoothContour, simplifyClosed, partPrompts } from '../../lib/customizer/contour';
 import { logosInUse, swapLogo, clubColours } from '../../lib/customizer/club';
+import { kitGroups } from '../../lib/customizer/kitColours';
 import TryLinkQr from './TryLinkQr';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { requestPolish, logoDrift, inkAlpha, inventedMarks, recolouredMask, markAgreement, meanColour, requestParts, productBox, registerBoxes, panelColourMatch, instructedSpill } from '../../lib/customizer/polish';
@@ -1478,6 +1479,8 @@ export default function CustomStudioPage() {
       const candidates = (res.ok && data?.domStyles?.logoCandidates) || [];
       const siteName = data?.domStyles?.siteName || '';
       setKit({ host, siteName, state: res.ok ? 'done' : 'failed', candidates, used: [] });
+      const siteColours = (res.ok && data?.domStyles?.siteColours) || [];
+      if (siteColours.length) patch((r) => { r.kit = { ...(r.kit || {}), from: host, siteColours }; delete r.kit.siteEdited; return r; });
       trackActivation(FUNNEL.CUSTOM_KIT_READ, { host, logos: candidates.length, ok: res.ok });
     } catch {
       setKit({ host, state: 'failed', candidates: [], used: [] });
@@ -1525,12 +1528,22 @@ export default function CustomStudioPage() {
   };
   /** Kort custom-fair-colours-from-logo: the logo's colours on the drawn areas, one undo step. */
   /** The colours of the logo on the product (the one in use), else of every logo. */
-  const clubPalette = (r) => {
-    if (Array.isArray(r.kit?.colours)) return r.kit.colours;
+  /** The logo's own colours (the one in use, else every logo), as read from the file. */
+  const logoColoursOf = (r) => {
     const used = [...logosInUse(r)];
     const from = used.length === 1 ? [r.logos?.[used[0]]] : Object.values(r.logos || {});
     return [...new Set(from.flatMap((l) => l?.palette || []))];
   };
+  /**
+   * Kort custom-kit-site-colours: two groups, the logo's colours and the site's, with
+   * black, white and grey left out (always offered by the bar anyway). A group the
+   * person edited is kept as edited (`kit.colours`, `kit.siteColours`).
+   */
+  const kitGroupsOf = (r) => {
+    const g = kitGroups({ logoColours: logoColoursOf(r), siteColours: r.kit?.siteColours || [] });
+    return { logo: Array.isArray(r.kit?.colours) ? r.kit.colours : g.logo, site: Array.isArray(r.kit?.siteEdited) ? r.kit.siteEdited : g.site };
+  };
+  const clubPalette = (r) => { const g = kitGroupsOf(r); return [...g.logo, ...g.site]; };
   const giveClubColours = () => {
     const cache = cacheRef.current;
     const pal = clubPalette(recipeRef.current);
@@ -2560,7 +2573,8 @@ export default function CustomStudioPage() {
 
   // Kort custom-customer-kit-from-url: the customer's colours (from the logos until Fabian
   // changes them) and patterns made of them. One grammar: click = put it on what is selected.
-  const kitColours = clubPalette(recipe).slice(0, 3);
+  const kitG = kitGroupsOf(recipe);
+  const kitColours = [...kitG.logo, ...kitG.site];
   const kitTarget = () => selZone?.id || selLayer?.zone || (activeArea && zoneById(recipe, activeArea) ? activeArea : PRODUCT_ZONE.id);
   const paintWith = (c) => {
     if (selLayer?.kind === 'color') setLayer(selLayer.id, { color: c });
@@ -2570,6 +2584,7 @@ export default function CustomStudioPage() {
     trackActivation(FUNNEL.CUSTOM_KIT_CHOICE, { host: kit?.host || null, part: 'colour', index: kitColours.indexOf(c) });
   };
   const setKitColours = (list) => patch((r) => { r.kit = { ...(r.kit || {}), colours: list }; return r; });
+  const setSiteColours = (list) => patch((r) => { r.kit = { ...(r.kit || {}), siteEdited: list }; return r; });
   const addKitPattern = (tile) => {
     addLayer('pattern', kitTarget(), { tile, color: kitColours[0], colorB: tile === 'logo' ? '' : (kitColours[1] || '#ffffff') });
     trackActivation(FUNNEL.CUSTOM_KIT_CHOICE, { host: kit?.host || null, part: 'pattern', from: tile });
@@ -2863,18 +2878,31 @@ export default function CustomStudioPage() {
             <div className="mt-2 flex flex-col gap-1.5 text-[11px] text-[var(--fg-2)]">
               <div className="flex items-center gap-2" data-custom-kit-colours>
                 <span className="w-16 shrink-0">{s.kitColours}</span>
-                {kitColours.map((c) => (
+                {kitG.logo.map((c) => (
                   <span key={c} className="relative group">
                     <button type="button" onClick={() => paintWith(c)} title={`${c} · ${s.kitColourTip}`} aria-label={c} data-custom-kit-colour={c}
                       className="w-6 h-6 rounded-full border border-[var(--line)] block" style={{ background: c }} />
-                    <button type="button" onClick={() => setKitColours(kitColours.filter((x) => x !== c))} title={s.kitRemoveColour} aria-label={s.kitRemoveColour}
+                    <button type="button" onClick={() => setKitColours(kitG.logo.filter((x) => x !== c))} title={s.kitRemoveColour} aria-label={s.kitRemoveColour}
                       className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[var(--bg)] border border-[var(--line)] text-[9px] leading-none hidden group-hover:block" data-custom-kit-colour-remove>×</button>
                   </span>
                 ))}
-                {kitColours.length < 3 && (
+                {kitG.logo.length < 3 && (
                   <label className="relative w-6 h-6 rounded-full border border-dashed border-[var(--fg-3)] flex items-center justify-center cursor-pointer text-[var(--fg-3)]" title={s.kitAddColour} data-custom-kit-colour-add>
-                    +<input type="color" className="absolute inset-0 opacity-0 cursor-pointer" onChange={(e) => setKitColours([...kitColours, e.target.value])} aria-label={s.kitAddColour} />
+                    +<input type="color" className="absolute inset-0 opacity-0 cursor-pointer" onChange={(e) => setKitColours([...kitG.logo, e.target.value])} aria-label={s.kitAddColour} />
                   </label>
+                )}
+                {kitG.site.length > 0 && (
+                  <span className="flex items-center gap-2" data-custom-kit-site title={s.kitSiteTip.replace('{0}', recipe.kit?.from || '')}>
+                    <span className="w-px h-5 bg-[var(--line)]" />
+                    {kitG.site.map((c) => (
+                  <span key={c} className="relative group">
+                    <button type="button" onClick={() => paintWith(c)} title={`${c} · ${s.kitColourTip}`} aria-label={c} data-custom-kit-colour={c}
+                      className="w-6 h-6 rounded-full border border-[var(--line)] block" style={{ background: c }} />
+                    <button type="button" onClick={() => setSiteColours(kitG.site.filter((x) => x !== c))} title={s.kitRemoveColour} aria-label={s.kitRemoveColour}
+                      className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[var(--bg)] border border-[var(--line)] text-[9px] leading-none hidden group-hover:block" data-custom-kit-colour-remove>×</button>
+                  </span>
+                ))}
+                  </span>
                 )}
               </div>
               {kitColours.length > 0 && (

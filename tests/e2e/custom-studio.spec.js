@@ -860,7 +860,12 @@ test('kundens webbadress: förslag på loggan, klick lägger den på, färger oc
   await page.route('**/api/capture-site', async (route) => {
     asked = JSON.parse(route.request().postData() || '{}');
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
-      domStyles: { siteName: 'Djursholms GK', logoCandidates: [{ dataUrl: crest('#1f3a5f'), from: 'header' }, { dataUrl: crest('#7a1020'), from: 'footer' }] },
+      domStyles: {
+        siteName: 'Djursholms GK',
+        logoCandidates: [{ dataUrl: crest('#1f3a5f'), from: 'header' }, { dataUrl: crest('#7a1020'), from: 'footer' }],
+        // Kort custom-kit-site-colours: white and dark grey first by area, then the site's red and beige-pink.
+        siteColours: ['#ffffff', '#222222', '#e2cfd7', '#be3b41'],
+      },
     }) });
   });
   // The address is not a picture: the image fetch and our proxy both say no.
@@ -895,10 +900,14 @@ test('kundens webbadress: förslag på loggan, klick lägger den på, färger oc
   await expect(kit.locator('[data-custom-kit-candidate="header"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(name).toHaveValue('Djursholms GK');
 
-  // Colours: at most three, a click colours what is selected (here: a new colour layer).
+  // Colours: the logo's, then the site's (kort custom-kit-site-colours), no white or grey.
   const colours = panel.locator('[data-custom-kit-colours] [data-custom-kit-colour]');
   await expect.poll(() => colours.count()).toBeGreaterThan(0);
-  expect(await colours.count()).toBeLessThanOrEqual(3);
+  const site = panel.locator('[data-custom-kit-site]');
+  await expect(site.locator('[data-custom-kit-colour="#be3b41"]')).toHaveCount(1);
+  await expect(site.locator('[data-custom-kit-colour="#e2cfd7"]')).toHaveCount(1);
+  await expect(panel.locator('[data-custom-kit-colour="#ffffff"]')).toHaveCount(0);
+  await expect(panel.locator('[data-custom-kit-colour="#222222"]')).toHaveCount(0);
   const layers = () => page.evaluate(() => document.querySelectorAll('[data-custom-layer-row]').length);
   await page.keyboard.press('Escape');
   const l0 = await layers();
