@@ -2787,7 +2787,7 @@ export default function CustomStudioPage() {
               onChange={(e) => { setCustomerName(e.target.value); setSaved(null); }}
               placeholder={s.customerNamePh}
               aria-label={s.customerName}
-              className="w-full text-[12px] mb-2 px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)]"
+              className="w-full text-[12px] mb-2 px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]"
             />
           </div>
           <div className="flex items-center gap-2">
