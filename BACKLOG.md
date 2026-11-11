@@ -219,13 +219,140 @@ Calle har rätt: utjämningen skär hörn inåt (Chaikin), cirka 1,5 % av ytan p
 **End user:** dra i ett reglage och se ytan bli rundare eller sluta tätt mot grannen, och dra tillbaka när det blev för mycket.
 
 ---
-id: custom-kit-site-colours
+id: custom-add-menu-clipped
 status: todo
+priority: P1
+tags: [custom, studio, ui, bug]
+created: 2026-11-11
+---
+## "+ Lägg till" på ett lager öppnar en meny som inte syns
+
+**Calle 2026-11-11 (skärmbild):** "Add-menyerna inne på ett Layer verkar inte synas helt". Knappen är markerad, ingen meny visas.
+
+**Mätt i koden (Fable):** `AddMenu` (`CustomStudioPage.jsx:192`) lägger menyn `absolute right-0 top-full` inne i panelen, som rullar (`overflow-y-auto`, rad 2731). Står knappen nära panelens nederkant hamnar menyn under kanten och klipps bort. Systermenyn `MoreMenu` (rad 254) löste samma sak med `fixed` och knappens mätta läge.
+
+**Exakt fix (hypotes, mät först i Chrome med ett lager längst ned i panelen):** `AddMenu` öppnar som `MoreMenu`: `fixed`, läget ur `getBoundingClientRect()` vid klick, och uppåt när det är mindre än menyns höjd kvar till fönstrets nederkant. Stäng vid rullning i panelen. e2e: öppna menyn på sista ytan med panelen rullad så knappen står nederst, vänta att tre menyrader är synliga i viewporten.
+
+**Done:** menyn syns hel var knappen än står. **End user:** "+ Lägg till" visar alltid sina tre val.
+
+---
+id: custom-kit-drag-to-part
+status: todo
+priority: P1
+tags: [custom, studio, ux-feel, ai]
+created: 2026-11-11
+---
+## Dra en färg eller ett mönster från Kunden och släpp på delen av skon
+
+**Calle 2026-11-11:** "tänk om man kunde drag n droppa färger och mönster direkt från tolkad import i panelen ut på olika önskade delar av produkten … ville testa dra ut den röda nu, det hade varit ballt". Och: "kanske att man kan klicka flera gånger för olika alternativ".
+
+**Mätt i koden (Fable):**
+- Loggor går redan att dra ut ur listan och släppa på bilden (`onLibraryDrop`, rad 1597): släppet hamnar i den mest specifika ritade ytan under pekaren (`zoneAtPoint`), annars på Hela produkten. Färgprickarna och mönsterrutorna går bara att klicka på.
+- AI:n ger TRE förslag per klick (liten del, mellan, stor) men två kastas (`segmentAt`, `segment.js:66–80`, bästa poängen vinner). Alternativen Calle ber om finns alltså redan, osynliga. Ett svar tar ≈1 s, första gången ≈15 s (14 MB hämtas en gång).
+
+**Dom:**
+1. **Prickarna i Färger och rutorna i Mönster går att dra**, som loggorna. Klick behåller sin betydelse (färga det markerade).
+2. **Släpp på en ritad yta:** fyllningen läggs där. Medan man drar tänds ytans kontur under pekaren, så man ser var det hamnar.
+3. **Släpp på en del som inte är ritad:** AI:n hittar delen vid släppunkten, och ytan + fyllningen skapas i ETT ångra-steg. Statusraden säger det medan man drar: "Släpp på en del, AI:n hittar den (≈1 s)". Det här är poängen: Fabian behöver inte rita hälfliken först.
+4. **Alternativen visas direkt efter släppet**, i raden vid bilden: **"Mindre del · Större del"**. Klick byter mellan AI:ns tre förslag; fyllningen följer med. Raden försvinner när han gör något annat.
+5. **Släpp utanför produkten:** inget händer, statusraden säger "Släpp på produkten".
+6. Ytan som skapas heter som delen när "Hitta delarna" redan namngett den, annars "Yta N". Kanten = Under söm (en del av produkten).
+
+**Exakt fix (hypotes, mät först):**
+- `segmentAt` får returnera alla tre (`all: [{mask, score, area}]` sorterade på yta); nuvarande anropare läser `mask` som förut.
+- Dragdata: `application/x-produlog-fill` = `{kind:'color', color}` eller `{kind:'pattern', tile, color, colorB}`; `onLibraryDrop` grenar på typ. Ritad yta = `addLayer`; oritad = `segmentAt(point)` → `maskToPolygon` → ny zon + lager i samma `patch`.
+- Mät på Tour-skon: träffar AI:n hälfliken, mockadelen på hälen och sidan vid ett släpp mitt på delen? Tre delar × tre förslag, notera vilket av de tre som är rätt. Är "bästa poängen" fel oftare än var tredje gång: visa alternativraden mer framträdande.
+- Första släppet någonsin (modellen ej hämtad): `Working` med "Hämtar AI:n (en gång, ≈15 s)" vid släppunkten.
+- e2e med AI:n mockad (finns mönster i `custom-studio.spec.js`): dra prick till ritad yta = lager i den ytan; dra till oritad = ny yta + lager, ⌘Z tar bort båda.
+
+**Känslan (följer konturen pekaren, känns släppet säkert) dömer Calle med riktig mus.**
+
+**Done:** Calle drar den röda pricken till hälplösen på en sko utan ritade ytor, släpper, och plösen är röd inom ett par sekunder; "Större del" tar hela hälkappan i stället.
+**End user:** dra kundens färg till den del av skon du vill färga och släpp.
+
+---
+id: custom-click-finds-part
+status: todo
+priority: P2
+tags: [custom, studio, ai, ux-feel]
+created: 2026-11-11
+---
+## Verktyget "Klicka på ytan" hittar delen med AI, och ett klick till ger nästa förslag
+
+**Calle 2026-11-11:** "kanske att ifall man klickar direkt på produkten ute på canvas, så får man hjälp direkt att försöka hitta olika markerade delar av produkten, kanske att man kan klicka flera gånger för olika alternativ".
+
+**Mätt i koden (Fable):** verktyget "Klicka på ytan" (W) tar i dag allt i samma FÄRG runt klicket (`magicWand`), och AI:n är en knapp i ytans kort efteråt ("✨ Låt AI hitta hela ytan"). Markera-verktyget (V) väljer bara det som finns.
+
+**Dom:**
+1. **Inget nytt läge.** Markera förblir ren markering (regeln 2026-11-08: enkelklick markerar och förstör aldrig). Det smarta klicket är verktyget som redan heter "Klicka på ytan".
+2. **Klicket frågar AI:n först:** delen vid klicket blir ytan (≈1 s). **Klick igen på samma ställe = nästa förslag** (mindre, mellan, större, runt igen). Klick på ett annat ställe lägger till, som i dag.
+3. Färgvägen (`magicWand`) finns kvar som reserv när AI:n inte är hämtad eller svarar tomt, och "Hur mycket som tas med" gäller den.
+4. Samma alternativrad som i `custom-kit-drag-to-part` ("Mindre del · Större del"), en mekanism för båda.
+
+**Byggs efter `custom-kit-drag-to-part`** (den ger `segmentAt` alla tre förslagen). **Mät först:** tio klick på Tour-skons delar, AI mot färgvägen, vilken träffar delen oftare (IoU mot handritad kontur).
+
+**Done:** ett klick på hälfliken ger hälfliken, ett till ger hela hälkappan. **End user:** klicka på en del av skon så markeras den, klicka igen för en större eller mindre del.
+
+---
+id: custom-layer-cards
+status: todo
+priority: P2
+tags: [custom, studio, ui]
+created: 2026-11-11
+---
+## Varje lager är ett kort, och inställningarna ligger i en egen ruta i kortet
+
+**Calle 2026-11-11:** "kanske kan vi inboxa snyggare hela Layer-delen så den skiljer sig tydligare i UI från resten, kanske inte huvudtiteln Layer men det under, med de olika layers och vad som är inställningar inom varje layer".
+
+**Mätt i koden (Fable):** ett öppet lager har bakgrunden `--bg-2`, och rutan med dess inställningar (`data-custom-zone-card`, lagerredigeraren) har också `--bg-2`. Ett stängt lager har ingen bakgrund och ingen ram. Tre nivåer (lager, fyllning, inställningar) har alltså en ton, och listan flyter ihop med sektionerna runt om.
+
+**Dom (tre nivåer, tre ytor, inga nya färger):**
+1. **Lagret = ett kort**, även stängt: 1 px ram i `--line`, rundade hörn, 4 px mellan korten. Rubriken "Lager" står utanför, oförändrad.
+2. **Fyllningarna = rader i kortet**, som i dag; den markerade har accentlinjen till vänster (finns).
+3. **Inställningarna = en infälld ruta** under raden de hör till: `--bg-3`, ingen ram, indragen 8 px. Gäller både fyllningens redigerare och Formen.
+4. Det öppna kortet får `--bg-2`; stängda kort `--bg`. Hela produkten är första kortet, lika som de andra.
+
+**Exakt fix:** klasserna på `data-custom-area` (rad ≈2944), `data-custom-zone-card` och `data-custom-layer-editor`. Inga strukturändringar, inga nya element. Skärmdump i mörkt, ljust och 390 px granskas på omdömesmodellen före done (skäms-testet); `studio-audit`-måtten oförändrade.
+
+**Done:** kisa på panelen: lagren syns som en stapel kort, och i det öppna kortet syns en mörkare ruta med inställningarna. **End user:** du ser direkt vad som är ett lager och vad som är dess inställningar.
+
+---
+id: custom-kit-site-colours
+status: doing
 priority: P2
 tags: [custom, studio, ingest, colour]
 created: 2026-11-11
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-11 14:56
 ---
 ## Kundens färger kommer både ur loggan och från sajten, och ett foto är inget loggförslag
+Rör: functions/api/capture-site.js src/components/customizer/CustomStudioPage.jsx src/lib/customizer/logo.js src/lib/customizer/club.js tests/
+
+### Läge 2026-11-11: byggt (Opus), servern live e3e55ef
+
+**Ommätt mot prod, samma tio sajter (Calles sex + dgk, Båstad, Wentworth, Valderrama).** Sajtens färger = det studion visar efter att svart, vitt och grått sorterats bort och nära dubbletter slagits ihop:
+
+| Sajt | Sajtens färger | Klubbens? | Loggförslag |
+|---|---|---|---|
+| St Andrews | lila `#2c0e32`, beige `#f1eae4`, `#d4c2b5` | ja | ordmärket + 3 sponsorer (sidfot) |
+| Pebble Beach | grön `#00856f`, `#004c42` | ja | trädet, ordmärket |
+| Ullna | marin `#001442`, guld `#a4843e` | ja | märket ×2 + ikon |
+| Bro Hof | marin `#08162b`, beige `#ecead7`, blå `#2c3d74` | ja | vapen, ordmärke, båda |
+| Alcanada | gul `#f1b434` + två skiffergrå | ja (gul) | märket + 3 tomma (sidfot) |
+| Augusta CC | blå `#0c2d83`, `#009ae5` | ja | cAc 1899 |
+| Djursholm | röd `#be3b41` | ja | märket ×2, **fotot borta** |
+| Båstad | – (sajten stängde anslutningen) | – | – |
+| Wentworth | grågrön `#717e6a` | ja | ordmärke, märke, ikon |
+| Valderrama | blå `#01539d` | ja | ordmärke, rund ikon |
+
+**9 av 10** gav minst en klubbfärg (grinden var 6), så gruppen visas öppen. Bild: /Users/calpa/PA/l/klubbkit-tio.png
+
+**Noterat, inte rättat:**
+- dgk:s beige-rosa (Calles inringning) ligger på undersidan /klubben, inte på startsidan; avläsningen läser den adress man klistrar in.
+- Alcanadas skiffergrå (`#595b67`, `#9ca3af`) klarar neutralgränsen (12). Höjs gränsen till ≈20 försvinner de, men Bro Hofs beige (21) ligger på kanten. Lämnad tills någon stör sig.
+- Sponsorloggor i sidfoten och tomma SVG:er finns kvar bland förslagen.
+
+**Byggt i studion:** raden Färger visar loggans färger, en tunn avdelare och sajtens färger (tooltip "Färger från dgk.nu"). × tar bort i respektive grupp, + lägger till bland loggans. "Färga ytorna" och mönstren använder båda grupperna.
 
 **Calle 2026-11-11 (provade dgk.nu i prod, skärmbild med gult inringat):** loggan kom rätt, "sen en random hemsidebild som kanske passar grymt i produktkatalogen men inte på en sneaker". Sajten har en röd accent på knappar och länkar och en beige-rosa ton på knapparna, "lite mer utvalda än det svarta och vita som är mer generiskt". Loggans röda är Danderyds kommunvapen, alltså en annan röd än sajtens.
 
