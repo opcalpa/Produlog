@@ -128,7 +128,7 @@ created: 2026-11-11
 
 ---
 id: custom-many-designs-per-product
-status: todo
+status: done
 priority: P2
 tags: [custom, goatlane, user-research, later]
 created: 2026-11-11
@@ -154,6 +154,9 @@ created: 2026-11-11
 **Hypotes om ordningen (prövas mot svaren):** lucka 2 först (öppna en sparad design med lagren: `editions[rowId]` läses när raden öppnas, annars som i dag), sedan lucka 1 (utkastet nycklas per produkt OCH kundnamn, och studion listar "Pågående: Djursholm · Saltsjöbaden" för produkten), lucka 3 sist och bara om de faktiskt jobbar två (inbjudan till varumärket är ett större bygge och hör ihop med `adopt-*`-korten).
 **End user:** i dag kan du ha hur många färdiga klubbdesigner som helst, som rader. Det du inte kan är att ha två halvfärdiga på samma sko, ändra en färdig i efterhand, eller jobba två i samma konto utan att störa varandra.
 **CTO:** lucka 1 och 2 är små (nyckel + en läsning i studion, receptet finns redan sparat). Lucka 3 är konto- och behörighetsarbete.
+
+### Läge 2026-11-11: lucka 1 och 2 LIVE 9d12b2a (Calle: "vi fixar 1 och 2 … helt ok att vi inte hanterar multipla användare just nu")
+Byggt: `useCustomStore.drafts` (flera per produkt, sparas när något ändrats), raden "Designer på {produkt}" överst i studiopanelen (✓ = i katalogen, + Ny = samma ytor utan loggor/färger, Kopiera = alternativ, × på utkast), en sparad custom-rad öppnas med lagren på originalfotot (även äldre editioner ur `editions[rowId]`), och Spara på en design i katalogen uppdaterar SIN rad (`updateCustomEdition`: samma id + artikelnummer, ny bild, kundnamnet följer). Butiksfoto sparas som `photoUrl`. Tester: `tests/unit/customDrafts.test.js` (7), e2e "flera designer på en produkt". Verifierat i prod i demot (Maja): raden syns, Kopiera ger två designer. Lucka 3 (två personer) byggs inte; Gustav och Fabian delar konto.
 
 ## ▶ STUDION: MENYN OCH BILDEN MARKERAR VARANDRA 2026-11-09 — Calles test av inklistrad logga
 
