@@ -219,6 +219,32 @@ Calle har rätt: utjämningen skär hörn inåt (Chaikin), cirka 1,5 % av ytan p
 **End user:** dra i ett reglage och se ytan bli rundare eller sluta tätt mot grannen, och dra tillbaka när det blev för mycket.
 
 ---
+id: custom-polish-sharp-and-legible-mark
+status: todo
+priority: P1
+tags: [custom, studio, ai, polish]
+created: 2026-11-11
+---
+## AI-versionen är suddigare än Calles, och klubbmärkets text går inte att läsa
+
+**Calle 2026-11-11 (två skärmbilder, Tour-skon i marin med röd hälflik och Djursholms märke):** "sämre upplösning på AI-versionen, Djursholms-loggan är svårtydlig när man zoomar in lite, men AI fixar skosnörena bra! förutom att det blir något extra blått, men i helhet ganska bra".
+
+**Mätt i koden 2026-11-11 (Fable):**
+- Studion skickar aldrig någon storlek: `requestPolish` (`polish.js:33`) sänder `aspectRatio` men inte `size`. Servern läser `body.size` till `imageSize` (`custom-polish/index.ts:107`) men lägger den inte i anropet till fal (rad 134–139: bara `prompt`, `image_urls`, `num_images`, `aspect_ratio`). Modellen `fal-ai/nano-banana-pro/edit` svarar då i sin förvalda storlek, och bilden vi skickar är dessutom nedskalad till högst 1536 px (`CustomStudioPage.jsx:1916`) mot fotots 2048.
+- Märket: sedan 2026-11-10 visas AI-svaret rakt, utan att våra pixlar klistras tillbaka (`custom-polish` "AI-svaret visas rakt"). Ett märke som är ≈120 px brett i fotot blir ≈60–90 px i AI-bilden, och text i den storleken ritar modellen om till krumelurer.
+- Snörena: AI:n lägger dem ovanpå färgen själv. Det stöder beslutet att inte bygga reglaget "Hoppa över annan färg".
+
+**Dom:**
+1. **Be om full upplösning.** Servern skickar storleken vidare till fal (parametern heter `resolution` hos nano-banana-pro, värdena 1K · 2K · 4K: kontrollera mot fals dokumentation och pris innan driftsättning), studion begär 2K och skalar inte ned under 2048. Calle driftsätter edge-funktionen.
+2. **Ett litet märke med text är vårt, inte AI:ns.** När märket är smalare än cirka 220 px i AI-bilden, eller när mätningen redan säger att det ändrats (`logoDrift` över domarens tröskel 38), läggs VÅRT märke tillbaka i AI-bilden med AI:ns ljus (`relight`, finns kvar från före 2026-11-10). Stora märken och loggmönster förblir AI:ns, som i dag. Det preciserar gårdagens dom: "rakt" gäller produkten och färgerna; läsbarheten i kundens märke går före att det ser invävt ut.
+3. **"Något extra blått" är inte lokaliserat.** `inventedPx` mäter redan hur mycket AI:n färgat utanför ytorna; Calle pekar ut var på bilden, sedan avgörs om det är en ritad yta som läcker eller AI:n.
+
+**Mät först:** kör samma design tre gånger före och efter ändring 1 och notera AI-bildens mått (`polish.size` finns i `data-custom-polish-size`) och märkets bredd; läs `data-custom-polish-marks` för Djursholm-fallet (drift, agree) så tröskeln i punkt 2 sätts på en siffra, inte en gissning.
+
+**Done:** AI-versionen av Calles Djursholm-sko är lika skarp som hans egen när man zoomar, och "DJURSHOLMS GOLFKLUBB 1931" går att läsa.
+**End user:** AI-bilden är lika skarp som din egen, och kundens märke går att läsa.
+
+---
 id: custom-add-menu-clipped
 status: todo
 priority: P1
