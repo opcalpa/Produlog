@@ -245,6 +245,23 @@ created: 2026-11-11
 **End user:** AI-bilden är lika skarp som din egen, och kundens märke går att läsa.
 
 ---
+id: custom-shape-open-keeps-tool
+status: todo
+priority: P2
+tags: [custom, studio, ui]
+created: 2026-11-11
+---
+## Att öppna Formen byter inte verktyg
+
+**Calle 2026-11-11:** "jag vill kunna klicka Shape och redigera en skapad area utan att den färgmarkeras, plus [det] ändrar från Select and Move till Draw the outline".
+
+**Läge:** första halvan är rättad och live (`5b97d6e`): med handen i panelen eller på raden vid bilden ritas ingen blå yta och inga punkter, bara en tunn kontur, och ingenting alls när ett formreglage rörts; handen på bilden ger yta och punkter tillbaka (`handOff`, `tuning`, `data-looking` på överlägget).
+
+**Kvar:** verktygsraden tänder "Rita konturen" så fort en yta är markerad, eftersom verktyget härleds ur ytans slag (`selZone.kind`), inte ur vad handen valt. Fix: en markerad yta lämnar verktyget på Markera; punkterna visas och går att dra ändå (de hör till ytan, inte till verktyget), och ritverktygen tänds bara när Calle väljer dem. Mät först vilka e2e som lutar sig mot att verktyget byts (`custom-tools-add-up`, `chooseTool`).
+
+**Done:** klick på Formen ändrar inget i verktygsraden. **End user:** du kan öppna en ytas form utan att byta verktyg.
+
+---
 id: custom-add-menu-clipped
 status: todo
 priority: P1
