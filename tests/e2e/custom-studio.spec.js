@@ -821,6 +821,22 @@ test('ytans form: Rundare och Större / mindre ändrar bilden, dubbelklick tillb
   await heel.locator('[data-custom-area-shape] > button').click();
   const card = page.locator('[data-custom-zone-card]');
   await expect(card).toBeVisible();
+  // Kort custom-shape-open-keeps-tool: opening the shape keeps Markera in hand; a click beside
+  // the points adds none, and picking "Rita konturen" brings the drawing tool back.
+  await expect(page.locator('[data-custom-tool="select"]')).toHaveAttribute('aria-pressed', 'true');
+  const points = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))).zones.find((z) => z.id === 'zone-heel').pts.length);
+  const p0 = await points();
+  const cbx = await canvas.boundingBox();
+  await page.mouse.click(cbx.x + cbx.width * 0.8, cbx.y + cbx.height * 0.2);
+  expect(await points()).toBe(p0);
+  // The click beside the product let go of everything: open the area and its shape again.
+  const shapeRow = heel.locator('[data-custom-area-shape] > button');
+  if (!(await shapeRow.isVisible())) await heel.locator('> button').click();
+  if (!(await card.isVisible())) await shapeRow.click();
+  await expect(card).toBeVisible();
+  await page.locator('[data-custom-tool="poly"]').click();
+  await expect(page.locator('[data-custom-tool="poly"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(card).toBeVisible();
 
   // Första vyn i kortet: AI · Rundare · Större / mindre · Kanten (hopfälld) · Klar · ⋯.
   await expect(card.locator('[data-custom-edge-row]')).toContainText(/Under söm|Under seam/);

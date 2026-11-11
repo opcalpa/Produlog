@@ -571,6 +571,10 @@ export default function CustomStudioPage() {
   // result: a thin outline says which area; once a shape slider is touched, nothing at all.
   // The hand on the picture = you are editing: the blue area and its points, as before.
   const [handOff, setHandOff] = useState(false);
+  // Kort custom-shape-open-keeps-tool: an area opened from its Shape row is LOOKED at, with
+  // Markera still in hand. Its points can be dragged; a click beside them does not add one
+  // and the brush does not paint until a drawing tool is picked.
+  const [shapeOnly, setShapeOnly] = useState(null);
   const [tuning, setTuning] = useState(false);
   // Kort custom-customer-kit-from-url: what the customer's site gave, until Fabian picks.
   const [kit, setKit] = useState(null); // { host, state: 'busy'|'done'|'failed', candidates: [{dataUrl, from}], used: [] }
@@ -869,7 +873,8 @@ export default function CustomStudioPage() {
   };
   const selLayer = selected?.type === 'layer' ? recipe.layers.find((l) => l.id === selected.id) : null;
   const selZone = selected?.type === 'zone' ? zoneById(recipe, selected.id) : null;
-  const brushOn = !!selZone && (selZone.kind === 'paint' || selZone.kind === 'product');
+  const toolHeld = !!selZone && shapeOnly !== selZone.id;
+  const brushOn = toolHeld && (selZone.kind === 'paint' || selZone.kind === 'product');
   const [openArea, setOpenArea] = useState(null);
   const activeArea = selZone?.id || selLayer?.zone || openArea;
   const logoInputRef = useRef(null);
@@ -1190,6 +1195,7 @@ export default function CustomStudioPage() {
         setNode({ zoneId: selZone.id, index: hit.index });
         return;
       }
+      if (!toolHeld) { e.currentTarget.releasePointerCapture(e.pointerId); selectFromCanvas(fillAt(x, y), false); return; }
       const pt = [Math.round(x), Math.round(y)];
       const index = hit?.type === 'edge' ? hit.index : list.length;
       patch((r) => { const z = r.zones.find((q) => q.id === selZone.id); const arr = [...(z[key] || [])]; arr.splice(index, 0, pt); z[key] = arr; return r; }, { key: session, windowMs: Infinity });
@@ -2349,6 +2355,7 @@ export default function CustomStudioPage() {
    */
   const toolZoneRef = useRef(null);
   const pickTool = (kind) => {
+    setShapeOnly(null);
     if (kind === 'select') { if (selZone) setOpenArea(selZone.id); setSelected(null); return; }
     // Kort custom-whole-product-correctable: the whole product is corrected with the brush
     // only; another tool in hand starts a new area, as with nothing selected.
@@ -2425,7 +2432,7 @@ export default function CustomStudioPage() {
     return [...(how.length ? how : [s.notDrawn]), s.edges[z.edge || 'soft']].join(' · ');
   };
   const canvasHint = hover === 'node' ? s.nodeHover : hover === 'edge' ? s.edgeHover
-    : selZone ? (selZone.kind === 'product' ? s.productPaintHint : brushOn ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.hintZone)
+    : toolHeld ? (selZone.kind === 'product' ? s.productPaintHint : brushOn ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.hintZone)
       : (hover === 'turning' || hover?.startsWith('h:')) ? s.hintHandle : hover === 'logo' ? s.hintDrag : hover === 'fill' ? s.hintPick : selLayer?.kind === 'logo' ? s.hintDrag : s.hintIdle;
   const stageCursor = (aiBusy || polishBusy) ? 'progress'
     : spaceHeld ? (panRef.current ? 'grabbing' : 'grab')
@@ -2700,7 +2707,7 @@ export default function CustomStudioPage() {
             </div>
           )}
           {recipe.photo && !picking && (
-            <ToolPalette s={s} tool={selZone ? (selZone.kind === 'product' ? 'paint' : (selZone.kind || 'wand')) : 'select'} onPick={pickTool}
+            <ToolPalette s={s} tool={toolHeld ? (selZone.kind === 'product' ? 'paint' : (selZone.kind || 'wand')) : 'select'} onPick={pickTool}
               onFindParts={findParts} findBusy={aiBusy} partsOpen={!!parts} />
           )}
           {recipe.photo && !picking ? (
@@ -3015,7 +3022,7 @@ export default function CustomStudioPage() {
                           onPick={(kind) => addLayer(kind, z.id)} />
                       {(
                       <div data-custom-area-shape className="mt-1 pt-1 border-t border-[var(--line)]">
-                        <button type="button" onClick={() => { if (isProduct && selZone?.id !== z.id) setBrush((b) => ({ ...b, erase: true })); setSelected(selZone?.id === z.id ? null : { type: 'zone', id: z.id }); }} aria-expanded={selZone?.id === z.id}
+                        <button type="button" onClick={() => { if (isProduct && selZone?.id !== z.id) setBrush((b) => ({ ...b, erase: true })); setShapeOnly(!isProduct && isDrawn(z) && selZone?.id !== z.id ? z.id : null); setSelected(selZone?.id === z.id ? null : { type: 'zone', id: z.id }); }} aria-expanded={selZone?.id === z.id}
                           className={`w-full flex items-center gap-1.5 text-left text-[12px] px-2 py-1.5 rounded ${selZone?.id === z.id ? 'bg-[var(--bg-3)] text-[var(--fg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-3)]'}`}>
                           <span>{s.areaShape}</span>
                           <span className="text-[var(--fg-3)] truncate flex-1">· {shapeSummary(z)}</span>
