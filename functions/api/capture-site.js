@@ -302,6 +302,27 @@ export async function onRequestPost({ request, env }) {
       const touchIcon = pick('link[rel="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"]');
       if (touchIcon && touchIcon.getAttribute('href')) logoCands.push({ src: abs(touchIcon.getAttribute('href')), from: 'icon', rw: 180, rh: 180, nw: 180, nh: 180 });
 
+      // Kort custom-kit-site-colours (Calle 2026-11-11, dgk.nu: a red on links and the
+      // round button, a beige-pink on the tiles): the site's colours by PAINTED AREA,
+      // not the first button. Fills of buttons, links and blocks, plus the text colour
+      // of links, buttons and headings (a third of their box: text covers part of it).
+      // Neutrals are dropped in the studio; here only exact repeats are summed.
+      const paint = {};
+      const addPaint = (hex, area) => { if (hex && area > 0) paint[hex] = (paint[hex] || 0) + area; };
+      const all = document.querySelectorAll('body *');
+      for (let i = 0; i < all.length && i < 6000; i++) {
+        const el = all[i];
+        const r = el.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4) continue;
+        const st = cs(el);
+        if (!st || st.visibility === 'hidden' || st.display === 'none' || Number(st.opacity) === 0) continue;
+        const area = Math.min(r.width, 1600) * Math.min(r.height, 1200);
+        addPaint(toHex(st.backgroundColor), area);
+        if (/^(A|BUTTON|H1|H2|H3)$/.test(el.tagName) || el.getAttribute('role') === 'button') addPaint(toHex(st.color), area / 3);
+      }
+      const siteColours = Object.keys(paint).map((hx) => ({ hex: hx, area: Math.round(paint[hx]) }))
+        .sort((a, b) => b.area - a.area).slice(0, 24);
+
       const h1cs = cs(h1), paraCs = cs(para), bodyCs = cs(document.body), linkCs = cs(link);
 
       // ── FORMSIGNALER ──────────────────────────────────────────────────────
@@ -480,6 +501,7 @@ export async function onRequestPost({ request, env }) {
         // 2026-09-04: stutterheim.com svarar exakt sa).
         logoFrom: logoFrom || 'none',
         logoCandidatesRaw: logoCands.slice(0, 30),
+        siteColoursRaw: siteColours,
         // Sajtens egna stora bilder, storst renderad yta forst. URL:er, aldrig
         // base64: embedLogo-vagen finns for att loggan ska in i localStorage,
         // en omslagsbild ska inte det. Tom lista ar ett giltigt svar.
@@ -521,7 +543,9 @@ export async function onRequestPost({ request, env }) {
 
     if (domStyles && !domStyles.__error) {
       const raw = domStyles.logoCandidatesRaw || [];
+      const paintRaw = domStyles.siteColoursRaw || [];
       delete domStyles.logoCandidatesRaw;
+      delete domStyles.siteColoursRaw;
       if (wantKit) {
         const kit = [];
         for (const c of rankLogoCandidates(raw)) {
@@ -531,9 +555,12 @@ export async function onRequestPost({ request, env }) {
             try { dataUrl = bytesToDataUrl(new Uint8Array(await seen.res.buffer()), seen.type).dataUrl; } catch { /* läs utifrån i stället */ }
           }
           if (!dataUrl) dataUrl = (await embedLogo(c.src)).dataUrl;
+          // A photo is no logo (dgk.nu offered a picture of the course, 2026-11-11).
+          if (dataUrl && isPhoto(dataUrl, c)) continue;
           if (dataUrl && !kit.some((k) => k.dataUrl === dataUrl)) kit.push({ dataUrl, from: c.from });
         }
         domStyles.logoCandidates = kit;
+        domStyles.siteColours = paintRaw.map((c) => c.hex);
         domStyles.siteName = cleanSiteName(await page.evaluate(SITE_NAME_PROBE).catch(() => ''));
       }
     }
@@ -644,6 +671,15 @@ export function bytesToDataUrl(bytes, type) {
 }
 
 /**
+ * Kort custom-kit-site-colours: a JPEG (no transparency) larger than a logo would ever
+ * be is a photo. `c` carries the file's natural size from the page (nw, nh).
+ */
+export function isPhoto(dataUrl, c = {}) {
+  if (!/^data:image\/jpe?g/i.test(String(dataUrl))) return false;
+  return Math.max(c.nw || 0, c.nh || 0) > 400 || String(dataUrl).length > 60_000;
+}
+
+/**
  * Kort custom-customer-kit-from-url: the page's logo candidates (in page order:
  * header, home link, crest, footer, named, touch icon) → at most `max`, each once,
  * icons out. An icon is small both on screen and in the file (augustacountryclub.co
@@ -661,7 +697,7 @@ export function rankLogoCandidates(raw = [], max = 4) {
     if (shown && shown < 40 && (vector || file < 64)) continue;
     if (!vector && file && file < 64) continue;
     seen.add(c.src);
-    out.push({ src: c.src, from: c.from });
+    out.push({ src: c.src, from: c.from, nw: c.nw || 0, nh: c.nh || 0 });
     if (out.length >= max) break;
   }
   return out;
