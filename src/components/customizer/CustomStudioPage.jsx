@@ -282,6 +282,10 @@ function MoreMenu({ label, children }) {
  * pattern: swatches. An area: its edge. ⋯ opens everything in the panel.
  */
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/** Kort custom-area-shape-sliders: Rundare as a share, Större / mindre around "as drawn". */
+const pct = (v) => `${Math.round(v * 100)}%`;
+const signedPct = (v) => (Math.abs(v) < 0.005 ? '0' : `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)}`);
+
 /**
  * Kort custom-curve-nodes: a smoothed edge as the few nodes worth dragging. The
  * tolerance grows until at most `max` are left; the edge between them is drawn as a
@@ -296,7 +300,7 @@ const fewNodes = (pts, w, h, max) => {
 const BAR_DOCK = { left: 12, top: 12 };
 const BAR_POS_KEY = 'produlog_custom_bar_pos';
 
-function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, onSmooth, onFit, onMove }) {
+function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, onShapeCommit, onMove }) {
   const sw = (c, active, onClick) => (
     <button key={c} type="button" title={c} onClick={onClick} aria-pressed={active}
       className={`w-5 h-5 rounded-full border ${active ? 'ring-2 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--bg)]' : ''} border-[var(--line)]`} style={{ background: c }} />
@@ -308,11 +312,11 @@ function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, 
     </label>
   );
   const seg = 'text-[11px] px-2 py-1 rounded';
-  const mini = (label, value, onChange, id) => (
-    <label key={id} className="flex items-center gap-1 text-[11px] text-[var(--fg-3)] pl-1" title={`${label} ${Math.round(value * 100)} %`} data-custom-bar-slider={id}>
+  const mini = (label, value, onChange, id, { min = 0, format = pct, onReset, onCommit, title } = {}) => (
+    <label key={id} className="flex items-center gap-1 text-[11px] text-[var(--fg-3)] pl-1" title={title || `${label} ${format(value)}`} data-custom-bar-slider={id}>
       <span>{label}</span>
-      <input type="range" min={0} max={1} step={0.05} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-16" />
-      <span className="tabular-nums w-8 text-right text-[var(--fg-2)]">{Math.round(value * 100)}%</span>
+      <input type="range" min={min} max={1} step={0.05} value={value} onChange={(e) => onChange(Number(e.target.value))} onDoubleClick={onReset} onPointerUp={onCommit} className="w-16" />
+      <span className="tabular-nums w-8 text-right text-[var(--fg-2)]">{format(value)}</span>
     </label>
   );
   let body = null;
@@ -337,16 +341,11 @@ function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, 
   }
   // Kort custom-fill-opacity: every fill's coverage, right where the hand is.
   if (layer && body) body = <>{body}{mini(s.opacity, layer.opacity ?? 1, (v) => setLayer(layer.id, { opacity: v }), 'opacity')}</>; else if (zone) {
+    // Kort custom-area-shape-sliders: the two things one tunes by eye, where the hand is.
     body = (
       <>
-        <span className="text-[11px] text-[var(--fg-3)] pl-1">{s.edge}</span>
-        {['print', 'seam', 'soft'].map((k) => (
-          <button key={k} type="button" title={s.edgeHints[k]} onClick={() => setZone(zone.id, { edge: k })}
-            className={`${seg} ${(zone.edge || 'soft') === k ? 'bg-[var(--fg)] text-[var(--bg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)]'}`}>{s.edges[k]}</button>
-        ))}
-        <span className="w-px h-4 bg-[var(--line)]" />
-        <button type="button" className={`${seg} text-[var(--fg-2)] hover:bg-[var(--bg-2)]`} title={s.smoothEdgeTip} onClick={() => onSmooth(zone.id)} data-custom-smooth-edge>{s.smoothEdge}</button>
-        <button type="button" className={`${seg} text-[var(--fg-2)] hover:bg-[var(--bg-2)]`} title={s.fitTip} onClick={() => onFit(zone.id)} data-custom-fit-zone>{s.fit}</button>
+        {mini(s.round, zone.round || 0, (v) => setZone(zone.id, { round: v }), 'round', { title: s.roundTip, onReset: () => setZone(zone.id, { round: 0 }), onCommit: () => onShapeCommit('round') })}
+        {mini(s.grow, zone.grow || 0, (v) => setZone(zone.id, { grow: v }), 'grow', { min: -1, format: signedPct, title: s.growTip, onReset: () => setZone(zone.id, { grow: 0 }), onCommit: () => onShapeCommit('grow') })}
       </>
     );
   }
@@ -422,12 +421,13 @@ export function recolourList(recipe, colours) {
 // productZone only when corrected, so a finish made before the correction existed stays current.
 const designKeyOf = (r) => JSON.stringify([r.zones, r.layers, r.material || '', (r.photo || '').length, (r.surface?.depth || '').length, ...(r.productZone?.strokes?.length || r.productZone?.aiPts ? [r.productZone] : [])]);
 
-function Slider({ label, value, min, max, step = 1, onChange, suffix = '', title }) {
+function Slider({ label, value, min, max, step = 1, onChange, suffix = '', title, format, onReset, onCommit, data, disabled }) {
   return (
-    <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" title={title}>
+    <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" title={title} {...(data ? { [data]: '' } : {})}>
       <span className="w-24 shrink-0">{label}</span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="flex-1" />
-      <span className="w-10 text-right tabular-nums">{Math.round(value * 10) / 10}{suffix}</span>
+      <input type="range" min={min} max={max} step={step} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}
+        onDoubleClick={onReset} onPointerUp={onCommit} onKeyUp={onCommit} className="flex-1" />
+      <span className="w-10 text-right tabular-nums">{format ? format(value) : `${Math.round(value * 10) / 10}${suffix}`}</span>
     </label>
   );
 }
@@ -459,7 +459,10 @@ function rowForProductPage(headers, rows, pageUrl) {
 
 const HIT_PX = 9; // node hit radius in SCREEN px (converted to photo px per zoom)
 const KNOB_PX = 22; // the turn knob sits this many SCREEN px above the logo
-const isField = (t) => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+// A slider, checkbox or colour well takes no typing: ⌘Z after dragging one undoes the drag
+// (kort custom-area-shape-sliders: focus stayed on the slider and ⌘Z did nothing).
+const NO_TYPING = /^(range|checkbox|radio|color|button)$/;
+const isField = (t) => !!t && (t.isContentEditable || /^(TEXTAREA|SELECT)$/.test(t.tagName) || (t.tagName === 'INPUT' && !NO_TYPING.test(t.type)));
 
 /** Search the table's products; a click opens that product in the studio. */
 function ProductPicker({ s, onPick, autoFocus = false }) {
@@ -559,6 +562,7 @@ export default function CustomStudioPage() {
   const outlineRef = useRef(null);
   const [selected, setSelected] = useState(null); // { type: 'zone'|'layer', id }
   const [showZones, setShowZones] = useState(true);
+  const [renamingZone, setRenamingZone] = useState(null);
   // Kort custom-bar-dock: where the user dragged the bar (stage px), remembered per browser; null = the corner.
   const [barPos, setBarPos] = useState(() => { try { return JSON.parse(localStorage.getItem(BAR_POS_KEY)) || null; } catch { return null; } });
   const moveBar = (pos, done) => {
@@ -1343,6 +1347,8 @@ export default function CustomStudioPage() {
       return;
     }
     if (isField(e.target)) return;
+    // On a focused slider the arrows and Delete belong to the slider; only ⌘-shortcuts pass.
+    if (e.target?.tagName === 'INPUT' && !(e.metaKey || e.ctrlKey)) return;
     const mod = e.metaKey || e.ctrlKey;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (mod && k === 'z') { e.preventDefault(); stepHistory(e.shiftKey ? 1 : -1); return; }
@@ -1552,6 +1558,11 @@ export default function CustomStudioPage() {
   // A slider drag sends many changes: one undo step per control (same key).
   const setLayer = (id, fields) => patch((r) => { Object.assign(r.layers.find((l) => l.id === id), fields); return r; }, { key: `layer:${id}:${Object.keys(fields).join(',')}` });
   const setZone = (id, fields) => patch((r) => { const z = editableZone(r, id); if (z) Object.assign(z, fields); return r; }, { key: `zone:${id}:${Object.keys(fields).join(',')}` });
+  /** Kort custom-area-shape-sliders: a slider let go (the value it landed on = what helped). */
+  const shapeCommit = (slider) => {
+    const z = recipeRef.current.zones.find((q) => q.id === selected?.id);
+    if (z) trackActivation(FUNNEL.CUSTOM_SHAPE_SLIDER, { slider, value: Math.round((z[slider] || 0) * 100) / 100 });
+  };
   /**
    * Kort custom-brush-smooth-edge, "Jämna till kanten": the area as drawn → its outline
    * → gentle bends rounded, sharp corners kept → an outline with points one can drag.
@@ -1564,7 +1575,7 @@ export default function CustomStudioPage() {
     const poly = maskToPolygon(cache.zone(z).mask, W, H, [], { maxPts: 80 });
     if (poly.length < 3) return;
     const pts = fewNodes(smoothContour(poly, { corner: 60, passes: 2 }), W, H, 28);
-    patch((r) => { const q = r.zones.find((t) => t.id === zoneId); Object.assign(q, { kind: 'poly', combine: true, curve: true, pts, strokes: [], seeds: [], subtract: [], edge: q.edge || 'seam' }); delete q.base; return r; });
+    patch((r) => { const q = r.zones.find((t) => t.id === zoneId); Object.assign(q, { kind: 'poly', combine: true, curve: true, pts, strokes: [], seeds: [], subtract: [], edge: q.edge || 'seam' }); delete q.base; delete q.round; delete q.grow; return r; });
     setSelected({ type: 'zone', id: zoneId });
     setStatus(s.smoothEdgeDone);
   };
@@ -2305,7 +2316,7 @@ export default function CustomStudioPage() {
     if (raw.length < 3) return;
     // The fitted edge follows the leather's grain pixel by pixel: one gentle smoothing pass, corners kept.
     const poly = fewNodes(smoothContour(raw, { corner: 60, passes: 1 }), W, H, 40);
-    patch((rr) => { const q = rr.zones.find((t) => t.id === zoneId); Object.assign(q, { kind: 'poly', combine: true, curve: true, pts: poly, strokes: [], seeds: [], subtract: [], edge: q.edge || 'seam' }); delete q.base; return rr; });
+    patch((rr) => { const q = rr.zones.find((t) => t.id === zoneId); delete q.round; delete q.grow; Object.assign(q, { kind: 'poly', combine: true, curve: true, pts: poly, strokes: [], seeds: [], subtract: [], edge: q.edge || 'seam' }); delete q.base; return rr; });
     setSelected({ type: 'zone', id: zoneId });
     setStatus(s.fitDone);
   };
@@ -2363,6 +2374,8 @@ export default function CustomStudioPage() {
     if (!box) return null;
     return true;
   })();
+  // Kort custom-area-shape-sliders: "Större" stops at the neighbours the recipe has NOW.
+  if (cacheRef.current) cacheRef.current.context = { zones: recipe.zones || [], product: productZoneOf(recipe) };
   const barSwatches = [...new Set([...palette, '#ffffff', '#1d1d1f'])].slice(0, 6);
   /* Kort custom-inspector-inline: what the hand holds opens right under its row in the tree
      (Calle 2026-11-09: settings under the NEXT layer were confusing), as in Figma and Keynote. */
@@ -2457,19 +2470,20 @@ export default function CustomStudioPage() {
                     </div>
                   </div>
   ) : (
-                  <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
-                    <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
-                    {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
-                    <div className="flex gap-1 mb-2">
-                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={!isDrawn(selZone)} title={s.smoothEdgeTip} onClick={() => smoothEdge(selZone.id)}>{s.smoothEdge}</button>
-                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={!isDrawn(selZone)} title={s.fitTip} onClick={() => fitZone(selZone.id)}>{s.fit}</button>
-                    </div>
-                    <div className="mb-2 flex items-center gap-1" data-custom-ai-zone>
-                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={aiBusy || !isDrawn(selZone)} onClick={aiZone} data-custom-ai-snap={aiSnaps(selZone) ? '' : undefined}>
+                  // Kort custom-area-shape-sliders (Fable-dom 2026-11-11): the AI first, then the two
+                  // things one tunes by eye (Photoshop's Smooth + Shift Edge, on what was drawn),
+                  // the edge folded away, the rare things behind ⋯. 12 visible controls → 5.
+                  <div className="mt-2 p-2 rounded bg-[var(--bg-2)]" data-custom-zone-card>
+                    <div className="mb-2" data-custom-ai-zone>
+                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={aiBusy || !isDrawn(selZone)} onClick={aiZone} title={aiSnaps(selZone) ? s.aiSnapHint : s.aiFindHint} data-custom-ai-snap={aiSnaps(selZone) ? '' : undefined}>
                         {aiBusy ? <Working label={s.aiFinding} /> : aiSnaps(selZone) ? s.aiSnap : s.aiFind}
                       </button>
-                      <Info text={aiSnaps(selZone) ? s.aiSnapHint : s.aiFindHint} align="right" />
                     </div>
+                    <Slider label={s.round} title={s.roundTip} value={selZone.round || 0} min={0} max={1} step={0.05} format={pct} disabled={!isDrawn(selZone)}
+                      onChange={(v) => setZone(selZone.id, { round: v })} onReset={() => setZone(selZone.id, { round: 0 })} onCommit={() => shapeCommit('round')} data="data-custom-round" />
+                    <Slider label={s.grow} title={s.growTip} value={selZone.grow || 0} min={-1} max={1} step={0.05} format={signedPct} disabled={!isDrawn(selZone)}
+                      onChange={(v) => setZone(selZone.id, { grow: v })} onReset={() => setZone(selZone.id, { grow: 0 })} onCommit={() => shapeCommit('grow')} data="data-custom-grow" />
+                    {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
                     {brushOn && (
                       <div className="mb-1.5" data-custom-brush>
                         <div className="pl-segmented mb-1.5 w-full">
@@ -2480,20 +2494,30 @@ export default function CustomStudioPage() {
                         <Slider label={s.brushSoft} value={brush.softness} min={0} max={1} step={0.05} onChange={(v) => setBrush((b) => ({ ...b, softness: v }))} />
                       </div>
                     )}
-                    <div className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" data-custom-zone-edge>
-                      <span className="w-24 shrink-0">{s.edge}</span>
-                      <div className="pl-segmented flex-1">
+                    <details className="text-[11px] text-[var(--fg-2)] mb-1.5" data-custom-edge-row>
+                      <summary className="cursor-pointer select-none py-0.5">{s.edge} · <span className="text-[var(--fg)]">{s.edges[selZone.edge || 'soft']}</span></summary>
+                      <div className="mt-1 flex flex-col gap-0.5" data-custom-zone-edge>
                         {['print', 'seam', 'soft'].map((k) => (
-                          <button key={k} type="button" title={s.edgeHints[k]} className={(selZone.edge || 'soft') === k ? 'active' : ''} onClick={() => { setZone(selZone.id, { edge: k }); trackActivation(FUNNEL.CUSTOM_EDGE_SET, { edge: k }); }}>{s.edges[k]}</button>
+                          <button key={k} type="button" title={s.edgeHints[k]} aria-pressed={(selZone.edge || 'soft') === k}
+                            className={`text-left px-2 py-1 rounded ${(selZone.edge || 'soft') === k ? 'bg-[var(--fg)] text-[var(--bg)]' : 'hover:bg-[var(--bg-3)]'}`}
+                            onClick={() => { setZone(selZone.id, { edge: k }); trackActivation(FUNNEL.CUSTOM_EDGE_SET, { edge: k }); }}>{s.edgesLong[k]}</button>
                         ))}
+                        {(selZone.edge || 'soft') === 'soft' && <div className="mt-1"><Slider label={s.softEdge} value={selZone.feather ?? 1} min={0} max={4} onChange={(v) => setZone(selZone.id, { feather: v })} suffix=" px" /></div>}
                       </div>
-                    </div>
-                    {(selZone.edge || 'soft') === 'soft' && <Slider label={s.softEdge} value={selZone.feather ?? 1} min={0} max={4} onChange={(v) => setZone(selZone.id, { feather: v })} suffix=" px" />}
-                    <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-2"><input type="checkbox" checked={showZones} onChange={(e) => setShowZones(e.target.checked)} />{s.showZone}</label>
-                    <div className="flex gap-3 text-[11px]">
-                      <button type="button" className="underline text-[var(--fg-2)]" onClick={() => stepHistory(-1)} disabled={!canUndo}>{s.undo}</button>
+                    </details>
+                    <div className="flex items-center gap-3 text-[11px]">
                       <button type="button" className="underline text-[var(--fg-2)]" onClick={() => setSelected(null)}>{s.doneZone}</button>
-                      <button type="button" className="underline text-red-500 ml-auto" onClick={() => removeZone(selZone.id)}>{s.remove}</button>
+                      <span className="ml-auto" />
+                      <span data-custom-zone-more>
+                        <MoreMenu label={s.zoneMore}>
+                          <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)] disabled:opacity-40" disabled={!isDrawn(selZone)} onClick={() => fitZone(selZone.id)} title={s.fitTip} data-custom-fit-zone>{s.fitOnce}</button>
+                          <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)] disabled:opacity-40" disabled={!isDrawn(selZone)} onClick={() => smoothEdge(selZone.id)} title={s.smoothEdgeTip} data-custom-smooth-edge>{s.toPoints}</button>
+                          <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)] disabled:opacity-40" onClick={() => setShowZones((v) => !v)}>{showZones ? s.hideZones : s.showZones}</button>
+                          <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)] disabled:opacity-40" onClick={() => setRenamingZone(selZone.id)}>{s.renameZone}</button>
+                          <span className="block h-px my-1 bg-[var(--line)]" />
+                          <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)] text-red-500" onClick={() => removeZone(selZone.id)}>{s.removeZone}</button>
+                        </MoreMenu>
+                      </span>
                     </div>
                   </div>
   ));
@@ -2559,7 +2583,7 @@ export default function CustomStudioPage() {
         >
           {recipe.photo && !picking && barAt && (selLayer || (selZone && selZone.kind !== 'product')) && (
             <SelectedBar s={s} at={barPos || BAR_DOCK} layer={selLayer} zone={selZone} swatches={barSwatches}
-              setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} onSmooth={smoothEdge} onFit={fitZone} onMove={moveBar} />
+              setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} onShapeCommit={shapeCommit} onMove={moveBar} />
           )}
           {recipe.photo && !picking && parts && (
             // Kort custom-find-parts-clear-and-findable: the choice is made on the picture, so it
@@ -2765,12 +2789,19 @@ export default function CustomStudioPage() {
               const fills = layersOfArea(z.id);
               return (
                 <div key={z.id} className={`rounded ${open ? 'bg-[var(--bg-2)]' : ''}`} data-custom-area={z.id}>
-                  <button type="button" onClick={() => toggleArea(z.id)} aria-expanded={open} title={isProduct ? s.productAreaHint : undefined}
+                  {renamingZone === z.id && !isProduct ? (
+                    <input autoFocus defaultValue={z.name} aria-label={s.renameZone} data-custom-zone-rename
+                      className="w-full text-[12px] px-2 py-1 rounded border border-[var(--accent)] bg-[var(--bg)] text-[var(--fg)]"
+                      onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== z.name) setZone(z.id, { name: v }); setRenamingZone(null); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); setRenamingZone(null); } }} />
+                  ) : (
+                  <button type="button" onClick={() => toggleArea(z.id)} onDoubleClick={() => { if (!isProduct) setRenamingZone(z.id); }} aria-expanded={open} title={isProduct ? s.productAreaHint : undefined}
                     className={`w-full flex items-center gap-1.5 text-left text-[12px] px-2 py-1.5 rounded ${open ? 'text-[var(--fg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)]'}`}>
                     <Chevron open={open} />
                     <span className="truncate">{z.name}</span>
                     <span className="text-[var(--fg-3)] truncate flex items-center gap-1">{!isProduct && !isDrawn(z) ? `· ${s.areaEmpty}` : fillSummary(fills)}</span>
                   </button>
+                  )}
                   {open && (
                     <div className="px-2 pb-2">
                       <div data-custom-area-fills>

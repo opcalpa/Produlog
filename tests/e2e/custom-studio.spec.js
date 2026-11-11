@@ -771,3 +771,67 @@ test('AI-förslagen ligger kvar som en remsa: Prova igen skriver inte över, kli
   await expect(page.locator('[data-custom-save-picked]')).toHaveText(/din version|your version/);
   expect(calls).toBe(2);
 });
+
+// Kort custom-area-shape-sliders (Calle 2026-11-11): two sliders on what was drawn,
+// the edge folded away, the rare things behind ⋯; 0 = as drawn, double-click goes back.
+test('ytans form: Rundare och Större / mindre ändrar bilden, dubbelklick tillbaka, kanten hopfälld, resten bakom ⋯', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  const panel = page.locator('[data-custom-panel]');
+  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+
+  await panel.locator('[data-custom-section="zones"]').getByRole('button', { name: /^(Lager|Layers)/ }).click();
+  const heel = panel.locator('[data-custom-area="zone-heel"]');
+  await heel.locator('> button').click();
+  await heel.locator('[data-custom-area-shape] > button').click();
+  const card = page.locator('[data-custom-zone-card]');
+  await expect(card).toBeVisible();
+
+  // Första vyn i kortet: AI · Rundare · Större / mindre · Kanten (hopfälld) · Klar · ⋯.
+  await expect(card.locator('[data-custom-edge-row]')).toContainText(/Under söm|Under seam/);
+  await expect(card.locator('[data-custom-zone-edge]')).toBeHidden();
+  await expect(card.locator('[data-custom-smooth-edge]')).toHaveCount(0); // engångsknapparna bor bakom ⋯
+
+  const pixels = () => canvas.evaluate((c) => {
+    const d = c.getContext('2d').getImageData(200, 760, 260, 220).data; let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] * 3 + d[i + 2] * 7;
+    return sum;
+  });
+  const before = await pixels();
+  const grow = card.locator('[data-custom-grow] input');
+  await grow.fill('1');
+  await expect(card.locator('[data-custom-grow]')).toContainText('+100');
+  await expect.poll(pixels, { timeout: 5_000 }).not.toBe(before);
+  // Raden vid bilden visar samma värde.
+  await expect(page.locator('[data-custom-bar-slider="grow"]')).toContainText('+100');
+  await grow.dblclick();
+  await expect(card.locator('[data-custom-grow]')).toContainText(/(mindre|smaller)0$/);
+  await expect.poll(pixels, { timeout: 5_000 }).toBe(before);
+
+  const round = card.locator('[data-custom-round] input');
+  await round.fill('0.8');
+  await expect(card.locator('[data-custom-round]')).toContainText('80%');
+  await expect.poll(pixels, { timeout: 5_000 }).not.toBe(before);
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+  await expect(card.locator('[data-custom-round]')).toContainText(/(Rundare|Rounder)0%$/);
+
+  // Det sällsynta bakom ⋯: Passa en gång, punkter, visa ytorna, byt namn, ta bort.
+  await card.locator('[data-custom-zone-more] button').click();
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem')).toHaveCount(5);
+  await menu.getByRole('menuitem', { name: /Byt namn|Rename/ }).click();
+  const rename = panel.locator('[data-custom-zone-rename]');
+  await rename.fill('Hälfliken');
+  await rename.press('Enter');
+  await expect(heel.locator('> button')).toContainText('Hälfliken');
+});

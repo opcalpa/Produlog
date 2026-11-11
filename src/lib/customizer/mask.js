@@ -298,7 +298,25 @@ export function productMask(img, tol = 5) {
   return m;
 }
 
-export function zoneMask(img, zone) {
+/**
+ * Kort custom-area-shape-sliders: a zone's mask in three steps, so the sliders can
+ * work on what was DRAWN and never on their own last result.
+ *  1. zoneShape: the drawn shape (outline, clicks, strokes, AI outline), 0/255-ish.
+ *  2. refineMask: Rundare (round) and Större / mindre (grow), modifiers like
+ *     Photoshop's Smooth and Shift Edge. 0 = as drawn.
+ *  3. zoneEdge: how the fill meets the material (print · seam · soft).
+ * `ctx` = { product, others } (full-size masks): growing stops at the product's
+ * outline and at the neighbouring areas.
+ */
+export function zoneMask(img, zone, ctx = null) {
+  const { width: w, height: h } = img;
+  let m = zoneShape(img, zone);
+  if (zone.round || zone.grow) m = refineMask(m, w, h, zone, ctx || {});
+  return zoneEdge(m, w, h, zone);
+}
+
+/** Step 1: the drawn shape of a zone, before any slider and before the edge. */
+export function zoneShape(img, zone) {
   const { width: w, height: h } = img;
   let m;
   // Kort custom-whole-product-correctable: an AI start outline when there is one, else the
@@ -332,10 +350,81 @@ export function zoneMask(img, zone) {
     const finest = Math.min(...zone.strokes.map((st) => st.size || 20));
     m = smoothMask(m, w, h, Math.min(Math.round(Math.max(w, h) / 400), Math.floor(finest / 4)));
   }
+  return m;
+}
+
+/** Step 3: how the fill meets the material. */
+export function zoneEdge(m, w, h, zone) {
   // Kort custom-edge-treatment: 'print' and 'seam' end hard like a real print
   // (a 1 px antialiased edge); 'soft' or no key = the feather slider, as before.
   if (zone.edge === 'print' || zone.edge === 'seam') return crispEdge(featherMask(m, w, h, 1));
   return featherMask(m, w, h, zone.feather ?? 1);
+}
+
+/** Slider 1 = this share of the photo's long side. */
+export const GROW_MAX = 0.015;
+export const ROUND_MAX = 0.012;
+
+/**
+ * Step 2 (kort custom-area-shape-sliders): Rundare + Större / mindre on the drawn
+ * shape. `round` 0..1 rounds the line WITHOUT changing the area (blur, then the
+ * threshold that keeps the pixel count: mätt 2026-11-11, the old "Jämna till
+ * kanten" lost ≈1,5 % per click). `grow` −1..1 moves the line out or in; out never
+ * enters `others` and never leaves `product`. Worked in the shape's bounding box,
+ * so a slider can follow the hand on a 2048 px photo. Returns a new 0/255 mask.
+ */
+export function refineMask(mask, w, h, { round = 0, grow = 0 } = {}, { product = null, others = [] } = {}) {
+  const n = w * h;
+  const out = new Uint8Array(n);
+  for (let i = 0; i < n; i++) out[i] = mask[i] > 127 ? 255 : 0;
+  const unit = Math.max(w, h);
+  const gr = Math.round(Math.abs(grow || 0) * unit * GROW_MAX);
+  const rr = round > 0 ? Math.max(1, Math.round(round * unit * ROUND_MAX)) : 0;
+  if (!gr && !rr) return out;
+  const b = maskBounds(out, w, h);
+  if (!b) return out;
+  const pad = gr + 2 * rr + 2;
+  const x0 = Math.max(0, b.x - pad); const y0 = Math.max(0, b.y - pad);
+  const x1 = Math.min(w, b.x + b.w + pad); const y1 = Math.min(h, b.y + b.h + pad);
+  const cw = x1 - x0; const ch = y1 - y0;
+  const at = (x, y) => (y0 + y) * w + x0 + x;
+  const crop = new Uint8Array(cw * ch);
+  // Where the line may go: inside the product, outside the neighbours.
+  const open = new Uint8Array(cw * ch);
+  for (let y = 0; y < ch; y++) {
+    for (let x = 0; x < cw; x++) {
+      const p = at(x, y); const q = y * cw + x;
+      crop[q] = out[p];
+      open[q] = (!product || product[p] > 127) && !others.some((o) => o[p] > 127) ? 1 : 0;
+    }
+  }
+  let cur = crop;
+  if (gr && grow > 0) {
+    const g = growMask(cur, cw, ch, gr);
+    cur = cur.slice();
+    for (let q = 0; q < cur.length; q++) if (!cur[q] && g[q] && open[q]) cur[q] = 255;
+  } else if (gr && grow < 0) {
+    const inv = new Uint8Array(cur.length);
+    for (let q = 0; q < cur.length; q++) inv[q] = cur[q] ? 0 : 255;
+    const g = growMask(inv, cw, ch, gr);
+    cur = cur.map((v, q) => (g[q] ? 0 : v));
+  }
+  if (rr) {
+    let area = 0;
+    for (let q = 0; q < cur.length; q++) if (cur[q]) area++;
+    const blur = featherMask(featherMask(cur, cw, ch, rr), cw, ch, rr);
+    // The threshold that keeps the area: count from the top of the histogram.
+    const hist = new Uint32Array(256);
+    for (let q = 0; q < blur.length; q++) hist[blur[q]]++;
+    let t = 255; let acc = hist[255];
+    while (t > 1 && acc + hist[t - 1] <= area) { t--; acc += hist[t]; }
+    if (t > 1 && area - acc > acc + hist[t - 1] - area) { t--; }
+    const before = cur;
+    cur = new Uint8Array(cur.length);
+    for (let q = 0; q < cur.length; q++) cur[q] = blur[q] >= t && (before[q] || open[q]) ? 255 : 0;
+  }
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) out[at(x, y)] = cur[y * cw + x];
+  return out;
 }
 
 /**

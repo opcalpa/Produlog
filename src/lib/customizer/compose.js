@@ -16,7 +16,7 @@
 // photo gives the same pixels, so a club's design can be saved, re-opened,
 // copied to the next shoe model and rendered again for the PDF.
 
-import { zoneMask, maskBounds, seamShade } from './mask.js';
+import { zoneShape, zoneEdge, refineMask, maskBounds, seamShade } from './mask.js';
 import { luminance, zoneShading, paintLayer, keepInk, hexToRgb } from './paint.js';
 import { tileCenters, wholeTiles, genericTileSvg } from './pattern.js';
 import { warpAlbedo, shadeBySurface, bendPixels } from './surface.js';
@@ -141,14 +141,38 @@ export const defaultGloss = (recipe) => GLOSS_BY_MATERIAL[recipe?.material] ?? 0
 export function createPhotoCache(base) {
   const L = luminance(base);
   const zones = new Map();
+  const shapes = new Map();
+  let ver = 0;
   return {
     base, L,
+    /** Kort custom-area-shape-sliders: the recipe's zones, so "Större" stops at the neighbours. */
+    context: null,
+    /** The drawn shape (before Rundare / Större and the edge), cached with a version. */
+    shapeOf(z) {
+      const key = JSON.stringify([z.kind, z.seeds, z.tolerance, z.pts, z.curve, z.base, z.subtract, z.strokes, z.aiPts]);
+      let hit = shapes.get(z.id);
+      if (!hit || hit.key !== key) {
+        hit = { key, shape: zoneShape(base, z), ver: ++ver };
+        shapes.set(z.id, hit);
+      }
+      return hit;
+    },
     zone(z) {
-      const key = JSON.stringify([z.kind, z.seeds, z.tolerance, z.pts, z.curve, z.base, z.subtract, z.feather, z.strokes, z.edge, z.aiPts]);
+      const shape = this.shapeOf(z);
+      let ctx = null; let ctxKey = '';
+      if (z.grow > 0) {
+        const others = (this.context?.zones || []).filter((o) => o.id !== z.id).map((o) => this.shapeOf(o));
+        const prod = this.context?.product && z.kind !== 'product' ? this.shapeOf(this.context.product) : null;
+        ctx = { others: others.map((o) => o.shape), product: prod?.shape || null };
+        ctxKey = [...others.map((o) => o.ver), prod?.ver || 0].join(',');
+      }
+      const key = `${shape.ver}|${z.feather}|${z.edge}|${z.round || 0}|${z.grow || 0}|${ctxKey}`;
       let hit = zones.get(z.id);
       if (!hit || hit.key !== key) {
-        const mask = zoneMask(base, z);
-        hit = { key, mask, bounds: maskBounds(mask, base.width, base.height), shading: new Map() };
+        const { width: W, height: H } = base;
+        const refined = z.round || z.grow ? refineMask(shape.shape, W, H, z, ctx || {}) : shape.shape;
+        const mask = zoneEdge(refined, W, H, z);
+        hit = { key, mask, bounds: maskBounds(mask, W, H), shading: new Map() };
         zones.set(z.id, hit);
       }
       return hit;
@@ -270,6 +294,7 @@ export function layersInDrawOrder(recipe) {
 export async function renderDesign(cache, recipe, logos = {}, surface = null) {
   const { base } = cache;
   const W = base.width; const H = base.height;
+  cache.context = { zones: recipe.zones || [], product: productZoneOf(recipe) };
   const out = { width: W, height: H, data: new Uint8ClampedArray(base.data) };
   const zonesById = Object.fromEntries(allZones(recipe).map((z) => [z.id, z]));
   for (const layer of layersInDrawOrder(recipe)) {
