@@ -2490,6 +2490,14 @@ export default function CustomStudioPage() {
   const palette = useMemo(() => [...new Set(Object.values(recipe.logos || {}).flatMap((l) => l.palette || []))], [recipe.logos]);
   const logoIds = Object.keys(recipe.logos || {});
   const layersOfArea = (id) => layersInDrawOrder(recipe).filter((l) => l.zone === id);
+  /** A layer (area) is hidden when everything on it is; the eye hides or shows all of it in one step. */
+  const areaHidden = (fills) => fills.length > 0 && fills.every((l) => l.hidden);
+  const toggleAreaHidden = (id) => patch((r) => {
+    const on = r.layers.filter((l) => l.zone === id);
+    const hide = on.some((l) => !l.hidden);
+    on.forEach((l) => { l.hidden = hide; });
+    return r;
+  });
   const isDrawn = (z) => z.kind === 'product' || Object.values(zoneParts(z)).some(Boolean);
   /** Open an area: a drawn one shows what is on it, a new one opens its shape. */
   const toggleArea = (id) => {
@@ -3151,7 +3159,7 @@ export default function CustomStudioPage() {
               const isProduct = z.id === PRODUCT_ZONE.id;
               const fills = layersOfArea(z.id);
               return (
-                <div key={z.id} className={`rounded-md border border-[var(--line)] ${open ? 'bg-[var(--bg-2)]' : 'bg-[var(--bg)]'}`} data-custom-area={z.id}>
+                <div key={z.id} className={`group relative rounded-md border border-[var(--line)] ${open ? 'bg-[var(--bg-2)]' : 'bg-[var(--bg)]'}`} data-custom-area={z.id} data-custom-area-hidden={areaHidden(fills) ? '' : undefined}>
                   {renamingZone === z.id && !isProduct ? (
                     <input autoFocus defaultValue={z.name} aria-label={s.renameZone} data-custom-zone-rename
                       className="w-full text-[12px] px-2 py-1 rounded border border-[var(--accent)] bg-[var(--bg)] text-[var(--fg)]"
@@ -3159,11 +3167,25 @@ export default function CustomStudioPage() {
                       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); setRenamingZone(null); } }} />
                   ) : (
                   <button type="button" onClick={() => toggleArea(z.id)} onDoubleClick={() => { if (!isProduct) setRenamingZone(z.id); }} aria-expanded={open} title={isProduct ? s.productAreaHint : undefined}
-                    className={`w-full flex items-center gap-1.5 text-left text-[12px] px-2 py-1.5 rounded ${open ? 'text-[var(--fg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)]'}`}>
+                    className={`w-full flex items-center gap-1.5 text-left text-[12px] pl-2 pr-8 py-1.5 rounded ${open ? 'text-[var(--fg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)]'} ${areaHidden(fills) ? 'opacity-50' : ''}`}>
                     <Chevron open={open} />
                     <span className="truncate">{z.name}</span>
                     <span className="text-[var(--fg-3)] truncate flex items-center gap-1">{!isProduct && !isDrawn(z) ? `· ${s.areaEmpty}` : fillSummary(fills)}</span>
                   </button>
+                  )}
+                  {/* Calle 2026-11-11: the eye on the layer itself, as in Photoshop and Figma: hide
+                      or show everything on the area without opening it. Shown on hover, and always
+                      while the layer is hidden. */}
+                  {fills.length > 0 && renamingZone !== z.id && (
+                    <div className={`absolute right-1 top-1 ${areaHidden(fills) ? '' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'}`}>
+                      <button type="button" onClick={() => toggleAreaHidden(z.id)} title={areaHidden(fills) ? s.showArea : s.hideArea} aria-label={areaHidden(fills) ? s.showArea : s.hideArea} aria-pressed={areaHidden(fills)}
+                        className="w-6 h-6 inline-flex items-center justify-center rounded text-[var(--fg-2)] hover:text-[var(--fg)] hover:bg-[var(--bg-3)]" data-custom-area-eye>
+                        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
+                          <path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z" /><circle cx="10" cy="10" r="2.4" />
+                          {areaHidden(fills) && <path d="M3.5 3.5l13 13" />}
+                        </svg>
+                      </button>
+                    </div>
                   )}
                   {open && (
                     <div className="px-2 pb-2">

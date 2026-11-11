@@ -983,6 +983,17 @@ test('+ Lägg till på ett lager visar tre rader som syns och går att läsa', a
   await panel.locator('[data-custom-section="zones"]').getByRole('button', { name: /^(Lager|Layers)/ }).click();
   const side = panel.locator('[data-custom-area="zone-side"]');
   await side.locator('> button').click();
+  // Calle 2026-11-11: the eye on the layer row hides everything on it without opening it.
+  const heelRow = panel.locator('[data-custom-area="zone-heel"]');
+  const px = () => page.locator('[data-custom-canvas]').evaluate((c) => Array.from(c.getContext('2d').getImageData(330, 880, 1, 1).data.slice(0, 3)).join(','));
+  const coloured = await px();
+  await heelRow.hover();
+  await heelRow.locator('[data-custom-area-eye]').click();
+  await expect(heelRow).toHaveAttribute('data-custom-area-hidden', '');
+  await expect.poll(px).not.toBe(coloured);
+  await heelRow.locator('[data-custom-area-eye]').click();
+  await expect.poll(px).toBe(coloured);
+
   await side.locator('[data-custom-add-menu]').click();
   const items = side.getByRole('menuitem');
   await expect(items).toHaveCount(3);
