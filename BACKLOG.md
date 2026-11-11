@@ -318,15 +318,12 @@ created: 2026-11-11
 
 ---
 id: custom-kit-site-colours
-status: doing
+status: done
 priority: P2
 tags: [custom, studio, ingest, colour]
 created: 2026-11-11
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-11 14:56
 ---
 ## Kundens färger kommer både ur loggan och från sajten, och ett foto är inget loggförslag
-Rör: functions/api/capture-site.js src/components/customizer/CustomStudioPage.jsx src/lib/customizer/logo.js src/lib/customizer/club.js tests/
 
 ### Läge 2026-11-11: byggt (Opus), servern live e3e55ef
 
