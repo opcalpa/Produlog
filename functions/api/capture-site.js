@@ -108,6 +108,19 @@ export async function onRequestPost({ request, env }) {
     browser = await launchBrowser(puppeteer, env.BROWSER);
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
+    // Kort custom-customer-kit-from-url: the browser's own copy of every picture it
+    // loaded. A site that refuses our second fetch (pebblebeach.com: 403) has already
+    // given the page the logo; we read it from there.
+    const wantKit = body?.kit === true;
+    const seenImages = new Map();
+    if (wantKit) {
+      page.on('response', (res) => {
+        try {
+          const type = String(res.headers()['content-type'] || '');
+          if (type.startsWith('image/') && seenImages.size < 300) seenImages.set(res.url(), { res, type: type.split(';')[0].trim() });
+        } catch { /* ett svar utan rubriker */ }
+      });
+    }
 
     // Best-effort load; a slow/blocked site shouldn't hang the function.
     await page.goto(target.toString(), { waitUntil: 'networkidle0', timeout: 30000 })
@@ -256,6 +269,38 @@ export async function onRequestPost({ request, env }) {
         const touch = pick('link[rel="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"]');
         if (touch && touch.getAttribute('href')) { logo = abs(touch.getAttribute('href')); logoFrom = 'apple-touch-icon'; }
       }
+
+      // Kort custom-customer-kit-from-url (mätt 2026-11-11 på sex klubbsajter: EN vald
+      // bild var fel märke på tre): alla rimliga loggor i sidordning, så studion kan
+      // visa förslag och låta människan välja. Sorteras och rensas i rankLogoCandidates.
+      const logoCands = [];
+      const candImg = (el, from) => {
+        if (!el || !brandish(el)) return;
+        const src = imgSrc(el);
+        if (!src) return;
+        const r = el.getBoundingClientRect();
+        logoCands.push({ src: src, from: from, rw: Math.round(r.width), rh: Math.round(r.height), nw: el.naturalWidth || 0, nh: el.naturalHeight || 0 });
+      };
+      const CAND_SEL = NAMED_SEL + ', img[src*="logo" i], img[src*="crest" i], img[alt*="crest" i], img[src*="emblem" i], img[alt*="emblem" i], img[src*="vapen" i]';
+      headers.forEach((hd) => hd.querySelectorAll(CAND_SEL).forEach((el) => candImg(el, 'header')));
+      const homeHref = (a) => { const hr = a.getAttribute('href'); return !!hr && (hr === '/' || hr === location.origin || hr === location.origin + '/' || hr === location.href); };
+      Array.prototype.slice.call(document.querySelectorAll('a')).filter(homeHref).forEach((a) => {
+        a.querySelectorAll('img').forEach((el) => candImg(el, 'home'));
+        const svg = a.querySelector('svg');
+        if (svg && visible(svg)) {
+          try {
+            const clone = svg.cloneNode(true);
+            clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+            const src = new XMLSerializer().serializeToString(clone);
+            const r = svg.getBoundingClientRect();
+            if (src.length < 60000) logoCands.push({ src: 'data:image/svg+xml;utf8,' + encodeURIComponent(src), from: 'home-svg', rw: Math.round(r.width), rh: Math.round(r.height), nw: 0, nh: 0 });
+          } catch (e) { /* ingen serialisering */ }
+        }
+      });
+      document.querySelectorAll('footer').forEach((f) => f.querySelectorAll(CAND_SEL).forEach((el) => candImg(el, 'footer')));
+      document.querySelectorAll(CAND_SEL).forEach((el) => candImg(el, 'named'));
+      const touchIcon = pick('link[rel="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"]');
+      if (touchIcon && touchIcon.getAttribute('href')) logoCands.push({ src: abs(touchIcon.getAttribute('href')), from: 'icon', rw: 180, rh: 180, nw: 180, nh: 180 });
 
       const h1cs = cs(h1), paraCs = cs(para), bodyCs = cs(document.body), linkCs = cs(link);
 
@@ -434,6 +479,7 @@ export async function onRequestPost({ request, env }) {
         // som "osatt" och blivit den sjatte tysta utgangen (matt mot prod
         // 2026-09-04: stutterheim.com svarar exakt sa).
         logoFrom: logoFrom || 'none',
+        logoCandidatesRaw: logoCands.slice(0, 30),
         // Sajtens egna stora bilder, storst renderad yta forst. URL:er, aldrig
         // base64: embedLogo-vagen finns for att loggan ska in i localStorage,
         // en omslagsbild ska inte det. Tom lista ar ett giltigt svar.
@@ -470,6 +516,25 @@ export async function onRequestPost({ request, env }) {
         listing = await readListing(page, target.toString());
       } catch (err) {
         listing = { products: [], total: 0, chapter: '', url: '', from: 'error', detail: String(err?.message || err).slice(0, 120) };
+      }
+    }
+
+    if (domStyles && !domStyles.__error) {
+      const raw = domStyles.logoCandidatesRaw || [];
+      delete domStyles.logoCandidatesRaw;
+      if (wantKit) {
+        const kit = [];
+        for (const c of rankLogoCandidates(raw)) {
+          let dataUrl = null;
+          const seen = seenImages.get(c.src);
+          if (seen) {
+            try { dataUrl = bytesToDataUrl(new Uint8Array(await seen.res.buffer()), seen.type).dataUrl; } catch { /* läs utifrån i stället */ }
+          }
+          if (!dataUrl) dataUrl = (await embedLogo(c.src)).dataUrl;
+          if (dataUrl && !kit.some((k) => k.dataUrl === dataUrl)) kit.push({ dataUrl, from: c.from });
+        }
+        domStyles.logoCandidates = kit;
+        domStyles.siteName = cleanSiteName(await page.evaluate(SITE_NAME_PROBE).catch(() => ''));
       }
     }
 
@@ -566,6 +631,40 @@ export async function embedLogo(url) {
   } catch (err) {
     return { dataUrl: null, reason: `threw:${safeToken(String(err?.name || 'error'))}` };
   }
+}
+
+/** Bytes → data-URL under the same cap as embedLogo. */
+export function bytesToDataUrl(bytes, type) {
+  if (!bytes?.length) return { dataUrl: null, reason: 'empty' };
+  if (!String(type || '').startsWith('image/')) return { dataUrl: null, reason: `not-an-image:${safeToken(type)}` };
+  if (bytes.length > LOGO_MAX_BYTES) return { dataUrl: null, reason: `too-big:${Math.round(bytes.length / 1024)}kb` };
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return { dataUrl: `data:${type};base64,${btoa(bin)}`, reason: 'ok' };
+}
+
+/**
+ * Kort custom-customer-kit-from-url: the page's logo candidates (in page order:
+ * header, home link, crest, footer, named, touch icon) → at most `max`, each once,
+ * icons out. An icon is small both on screen and in the file (augustacountryclub.co
+ * gave its 24×33 padlock, named "logo"); an inline SVG has no file size and is
+ * judged on screen only.
+ */
+export function rankLogoCandidates(raw = [], max = 4) {
+  const out = [];
+  const seen = new Set();
+  for (const c of raw) {
+    if (!c?.src || seen.has(c.src)) continue;
+    const shown = Math.max(c.rw || 0, c.rh || 0);
+    const file = Math.max(c.nw || 0, c.nh || 0);
+    const vector = /^data:image\/svg|\.svg(\?|$)/i.test(c.src);
+    if (shown && shown < 40 && (vector || file < 64)) continue;
+    if (!vector && file && file < 64) continue;
+    seen.add(c.src);
+    out.push({ src: c.src, from: c.from });
+    if (out.length >= max) break;
+  }
+  return out;
 }
 
 function json(obj, status = 200) {
