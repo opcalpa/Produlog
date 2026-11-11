@@ -205,9 +205,9 @@ function AddMenu({ label, items, onPick, s, bare = false, button = null }) {
       {!bare && <span className="text-[11px] text-[var(--fg-3)] truncate">{label}</span>}
       <button type="button" className={bare ? 'text-[11px] underline text-[var(--fg-2)]' : 'pl-btn pl-btn-sm pl-btn-line ml-auto shrink-0'} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-custom-add-menu={bare ? undefined : ''}>{button || s.addMenu}</button>
       {open && (
-        <div role="menu" className={`absolute right-0 top-full mt-1 z-30 ${bare ? 'w-[230px]' : 'min-w-[140px] whitespace-nowrap'} py-1 rounded border border-[var(--line)] bg-[var(--bg)] shadow-lg`}>
+        <div role="menu" ref={(el) => el?.scrollIntoView({ block: 'nearest' })} className={`absolute right-0 top-full mt-1 z-30 flex flex-col ${bare ? 'w-[230px]' : 'min-w-[140px] whitespace-nowrap'} py-1 rounded border border-[var(--line)] bg-[var(--bg)] shadow-lg`}>
           {items.map(([kind, text, tip]) => (
-            <button key={kind} type="button" role="menuitem" title={tip || undefined} data-custom-menu-item={kind} className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]"
+            <button key={kind} type="button" role="menuitem" title={tip || undefined} data-custom-menu-item={kind} className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]"
               onClick={() => { setOpen(false); onPick(kind); }}>{text}</button>
           ))}
         </div>
@@ -2644,13 +2644,13 @@ export default function CustomStudioPage() {
             {recipe.photo && (
               <MoreMenu label={s.moreActions}>
                 <p className="px-3 pt-1 pb-0.5 text-[10px] uppercase tracking-wide text-[var(--fg-3)]">{s.menuImageOut}</p>
-                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={copyImage} data-custom-copy-image>{s.copyImage}</button>
-                {canShare && <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={shareImage}>{s.shareImage}</button>}
-                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={downloadJpg} data-custom-download-jpg>{s.downloadJpg}</button>
-                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={download} data-custom-download>{s.download}</button>
+                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={copyImage} data-custom-copy-image>{s.copyImage}</button>
+                {canShare && <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={shareImage}>{s.shareImage}</button>}
+                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={downloadJpg} data-custom-download-jpg>{s.downloadJpg}</button>
+                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={download} data-custom-download>{s.download}</button>
                 <span className="block h-px my-1 bg-[var(--line)]" />
                 <p className="px-3 pt-1 pb-0.5 text-[10px] uppercase tracking-wide text-[var(--fg-3)]">{s.menuRecipe}</p>
-                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={saveRecipe}>{s.saveRecipe}</button>
+                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={saveRecipe}>{s.saveRecipe}</button>
                 <label role="menuitem" className="block w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)] cursor-pointer">{s.openRecipe}<input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && openRecipe(e.target.files[0])} /></label>
               </MoreMenu>
             )}
@@ -3033,8 +3033,8 @@ export default function CustomStudioPage() {
                         {busyAny ? <Working label={s.realWorking} /> : fresh ? s.realAgain : s.realBtn}
                       </button>
                       <MoreMenu label={s.realMore}>
-                        {fresh && <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={makeReal} disabled={busyAny}>{s.realAll}</button>}
-                        <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={() => setNoteOpen(true)}>{s.polishNoteToggle}{polishNote ? `: “${polishNote.slice(0, 24)}${polishNote.length > 24 ? '…' : ''}”` : ''}</button>
+                        {fresh && <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={makeReal} disabled={busyAny}>{s.realAll}</button>}
+                        <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={() => setNoteOpen(true)}>{s.polishNoteToggle}{polishNote ? `: “${polishNote.slice(0, 24)}${polishNote.length > 24 ? '…' : ''}”` : ''}</button>
                       </MoreMenu>
                     </div>
                     <div className="mt-1 text-[11px] text-[var(--fg-3)] flex items-center gap-1" data-custom-material-line>

@@ -932,3 +932,38 @@ test('kundens webbadress: förslag på loggan, klick lägger den på, färger oc
   await panel.locator('[data-custom-kit-pattern="stripes"]').click();
   await expect.poll(layers).toBeGreaterThan(l1);
 });
+
+// Kort custom-add-menu-clipped (Calle 2026-11-11): the menu's three choices lay side by side,
+// two of them outside the panel, in black on dark. Each one is its own readable row.
+test('+ Lägg till på ett lager visar tre rader som syns och går att läsa', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  const panel = page.locator('[data-custom-panel]');
+  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await expect.poll(() => page.locator('[data-custom-canvas]').evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  await panel.locator('[data-custom-section="zones"]').getByRole('button', { name: /^(Lager|Layers)/ }).click();
+  const side = panel.locator('[data-custom-area="zone-side"]');
+  await side.locator('> button').click();
+  await side.locator('[data-custom-add-menu]').click();
+  const items = side.getByRole('menuitem');
+  await expect(items).toHaveCount(3);
+  const pb = await panel.boundingBox();
+  const boxes = await items.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return { top: r.top, left: r.left, right: r.right, bottom: r.bottom, color: c.color, bg: getComputedStyle(e.parentElement).backgroundColor }; }));
+  expect(boxes[1].top).toBeGreaterThan(boxes[0].top + 10); // stacked, not side by side
+  expect(boxes[2].top).toBeGreaterThan(boxes[1].top + 10);
+  for (const b of boxes) {
+    expect(b.left).toBeGreaterThanOrEqual(pb.x);
+    expect(b.right).toBeLessThanOrEqual(pb.x + pb.width + 1);
+    expect(b.bottom).toBeLessThanOrEqual(pb.y + pb.height + 1);
+    expect(b.color).not.toBe(b.bg);
+    expect(b.color).not.toBe('rgb(0, 0, 0)'); // the dark theme: black on near-black was the bug
+  }
+});
