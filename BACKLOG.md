@@ -219,6 +219,37 @@ Calle har rätt: utjämningen skär hörn inåt (Chaikin), cirka 1,5 % av ytan p
 **End user:** dra i ett reglage och se ytan bli rundare eller sluta tätt mot grannen, och dra tillbaka när det blev för mycket.
 
 ---
+id: custom-kit-site-colours
+status: todo
+priority: P2
+tags: [custom, studio, ingest, colour]
+created: 2026-11-11
+---
+## Kundens färger kommer både ur loggan och från sajten, och ett foto är inget loggförslag
+
+**Calle 2026-11-11 (provade dgk.nu i prod, skärmbild med gult inringat):** loggan kom rätt, "sen en random hemsidebild som kanske passar grymt i produktkatalogen men inte på en sneaker". Sajten har en röd accent på knappar och länkar och en beige-rosa ton på knapparna, "lite mer utvalda än det svarta och vita som är mer generiskt". Loggans röda är Danderyds kommunvapen, alltså en annan röd än sajtens.
+
+**Mätt 2026-11-11 (Fable):**
+- Kitet för dgk.nu gav färgerna `#a9a3a3` (grå), `#fb1f27` (vapnets röda), `#f6f5f5` (vit). Två av tre platser gick till neutrala färger, som ändå alltid finns (raden vid bilden lägger till vitt och svart).
+- Sajtavläsningen läser redan EN accentfärg (`accentColor`, första knappens bakgrund, `capture-site.js:476`) men studion använder den inte. Per sajt: dgk `#be3b41` (röd), Ullna `#001442` (marin, klubbens), Valderrama `#61a229` (grön), St Andrews `#4b1a57` (lila), Bro Hof `#efefef` (grå, oanvändbar). Den beige-rosa knapptonen på dgk fångas inte alls: bara en färg läses.
+- Fotot bland förslagen kom ur sista sökvägen (`named`: en bild med "logo" i namn eller klass var som helst på sidan).
+
+**Dom (ändrar "sajtens accent läggs inte i kitet" i `custom-customer-kit-from-url`):** förra domen gällde att lägga accenten i kitet oombedd. Som förslag bredvid loggans färger, valt med ett klick, kostar den inget när den är fel och sparar ett steg när den är rätt. Systemet kan inte veta att vapnets röda är kommunens; Fabian kan, och därför ska han se båda.
+1. **Raden Färger får två grupper:** loggans färger först, sedan en tunn avdelare och sajtens färger (tooltip "från dgk.nu"). Klick = färga det markerade, × tar bort, som i dag. Högst tre per grupp.
+2. **Neutrala färger tar ingen plats.** Nästan svart, nästan vitt och ren grå (skillnaden mellan största och minsta kanal under cirka 12 av 255) sorteras bort ur båda grupperna. En tonad ljus färg som dgk:s beige-rosa ligger över gränsen och blir kvar. Svart och vitt finns ändå alltid i raden vid bilden.
+3. **Sajtens färger mäts som yta, inte som första knapp:** bakgrund på knappar och knappliknande länkar, textfärg på länkar, fyllda block. Summera målad yta per färg, sortera bort neutrala, ta de tre största. Nära dubbletter (avstånd under cirka 10 i Lab) slås ihop, också mot loggans färger.
+4. **Ett foto är inget loggförslag.** En kandidat som är JPEG utan genomskinlighet och längre än cirka 400 px på en sida, eller som har fler än några hundra färger efter nedskalning, stryks ur förslagen. (Att erbjuda den som miljöbild till katalogen är en annan dörr, inte nu.)
+
+**Exakt fix (hypotes, mät först):**
+- `capture-site.js`, kit-läget: `domStyles.siteColours: [{ hex, area }]` enligt punkt 3. Mät på de tio sajterna i `custom-customer-kit-from-url`: hur ofta är minst en av dem en färg en människa skulle kalla klubbens? Under 6 av 10: visa gruppen hopfälld bakom "från sajten ▸".
+- `logo.js`: paletten ordnas kulört först, neutrala sist, och `clubPalette` hoppar över neutrala när den fyller de tre platserna.
+- `recipe.kit.siteColours` bredvid `kit.colours`; `readCustomerSite` sparar dem när ett loggförslag valts eller direkt (färger utan logga är också ett kit).
+- Fotofiltret i `rankLogoCandidates` behöver bildens typ och mått; måtten finns (`nw`, `nh`), typen ur adressen eller svaret.
+
+**Done:** dgk.nu ger loggan, vapnets röda, sajtens röda och den beige-rosa som prickar, inget grått eller vitt, och inget foto bland förslagen.
+**End user:** kundens färger från både loggan och hemsidan ligger redo, och du väljer vilka som är deras.
+
+---
 id: custom-customer-kit-from-url
 status: done
 priority: P2
