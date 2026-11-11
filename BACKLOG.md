@@ -217,6 +217,57 @@ created: 2026-11-11
 ---
 ## Kundens adress ger Fabian ett kit: logga, färger och mönster att leka med
 
+### SLUTDOM 2026-11-11 (Fable med ui-proffs, ersätter "Dom" och "Formbeslut" längre ned där de krockar; BYGG EFTER DEN HÄR)
+
+Calle: "vill ha med det i denna analys också så vi får en genomtänkt helhet" (samma krav som `custom-area-shape-sliders`: så få funktioner som möjligt, alla motiverade, underfunktioner inte i steg 1).
+
+**Kärnan: kitet finns redan och heter Bilder.** Sektionen har loggorna, varje loggas färger som prickar och knappen som färgar ytorna. Det som saknas är tre små saker, inte en ny ruta: fältet tar inte en webbadress, prickarna går inte att klicka på, och kunden har inget namn där kundens saker ligger. Förslagsrutan med tre rader (förra formbeslutet) stryks: förslagen visas på plats i listan.
+
+**Panelens ordning blir beslutsordningen: Produkten · Kunden · Lager · Gör den riktig · Till katalogen.** En design är en produkt gånger en kund; i dag står kundens namn sist (i Till katalogen) och kundens bilder i mitten.
+
+**Inventering av Bilder i dag → sektionen Kunden:**
+
+| Element i dag | Frågan | Efter |
+|---|---|---|
+| Rubrik "Bilder" + antal | vad ligger här | **"Kunden"**, sammanfattningen bär namnet: "Kunden · Djursholms GK" |
+| Kundens namn (står i Till katalogen) | vem är designen åt | flyttar HIT, överst. Till katalogen visar "Sparas som Tour · Djursholms GK" |
+| Hjälprad "PNG, SVG eller JPG …" | vad kan jag ladda upp | bakom ⓘ (regel 16) |
+| "Ladda upp logga" + fältet "eller klistra in en bildadress" | hur får jag in loggan | ETT fält: **"Klistra in kundens webbadress eller en bild"**, uppladdning som knapp i fältets kant. ⌘V på bilden fungerar som i dag |
+| (finns inte) | vilken av sajtens bilder är loggan | förslagsrad under fältet, bara efter en avläsning: upp till fyra miniatyrer, **klick = lägg i listan**, × stänger raden |
+| Loggarad: miniatyr (klick = lägg på det markerade), var den används, × | | oförändrad |
+| Färgprickar per logga (bara visning) | vilka är kundens färger | EN rad **Färger**: högst tre prickar ur loggorna + "+" (egen färg). **Klick på en prick = färga det markerade.** × på hover tar bort pricken ur kitet |
+| (finns bakom + Lägg till › Mönster) | vilka mönster kan jag göra | EN rad **Mönster**, bara när en logga finns: tre miniatyrer i kitets färger (loggan upprepad · ränder · rutor), **klick = mönster på det markerade**. Samma kod som + Lägg till › Mönster, en dörr till |
+| "🎨 Färga ytorna i loggans färger" | kan jag få en första skiss direkt | kvar sist i sektionen. Det ÄR "färdig sko som val"; inget nytt byggs för det |
+
+Synligt i en tom sektion: 2 (namn, fält). Med ett kit: namn · fält · loggor · Färger · Mönster · Färga ytorna. En grammatik för hela sektionen: **klick = lägg på det markerade.**
+
+**Godkännandet per del (Calles krav) utan en enda ny dialog:**
+- Logga: inget hamnar i listan förrän Fabian klickat på en kandidat.
+- Färger: följer av loggan han valde; fel prick tas bort med ×, saknad läggs till med +.
+- Mönster: görs av det som finns; inget finns förrän han klickar.
+- Tomt är ett besked på fältets rad: "Hittade ingen logga på dgk.nu. Klistra in bilden eller välj en fil." Allt annat fungerar.
+
+**Osynligt, men motiverat:**
+- Kundens namn förifylls ur sajtens namn när fältet är tomt (då får designen i raden överst sitt namn).
+- Varje val loggas (`produlog_custom_kit_choice`: host, kandidatens källa, plats, vald eller stängd), så rangordningen kan rättas efter vad som faktiskt väljs. Det är "tränar över tiden".
+- Väntan står på fältet: "Läser dgk.nu (≈20 s)".
+
+**Servern (`functions/api/capture-site.js`), de tre rättningarna ur mätningen, additivt:** `domStyles.logoCandidates[]` (upp till fyra: sidhuvud, sidfot, `apple-touch-icon`, största bilden med logo/crest/emblem i namnet; `logo` står kvar som i dag för varumärkesimporten) · bilder under 64 px hoppas över · en bild som svarar 403 hämtas inne i sidan.
+
+**Inte nu (medvetet):**
+- Sajtens accentfärg i kitet (klubbens färg på 1 av 6 sajter).
+- Att kontot minns kit per kund över produkter. Fråga till Gustav först: "gör ni samma klubb på flera modeller?" Svarar han ja är det nästa kort.
+- Goatlanes egna loggor i samma lista (`brand-logo-set-and-colour`).
+- En egen förslagsruta eller ett eget importsteg.
+
+**Byggordning för arbetshästen (efter `custom-area-shape-sliders`):**
+1. Servern: kandidater + storleksgräns + 403-vägen. Mät om de sex sajterna i tabellen nedan + dgk.nu + tre till: "rätt märke finns bland kandidaterna". Under 6/10: stanna och rapportera.
+2. Fältet tar en webbadress → förslagsraden → `addLogo`. Ljust märke visas på mörk ruta.
+3. Raden Färger (`recipe.kit.colours`, härledd ur loggorna tills Fabian ändrar den) med klick = färga det markerade.
+4. Raden Mönster.
+5. Sektionen heter Kunden, namnet flyttar dit; sektionsordningen. Fästen: `data-custom-kit-url`, `data-custom-kit-candidate`, `data-custom-kit-colour`, `data-custom-kit-pattern`; befintliga `data-custom-image-url`, `data-custom-logo-input`, `data-custom-club-colours` behålls.
+6. Hela e2e-sviten + `studio-audit`: första vyn ≤ 8 reglage i panelen, hjälpandel < 15 %. PLG-grinden (platshållaren är upptäckten). Skärmdumpar till Calle.
+
 **Calle 2026-11-11:** "tänk om allt sådant kunde importeras direkt från en URL, och det som saknas får man manuellt lägga in … kanske inte en färdig sko, men kanske ska vara ett alternativ, men framförallt färdiga verktyg att leka med". Fabian = custom-studions ICP-användare framöver (skisser per klubb).
 
 **Väntar på Gustavs svar** (`specs/lagesanalys-traction-2026-11-11.md`: studiokorten väntar). Frågan till Gustav/Fabian som avgör kortet: "var hämtar ni klubbens logga och färger i dag, och hur ofta är det sajten?"
