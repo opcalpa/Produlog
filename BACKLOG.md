@@ -103,6 +103,60 @@ created: 2026-11-11
 ---
 ## Ytans form styrs med två reglage man ser verkan av, och "kant" betyder en sak
 
+### SLUTDOM 2026-11-11 (Fable med ui-proffs, ersätter punkterna 1–9 längre ned där de krockar; BYGG EFTER DEN HÄR)
+
+Calle: "så få features som möjligt men där alla är motiverade, smart placerade, underfunktioner där allt inte visas i steg 1 … chefsdesigner på Apple, funktionsmässigt Adobe, enkelheten från Canva."
+
+**Förebilden är Photoshops Select and Mask › Global Refinements: Smooth · Feather · Shift Edge.** Tre reglage som inte ändrar det man ritat, bara hur det räknas ut. Vi har redan alla tre som kod (`smoothMask`, `featherMask`, `growMask`); de sitter bara som engångsknappar eller bakom ett val.
+
+**Inventering av en öppen yta i dag (kontur, 12 kontroller + 5 dubbletter i raden vid bilden):**
+
+| Element | Frågan det svarar på | Hur ofta | Efter |
+|---|---|---|---|
+| Namnfält | vad heter ytan | sällan | klick på rubriken byter namn, fältet bort ur kroppen |
+| Jämna till kanten (knapp) | kan linjen bli rundare | ofta | **reglage "Rundare"** |
+| Passa mot grannarna (knapp) | kan den sluta tätt mot sömmen | ofta | uppgår i **reglage "Större / mindre"** (växer aldrig in i en grannyta eller ut ur produkten); engångsknappen bakom ⋯ |
+| ✨ AI-knappen + ⓘ | kan AI:n göra det åt mig | ofta | kvar, först; ⓘ blir knappens tooltip |
+| Kanten: Tryckt · Under söm · Mjuk | hur möter fyllningen materialet | sällan (förvalet följer verktyget) | hopfälld rad **"Kant · Under söm ▸"** |
+| Mjuk kant 0–4 px | hur mycket tonas | sällan | inne i Kant, när Tonar ut är vald (som i dag) |
+| Visa ytan i blått | ser jag ytan | ibland | bakom ⋯ (gäller alla ytor, minns) |
+| Ångra | tillbaka | ofta | bort ur kortet: finns i verktygsraden (rad 2519) och ⌘Z |
+| Klar | lägg ifrån mig | ofta dag 1 | kvar, ensam länk nederst |
+| Ta bort | radera ytan | sällan, farlig | bakom ⋯ |
+| Raden vid bilden: Kant ×3, Jämna, Passa | samma som ovan | | **de två reglagen + ⋯** |
+
+Synligt i ett öppet ytkort: 12 → 5 (AI · Rundare · Större/mindre · Kant ▸ · ⋯ + Klar). Inget tas bort.
+
+**Hierarkin för en markerad yta, uppifrån:**
+1. Rubrik = ytans namn (klick = byt namn) · ⋯ (Passa mot grannarna en gång · Gör om till punkter att dra i · Visa ytorna i blått · Ta bort)
+2. Fyllningarna + "+ Lägg till" (som i dag)
+3. **✨ Låt AI dra kanten (≈1 s)**
+4. **Rundare** ▬▬ (0 = som ritat)
+5. **Större / mindre** ▬●▬ (mitten = som ritat, dubbelklick = tillbaka till mitten)
+6. Kant · Under söm ▸ (hopfälld; öppen: "Tryck, slutar skarpt" · "Egen del, slutar i en söm" · "Tonar ut" + Toning)
+7. Klar
+
+Penselns storlek och mjukhet och trollstavens "Hur mycket som tas med" visas som i dag bara när det verktyget är i handen.
+
+**Motorn (det som gör att reglagen går att lita på):**
+- `zone.round` (0–1) och `zone.grow` (−1…1) är **modifierare i `zoneMask`**, efter att ytan räknats ur drag, klick och punkter: först väx/krymp (`growMask`, krymp = väx på inversen), klippt mot produktens mask och mot övriga ytor, sedan `smoothMask` med radie ur `round`. Det ritade rörs aldrig. Fungerar för alla ytslag, och kombinationstestet håller: måla mer efteråt, reglagen gäller fortfarande.
+- `smoothMask` flyttar inte en rak kant och lägger sig inte på hög (den räknas om från det ritade varje gång). Krympningen Calle såg (mätt −1,5 % per klick) kom ur knappens väg (Chaikin + färre noder), som inte längre är huvudvägen.
+- "Jämna till kanten" finns kvar bakom ⋯ under namnet som säger vad den gör: **"Gör om till punkter att dra i"**. Den nollställer `round` och bakar in resultatet.
+- Gamla ytor saknar fälten = 0 = oförändrade. Receptets form i övrigt rörs inte (skyddsräcke 1).
+
+**Inte nu (medvetet):**
+- "Hoppa över det som har annan färg" (snörena). Prova först AI-knappen och ⌥-sudd på Calles Tour-yta. Bara om båda faller blir det ett fjärde reglage, och då bakom Kant-raden, inte i första vyn.
+- Ett eget reglage för "Fyll glipor": Större/mindre som stannar vid grannen gör jobbet.
+- Nya namn på datat (`edge: print|seam|soft` står kvar).
+
+**Byggordning för arbetshästen:**
+1. Mät på Tour-fotot: `smoothMask` + `growMask` i ms per ändring. Under 60 ms = verkan medan man drar, annars när man släpper (och raden säger det).
+2. Motorn + enhetstester: ytan inom ±0,5 % för `round` 0→1 på en rak-kantad och en rund form; `grow` går aldrig in i en grannyta; gamla recept ger samma mask som förut.
+3. Kortet i panelen enligt hierarkin. Fästen från start: `data-custom-round`, `data-custom-grow`, `data-custom-edge-row`, `data-custom-zone-more`; `data-custom-smooth-edge` och `data-custom-fit-zone` följer med till ⋯-raderna.
+4. Raden vid bilden: två minireglage (`mini` finns, rad 314) + ⋯.
+5. Strängar sv/en, mamma-testade. Hela e2e-sviten, sedan `studio-audit`-mätningen ur specen: öppet ytkort ≤ 8 reglage (mål 6), hjälpandel < 15 %.
+6. Skärmdump i mörkt, ljust och 390 px till Calle; känslan i reglagen dömer han med riktig mus.
+
 **Calle 2026-11-11 (skärmbild av Shape-panelen):** "hade vi inte en drag bar där man kunde styra själv att få en utritad area lite mer smooth lines/curves? hittar inte den nu … gillar drag bars så att man själv kan se vilket läge det hjälper och när det blir too much … fattar inte riktigt varför vi har två knappar smooth the edge, fit to neighbours, och sen Edge, Printed, under seam, soft, och AI-hjälp, lite spretiga".
 
 **Mätt i koden 2026-11-11 (Fable):**
