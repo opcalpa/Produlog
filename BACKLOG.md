@@ -227,6 +227,12 @@ created: 2026-11-11
 ---
 ## AI-versionen är suddigare än Calles, och klubbmärkets text går inte att läsa
 
+### Läge 2026-11-11: byggt (Fable). EDGE-FUNKTIONEN ÄR INTE DRIFTSATT.
+- Studion skickar fotots fulla storlek (2048 i stället för 1536) och `size: '2K'`. Servern (`custom-polish/index.ts`) lägger nu `resolution` i anropet till fal (parametern bekräftad mot fal.ai/models/fal-ai/nano-banana-pro/edit/api: `resolution` 1K · 2K · 4K, förval 1K). **Priset för 2K stod inte på sidan: kontrollera på fal.ai/pricing före driftsättning.** Tills `custom-polish` är driftsatt ignoreras storleken och svaret är 1K som förut.
+- En logga smalare än 220 px i AI:ns egen bild, eller med `agree` under 0,85, läggs tillbaka med AI:ns ljus (`relight`, 0,6–1,4, korn 0,3). Statusraden säger det. Loggmönster och stora loggor rörs inte. e2e uppdaterat: panelerna är AI:ns, loggan vår.
+- Inte mätt på en riktig AI-körning (kostar en körning per försök): Calle provar Djursholm-skon igen efter driftsättning.
+- "Något extra blått": inte lokaliserat, väntar på att Calle pekar.
+
 **Calle 2026-11-11 (två skärmbilder, Tour-skon i marin med röd hälflik och Djursholms märke):** "sämre upplösning på AI-versionen, Djursholms-loggan är svårtydlig när man zoomar in lite, men AI fixar skosnörena bra! förutom att det blir något extra blått, men i helhet ganska bra".
 
 **Mätt i koden 2026-11-11 (Fable):**
@@ -246,12 +252,15 @@ created: 2026-11-11
 
 ---
 id: custom-shape-open-keeps-tool
-status: todo
+status: done
 priority: P2
 tags: [custom, studio, ui]
 created: 2026-11-11
 ---
 ## Att öppna Formen byter inte verktyg
+
+### Läge 2026-11-11: byggt (Fable).
+`shapeOnly` = ytan som öppnats från sin Formen-rad. Då står Markera kvar i verktygsraden, punkterna går att dra, ett klick bredvid lägger inte till en punkt (det markerar det som ligger där, som Markera gör), och penseln målar inte. Ett ritverktyg ur verktygsraden ger ritandet tillbaka. Hela produkten och en yta som inte är ritad än öppnas med sitt verktyg som förut.
 
 **Calle 2026-11-11:** "jag vill kunna klicka Shape och redigera en skapad area utan att den färgmarkeras, plus [det] ändrar från Select and Move till Draw the outline".
 
@@ -263,12 +272,15 @@ created: 2026-11-11
 
 ---
 id: custom-add-menu-clipped
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ui, bug]
 created: 2026-11-11
 ---
 ## "+ Lägg till" på ett lager öppnar en meny som inte syns
+
+### Läge 2026-11-11: rättat (Fable). Hypotesen i kortet var fel.
+Mätt i Chrome: menyn var 40 px hög med tre val SIDA VID SIDA (`whitespace-nowrap` på knappar som är inline), två av dem utanför panelen, och texten var svart på mörk botten (`rgb(0,0,0)`, ingen färgklass). Inte klippning i höjd. Fix: menyn är en kolumn, varje menyrad i studion har `text-[var(--fg)]` (åtta rader saknade den, också i ⋯-menyn uppe till höger), och menyn rullas in i vyn när den öppnas. e2e: tre rader staplade, inom panelen, inte svart text.
 
 **Calle 2026-11-11 (skärmbild):** "Add-menyerna inne på ett Layer verkar inte synas helt". Knappen är markerad, ingen meny visas.
 
@@ -280,12 +292,17 @@ created: 2026-11-11
 
 ---
 id: custom-kit-drag-to-part
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ux-feel, ai]
 created: 2026-11-11
 ---
 ## Dra en färg eller ett mönster från Kunden och släpp på delen av skon
+
+### Läge 2026-11-11: byggt (Fable), testat med låtsas-AI i e2e.
+Prickarna i Färger och rutorna i Mönster är dragbara (`application/x-produlog-fill`). Ritad yta under pekaren: konturen tänds, statusraden säger "Släpp här: hamnar på Sidan", släppet lägger fyllningen där. Oritad del: `partsAtPoint` → `partChoices` (AI:ns tre svar, nästan lika stora slås ihop, svar över 60 % av bilden stryks) → ny yta + fyllning i ett ångra-steg, och "Mindre del · Större del" i raden vid bilden. Utanför produkten: "Släpp på produkten." `segmentAt` returnerar nu `candidates` och `best`. Testkrok: `window.__produlogSegmentAt`.
+- Inte byggt: namn på ytan ur "Hitta delarna" (heter "Yta N").
+- Känslan i draget dömer Calle med riktig mus.
 
 **Calle 2026-11-11:** "tänk om man kunde drag n droppa färger och mönster direkt från tolkad import i panelen ut på olika önskade delar av produkten … ville testa dra ut den röda nu, det hade varit ballt". Och: "kanske att man kan klicka flera gånger för olika alternativ".
 
@@ -315,12 +332,15 @@ created: 2026-11-11
 
 ---
 id: custom-click-finds-part
-status: todo
+status: done
 priority: P2
 tags: [custom, studio, ai, ux-feel]
 created: 2026-11-11
 ---
 ## Verktyget "Klicka på ytan" hittar delen med AI, och ett klick till ger nästa förslag
+
+### Läge 2026-11-11: byggt (Fable), testat med låtsas-AI i e2e.
+Verktyget "Klicka på ytan": första klicket på en ny yta frågar AI:n (`wandClick`), klick igen inom 14 skärmpixlar tar nästa svar (runt), klick på annat ställe eller utan AI-svar lägger till samma färg som förut. Mätt med riktig AI på exempelskon (ett klick på sulan, 14 s första gången, AI:n hämtas): AI:ns favorit var HELA skon, mellansvaret var sulan. Därför börjar `partChoices` på det största svaret som är under 70 % av produkten. Mätningen "AI mot färgvägen på tio klick" är inte gjord.
 
 **Calle 2026-11-11:** "kanske att ifall man klickar direkt på produkten ute på canvas, så får man hjälp direkt att försöka hitta olika markerade delar av produkten, kanske att man kan klicka flera gånger för olika alternativ".
 
@@ -338,12 +358,15 @@ created: 2026-11-11
 
 ---
 id: custom-layer-cards
-status: todo
+status: done
 priority: P2
 tags: [custom, studio, ui]
 created: 2026-11-11
 ---
 ## Varje lager är ett kort, och inställningarna ligger i en egen ruta i kortet
+
+### Läge 2026-11-11: byggt (Fable).
+Varje lager är ett kort med ram (`--line`), öppet `--bg-2`, stängt `--bg`. Inställningarna (fyllningens redigerare, Formen, Hela produktens form) ligger i en ruta i `--bg-3`. Indraget på 8 px ströks: det klippte reglagens värde i högerkanten. Granskat på skärmdump i mörkt; ljust och 390 px är inte granskade.
 
 **Calle 2026-11-11:** "kanske kan vi inboxa snyggare hela Layer-delen så den skiljer sig tydligare i UI från resten, kanske inte huvudtiteln Layer men det under, med de olika layers och vad som är inställningar inom varje layer".
 
