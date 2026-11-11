@@ -12,6 +12,13 @@ const FAKE_PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" width="1638" height=
 <rect x="262" y="800" width="130" height="140" fill="#d2ceca"/>
 </svg>`;
 
+// Kort custom-customer-kit-from-url: the customer's name lives under Kunden, which may be folded.
+async function customerField(page) {
+  const sec = page.locator('[data-custom-section="logo"]');
+  if ((await sec.getAttribute('data-open')) === 'false') await sec.locator('button').first().click();
+  return page.locator('[data-custom-customer] input');
+}
+
 test('exempelskon: hälfliken blir klubbens färg och loggan hamnar på sidan', async ({ page }) => {
   await page.addInitScript(() => {
     try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
@@ -121,7 +128,7 @@ test('loggans färg ett klick från loggan, och Bilder lägger ut bilden', async
 
   const before = (await rec()).layers.length;
   const images = page.locator('[data-custom-section="logo"]');
-  if ((await images.getAttribute('data-open')) === 'false') await images.getByRole('button', { name: /^(Bilder|Images)/ }).click();
+  if ((await images.getAttribute('data-open')) === 'false') await images.getByRole('button', { name: /^(Kunden|Customer)/ }).click();
   await images.locator('[data-custom-library-place]').first().click();
   await expect.poll(async () => (await rec()).layers.length).toBe(before + 1);
   await expect(images.locator('[data-custom-library-use]')).toHaveCount(2);
@@ -161,7 +168,7 @@ test('högerklick på en produkt → custom edition → ny produkt i tabellen oc
   await panel.locator('[data-custom-area-add]').last().getByRole('button', { name: /^\+ (Lägg till|Add)$/ }).click();
   await panel.getByRole('menuitem', { name: /^\+ (Färg|Colour)$/ }).click();
 
-  await page.locator('[data-custom-save-product] input').fill('Hotel Lilla');
+  await (await customerField(page)).fill('Hotel Lilla');
   await page.locator('[data-custom-save-product] button').click();
   await expect(page.locator('[data-custom-saved]')).toContainText('Hotel Lilla');
 
@@ -205,7 +212,7 @@ test('flera designer på en produkt: utkast sparas, byts med ett klick, och en s
 
   // Klubb 1: sparas i katalogen.
   await addColour();
-  const name = page.locator('[data-custom-save-product] input');
+  const name = await customerField(page);
   await name.fill('Klubb Ett');
   await page.locator('[data-custom-save-product] button[data-custom-save-mode="new"]').click();
   await expect(page.locator('[data-custom-saved]')).toContainText('Klubb Ett');
@@ -244,7 +251,9 @@ test('flera designer på en produkt: utkast sparas, byts med ett klick, och en s
   await edRow.locator('td').nth(2).click({ button: 'right' });
   await page.locator('[data-row-custom-edition]').click();
   await expect(page).toHaveURL(/draft=/);
-  await expect(name).toHaveValue('Klubb Ett');
+  // Kunden is folded on a fresh studio; its heading carries the name.
+  await expect(page.locator('[data-custom-section="logo"]')).toContainText('Klubb Ett');
+  await expect(await customerField(page)).toHaveValue('Klubb Ett');
   await expect(page.locator('[data-custom-save-product] button[data-custom-save-mode="update"]')).toBeVisible();
 });
 
@@ -515,8 +524,9 @@ test('Spara som ny produkt ger raden och kolumnen Custom med kundens namn', asyn
   await expect.poll(() => page.locator('[data-custom-canvas]').evaluate((c) => c.width)).toBe(1638);
 
   await page.locator('[data-custom-to-catalog]').click();
+  // Kort custom-customer-kit-from-url: without a name the primary button opens Kunden and asks for it.
   await page.getByPlaceholder(/Kundens namn|Customer name/).fill('Pine Hollow GC');
-  await page.locator('[data-custom-save-product]').getByRole('button', { name: /Lägg i katalogen|Add to the catalogue/ }).click();
+  await page.locator('[data-custom-to-catalog]').click();
 
   await expect(page.locator('[data-custom-topbar]')).not.toContainText(/fel|error/i);
   await page.getByRole('button', { name: /Visa i tabellen|Show in the table/ }).click();
@@ -834,4 +844,71 @@ test('ytans form: Rundare och Större / mindre ändrar bilden, dubbelklick tillb
   await rename.fill('Hälfliken');
   await rename.press('Enter');
   await expect(heel.locator('> button')).toContainText('Hälfliken');
+});
+
+// Kort custom-customer-kit-from-url: the customer's web address gives logo suggestions;
+// nothing lands until one is clicked; the logo's colours and patterns are one click each.
+test('kundens webbadress: förslag på loggan, klick lägger den på, färger och mönster ett klick vardera', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  const crest = (fill) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><circle cx="100" cy="100" r="90" fill="${fill}"/><rect x="70" y="60" width="60" height="80" fill="#c9a227"/></svg>`)}`;
+  let asked = null;
+  await page.route('**/api/capture-site', async (route) => {
+    asked = JSON.parse(route.request().postData() || '{}');
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      domStyles: { siteName: 'Djursholms GK', logoCandidates: [{ dataUrl: crest('#1f3a5f'), from: 'header' }, { dataUrl: crest('#7a1020'), from: 'footer' }] },
+    }) });
+  });
+  // The address is not a picture: the image fetch and our proxy both say no.
+  await page.route('**/api/fetch-image**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }));
+  await page.route(/https:\/\/www\.dgk\.example\/?$/, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }));
+
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  const panel = page.locator('[data-custom-panel]');
+  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await expect.poll(() => page.locator('[data-custom-canvas]').evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+
+  const name = await customerField(page);
+  await name.fill('');
+  const before = await page.evaluate(() => document.querySelectorAll('[data-custom-library-item]').length);
+  const url = panel.locator('[data-custom-kit-url]');
+  await url.fill('https://www.dgk.example/');
+  await url.press('Enter');
+
+  const kit = panel.locator('[data-custom-kit]');
+  await expect(kit.locator('[data-custom-kit-candidate]')).toHaveCount(2, { timeout: 15_000 });
+  expect(asked).toEqual({ url: 'https://www.dgk.example/', kit: true });
+  await expect(kit).toContainText('dgk.example');
+  // Nothing lands before a click (Calle: approve each part).
+  expect(await page.evaluate(() => document.querySelectorAll('[data-custom-library-item]').length)).toBe(before);
+
+  await kit.locator('[data-custom-kit-candidate="header"]').click();
+  // The example already wears one club's logo: the new one takes its place (next club at the fair).
+  await expect(panel.locator('[data-custom-library-item]').first()).toContainText('Djursholms GK', { timeout: 10_000 });
+  await expect(kit.locator('[data-custom-kit-candidate="header"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(name).toHaveValue('Djursholms GK');
+
+  // Colours: at most three, a click colours what is selected (here: a new colour layer).
+  const colours = panel.locator('[data-custom-kit-colours] [data-custom-kit-colour]');
+  await expect.poll(() => colours.count()).toBeGreaterThan(0);
+  expect(await colours.count()).toBeLessThanOrEqual(3);
+  const layers = () => page.evaluate(() => document.querySelectorAll('[data-custom-layer-row]').length);
+  await page.keyboard.press('Escape');
+  const l0 = await layers();
+  await colours.first().click();
+  await expect.poll(layers).toBeGreaterThan(l0);
+
+  // Patterns: the logo repeated, stripes, checks.
+  const patterns = panel.locator('[data-custom-kit-patterns] [data-custom-kit-pattern]');
+  await expect(patterns).toHaveCount(3);
+  const l1 = await layers();
+  await panel.locator('[data-custom-kit-pattern="stripes"]').click();
+  await expect.poll(layers).toBeGreaterThan(l1);
 });

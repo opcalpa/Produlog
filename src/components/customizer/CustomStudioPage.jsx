@@ -563,6 +563,8 @@ export default function CustomStudioPage() {
   const [selected, setSelected] = useState(null); // { type: 'zone'|'layer', id }
   const [showZones, setShowZones] = useState(true);
   const [renamingZone, setRenamingZone] = useState(null);
+  // Kort custom-customer-kit-from-url: what the customer's site gave, until Fabian picks.
+  const [kit, setKit] = useState(null); // { host, state: 'busy'|'done'|'failed', candidates: [{dataUrl, from}], used: [] }
   // Kort custom-bar-dock: where the user dragged the bar (stage px), remembered per browser; null = the corner.
   const [barPos, setBarPos] = useState(() => { try { return JSON.parse(localStorage.getItem(BAR_POS_KEY)) || null; } catch { return null; } });
   const moveBar = (pos, done) => {
@@ -1415,7 +1417,7 @@ export default function CustomStudioPage() {
     setSelected(null);
   };
 
-  const addLogo = async (file) => {
+  const addLogo = async (file, { customer = null } = {}) => {
     setStatus(s.cleaningLogo);
     try {
       const logo = await processLogoFile(file);
@@ -1435,13 +1437,13 @@ export default function CustomStudioPage() {
         });
         // The row that got the new logo lights up, as when a logo is added.
         if (first) setTimeout(() => setSelected({ type: 'layer', id: first.id }), 0);
-        setCustomerName(nameFromFile);
+        setCustomerName(customer || nameFromFile);
         setSaved(null);
         trackActivation(FUNNEL.CUSTOM_FILL_ADDED, { kind: 'logo', swap: true, places: count });
         setStatus(s.logoSwapped);
         return;
       }
-      if (!customerName.trim()) setCustomerName(nameFromFile);
+      if (!customerName.trim()) setCustomerName(customer || nameFromFile);
       patch((r) => {
         r.logos = { ...(r.logos || {}), [id]: { name: file.name, ...logo } };
         // Kort custom-logo-follows-drop: the selected zone, else the LARGEST one
@@ -1461,6 +1463,37 @@ export default function CustomStudioPage() {
   };
 
   /**
+   * Kort custom-customer-kit-from-url: an address that is not a picture is the customer's
+   * site. The site reader returns up to four logo suggestions and the site's name;
+   * nothing lands on the product until one is clicked (Calle: approve each part).
+   */
+  const readCustomerSite = async (url) => {
+    let host = url;
+    try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { /* keep the text */ }
+    setKit({ host, state: 'busy', candidates: [], used: [] });
+    setStatus('');
+    try {
+      const res = await fetch('/api/capture-site', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, kit: true }) });
+      const data = await res.json().catch(() => ({}));
+      const candidates = (res.ok && data?.domStyles?.logoCandidates) || [];
+      const siteName = data?.domStyles?.siteName || '';
+      setKit({ host, siteName, state: res.ok ? 'done' : 'failed', candidates, used: [] });
+      trackActivation(FUNNEL.CUSTOM_KIT_READ, { host, logos: candidates.length, ok: res.ok });
+    } catch {
+      setKit({ host, state: 'failed', candidates: [], used: [] });
+      trackActivation(FUNNEL.CUSTOM_KIT_READ, { host, logos: 0, ok: false });
+    }
+  };
+  const pickKitLogo = async (c, index) => {
+    const blob = await (await fetch(c.dataUrl)).blob();
+    const ext = (blob.type.split('/')[1] || 'png').replace('svg+xml', 'svg');
+    const name = kit?.siteName || kit?.host || 'logga';
+    await addLogo(new File([blob], `${name}.${ext}`, { type: blob.type }), { customer: kit?.siteName || null });
+    setKit((k) => (k ? { ...k, used: [...(k.used || []), index] } : k));
+    trackActivation(FUNNEL.CUSTOM_KIT_CHOICE, { host: kit?.host, part: 'logo', from: c.from, index });
+  };
+
+  /**
    * A picture from the web (kort custom-paste-image): its own server first, our
    * /api/fetch-image when that server forbids it (CORS). Then the same road as an upload.
    */
@@ -1472,7 +1505,7 @@ export default function CustomStudioPage() {
     let blob = null;
     try { blob = await asImage(await fetch(url, { mode: 'cors', credentials: 'omit' })); } catch { /* the picture's server said no: our proxy */ }
     if (!blob) {
-      try { blob = await asImage(await fetch(`/api/fetch-image?url=${encodeURIComponent(url)}`)); } catch { setStatus(s.urlFailed); return; }
+      try { blob = await asImage(await fetch(`/api/fetch-image?url=${encodeURIComponent(url)}`)); } catch { readCustomerSite(url); return; }
     }
     const name = decodeURIComponent(new URL(url).pathname.split('/').pop() || 'bild') || 'bild';
     await addLogo(new File([blob], name, { type: blob.type }));
@@ -1493,6 +1526,7 @@ export default function CustomStudioPage() {
   /** Kort custom-fair-colours-from-logo: the logo's colours on the drawn areas, one undo step. */
   /** The colours of the logo on the product (the one in use), else of every logo. */
   const clubPalette = (r) => {
+    if (Array.isArray(r.kit?.colours)) return r.kit.colours;
     const used = [...logosInUse(r)];
     const from = used.length === 1 ? [r.logos?.[used[0]]] : Object.values(r.logos || {});
     return [...new Set(from.flatMap((l) => l?.palette || []))];
@@ -1520,7 +1554,7 @@ export default function CustomStudioPage() {
     if (whole) setStatus(s.fromProductHint);
   };
 
-  const addLayer = (kind, zoneId, { logoId = null, at = null } = {}) => {
+  const addLayer = (kind, zoneId, { logoId = null, at = null, color = null, tile = null, colorB = '' } = {}) => {
     const zone = zoneById(recipe, zoneId) || selZone || zoneById(recipe, selLayer?.zone) || PRODUCT_ZONE;
     // "+ Logga" without a logo yet: the upload is the next step, open it.
     if (kind === 'logo' && !Object.keys(recipe.logos || {}).length) { setOpenArea(zone?.id || null); logoInputRef.current?.click(); return; }
@@ -1531,12 +1565,14 @@ export default function CustomStudioPage() {
     const pal = firstLogo ? recipe.logos[firstLogo].palette : [];
     const base = { id: newId('layer'), zone: zone.id, opacity: 1 };
     let layer;
-    if (kind === 'color') layer = { ...base, kind, color: pal[0] || '#1f3a5f', contrast: 1.4 };
+    if (kind === 'color') layer = { ...base, kind, color: color || pal[0] || '#1f3a5f', contrast: 1.4 };
     else if (kind === 'logo') {
       if (!firstLogo) { setStatus(s.needLogoFirst); return; }
       layer = { ...base, kind, logo: firstLogo, x: Math.round(at ? at[0] : b.x + b.w / 2), y: Math.round(at ? at[1] : b.y + b.h / 2), width: Math.round(Math.min(b.w, b.h, at ? 400 : Infinity) * 0.6), rotation: 0, contrast: 1.8 };
     } else {
-      layer = { ...base, kind: 'pattern', tile: firstLogo ? 'logo' : 'stripes', logo: firstLogo, size: Math.max(16, Math.round(Math.min(b.w, b.h) / 6)), gap: firstLogo ? Math.round(Math.min(b.w, b.h) / 14) : 0, layout: 'grid', angle: 0, alternate: 0, whole: !!firstLogo, colorA: pal[0] || '#1f3a5f', colorB: '', contrast: 1.6 };
+      const t0 = tile || (firstLogo ? 'logo' : 'stripes');
+      const isLogo = t0 === 'logo' && !!firstLogo;
+      layer = { ...base, kind: 'pattern', tile: isLogo ? 'logo' : (t0 === 'logo' ? 'stripes' : t0), logo: firstLogo, size: Math.max(16, Math.round(Math.min(b.w, b.h) / 6)), gap: isLogo ? Math.round(Math.min(b.w, b.h) / 14) : 0, layout: 'grid', angle: 0, alternate: 0, whole: isLogo, colorA: color || pal[0] || '#1f3a5f', colorB: colorB || '', contrast: 1.6 };
     }
     patch((r) => { r.layers.push(layer); return r; });
     setSelected({ type: 'layer', id: layer.id });
@@ -2522,10 +2558,34 @@ export default function CustomStudioPage() {
                   </div>
   ));
 
+  // Kort custom-customer-kit-from-url: the customer's colours (from the logos until Fabian
+  // changes them) and patterns made of them. One grammar: click = put it on what is selected.
+  const kitColours = clubPalette(recipe).slice(0, 3);
+  const kitTarget = () => selZone?.id || selLayer?.zone || (activeArea && zoneById(recipe, activeArea) ? activeArea : PRODUCT_ZONE.id);
+  const paintWith = (c) => {
+    if (selLayer?.kind === 'color') setLayer(selLayer.id, { color: c });
+    else if (selLayer?.kind === 'logo') setLayer(selLayer.id, { tint: c, tintMode: selLayer.tintMode === 'keepInk' ? 'keepInk' : 'one' });
+    else if (selLayer?.kind === 'pattern') setLayer(selLayer.id, { colorA: c });
+    else addLayer('color', kitTarget(), { color: c });
+    trackActivation(FUNNEL.CUSTOM_KIT_CHOICE, { host: kit?.host || null, part: 'colour', index: kitColours.indexOf(c) });
+  };
+  const setKitColours = (list) => patch((r) => { r.kit = { ...(r.kit || {}), colours: list }; return r; });
+  const addKitPattern = (tile) => {
+    addLayer('pattern', kitTarget(), { tile, color: kitColours[0], colorB: tile === 'logo' ? '' : (kitColours[1] || '#ffffff') });
+    trackActivation(FUNNEL.CUSTOM_KIT_CHOICE, { host: kit?.host || null, part: 'pattern', from: tile });
+  };
+  const firstLogoUrl = recipe.logos?.[Object.keys(recipe.logos || {})[0]]?.dataUrl || null;
+  const patternThumb = (tile) => {
+    const a = kitColours[0] || '#1f3a5f'; const b = kitColours[1] || '#ffffff';
+    if (tile === 'logo') return { backgroundColor: '#f2f2f2', backgroundImage: `url("${firstLogoUrl}")`, backgroundSize: '14px 14px', backgroundRepeat: 'repeat' };
+    if (tile === 'stripes') return { background: `repeating-linear-gradient(45deg, ${a} 0 5px, ${b} 5px 10px)` };
+    return { background: `conic-gradient(${a} 25%, ${b} 0 50%, ${a} 0 75%, ${b} 0) 0 0 / 12px 12px` };
+  };
+
   /** The one primary action: save as a product when it has a name, else ask for the name where it is typed. */
   const toCatalog = () => {
     if (customerName.trim()) { saveAsProduct(); setOpenSecs((o) => ({ ...o, save: true })); return; }
-    setOpenSecs((o) => ({ ...o, save: true }));
+    setOpenSecs((o) => ({ ...o, logo: true }));
     setTimeout(() => { const el = customerInputRef.current; el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); el?.focus(); }, 60);
   };
 
@@ -2717,17 +2777,53 @@ export default function CustomStudioPage() {
           )}
         </Section>
 
-        <Section {...sec('logo')} summary={logoIds.length ? String(logoIds.length) : null} title={s.secLogo} hint={s.logoHint}>
+        <Section {...sec('logo')} summary={customerName.trim() || (logoIds.length ? String(logoIds.length) : null)} title={s.secLogo} info={s.logoHint}>
+          {/* Kort custom-customer-kit-from-url: a design is a product times a customer, so the
+              customer's name, logo, colours and patterns live together, in decision order. */}
+          <div data-custom-customer>
+            <input
+              ref={customerInputRef}
+              value={customerName}
+              onChange={(e) => { setCustomerName(e.target.value); setSaved(null); }}
+              placeholder={s.customerNamePh}
+              aria-label={s.customerName}
+              className="w-full text-[12px] mb-2 px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)]"
+            />
+          </div>
           <div className="flex items-center gap-2">
             <label className="pl-btn pl-btn-sm pl-btn-line cursor-pointer shrink-0" data-custom-logo-input>
               {s.uploadLogo}
               <input ref={logoInputRef} type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" className="hidden" onChange={(e) => { if (e.target.files[0]) addLogo(e.target.files[0]); e.target.value = ''; }} />
             </label>
-            <input type="url" placeholder={s.imageUrlPh} aria-label={s.imageUrlPh} data-custom-image-url disabled={!recipe.photo}
+            <input type="url" placeholder={s.imageUrlPh} aria-label={s.imageUrlPh} data-custom-image-url data-custom-kit-url disabled={!recipe.photo || kit?.state === 'busy'}
               onPaste={(e) => { const t = e.clipboardData.getData('text/plain').trim(); if (/^https?:\/\//i.test(t)) { e.preventDefault(); e.currentTarget.value = ''; addLogoFromUrl(t); } }}
               onKeyDown={(e) => { if (e.key === 'Enter') { addLogoFromUrl(e.currentTarget.value); e.currentTarget.value = ''; } }}
               className="flex-1 min-w-0 text-[12px] px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
           </div>
+          {kit && (
+            <div className="mt-2 text-[11px] text-[var(--fg-2)] leading-snug" data-custom-kit data-custom-kit-state={kit.state}>
+              {kit.state === 'busy' && <Working label={s.kitReading.replace('{0}', kit.host)} />}
+              {kit.state !== 'busy' && !kit.candidates.length && (
+                <div className="flex items-start gap-2"><span className="flex-1">{(kit.state === 'failed' ? s.kitFailed : s.kitNoLogo).replace('{0}', kit.host)}</span>
+                  <button type="button" className="text-[var(--fg-3)] hover:text-[var(--fg)] px-1" title={s.kitClose} aria-label={s.kitClose} onClick={() => setKit(null)}>×</button></div>
+              )}
+              {kit.candidates.length > 0 && (
+                <>
+                  <div className="flex items-center gap-2 mb-1"><span className="flex-1">{s.kitFrom.replace('{0}', kit.host)}</span>
+                    <button type="button" className="text-[var(--fg-3)] hover:text-[var(--fg)] px-1" title={s.kitClose} aria-label={s.kitClose} onClick={() => setKit(null)} data-custom-kit-close>×</button></div>
+                  <div className="flex gap-1.5 flex-wrap">
+                    {kit.candidates.map((c, i) => (
+                      <button key={c.dataUrl.slice(-40) + i} type="button" onClick={() => pickKitLogo(c, i)} title={s.kitFrom.replace('{0}', kit.host)}
+                        aria-pressed={(kit.used || []).includes(i)} data-custom-kit-candidate={c.from}
+                        className={`w-14 h-14 p-1 rounded border bg-[#8a8a8a] ${(kit.used || []).includes(i) ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]' : 'border-[var(--line)] hover:border-[var(--fg-2)]'}`}>
+                        <img src={c.dataUrl} alt="" draggable={false} className="w-full h-full object-contain" />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
           {logoIds.length > 0 && (
             <div className="mt-2 flex flex-col gap-1.5">
               {/* Kort custom-images-library: Bilder is a library, as Figma's Assets and Canva's
@@ -2760,7 +2856,37 @@ export default function CustomStudioPage() {
                   </div>
                 );
               })}
-              {recipe.zones.length > 0 && clubPalette(recipe).length > 0 && (
+
+            </div>
+          )}
+          {(kitColours.length > 0 || logoIds.length > 0) && recipe.photo && (
+            <div className="mt-2 flex flex-col gap-1.5 text-[11px] text-[var(--fg-2)]">
+              <div className="flex items-center gap-2" data-custom-kit-colours>
+                <span className="w-16 shrink-0">{s.kitColours}</span>
+                {kitColours.map((c) => (
+                  <span key={c} className="relative group">
+                    <button type="button" onClick={() => paintWith(c)} title={`${c} · ${s.kitColourTip}`} aria-label={c} data-custom-kit-colour={c}
+                      className="w-6 h-6 rounded-full border border-[var(--line)] block" style={{ background: c }} />
+                    <button type="button" onClick={() => setKitColours(kitColours.filter((x) => x !== c))} title={s.kitRemoveColour} aria-label={s.kitRemoveColour}
+                      className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[var(--bg)] border border-[var(--line)] text-[9px] leading-none hidden group-hover:block" data-custom-kit-colour-remove>×</button>
+                  </span>
+                ))}
+                {kitColours.length < 3 && (
+                  <label className="relative w-6 h-6 rounded-full border border-dashed border-[var(--fg-3)] flex items-center justify-center cursor-pointer text-[var(--fg-3)]" title={s.kitAddColour} data-custom-kit-colour-add>
+                    +<input type="color" className="absolute inset-0 opacity-0 cursor-pointer" onChange={(e) => setKitColours([...kitColours, e.target.value])} aria-label={s.kitAddColour} />
+                  </label>
+                )}
+              </div>
+              {kitColours.length > 0 && (
+                <div className="flex items-center gap-2" data-custom-kit-patterns>
+                  <span className="w-16 shrink-0">{s.kitPatterns}</span>
+                  {(firstLogoUrl ? ['logo', 'stripes', 'checks'] : ['stripes', 'checks']).map((tile) => (
+                    <button key={tile} type="button" onClick={() => addKitPattern(tile)} title={`${s.kitPatternNames[tile]} · ${s.kitPatternTip}`} aria-label={s.kitPatternNames[tile]} data-custom-kit-pattern={tile}
+                      className="w-8 h-8 rounded border border-[var(--line)] hover:border-[var(--fg-2)]" style={patternThumb(tile)} />
+                  ))}
+                </div>
+              )}
+                {recipe.zones.length > 0 && clubPalette(recipe).length > 0 && (
                 <button type="button" className="mt-1 flex items-center gap-2 text-[11px] text-left text-[var(--fg-2)] hover:text-[var(--fg-1)]" onClick={giveClubColours} title={s.clubColoursTip} data-custom-club-colours>
                   <span>{s.clubColoursBtn}</span>
                   <span className="flex gap-0.5">{clubPalette(recipe).slice(0, 4).map((c) => <span key={c} className="w-3 h-3 rounded-full border border-[var(--line)]" style={{ background: c }} />)}</span>
@@ -2937,14 +3063,11 @@ export default function CustomStudioPage() {
         <Section {...sec('save')} title={s.secSave} info={s.toCatalogInfo} hint={recipe.origin?.rowId && recipe.origin?.name ? s.productHintFrom.replace('{0}', recipe.origin.name)
           : recipe.origin?.name ? s.productHintPage.replace('{0}', [recipe.origin.name, recipe.origin.sku].filter(Boolean).join(' · ')) : s.productHint}>
           <div data-custom-save-product>
-            <input
-              ref={customerInputRef}
-              value={customerName}
-              onChange={(e) => { setCustomerName(e.target.value); setSaved(null); }}
-              placeholder={s.customerNamePh}
-              aria-label={s.customerName}
-              className="w-full text-[12px] mb-2 px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)]"
-            />
+            <p className="text-[11px] text-[var(--fg-2)] mb-2 leading-snug" data-custom-saving-as>
+              {customerName.trim()
+                ? s.savingAs.replace('{0}', [recipe.origin?.name, customerName.trim()].filter(Boolean).join(' · '))
+                : <button type="button" className="underline" onClick={() => { setOpenSecs((o) => ({ ...o, logo: true })); setTimeout(() => customerInputRef.current?.focus(), 60); }}>{s.customerWrite}</button>}
+            </p>
             <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" disabled={!recipe.photo || !customerName.trim()} onClick={saveAsProduct} data-custom-save-mode={editingEdition ? 'update' : 'new'}>{editingEdition ? s.updateCatalog : s.toCatalog}</button>
             {editingEdition && !saved && <p className="mt-1 text-[11px] text-[var(--fg-3)] leading-snug" data-custom-editing-edition>{s.editingEdition}</p>}
             {polishes.length > 0 && (
