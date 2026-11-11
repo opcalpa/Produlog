@@ -2613,7 +2613,7 @@ export default function CustomStudioPage() {
   /* Kort custom-inspector-inline: what the hand holds opens right under its row in the tree
      (Calle 2026-11-09: settings under the NEXT layer were confusing), as in Figma and Keynote. */
   const layerEditor = selLayer && (
-                        <div className="mt-2 p-2 rounded bg-[var(--bg-2)]" data-custom-layer-editor>
+                        <div className="mt-1 p-2 rounded bg-[var(--bg-3)]" data-custom-layer-editor>
                           <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
                             <span className="w-24 shrink-0">{s.zone}</span>
                             <select value={selLayer.zone} onChange={(e) => setLayer(selLayer.id, { zone: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
@@ -2686,7 +2686,7 @@ export default function CustomStudioPage() {
   );
   const zoneEditor = selZone && (selZone.kind === 'product' ? (
                   // Kort custom-whole-product-correctable: the ground's outline, corrected by hand.
-                  <div className="mt-2 p-2 rounded bg-[var(--bg-2)]" data-custom-product-shape>
+                  <div className="mt-1 p-2 rounded bg-[var(--bg-3)]" data-custom-product-shape>
                     <p className="text-[11px] text-[var(--fg-2)] leading-snug mb-2">{s.productShapeHint}</p>
                     <div className="mb-1.5" data-custom-brush>
                       <div className="pl-segmented mb-1.5 w-full">
@@ -2706,7 +2706,7 @@ export default function CustomStudioPage() {
                   // Kort custom-area-shape-sliders (Fable-dom 2026-11-11): the AI first, then the two
                   // things one tunes by eye (Photoshop's Smooth + Shift Edge, on what was drawn),
                   // the edge folded away, the rare things behind ⋯. 12 visible controls → 5.
-                  <div className="mt-2 p-2 rounded bg-[var(--bg-2)]" data-custom-zone-card>
+                  <div className="mt-1 p-2 rounded bg-[var(--bg-3)]" data-custom-zone-card>
                     <div className="mb-2" data-custom-ai-zone>
                       <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={aiBusy || !isDrawn(selZone)} onClick={aiZone} title={aiSnaps(selZone) ? s.aiSnapHint : s.aiFindHint} data-custom-ai-snap={aiSnaps(selZone) ? '' : undefined}>
                         {aiBusy ? <Working label={s.aiFinding} /> : aiSnaps(selZone) ? s.aiSnap : s.aiFind}
@@ -3151,7 +3151,7 @@ export default function CustomStudioPage() {
               const isProduct = z.id === PRODUCT_ZONE.id;
               const fills = layersOfArea(z.id);
               return (
-                <div key={z.id} className={`rounded ${open ? 'bg-[var(--bg-2)]' : ''}`} data-custom-area={z.id}>
+                <div key={z.id} className={`rounded-md border border-[var(--line)] ${open ? 'bg-[var(--bg-2)]' : 'bg-[var(--bg)]'}`} data-custom-area={z.id}>
                   {renamingZone === z.id && !isProduct ? (
                     <input autoFocus defaultValue={z.name} aria-label={s.renameZone} data-custom-zone-rename
                       className="w-full text-[12px] px-2 py-1 rounded border border-[var(--accent)] bg-[var(--bg)] text-[var(--fg)]"
