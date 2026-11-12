@@ -3615,7 +3615,7 @@ export default function CustomStudioPage() {
                 ? s.savingAs.replace('{0}', [recipe.origin?.name, customerName.trim()].filter(Boolean).join(' · '))
                 : <button type="button" className="underline" onClick={() => { setOpenSecs((o) => ({ ...o, logo: true })); setTimeout(() => customerInputRef.current?.focus(), 60); }}>{s.customerWrite}</button>}
             </p>
-            <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" disabled={!recipe.photo || !customerName.trim()} onClick={saveAsProduct} data-custom-save-mode={editingEdition ? 'update' : 'new'}>{editingEdition ? s.updateCatalog : s.toCatalog}</button>
+            <button type="button" className="pl-btn pl-btn-sm pl-btn-line" disabled={!recipe.photo || !customerName.trim()} onClick={saveAsProduct} data-custom-save-mode={editingEdition ? 'update' : 'new'}>{editingEdition ? s.updateCatalog : s.toCatalog}</button>
             {editingEdition && !saved && <p className="mt-1 text-[11px] text-[var(--fg-3)] leading-snug" data-custom-editing-edition>{s.editingEdition}</p>}
             {polishes.length > 0 && (
               <p className="mt-1 text-[11px] text-[var(--fg-3)] leading-snug" data-custom-save-picked>{aiVisible ? s.savePickedAi.replace('{0}', polish.n) : s.savePickedMine}</p>
