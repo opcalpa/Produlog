@@ -317,6 +317,13 @@ created: 2026-11-12
 **Done:** på en iPad: Visa för kunden, svep mellan två AI-bilder, tryck för att stänga.
 **End user:** på mässan trycker du Visa för kunden, vänder plattan och sveper mellan dina bästa bilder.
 
+### Läge 2026-11-12 (produlog-e6, Opus): byggt (punkt 2 och 3)
+Visa för kunden: bilden som visas först, sedan remsans övriga AI-bilder; ← → på tangentbordet, ‹ › vid kanterna, svep (> 40 px) på platta, prickar nederst; ett klick utan svep stänger som förut. Säljsidan: klick på bilden = webbläsarens helskärm. **Inte byggt: punkt 1** (helskärmen som `PresentationView`): helskärmen behåller sitt eget utseende, som är iPad-verifierat sedan b84bf90; byt först om Calle ser skillnad. e2e: fyra AI-bilder, pil framåt och bakåt, pilen stänger inte. Kvar: Calles iPad-prov (svep).
+
+### Läge 2026-11-12
+Calles iPad-prov (svep); punkt 1 (PresentationView i helskärm) inte byggd
+
+
 ---
 id: custom-send-is-a-presentation-page
 status: doing
