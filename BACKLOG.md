@@ -340,15 +340,12 @@ created: 2026-11-12
 
 ---
 id: custom-stale-ai-picture-says-so
-status: doing
+status: done
 priority: P2
 tags: [custom, studio, ux-rond, fabian]
 created: 2026-11-12
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-12 15:35
 ---
 ## En AI-bild från före senaste ändringen säger det där du väljer bild
-Rör: CustomStudioPage.jsx, strings.js, tests/e2e/custom-studio.spec.js
 
 **Syntes (bild 32, 33):** färgbyte efter AI-körningen → duken visar skissen, Skicka förväljer "Utkast", AI-bilden "1" (utan ändringen) går fortfarande att välja. Testaren såg ingen förklaring.
 
