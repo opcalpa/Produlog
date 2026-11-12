@@ -1,7 +1,7 @@
 // Kort custom-polish-one-mark (Calle 2026-11-12): the AI drew the crest a little larger; putting
 // back only our ink left the AI's ring around ours. The footprint takes ours.
 import { describe, it, expect } from 'vitest';
-import { restoreMark } from '../../src/lib/customizer/paint.js';
+import { restoreMark, markSurface } from '../../src/lib/customizer/paint.js';
 
 const W = 200; const H = 200;
 const img = (fn) => { const d = new Uint8ClampedArray(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const [r, g, b] = fn(x, y); const i = (y * W + x) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; } return { width: W, height: H, data: d }; };
@@ -36,5 +36,31 @@ describe('restoreMark', () => {
   it('no ink, nothing changes', () => {
     const { image } = restoreMark(ours, theirs, new Uint8Array(W * H));
     expect(image).toBe(theirs);
+  });
+
+  // Kort custom-mark-patch-stays-on-its-part (Calle 2026-11-12, mätt: green 157 where the AI had 18):
+  // our sketch has an unpainted 2 px gap between two red areas 26 px from the mark's centre.
+  it('the patch never carries our gap between two areas into the AI picture', () => {
+    const gap = (x) => x === 126 || x === 127;
+    const oursGap = img((x, y) => (inDisc(x, y, 20) ? white : gap(x) ? white : red));
+    const theirsSmooth = img((x, y) => (inDisc(x, y, 20) ? white : [190, 18, 28]));
+    const areaA = new Uint8Array(W * H).map((_, p) => (p % W < 126 ? 255 : 0));
+    const areaB = new Uint8Array(W * H).map((_, p) => (p % W > 127 ? 255 : 0));
+    const within = markSurface([areaA, areaB], ink, W, H);
+    const before = restoreMark(oursGap, theirsSmooth, ink).image;
+    expect(px(before, 126, 100)[1]).toBeGreaterThan(100); // the line, as measured
+    const { image } = restoreMark(oursGap, theirsSmooth, ink, { within });
+    for (const x of [125, 126, 127, 128, 130]) expect(px(image, x, 100)).toEqual(px(theirsSmooth, x, 100));
+    expect(px(image, 100, 100)[1]).toBeGreaterThan(200); // our mark stays
+    expect(px(image, 100 + 23, 100)[1]).toBeLessThan(60); // the AI's own ring still goes, on the mark's own area
+  });
+  it('ink across two areas is still all ours; no areas means no limit', () => {
+    const areaA = new Uint8Array(W * H).map((_, p) => (p % W < 100 ? 255 : 0));
+    const areaB = new Uint8Array(W * H).map((_, p) => (p % W >= 100 ? 255 : 0));
+    const within = markSurface([areaA, areaB], ink, W, H);
+    const { image } = restoreMark(ours, theirs, ink, { within });
+    expect(px(image, 110, 100)[1]).toBeGreaterThan(200);
+    expect(px(image, 90, 100)[1]).toBeGreaterThan(200);
+    expect(markSurface([], ink, W, H).every((v) => v === 255)).toBe(true);
   });
 });

@@ -38,7 +38,7 @@ import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { webAddress } from '../../lib/customizer/address';
 import { savePolishes, loadPolishes, KEEP_POLISHES } from '../../lib/customizer/polishStore';
 import { requestPolish, logoDrift, inkAlpha, inventedMarks, recolouredMask, markAgreement, meanColour, requestParts, productBox, registerBoxes, panelColourMatch, instructedSpill } from '../../lib/customizer/polish';
-import { nearestAspect, padToAspect, hexToRgb, restoreMark } from '../../lib/customizer/paint';
+import { nearestAspect, padToAspect, hexToRgb, restoreMark, markSurface } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
 import { trackActivation, FUNNEL } from '../../lib/activation';
@@ -2408,7 +2408,12 @@ export default function CustomStudioPage() {
       if (hasInk && logos.length && (tooSmall || (logoMark && logoMark.agree < MARK_AGREE))) {
         const noLogos = await renderDesign(cache, { ...recipe, layers: recipe.layers.filter((l) => l.kind !== 'logo') }, logoCanvases.current, surfaceRef.current);
         // Kort custom-polish-one-mark: the AI's own drawing of the mark goes, ours takes its place.
-        theirs = restoreMark(ours, theirs, inkAlpha(ours, noLogos)).image;
+        const ink = inkAlpha(ours, noLogos);
+        // Kort custom-mark-patch-stays-on-its-part: the patch stays on the surface the mark sits on.
+        const areaIds = [...new Set(vis.filter((l) => l.kind !== 'logo' && l.zone).map((l) => l.zone))];
+        const areaMasks = areaIds.map((id) => zoneById(recipe, id)).filter(Boolean).map((z) => cache.zone(z).mask);
+        const within = markSurface(areaMasks, ink, ours.width, ours.height);
+        theirs = restoreMark(ours, theirs, ink, { within }).image;
         restored = true;
         if (logoMark) logoMark.restored = true;
       }

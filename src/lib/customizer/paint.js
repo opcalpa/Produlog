@@ -360,6 +360,28 @@ export function relight(ours, theirs, alpha, { min = 0.6, max = 1.3, blur, grain
 }
 
 /**
+ * Kort custom-mark-patch-stays-on-its-part: the surface a mark sits on, as a mask. Each pixel's
+ * surface is WHICH of the coloured areas cover it (none = the bare photo, e.g. a gap between two
+ * drawn areas); the mark's surface is the most common one under its ink. Shrunk by `shrink` px
+ * so the patch stops short of the edge instead of on it.
+ */
+export function markSurface(areaMasks, ink, w, h, { shrink = 2 } = {}) {
+  const n = w * h;
+  const sig = new Uint32Array(n);
+  areaMasks.slice(0, 31).forEach((m, k) => { const bit = 1 << k; for (let p = 0; p < n; p++) if (m[p] > 127) sig[p] |= bit; });
+  const votes = new Map();
+  for (let p = 0; p < n; p++) if (ink[p] >= 128) votes.set(sig[p], (votes.get(sig[p]) || 0) + 1);
+  if (!votes.size) return null;
+  const s0 = [...votes.entries()].sort((a, b) => b[1] - a[1])[0][0];
+  const outside = new Uint8Array(n);
+  for (let p = 0; p < n; p++) outside[p] = sig[p] === s0 ? 0 : 255;
+  const grown = shrink > 0 ? growMask(outside, w, h, shrink) : outside;
+  const within = new Uint8Array(n);
+  for (let p = 0; p < n; p++) within[p] = grown[p] > 127 ? 0 : 255;
+  return within;
+}
+
+/**
  * Kort custom-polish-one-mark (Calle 2026-11-12: "den la typ en logga ovanpå den genererade
  * snyggare loggan"): when our small mark goes back into the AI picture, the AI's own drawing of
  * it must go. Putting back only our ink left the AI's mark around it wherever the AI drew it a
@@ -367,7 +389,7 @@ export function relight(ours, theirs, alpha, { min = 0.6, max = 1.3, blur, grain
  * its width, feathered) takes OUR pixels with the AI's light, and the light is blurred over a
  * large radius so the AI's mark cannot come through as a brighter ghost.
  */
-export function restoreMark(ours, theirs, ink, { spread = 0.22, grain = 0.35, grainClip = 6 } = {}) {
+export function restoreMark(ours, theirs, ink, { spread = 0.22, grain = 0.35, grainClip = 6, within = null } = {}) {
   const { width: w, height: h } = theirs;
   let x0 = w; let y0 = h; let x1 = -1; let y1 = -1;
   for (let p = 0; p < ink.length; p++) {
@@ -382,6 +404,13 @@ export function restoreMark(ours, theirs, ink, { spread = 0.22, grain = 0.35, gr
   for (let p = 0; p < ink.length; p++) solid[p] = ink[p] >= 128 ? 255 : 0;
   const core = growMask(solid, w, h, g);
   const footprint = featherMask(core, w, h, Math.max(1, Math.round(g / 3)));
+  // Kort custom-mark-patch-stays-on-its-part (Calle 2026-11-12, mätt): the patch carried our
+  // sketch's edge and the unpainted gap between two areas into the AI picture as a light line
+  // where the leather met the suede. `within` = the surface the mark sits on; outside it the
+  // AI picture stays the AI's (our ink is always ours).
+  if (within) {
+    for (let p = 0; p < footprint.length; p++) if (!(within[p] > 127) && !solid[p]) { footprint[p] = 0; core[p] = 0; }
+  }
   // Calle 2026-11-12 (second picture): the footprint showed as a lighter, flatter square. Our
   // flat colour is not the AI's dyed material, and a light ratio blurred over the AI's white
   // mark lifted the whole patch. So: no light ratio at all (our render already has the photo's
@@ -392,7 +421,7 @@ export function restoreMark(ours, theirs, ink, { spread = 0.22, grain = 0.35, gr
   const o = ours.data; const t = theirs.data;
   const sumO = [0, 0, 0]; const sumT = [0, 0, 0]; let n = 0;
   for (let p = 0, i = 0; p < ring.length; p++, i += 4) {
-    if (!(ring[p] > 127) || core[p] > 127) continue;
+    if (!(ring[p] > 127) || core[p] > 127 || (within && !(within[p] > 127))) continue;
     for (let c = 0; c < 3; c++) { sumO[c] += o[i + c]; sumT[c] += t[i + c]; }
     n++;
   }
