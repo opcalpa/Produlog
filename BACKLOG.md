@@ -421,6 +421,109 @@ created: 2026-11-12
 ### Läge 2026-11-12 (produlog-e6, Opus): byggt
 1 `recipe.sendTo` (fältet "Till", förifyllt med Kunden). 2 "Öppna i mejl" + "Kopiera för mejl" efter publicering (`mailtoHref`/`mailHtml`, bilden via `/share-image/<id>`). 3 Loggan centrerad, "Till X" som liten rad ovanför rubriken. 4 `pageLook`: primärfärg som bakgrund när den är mörk (luminans < 0,05), katalogens `headerFontFamily` som rubrikfont (laddas med `useGoogleFonts`). 5 `from.web` under svarsknappen, klick = `product_click` target `web`. 6 Svar till profilens e-post, annars kontots (`auth.getSession`); raden "Svar går till x · ändra" öppnar profilen. 7 `recipe.sendTitle`, förval `customTitle` (färgord bort via färglexikonet, "×" kunden); dubbelklick i förhandsvisningen fokuserar fältet; og-titel och mejlämne följer rubriken. Fälten överlever ⌘Z. Enhetstest `presentation.test.js`, e2e i try-link + studion. **Inte sett:** mejlknapparna med ett riktigt konto (demot kan inte publicera) och klistringen i Gmail/Outlook: Calle provar vid utskicket till Gustav.
 ---
+id: share-page-wears-the-brand
+status: todo
+priority: P1
+tags: [custom, share, brand, fabian, traction]
+created: 2026-11-12
+---
+## Säljsidan bär varumärkets identitet (papper, text, typsnitt, accent), inte en platshållare
+
+**Calle 2026-11-12:** sidan till Gustav blev mörkt blålila. Goatlanes butik är vit med en beige ton. "Troligen vill man härma mer hur känslan är i Goatlanes egna webshop … ifall brand colors ska speglas när man skapar kataloger så borde det spegla även hur man presenterar Custom Lines."
+
+**Orsak (mätt i koden, Fable):**
+- `pageLook` (`src/lib/customizer/presentation.js`) läser `brandColors[0]`. Profilens förval är `Primary #1a1a2e` (`useProfileStore.js` rad 64 och 112): en platshållare ingen valt. Det är den färgen Calle såg (hypotes tills hans profil är läst, se steg 1).
+- Även med rätt palett hade vitt förkastats: regeln tog bara mörka färger, annars svart.
+- Koden säger själv var sanningen bor (`brandIngest.js` rad 150): paletten är en fri lista med valfria namn, `documentStyles` är det som renderas (`catalogBgColor`, `cellColor`, `headerColor`, `headerFontFamily`, `headerBg`).
+
+**Dom:** en källa. Säljsidan läser samma identitet som katalogen renderar. Ljus butik ger ljus sida.
+
+**Gör:**
+1. Mät först i Calles konto (Goatlane): `brandFieldSources`, `brandColors`, `documentStyles.catalogBgColor/cellColor/headerFontFamily`. Skriv värdena på kortet.
+2. `pageLook` → `{ paper, ink, accent, font }` ur `documentStyles`, men bara för fält som källboken (`brandFieldSources`) säger kom från en källa eller användaren. Annars neutralt: vitt papper, nästan svart text, svart knapp.
+3. Kontrastvakt (ren funktion, enhetstest): text mot papper under 4,5:1 → texten blir svart eller vit; knappens text likaså mot accenten.
+4. `PresentationView`: alla `text-white/..` blir härledda ur `ink` (opacitet), loggans filter (`brightness(0) invert(1)`) bara på mörkt papper. Bilden: på ljust papper ingen vit platta med skugga, fotot får möta sidan (hårlinje bara om fotots kant skiljer sig från papperet).
+5. Inget val i dialogen (Calle: bara nödvändiga fält). Den som vill ha annat ändrar varumärket.
+6. e2e: vitt papper + svart text ger vit sida med svart rubrik; mörkt papper som förut; platshållarpalett ger neutralt vitt.
+
+**Done:** Goatlanes sida sedd i ljust och mörkt, dator och mobil; gamla sidor (utan `look.paper`) ser ut som förut.
+**End user:** sidan kunden öppnar känns som din egen butik, utan att du ställer in något.
+
+---
+id: brand-identity-from-store-url
+status: todo
+priority: P1
+tags: [brand, ingest, onboarding, traction]
+created: 2026-11-12
+---
+## Butikens adress ger varumärkets färger och typsnitt, inte bara loggan
+
+**Calle 2026-11-12:** "hur en Produlog ICP kan importera sitt egna brand style direkt från URL … dessa ska kunna sparas eller overwrita."
+
+**Mätt i koden (Fable):** två vägar läser en sajt, och de gör olika saker.
+- **Butiksimporten** (`afterImport.js` ~rad 742): loggan, berättelsen, kontakt, omslagsbild. Färgerna (`spec.bgColor/textColor/accentColor`) skrivs till paletten BARA om paletten är tom. Den är aldrig tom: förvalet har tre färger och ingen väg tömmer den (`grep "brandColors: \[\]"` = 0 träffar). Alltså hamnar butikens färger aldrig i varumärket vid en vanlig import.
+- **Varumärkesinläsningen** (`brandIngest.js` `captureSiteDesign` → `applyDesignSpec`): skriver papper, text, rubrik, accent och typsnitt till `documentStyles` OCH paletten, med ångra och källbok (ett fält användaren satt skrivs aldrig över).
+
+**Dom:** villkoret "tom palett" är fel fråga. Rätt fråga är källbokens: har någon (användaren eller en källa) satt fältet? Om inte, fyller butiken i det.
+
+**Gör:**
+1. `afterImport`: byt `!(brandColors).length` mot "inget av fälten paper/text/accent har en ägare i `brandFieldSources`". Skriv då Background/Text/Accent och bokför källan (butikens adress), som `applyDesignSpec` gör.
+2. Samma för typsnitten (`headingFont`, `bodyFont`) om `spec` har dem: till identiteten, med källa.
+3. Katalogens tema rörs INTE av butiksimporten (beslutet i `afterImport` står kvar: paletten är material, mallarna hämtar ur den via `mapPaletteToTemplate`). Det som ändras är att materialet nu finns.
+4. Skriva över: källboken gör redan jobbet. Ett fält användaren ändrat lämnas; "Läs om från sajten" i Varumärke uppdaterar resten. Mät att den gesten finns och var (hypotes: BrandIngestOverlay); saknas den, eget kort.
+5. Kundens kit i studion (`custom-customer-kit-from-url`) och det egna varumärket ska läsa sajten med SAMMA läsare. Mät om de gör det; två läsare = eget kort, bygg inte ihop dem här.
+6. Mät på tre riktiga butiker (Goatlane, en mörk, en färgad): vad `spec` ger mot vad ögat ser. Beige ton hos Goatlane: kommer den som accent, eller inte alls?
+
+**Done:** färsk import av goatlane.com ger en palett som inte är platshållaren, källan syns i Varumärke, ångra tar tillbaka den; enhetstest för villkoret.
+**End user:** du klistrar in din butik en gång och allt du gör sedan (kataloger, säljsidor) har dina färger.
+
+---
+id: custom-share-dialog-shows-the-whole-page
+status: todo
+priority: P2
+tags: [custom, studio, ui, fabian]
+created: 2026-11-12
+---
+## Dela-dialogen visar hela sidan utan att scrolla
+
+**Calle 2026-11-12 (skärmbild):** förhandsvisningen klipps under meddelandet. "Större horisontellt men självklart responsiv."
+
+**Orsak (mätt):** dialogen är `max-w-[1100px]`, förhandsrutan `md:h-[78vh]`, bilden `max-h-[52vh]`: bild + rubrik + meddelande + knapp får inte plats på 78 % av höjden (CustomStudioPage ~rad 3977).
+
+**Gör:**
+1. Dialogen: `max-w-[min(1400px,96vw)]`, höjd `min(92vh, 980px)`; högerspalten fast 300 px.
+2. Förhandsvisningen är SIDAN i mindre skala, inte en egen layout: rita `PresentationView` i sin riktiga bredd (1100 px) och skala den (`transform: scale`) så hela höjden får plats; lägsta skala 0,55, under det scrollar rutan. Då stämmer radbrytningarna med det kunden ser.
+3. Under 768 px: som i dag (staplat), förhandsvisningen 45vh med scroll.
+4. e2e: vid 1440×900 och 1280×720 är svarsknappen synlig i förhandsrutan utan scroll.
+
+**Done:** sedd vid 1280, 1440 och 1920 bredd samt mobil.
+**End user:** du ser hela sidan kunden får, på en gång.
+
+---
+id: share-page-zoom-like-a-shop
+status: todo
+priority: P2
+tags: [share, custom, ui, fabian]
+created: 2026-11-12
+---
+## Bilden på säljsidan går att zooma som i en webbutik
+
+**Calle 2026-11-12:** "man ska kunna zooma in eller klicka för helskärmsläge, men kunna fortsätta zooma som i deras vanliga webshop, nu kan man bara gå ett steg sen stängs helskärmsläget."
+
+**Orsak (mätt):** `PresentationView.jsx` rad ~56: klicket växlar webbläsarens helskärm (`requestFullscreen` / `exitFullscreen`). Andra klicket är alltså "stäng". Ingen zoom finns.
+
+**Gör:**
+1. Eget bildläge (overlay på sidan, inte webbläsarens helskärm): klick på bilden öppnar den på papperets färg, hela fönstret.
+2. I bildläget: klick eller dubbeltryck zoomar till 2× mot punkten, igen till 4×, igen tillbaka till hela bilden; scrollhjul och nyp zoomar steglöst (1×–5×); dra flyttar. Markören visar plus eller minus.
+3. Stäng: Esc, ✕ uppe till höger, eller klick utanför bilden. Aldrig ett klick PÅ bilden.
+4. Bilden publiceras i 2000 px längsta sida (`shrink` i studion), så 2–3× har pixlar. Mät skärpan vid 4× på en AI-bild i 2K; räcker den inte, höj taket och mät radens storlek.
+5. Samma komponent i studions Helskärm (en mekanism per betydelse).
+6. e2e: tre klick på bilden = 2×, 4×, 1×; bildläget är kvar efter varje.
+
+**Done:** provat med mus, styrplatta och på telefon (nyp).
+**End user:** kunden kan gå nära sömmar och material, precis som i butiken.
+
+---
 id: custom-ux-rond-2026-11-12b-smaskav
 status: doing
 priority: P3
