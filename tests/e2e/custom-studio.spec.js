@@ -1343,11 +1343,23 @@ test('Visa för kunden visar skissen i helskärm, Skicka ligger bredvid, katalog
   const shown = page.locator('[data-custom-present]');
   await expect(shown).toBeVisible();
   await expect(shown.locator('img')).toHaveAttribute('src', /^data:image\/jpeg/);
+  // The picture fills the screen whatever the photo's size (a small photo stayed small on an iPad).
+  const vp = page.viewportSize();
+  const box = await shown.locator('img').boundingBox();
+  expect(Math.max(box.width / vp.width, box.height / vp.height)).toBeGreaterThan(0.75);
   await page.keyboard.press('Escape');
   await expect(shown).toHaveCount(0);
 
   await topbar.locator('[data-custom-send-menu]').click();
   await expect(page.getByRole('menuitem', { name: /Ladda ned som JPG|Download as JPG/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // On a phone the two things the work is for stay on screen (390 px pushed them to x=537).
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const sel of ['[data-custom-present-open]', '[data-custom-send-menu]']) {
+    const b = await topbar.locator(sel).boundingBox();
+    expect(b.x + b.width).toBeLessThanOrEqual(390);
+  }
 });
 
 // Kort custom-drag-fill-between-layers (Calle 2026-11-12): a pattern on Hela produkten is dragged

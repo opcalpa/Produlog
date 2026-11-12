@@ -2642,13 +2642,15 @@ export default function CustomStudioPage() {
    * the screen to the contact, and mails it after the talk). The picture as shown, full screen,
    * nothing else: the customer's name under it. Esc or a click closes.
    */
-  const [present, setPresent] = useState(null); // { src } while open
+  const [present, setPresent] = useState(null); // { src, ratio } while open
+  // A tablet has no Esc key: say what a tap does instead.
+  const touchFirst = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
   const presentRef = useRef(null);
   const openPresent = () => {
     const c = viewRef.current; if (!c) return;
     const flat = document.createElement('canvas'); flat.width = c.width; flat.height = c.height;
     const fx = flat.getContext('2d'); fx.fillStyle = '#ffffff'; fx.fillRect(0, 0, flat.width, flat.height); fx.drawImage(c, 0, 0);
-    setPresent({ src: flat.toDataURL('image/jpeg', 0.92) });
+    setPresent({ src: flat.toDataURL('image/jpeg', 0.92), ratio: c.width / c.height });
     setSelected(null); setInHand(null);
     trackActivation(FUNNEL.CUSTOM_PRESENT_OPEN, { ai: !!polish && showAi });
     setTimeout(() => { try { presentRef.current?.requestFullscreen?.().catch(() => {}); } catch { /* not allowed: the overlay is enough */ } }, 0);
@@ -3040,22 +3042,24 @@ export default function CustomStudioPage() {
         {/* Fast höjd + nowrap: hjälptexten byts medan man ritar, och fick knapparna
             att bryta rad → raden växte → ritytan krympte → ny hjälptext → flimmer. */}
         <div className="h-11 shrink-0 flex items-center gap-2 px-4 border-b border-[var(--line)] text-[12px] whitespace-nowrap overflow-hidden" data-custom-topbar>
-          <span className="font-semibold text-[var(--fg)] shrink-0">{s.title}</span>
-          <span className="text-[var(--fg-3)] min-w-0 flex-1 whitespace-normal leading-[1.2] line-clamp-2 text-[11.5px]" data-custom-status title={status || (busy ? s.rendering : canvasHint)}>{status || (busy ? s.rendering : canvasHint)}</span>
+          {/* A phone keeps what the work is for (Skicka, Visa för kunden) on screen: title, hint,
+              zoom and compare step aside below md (390 px pushed the main button to x=537). */}
+          <span className="font-semibold text-[var(--fg)] shrink-0 max-md:hidden">{s.title}</span>
+          <span className="max-md:hidden text-[var(--fg-3)] min-w-0 flex-1 whitespace-normal leading-[1.2] line-clamp-2 text-[11.5px]" data-custom-status title={status || (busy ? s.rendering : canvasHint)}>{status || (busy ? s.rendering : canvasHint)}</span>
           <div className="ml-auto shrink-0 flex items-center gap-2">
             <div className="flex items-center gap-0.5" data-custom-history>
               <button type="button" className="pl-btn pl-btn-sm pl-btn-line px-2" title={s.undo} aria-label={s.undo} disabled={!canUndo} onClick={() => stepHistory(-1)} data-custom-undo>↶</button>
               <button type="button" className="pl-btn pl-btn-sm pl-btn-line px-2" title={s.redo} aria-label={s.redo} disabled={!canRedo} onClick={() => stepHistory(1)} data-custom-redo>↷</button>
             </div>
             {recipe.photo && (
-              <div className="flex items-center gap-0.5" title={s.zoomHelp} data-custom-zoom>
+              <div className="flex items-center gap-0.5 max-md:hidden" title={s.zoomHelp} data-custom-zoom>
                 <button type="button" className="pl-btn pl-btn-sm pl-btn-line px-2" title={s.zoomOut} aria-label={s.zoomOut} onClick={() => zoomCenter(0.8)}>−</button>
                 <button type="button" className="pl-btn pl-btn-sm pl-btn-line tabular-nums min-w-[52px]" title={s.zoomFit} aria-label={s.zoomFit} onClick={zoomFit} data-custom-zoom-pct>{zoomPct} %</button>
                 <button type="button" className="pl-btn pl-btn-sm pl-btn-line px-2" title={s.zoomIn} aria-label={s.zoomIn} onClick={() => zoomCenter(1.25)}>+</button>
               </div>
             )}
             {recipe.photo && (
-              <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => setCompare(false)}>{s.holdToCompare}</button>
+              <button type="button" className="pl-btn pl-btn-sm pl-btn-line max-md:!hidden" onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => setCompare(false)}>{s.holdToCompare}</button>
             )}
             {/* Kort custom-one-primary-action: ONE filled button, what the work is for.
                 The file things (PNG, the recipe) sit behind ⋯ beside it. */}
@@ -3103,14 +3107,16 @@ export default function CustomStudioPage() {
           {present && (
             <div ref={presentRef} className="fixed inset-0 z-[200] bg-[#0d0d0f] flex flex-col items-center justify-center p-6 cursor-zoom-out" role="dialog" aria-label={s.presentBtn}
               onClick={closePresent} data-custom-present>
-              <img src={present.src} alt="" className="max-w-full max-h-[82vh] object-contain rounded shadow-2xl bg-white" />
+              {/* Fills the screen whatever the photo's size (a 506 px photo stayed 506 px on an iPad). */}
+              <img src={present.src} alt="" className="rounded shadow-2xl bg-white" data-custom-present-img
+                style={{ width: `min(100%, calc(82vh * ${present.ratio || 1}))`, aspectRatio: String(present.ratio || 1) }} />
               {(customerName.trim() || recipe.origin?.name) && (
                 <div className="mt-5 text-center">
                   {customerName.trim() && <p className="text-[22px] font-semibold text-white tracking-tight">{customerName.trim()}</p>}
                   {recipe.origin?.name && <p className="text-[13px] text-white/60 mt-0.5">{recipe.origin.name}</p>}
                 </div>
               )}
-              <p className="absolute top-4 right-5 text-[11px] text-white/40">{s.presentClose}</p>
+              <p className="absolute top-4 right-5 text-[11px] text-white/40">{touchFirst ? s.presentCloseTouch : s.presentClose}</p>
             </div>
           )}
           {inHand && (
