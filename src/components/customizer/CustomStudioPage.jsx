@@ -427,6 +427,9 @@ function Section({ id, title, hint, info, note, children, right, open = true, on
  * whole product says where on the map instead. The topmost colour on an area wins. An area whose
  * Kant is Tryckt goes as edge 'exact' (only that shape); everything else as 'part'.
  */
+/** The server's cleanNote rule (custom-polish/index.ts): would a sentence of the note be taken out? */
+const NOTE_GUARDED = /\b(crop(s|ped)?|reframe|frame|background|backdrop|logos?|emblems?|crests?|texts?|letters?|words?|remove|delete|replace|ignore|instead|beskär\w*|bakgrund\w*|logg\w*|logotyp\w*|texten|ta bort|ersätt\w*|ignorera)\b/i;
+export const noteDropped = (note) => String(note || '').split(/(?<=[.!?])\s+/).some((x) => NOTE_GUARDED.test(x));
 /** The map-only colour of an unnamed area that changes material and has no colour of its own. */
 export const MATERIAL_MARK = '#ff00ff';
 export function recolourList(recipe, colours) {
@@ -435,18 +438,19 @@ export function recolourList(recipe, colours) {
   const isGeneric = (name) => !name || /^(yta|area|del|part)\s*\d+$/i.test(name);
   const out = [...byZone.values()].map((l) => {
     const hex = String(l.color || '').toLowerCase();
-    if (l.zone === PRODUCT_ZONE.id) return { part: 'the whole product', hex, edge: 'part', ...(recipe.productZone?.finish ? { material: recipe.productZone.finish } : {}) };
+    if (l.zone === PRODUCT_ZONE.id) return { part: 'the whole product', hex, edge: 'part' };
     const zone = zoneById(recipe, l.zone);
     const name = String(zone?.name || '').trim();
     // Kort custom-recolour-edge-to-prompt: Kant = Tryckt means exactly this shape, not the part.
-    return { part: isGeneric(name) ? `the part painted ${hex} in image 2` : name, hex, edge: zone?.edge === 'print' ? 'exact' : 'part', ...(zone?.finish ? { material: zone.finish } : {}) };
+    // Kort custom-material-row-on-the-area: a new material is a panel, never a print, so the whole part.
+    return { part: isGeneric(name) ? `the part painted ${hex} in image 2` : name, hex, edge: zone?.edge === 'print' && !zone?.finish ? 'exact' : 'part', ...(zone?.finish ? { material: zone.finish } : {}) };
   }).filter((r) => /^#[0-9a-f]{6}$/.test(r.hex));
   // Kort custom-area-material: an area with a new material and no colour of its own still goes,
   // "keep its colour". A numbered name is marked on the map in MATERIAL_MARK (map only).
   for (const zone of recipe.zones || []) {
     if (!zone.finish || byZone.has(zone.id)) continue;
     const name = String(zone.name || '').trim();
-    out.push({ part: isGeneric(name) ? `the part marked ${MATERIAL_MARK} in image 2` : name, edge: zone.edge === 'print' ? 'exact' : 'part', material: zone.finish, mark: isGeneric(name) ? zone.id : undefined });
+    out.push({ part: isGeneric(name) ? `the part marked ${MATERIAL_MARK} in image 2` : name, edge: 'part', material: zone.finish, mark: isGeneric(name) ? zone.id : undefined });
   }
   return out;
 }
@@ -871,14 +875,12 @@ export default function CustomStudioPage() {
   }, [recipe.surface?.depth, photoReady]);
 
   // ── Render ──
-  // The material (AI finish + a colour's default shine) and the finish's own line live in
-  // the recipe: saved with the design, never an undo step.
-  const material = recipe.material || '';
-  const setMaterial = (v) => setRecipe((r) => ({ ...r, material: v || undefined }));
+  // The finish's own line lives in the recipe: saved with the design, never an undo step.
+  // Kort custom-make-real-box-earns-every-word: no "the product is made of" any more (a product has
+  // many materials; the material is the part's); recipe.material only seeds the shine of old sketches.
   const polishNote = recipe.polishNote || '';
   const setPolishNote = (v) => setRecipe((r) => ({ ...r, polishNote: v.slice(0, 200) || undefined }));
   const [noteOpen, setNoteOpen] = useState(false);
-  const [materialOpen, setMaterialOpen] = useState(false);
   const designKey = designKeyOf(recipe);
   // Kort custom-ai-picture-never-replaces-the-design (Calle 2026-11-12): an AI picture is a
   // picture. A click on an older one SHOWS it (viewOld); it never changes the design, and the
@@ -2280,7 +2282,7 @@ export default function CustomStudioPage() {
         second = send.toDataURL('image/jpeg', 0.9);
       }
       const res = await requestPolish(first, {
-        material: material || undefined, aspectRatio: aspect, size: '2K',
+        aspectRatio: aspect, size: '2K',
         originalDataUrl: second, note: polishNote.trim() || undefined,
         recolour: recolour.length ? recolour : undefined,
         marks: recolour.length ? recipe.layers.some((l) => l.kind !== 'color' && !l.hidden) : undefined,
@@ -2437,7 +2439,8 @@ export default function CustomStudioPage() {
         restored = true;
         if (logoMark) logoMark.restored = true;
       }
-      const warn = marks.some((m) => m.agree < MARK_AGREE && !m.restored) || panels.some((p) => !p.kept);
+      // Kort custom-make-real-box-earns-every-word: only the mark measure warns, on the picture it is about.
+      const warn = marks.some((m) => m.agree < MARK_AGREE && !m.restored);
       // Diagnostic (window.__produlogLastPolish): the measures, counted, none applied.
       try { window.__produlogLastPolish = { ...(window.__produlogLastPolish || {}), gates: { spill: count(spill), recoloured, invented: inventedPx, held }, marks, panels, warn, restored }; } catch { /* diagnostics only */ }
       const img = canvasOf(theirs);
@@ -2457,7 +2460,7 @@ export default function CustomStudioPage() {
       setShowAi(true);
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', recolour: recolour.length, exact: recolour.filter((r) => r.edge === 'exact').length, marks: marks.length, warn, agree: marks.length ? Math.min(...marks.map((m) => m.agree)) : null, panelsHeld: panels.filter((p) => !p.kept).length, note: !!polishNote.trim(), invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
       // The frame note stands in the section with its own button; the rest under the versions.
-      setStatus(''); setPolishMsg(frame ? '' : warn ? s.polishCheck : restored ? s.polishMarkKept : '');
+      setStatus(''); setPolishMsg(frame ? '' : restored ? s.polishMarkKept : '');
     } catch (e) {
       console.warn('[custom] polish failed', e);
       setStatus(''); setPolishMsg(s.polishFailed);
@@ -3011,22 +3014,6 @@ export default function CustomStudioPage() {
                         {aiBusy ? <Working label={s.aiFinding} /> : aiSnaps(selZone) ? s.aiSnap : s.aiFind}
                       </button>
                     </div>
-                    {/* Kort custom-area-material: the area's material, grouped by surface. */}
-                    <div className="mb-2" data-custom-area-material>
-                      <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)]" title={s.areaMaterialTip}>
-                        <span className="shrink-0">{s.areaMaterial}</span>
-                        <select value={selZone.finish || ''} className="flex-1 min-w-0 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" data-custom-area-material-select
-                          onChange={(e) => { const v = e.target.value; setZone(selZone.id, { finish: v || undefined }); if (v) trackActivation(FUNNEL.CUSTOM_AREA_MATERIAL, { material: v }); }}>
-                          <option value="">{s.finishes['']}</option>
-                          {FINISH_GROUPS.map(([g, keys]) => (
-                            <optgroup key={g} label={s.finishGroups[g]}>
-                              {keys.map((k) => <option key={k} value={k}>{s.finishes[k]}</option>)}
-                            </optgroup>
-                          ))}
-                        </select>
-                      </label>
-                      {selZone.finish && <p className="mt-1 text-[10px] text-[var(--fg-3)] leading-snug" data-custom-area-material-hint>{s.areaMaterialHint}</p>}
-                    </div>
                     <Slider label={s.round} title={s.roundTip} value={selZone.round || 0} min={0} max={1} step={0.05} format={pct} disabled={!isDrawn(selZone)}
                       onChange={(v) => setZone(selZone.id, { round: v })} onReset={() => setZone(selZone.id, { round: 0 })} onCommit={() => shapeCommit('round')} data="data-custom-round" />
                     <Slider label={s.grow} title={s.growTip} value={selZone.grow || 0} min={-1} max={1} step={0.05} format={signedPct} disabled={!isDrawn(selZone)}
@@ -3561,6 +3548,7 @@ export default function CustomStudioPage() {
                     <Chevron open={open} />
                     <span className="truncate">{z.name}</span>
                     <span className="text-[var(--fg-3)] truncate flex items-center gap-1">{!isProduct && !isDrawn(z) ? `· ${s.areaEmpty}` : fillSummary(fills)}</span>
+                    {!isProduct && z.finish && <span className="text-[var(--fg-2)] shrink-0" data-custom-area-material-summary>· {s.finishes[z.finish]}</span>}
                   </button>
                   )}
                   {/* Calle 2026-11-11: the eye on the layer itself, as in Photoshop and Figma: hide
@@ -3585,6 +3573,25 @@ export default function CustomStudioPage() {
                   {open && (
                     <div className="px-2 pb-2">
                       <div data-custom-area-fills>
+                      {/* Kort custom-material-row-on-the-area (Calle 2026-11-12 hittade den inte i Formen): the
+                          area's material first on its card, before the fills. */}
+                      {!isProduct && (
+                    <div className="mb-1.5 px-2 pt-0.5" data-custom-area-material>
+                      <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)]" title={s.areaMaterialTip}>
+                        <span className="shrink-0">{s.areaMaterial}</span>
+                        <select value={z.finish || ''} className="flex-1 min-w-0 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" data-custom-area-material-select
+                          onChange={(e) => { const v = e.target.value; setZone(z.id, { finish: v || undefined }); if (v) trackActivation(FUNNEL.CUSTOM_AREA_MATERIAL, { material: v }); }}>
+                          <option value="">{s.finishes['']}</option>
+                          {FINISH_GROUPS.map(([g, keys]) => (
+                            <optgroup key={g} label={s.finishGroups[g]}>
+                              {keys.map((k) => <option key={k} value={k}>{s.finishes[k]}</option>)}
+                            </optgroup>
+                          ))}
+                        </select>
+                      </label>
+                      {z.finish && <p className="mt-1 text-[10px] text-[var(--fg-3)] leading-snug" data-custom-area-material-hint>{s.areaMaterialHint}</p>}
+                    </div>
+                      )}
                         <div className="flex flex-col gap-0.5">
                           {[...fills].reverse().map((l, i, arr) => (
                             <div key={l.id}>
@@ -3632,11 +3639,11 @@ export default function CustomStudioPage() {
         </Section>
 
         {recipe.photo && (
-          <Section {...sec('polish')} title={s.secPolish} hint={`${recipe.surface?.depth ? s.realHint : s.realHintFirst} ${s.polishHint}`}>
+          <Section {...sec('polish')} title={s.secPolish} hint={s.realInfo}>
             <div data-custom-polish data-custom-polish-distance={polish?.distance ?? ''} data-custom-polish-size={polish?.size || ''} data-custom-polish-marks={polish?.marks ? JSON.stringify(polish.marks) : ''} data-custom-polish-panels={polish?.panels ? JSON.stringify(polish.panels) : ''}>
               {/* Kort custom-make-real-one-button: ONE button with two states (no finish yet or the
                   design changed = the whole job; a current finish = only a new finish), the
-                  material as a quiet line, the rest behind ⋯. */}
+                  the rest behind ⋯. Kort custom-make-real-box-earns-every-word: nothing to read before trying. */}
               {(() => {
                 const fresh = !!polish && polish.key === designKey;
                 const busyAny = realBusy || polishBusy;
@@ -3651,36 +3658,13 @@ export default function CustomStudioPage() {
                         <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={() => setNoteOpen(true)}>{s.polishNoteToggle}{polishNote ? `: “${polishNote.slice(0, 24)}${polishNote.length > 24 ? '…' : ''}”` : ''}</button>
                       </MoreMenu>
                     </div>
-                    <div className="mt-1 text-[11px] text-[var(--fg-3)] flex items-center gap-1" data-custom-material-line>
-                      <span>{s.polishMaterial}:</span>
-                      {materialOpen
-                        ? <select autoFocus value={material} onChange={(e) => { setMaterial(e.target.value); setMaterialOpen(false); }} onBlur={() => setMaterialOpen(false)} className="text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
-                            {Object.entries(s.materials).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                          </select>
-                        : <><span className="text-[var(--fg-2)]">{s.materials[material] || s.materials['']}</span><span>·</span><button type="button" className="underline hover:text-[var(--fg)]" onClick={() => setMaterialOpen(true)}>{s.change}</button></>}
-                    </div>
-                    {(() => {
-                      // Kort custom-drawn-shape-stays-drawn: before the run, which coloured areas the AI
-                      // fills out to the seam. A click selects the area so its edge is one click away.
-                      const coloured = new Set(recipe.layers.filter((l) => l.kind === 'color' && !l.hidden).map((l) => l.zone));
-                      const fill = recipe.zones.filter((z) => coloured.has(z.id) && z.edge !== 'print');
-                      if (!fill.length) return null;
-                      return (
-                        <div className="mt-1 text-[11px] text-[var(--fg-3)] leading-snug" data-custom-fills-out={fill.length}>
-                          {s.fillsOut}{' '}
-                          {fill.map((z, i) => (
-                            <span key={z.id}>{i ? ', ' : ''}<button type="button" className="underline text-[var(--fg-2)] hover:text-[var(--fg)]" data-custom-fills-out-zone={z.id}
-                              onClick={() => { setSelected({ type: 'zone', id: z.id }); setOpenArea(z.id); }}>{z.name || s.zone}</button></span>
-                          ))}
-                        </div>
-                      );
-                    })()}
                     {noteOpen && (
                       <div className="mt-1.5" data-custom-polish-note>
                         <input value={polishNote} onChange={(e) => setPolishNote(e.target.value)} maxLength={200} autoFocus
                           placeholder={s.polishNotePh} aria-label={s.polishNoteToggle}
                           className="w-full text-[11px] px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)]" />
-                        <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{s.polishNoteSent}</p>
+                        {/* Only when a sentence will actually be taken out (the server's cleanNote rule). */}
+                        {noteDropped(polishNote) && <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug" data-custom-polish-note-dropped>{s.polishNoteDropped}</p>}
                       </div>
                     )}
                   </>
@@ -3704,6 +3688,7 @@ export default function CustomStudioPage() {
                         onClick={() => { setPickId(p.id); setShowAi(true); setViewOld(p.key !== designKey ? p.id : null); }}>
                         <img src={p.thumb} alt="" className="block h-12 w-auto max-w-none" />
                         <span className="absolute left-0.5 bottom-0.5 text-[10px] leading-none px-1 py-0.5 rounded bg-[var(--bg)] text-[var(--fg)]">{p.n}</span>
+                        {p.warn && <span className="absolute right-0.5 top-0.5 text-[10px] leading-none px-0.5 rounded bg-[var(--bg)]" title={s.polishWarnTip} data-custom-polish-warn>⚠</span>}
                       </button>
                     );
                   })}

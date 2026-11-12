@@ -679,7 +679,7 @@ test('AI-bilden tappas inte: klick behåller den, en ändring döljer den med en
 // Kort custom-polish-sharp-and-legible-mark (Calle 2026-11-11): ETT undantag. En liten logga
 // (under 220 px i AI:ns bild) läggs tillbaka med AI:ns ljus, för text i den storleken ritar
 // AI:n om till krumelurer. Panelerna är fortfarande AI:ns.
-test('AI-svaret visas rakt: panelerna är AI:ns, en liten logga läggs tillbaka, en varning när färgerna ändrats', async ({ page }) => {
+test('AI-svaret visas rakt: panelerna är AI:ns, en liten logga läggs tillbaka, ingen stående varning', async ({ page }) => {
   await page.addInitScript(() => {
     try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ }
   });
@@ -719,7 +719,12 @@ test('AI-svaret visas rakt: panelerna är AI:ns, en liten logga läggs tillbaka,
   await page.getByRole('button', { name: /^(Gör den riktig|Make it real)/ }).click();
   await page.locator('[data-custom-make-real]').click();
   await expect(page.locator('[data-custom-polish-toggle]')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('[data-custom-polish-msg]')).toContainText(/Kolla loggan och färgerna|Check the logo and colours/);
+  // Kort custom-make-real-box-earns-every-word: no standing "check the logo and colours" line. Panels
+  // whose colour drifted are still measured (diagnostics) but do not warn; our small mark went back
+  // in, so its picture has no ⚠ either.
+  await expect(page.locator('[data-custom-polish-msg]')).not.toContainText(/Kolla loggan och färgerna|Check the logo and colours/);
+  await expect(page.locator('[data-custom-polish-warn]')).toHaveCount(0);
+  expect(await page.evaluate(() => (window.__produlogLastPolish?.panels || []).length)).toBeGreaterThan(0);
 
   // Canvasen = AI:ns (registrerade) svar, pixel för pixel; långt från vår design.
   const diff = await page.evaluate(async () => {
@@ -746,7 +751,7 @@ test('AI-svaret visas rakt: panelerna är AI:ns, en liten logga läggs tillbaka,
     }
     return { toAnswer: off(shown, await read(lp.aligned)), toOurs: off(shown, await read(lp.ours)), warn: lp.warn, restored: lp.restored, colouredInLogo, colouredElsewhere };
   });
-  expect(diff.warn).toBe(true); // the panels came back grey
+  expect(diff.warn).toBe(false); // grey panels are measured, never a warning (custom-make-real-box-earns-every-word)
   expect(diff.restored).toBe(true);
   expect(diff.colouredInLogo).toBeGreaterThan(200); // our logo, in its colours
   expect(diff.colouredElsewhere).toBeLessThan(50); // everything else is the AI's grey answer
@@ -1258,9 +1263,8 @@ test('en handritad yta förblir exakt i AI-bilden, och raden före körningen s�
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
 
   await page.getByRole('button', { name: /^(Gör den riktig|Make it real)/ }).click();
-  const fills = page.locator('[data-custom-fills-out]');
-  await expect(page.locator('[data-custom-fills-out-zone="zone-hand"]')).toHaveCount(0);
-  if (await fills.count()) await expect(fills).toContainText(/fram till sömmen|up to the seam/);
+  // Kort custom-make-real-box-earns-every-word: no standing lines before the button.
+  await expect(page.locator('[data-custom-fills-out], [data-custom-material-line]')).toHaveCount(0);
 
   await page.locator('[data-custom-make-real]').click();
   await expect.poll(() => sent, { timeout: 30_000 }).not.toBeNull();
@@ -1511,12 +1515,13 @@ test('material per del: välj Lack på hälfliken, och AI:n får materialet per 
   await panel.locator('[data-custom-section="zones"]').getByRole('button', { name: /^(Lager|Layers)/ }).click();
   const heel = panel.locator('[data-custom-area="zone-heel"]');
   await heel.locator('> button').click();
-  await heel.locator('[data-custom-area-shape] > button').click();
-  const card = page.locator('[data-custom-zone-card]');
-  await expect(card).toBeVisible();
-  await expect(card.locator('[data-custom-area-material-hint]')).toHaveCount(0);
-  await card.locator('[data-custom-area-material-select]').selectOption('patent');
-  await expect(card.locator('[data-custom-area-material-hint]')).toBeVisible();
+  // Kort custom-material-row-on-the-area: the choice is on the part's card, no need to open Formen.
+  await expect(page.locator('[data-custom-zone-card]')).toHaveCount(0);
+  await expect(heel.locator('[data-custom-area-material-hint]')).toHaveCount(0);
+  await heel.locator('[data-custom-area-material-select]').selectOption('patent');
+  await expect(heel.locator('[data-custom-area-material-hint]')).toBeVisible();
+  await heel.locator('> button').click(); // fold it: the row says the material
+  await expect(heel.locator('[data-custom-area-material-summary]')).toHaveText(/Lack|Patent/);
   const heelName = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))).zones.find((z) => z.id === 'zone-heel'));
   expect(heelName.finish).toBe('patent');
 
@@ -1524,7 +1529,8 @@ test('material per del: välj Lack på hälfliken, och AI:n får materialet per 
   await page.locator('[data-custom-make-real]').click();
   await expect.poll(() => sent, { timeout: 30_000 }).not.toBeNull();
   const list = sent.recolour || [];
-  expect(list.find((r) => r.material === 'patent')).toBeTruthy();
+  // A new material is a panel: the whole part, whatever the area's edge says.
+  expect(list.find((r) => r.material === 'patent')).toMatchObject({ edge: 'part' });
   const toe = list.find((r) => r.material === 'suede');
   expect(toe).toMatchObject({ part: 'the part marked #ff00ff in image 2' });
   expect(toe.hex).toBeUndefined();
