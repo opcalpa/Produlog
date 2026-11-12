@@ -234,7 +234,7 @@ created: 2026-11-12
 
 ---
 id: custom-material-row-on-the-area
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ai, material, plg, fabian]
 created: 2026-11-12
@@ -254,9 +254,12 @@ created: 2026-11-12
 **Grindar:** PLG (yta: delens kort; gest: ett val; tillstånd: delen öppen; mätning: `produlog_custom_area_material`, finns). Mät före done: antal klick från öppen studio till valt material (i dag 4: Lager → delen → Formen → välj; mål 3).
 **End user:** öppna en del, välj material direkt under namnet. Du behöver inte leta.
 
+### Läge 2026-11-12 (produlog-e6, Opus): byggt
+Raden Material först på delens kort (`data-custom-area-material`, flyttad ur `zoneEditor`), den hopfällda raden visar valet (`data-custom-area-material-summary`, "· Lack"), Hela produkten har ingen rad och `recolourList` läser inte längre `productZone.finish`, en del med `finish` går alltid som `edge: 'part'`. Mätt i appen: Lager → delen → välj = 3 klick (förr 4). e2e `material per del` utan att öppna Formen.
+
 ---
 id: custom-make-real-box-earns-every-word
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ai, polish, ux, fabian]
 created: 2026-11-12
@@ -283,6 +286,9 @@ created: 2026-11-12
 **Mät före done (spec `custom-studio-verktygs-ux-2026-11-09.md`):** ord och kontroller synliga i rutan efter en AI-körning, före och efter (före: ≈70 ord hjälptext, 4 rader; mål: 0 stående rader, knapp + ⋯ + remsa).
 **Grindar:** skyddsräcke 1 (inget manuellt läge rörs; det som tas bort är text och ett val som bevisats onödigt). Ingen ny förmåga, alltså ingen PLG.
 **End user:** rutan är en knapp och dina AI-bilder. Inget att läsa innan du provar.
+
+### Läge 2026-11-12 (produlog-e6, Opus): byggt
+Borta: raden "Produkten är av" (och att `material` skickas), `data-custom-fills-out`, den stående raden under egna fältet (visas nu bara när en mening faktiskt stryks, `noteDropped` = serverns regel, `data-custom-polish-note-dropped`), raden `polishCheck`. `warn` sätts bara av loggmåttet och syns som ⚠ på bildens ruta i remsan (`data-custom-polish-warn`, tooltip "Loggan kan ha ändrats. Jämför med Utkast."). ⓘ = `realInfo`, två meningar. Åtta oanvända strängar bort (sv+en). **Mätt i appen före första körningen: rutan = 10 ord (knappens text) och 2 kontroller (knapp + ⋯), 0 stående hjälprader** (före, Calles skärmbild: 4 rader, ≈70 ord). e2e: två test omskrivna (ingen stående varning; inga rader före knappen).
 
 ---
 id: custom-area-material
