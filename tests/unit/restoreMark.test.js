@@ -25,6 +25,14 @@ describe('restoreMark', () => {
     expect(px(image, 100, 100)[1]).toBeGreaterThan(200);
     expect(px(image, 5, 5)).toEqual(px(theirs, 5, 5));
   });
+  it('around the mark the material takes the AI colour, not our flatter one (no light square)', () => {
+    const oursLight = img((x, y) => (inDisc(x, y, 20) ? white : [225, 60, 70]));
+    const theirsDark = img((x, y) => (inDisc(x, y, 28) ? white : [180, 12, 24]));
+    const { image } = restoreMark(oursLight, theirsDark, ink);
+    const [r, g, b] = px(image, 100 + 24, 100);
+    expect(Math.abs(r - 180)).toBeLessThan(16); expect(Math.abs(g - 12)).toBeLessThan(16); expect(Math.abs(b - 24)).toBeLessThan(16);
+    expect(px(image, 100, 100)[1]).toBeGreaterThan(200); // our white mark stays white
+  });
   it('no ink, nothing changes', () => {
     const { image } = restoreMark(ours, theirs, new Uint8Array(W * H));
     expect(image).toBe(theirs);

@@ -367,7 +367,7 @@ export function relight(ours, theirs, alpha, { min = 0.6, max = 1.3, blur, grain
  * its width, feathered) takes OUR pixels with the AI's light, and the light is blurred over a
  * large radius so the AI's mark cannot come through as a brighter ghost.
  */
-export function restoreMark(ours, theirs, ink, { spread = 0.22, min = 0.7, max = 1.25 } = {}) {
+export function restoreMark(ours, theirs, ink, { spread = 0.22, grain = 0.35, grainClip = 6 } = {}) {
   const { width: w, height: h } = theirs;
   let x0 = w; let y0 = h; let x1 = -1; let y1 = -1;
   for (let p = 0; p < ink.length; p++) {
@@ -380,9 +380,32 @@ export function restoreMark(ours, theirs, ink, { spread = 0.22, min = 0.7, max =
   const g = Math.max(2, Math.round(size * spread));
   const solid = new Uint8Array(w * h);
   for (let p = 0; p < ink.length; p++) solid[p] = ink[p] >= 128 ? 255 : 0;
-  const footprint = featherMask(growMask(solid, w, h, g), w, h, Math.max(1, Math.round(g / 3)));
-  const image = relight(ours, theirs, footprint, { min, max, blur: Math.max(4, Math.round(size * 0.6)), grain: 0.15, grainClip: 4 });
-  return { image, footprint };
+  const core = growMask(solid, w, h, g);
+  const footprint = featherMask(core, w, h, Math.max(1, Math.round(g / 3)));
+  // Calle 2026-11-12 (second picture): the footprint showed as a lighter, flatter square. Our
+  // flat colour is not the AI's dyed material, and a light ratio blurred over the AI's white
+  // mark lifted the whole patch. So: no light ratio at all (our render already has the photo's
+  // shading); the material around the mark takes the AI's colour, measured in a ring just
+  // outside the footprint (a per-channel gain on our material, never on our ink); and the AI's
+  // fine grain, clipped, so the patch keeps the leather's texture.
+  const ring = growMask(core, w, h, Math.max(2, Math.round(g / 2)));
+  const o = ours.data; const t = theirs.data;
+  const sumO = [0, 0, 0]; const sumT = [0, 0, 0]; let n = 0;
+  for (let p = 0, i = 0; p < ring.length; p++, i += 4) {
+    if (!(ring[p] > 127) || core[p] > 127) continue;
+    for (let c = 0; c < 3; c++) { sumO[c] += o[i + c]; sumT[c] += t[i + c]; }
+    n++;
+  }
+  const gain = [0, 1, 2].map((c) => (n && sumO[c] > n ? Math.min(3, Math.max(0.2, sumT[c] / sumO[c])) : 1));
+  const adj = { width: w, height: h, data: new Uint8ClampedArray(o) };
+  const a = adj.data;
+  for (let p = 0, i = 0; p < solid.length; p++, i += 4) {
+    if (!(footprint[p] > 0)) continue;
+    const material = 1 - Math.min(1, (ink[p] || 0) / 255);
+    for (let c = 0; c < 3; c++) a[i + c] = o[i + c] * (1 + (gain[c] - 1) * material);
+  }
+  const image = relight(adj, theirs, footprint, { min: 1, max: 1, grain, grainClip });
+  return { image, footprint, gain };
 }
 
 /**
