@@ -98,12 +98,18 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 
 ---
 id: custom-layer-delete-and-redraw
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ui, ux]
 created: 2026-11-12
 ---
 ## Ta bort ett lager från lagerraden, och rita om en form utan att förlora det som ligger på den
+
+### Läge 2026-11-12: byggt (Opus).
+- Papperskorg på lagerraden bredvid ögat, på alla lager utom Hela produkten, också tomma. Syns vid hover och när lagret är öppet. Klick tar bort lagret och visar "Lagret togs bort. Ångra" på bilden i 5 s.
+- Delete med ett lager markerat och ingen punkt vald tar bort lagret, samma Ångra.
+- "Rita om" bredvid Klar i formkortet: tom kontur, samma namn, kant och fyllningar, Rita konturen i handen, ett ångra-steg.
+- e2e: ta bort, ångra, rita om, Delete.
 
 **Calle 2026-11-12:** "har jag Shape aktiverat och ett av shape-väljande verktygen så vill man ju se noderna och blåa hjälpytan, nu har jag svårt att korrigera en felaktig shape och liksom börja från scratch med den shapen. Så vill dels snabbare hitta en x/radera-knapp direkt vid första Layer title-menyn bredvid ögat … man måste kunna ta bort layers enklare för att börja om." Och: "jag kanske missade något … du kan väl verifiera mina misstankar."
 

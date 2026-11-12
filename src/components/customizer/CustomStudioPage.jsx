@@ -612,6 +612,7 @@ export default function CustomStudioPage() {
   const inHandRef = useRef(null);
   inHandRef.current = inHand;
   const dropFillRef = useRef(null);
+  const removeZoneRef = useRef(null);
   // A short answer with one action (Ångra), at the bottom of the picture.
   const [toast, setToast] = useState(null); // { text, label, run }
   const toastTimer = useRef(null);
@@ -1457,7 +1458,9 @@ export default function CustomStudioPage() {
     }
     if (k === 'Delete' || k === 'Backspace') {
       if (selZone && node?.zoneId === selZone.id && selZone.kind !== 'paint') { e.preventDefault(); removeNode(selZone.id, nodeKey(selZone), node.index); return; }
-      if (selLayer) { e.preventDefault(); removeLayer(selLayer.id); }
+      if (selLayer) { e.preventDefault(); removeLayer(selLayer.id); return; }
+      // Kort custom-layer-delete-and-redraw: a layer marked (no point chosen) goes, with Ångra.
+      if (selZone && selZone.kind !== 'product') { e.preventDefault(); removeZoneRef.current?.(selZone.id); }
       return;
     }
     const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -2494,6 +2497,28 @@ export default function CustomStudioPage() {
     } catch (e) { setStatus(e.message || s.urlNoPhoto); } finally { setBusy(false); }
   };
   const removeZone = (id) => { patch((r) => { r.zones = r.zones.filter((z) => z.id !== id); r.layers = r.layers.filter((l) => l.zone !== id); return r; }); setSelected(null); };
+  // Kort custom-layer-delete-and-redraw (Calle 2026-11-12): one click from the layer's row,
+  // with Ångra instead of a question.
+  const removeZoneUndoable = (id) => {
+    if (id === PRODUCT_ZONE.id) return;
+    removeZone(id);
+    if (openArea === id) setOpenArea(null);
+    showToast({ text: s.layerRemoved, label: s.undoWord, run: () => stepHistory(-1) });
+    trackActivation(FUNNEL.CUSTOM_FILL_ADDED, { kind: 'remove-area' });
+  };
+  removeZoneRef.current = removeZoneUndoable;
+  /** "Rita om": an empty outline with the same name, edge and fills; Rita konturen in hand. */
+  const redrawZone = (id) => {
+    patch((r) => {
+      const z = r.zones.find((q) => q.id === id); if (!z) return r;
+      Object.assign(z, { kind: 'poly', combine: true, pts: [], strokes: [], seeds: [], subtract: [] });
+      ['round', 'grow', 'curve', 'base', 'aiPts', 'aiSeeds', 'aiFrom'].forEach((k) => delete z[k]);
+      return r;
+    });
+    setShapeOnly(null); setNode(null);
+    setSelected({ type: 'zone', id });
+    setStatus(s.redrawHint);
+  };
   /** Kort custom-panel-areas-with-fills: +1 = one step towards the top (drawn later) within its area. */
   const moveInArea = (id, d) => patch((r) => {
     const i = r.layers.findIndex((l) => l.id === id); if (i < 0) return r;
@@ -2940,6 +2965,7 @@ export default function CustomStudioPage() {
                     </details>
                     <div className="flex items-center gap-3 text-[11px]">
                       <button type="button" className="underline text-[var(--fg-2)]" onClick={() => setSelected(null)}>{s.doneZone}</button>
+                      <button type="button" className="underline text-[var(--fg-2)]" title={s.redrawTip} onClick={() => redrawZone(selZone.id)} data-custom-zone-redraw>{s.redraw}</button>
                       <span className="ml-auto" />
                       <span data-custom-zone-more>
                         <MoreMenu label={s.zoneMore}>
@@ -3446,12 +3472,20 @@ export default function CustomStudioPage() {
                   {/* Calle 2026-11-11: the eye on the layer itself, as in Photoshop and Figma: hide
                       or show everything on the area without opening it. Shown on hover, and always
                       while the layer is hidden. */}
-                  {fills.length > 0 && renamingZone !== z.id && (
-                    <div className={`absolute right-1 top-1 ${areaHidden(fills) ? '' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'}`}>
-                      <button type="button" onClick={() => toggleAreaHidden(z.id)} title={areaHidden(fills) ? s.showArea : s.hideArea} aria-label={areaHidden(fills) ? s.showArea : s.hideArea} aria-pressed={areaHidden(fills)}
-                        className="w-6 h-6 inline-flex items-center justify-center rounded text-[var(--fg-2)] hover:text-[var(--fg)] hover:bg-[var(--bg-3)]" data-custom-area-eye>
-                        <Eye off={areaHidden(fills)} />
-                      </button>
+                  {(fills.length > 0 || !isProduct) && renamingZone !== z.id && (
+                    <div className={`absolute right-1 top-1 flex items-center ${areaHidden(fills) || open ? '' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'}`}>
+                      {fills.length > 0 && (
+                        <button type="button" onClick={() => toggleAreaHidden(z.id)} title={areaHidden(fills) ? s.showArea : s.hideArea} aria-label={areaHidden(fills) ? s.showArea : s.hideArea} aria-pressed={areaHidden(fills)}
+                          className="w-6 h-6 inline-flex items-center justify-center rounded text-[var(--fg-2)] hover:text-[var(--fg)] hover:bg-[var(--bg-3)]" data-custom-area-eye>
+                          <Eye off={areaHidden(fills)} />
+                        </button>
+                      )}
+                      {!isProduct && (
+                        <button type="button" onClick={() => removeZoneUndoable(z.id)} title={s.removeLayerTip} aria-label={s.removeLayerTip}
+                          className="w-6 h-6 inline-flex items-center justify-center rounded text-[var(--fg-3)] hover:text-red-500 hover:bg-[var(--bg-3)]" data-custom-area-remove>
+                          <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3.5 5.5h13M8 5.5V3.5h4v2M5.5 5.5l.8 11h7.4l.8-11M8.5 8.5v5.5M11.5 8.5v5.5" /></svg>
+                        </button>
+                      )}
                     </div>
                   )}
                   {open && (

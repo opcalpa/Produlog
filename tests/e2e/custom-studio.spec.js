@@ -1392,3 +1392,50 @@ test('dra en fyllning från ett lager till ett annat flyttar den, ⌥ kopierar',
   await page.locator('[data-custom-undo]').click();
   await expect.poll(async () => (await rec()).layers.filter((l) => l.colorA === '#ff0000').length).toBe(1);
 });
+
+// Kort custom-layer-delete-and-redraw (Calle 2026-11-12): a layer goes with one click from its
+// row (and comes back with Ångra); Rita om empties the shape but keeps what lies on it.
+test('papperskorgen på lagerraden tar bort lagret med Ångra, och Rita om tömmer formen men behåller färgen', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  const panel = page.locator('[data-custom-panel]');
+  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  const rec = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))));
+  await expect.poll(async () => (await rec())?.zones?.length).toBe(3);
+
+  const zones = panel.locator('[data-custom-section="zones"]');
+  const heel = panel.locator('[data-custom-area="zone-heel"]');
+  if (!(await heel.isVisible())) await zones.getByRole('button', { name: /^(Lager|Layers)/ }).click();
+  await heel.hover();
+  await heel.locator('[data-custom-area-remove]').click();
+  await expect.poll(async () => (await rec()).zones.some((z) => z.id === 'zone-heel')).toBe(false);
+  await page.locator('[data-custom-toast-action]').click();
+  await expect.poll(async () => (await rec()).zones.some((z) => z.id === 'zone-heel')).toBe(true);
+  const heelFills = (await rec()).layers.filter((l) => l.zone === 'zone-heel').length;
+  expect(heelFills).toBeGreaterThan(0);
+
+  // Rita om: the shape is empty, the fills stay, the drawing tool is in hand.
+  await heel.locator('> button').first().click();
+  await heel.locator('[data-custom-area-shape] > button').click();
+  await page.locator('[data-custom-zone-card] [data-custom-zone-redraw]').click();
+  await expect.poll(async () => (await rec()).zones.find((z) => z.id === 'zone-heel').pts.length).toBe(0);
+  expect((await rec()).layers.filter((l) => l.zone === 'zone-heel').length).toBe(heelFills);
+  await expect(page.locator('[data-custom-tool="poly"]')).toHaveAttribute('aria-pressed', 'true');
+
+  // Delete with the layer marked removes it too.
+  await page.locator('[data-custom-undo]').click();
+  await expect.poll(async () => (await rec()).zones.find((z) => z.id === 'zone-heel').pts.length).toBeGreaterThan(0);
+  await canvas.focus().catch(() => {});
+  await page.keyboard.press('Delete');
+  await expect.poll(async () => (await rec()).zones.some((z) => z.id === 'zone-heel')).toBe(false);
+});
