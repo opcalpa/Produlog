@@ -661,7 +661,7 @@ test('AI-bilden tappas inte: klick behåller den, en ändring döljer den med en
   expect(await logoX()).toBe(moved);
   expect(polishCalls).toBe(1);
   await expect(page.locator('[data-custom-polish-restore]')).toHaveCount(0);
-  // "Min design nu" shows the design again, still with the move.
+  // "Utkast" shows the design again, still with the move.
   await page.locator('[data-custom-polish-pick="mine"]').click();
   await expect(page.locator('[data-custom-polish-pick="mine"]')).toHaveAttribute('aria-pressed', 'true');
   expect(await logoX()).toBe(moved);
@@ -825,6 +825,15 @@ test('AI-förslagen ligger kvar som en remsa: Prova igen skriver inte över, kli
   await expect(page.locator('[data-custom-polish-pick="mine"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-custom-save-picked]')).toHaveText(/din version|your version|din design|your design/);
   expect(calls).toBe(2);
+
+  // Calle 2026-11-12: "får bara 3 bilder plats" — the fourth keeps the first, and the strip scrolls.
+  for (const n of [3, 4]) {
+    await page.locator('[data-custom-make-real="again"]').click();
+    await expect(page.locator(`[data-custom-polish-pick="${n}"]`)).toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 });
+  }
+  await expect(page.locator('[data-custom-polish-strip] [data-custom-polish-pick]')).toHaveCount(4);
+  await expect(page.locator('[data-custom-polish-pick="1"]')).toHaveCount(1);
+  await expect(page.locator('[data-custom-polish-pick="mine"]')).toHaveText(/Utkast|Draft/);
 });
 
 // Kort custom-area-shape-sliders (Calle 2026-11-11): two sliders on what was drawn,

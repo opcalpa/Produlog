@@ -2,11 +2,12 @@
 // AI-genereringar kvar?!"): the AI pictures of a design survive a reload. A version is a picture
 // and nothing more (Calle: "ok ifall AI-versionerna sparas endast som icke redigerbar bild"):
 // the picture, a thumbnail, when, and the key of the design it was made from. They are too big
-// for localStorage, so IndexedDB, one entry per design, the three newest.
+// for localStorage, so IndexedDB, one entry per design. Calle 2026-11-12: "jag hittar inte min
+// första ai bild längre, får bara 3 bilder plats" → keep them all (a cap only against runaway).
 
 const DB = 'produlog-custom';
 const STORE = 'polishes';
-const KEEP = 3;
+export const KEEP_POLISHES = 24;
 
 function open() {
   return new Promise((resolve, reject) => {
@@ -40,10 +41,10 @@ export function toStored(p) {
   return { id: p.id, n: p.n, thumb: p.thumb, key: p.key, src, frame: p.frame || null, warn: !!p.warn, size: p.size || '', model: p.model || '', at: p.at || Date.now(), forced: !!p.forced };
 }
 
-/** Save the newest three of a design; failures are silent (the pictures are a convenience). */
+/** Save the newest KEEP_POLISHES of a design; failures are silent (the pictures are a convenience). */
 export async function savePolishes(designId, list) {
   if (!designId) return;
-  const rows = (list || []).slice(0, KEEP).map(toStored).filter(Boolean);
+  const rows = (list || []).slice(0, KEEP_POLISHES).map(toStored).filter(Boolean);
   try { await run('readwrite', (st) => (rows.length ? st.put(rows, designId) : st.delete(designId))); } catch { /* private window, blocked storage */ }
 }
 

@@ -36,7 +36,7 @@ import { kitGroups } from '../../lib/customizer/kitColours';
 import TryLinkQr from './TryLinkQr';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { webAddress } from '../../lib/customizer/address';
-import { savePolishes, loadPolishes } from '../../lib/customizer/polishStore';
+import { savePolishes, loadPolishes, KEEP_POLISHES } from '../../lib/customizer/polishStore';
 import { requestPolish, logoDrift, inkAlpha, inventedMarks, recolouredMask, markAgreement, meanColour, requestParts, productBox, registerBoxes, panelColourMatch, instructedSpill } from '../../lib/customizer/polish';
 import { nearestAspect, padToAspect, hexToRgb, restoreMark } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
@@ -2427,7 +2427,7 @@ export default function CustomStudioPage() {
       const keep = document.createElement('canvas'); keep.width = W; keep.height = H;
       keep.getContext('2d').drawImage(img, 0, 0);
       const src = keep.toDataURL('image/jpeg', 0.92);
-      setPolishes((list) => [{ id: n, n, thumb, key, at: Date.now(), img, src, frame, warn, invented: inventedPx, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks, panels }, ...list].slice(0, 3));
+      setPolishes((list) => [{ id: n, n, thumb, key, at: Date.now(), img, src, frame, warn, invented: inventedPx, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks, panels }, ...list].slice(0, KEEP_POLISHES));
       setPickId(n);
       setShowAi(true);
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', recolour: recolour.length, exact: recolour.filter((r) => r.edge === 'exact').length, marks: marks.length, warn, agree: marks.length ? Math.min(...marks.map((m) => m.agree)) : null, panelsHeld: panels.filter((p) => !p.kept).length, note: !!polishNote.trim(), invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
@@ -2642,6 +2642,15 @@ export default function CustomStudioPage() {
    * the screen to the contact, and mails it after the talk). The picture as shown, full screen,
    * nothing else: the customer's name under it. Esc or a click closes.
    */
+  const polishStripRef = useRef(null);
+  const [polishStripOver, setPolishStripOver] = useState(false);
+  useEffect(() => {
+    const el = polishStripRef.current; if (!el) { setPolishStripOver(false); return undefined; }
+    const check = () => setPolishStripOver(el.scrollWidth > el.clientWidth + 2);
+    check();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : null; ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [polishes.length, polishBusy, realBusy, openSecs]); // the strip is only in the DOM with pictures and no run going
   const [present, setPresent] = useState(null); // { src, ratio } while open
   // A tablet has no Esc key: say what a tap does instead.
   const touchFirst = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
@@ -3639,21 +3648,29 @@ export default function CustomStudioPage() {
               {/* Kort custom-polish-keep-history skiva 2: the proposals as a strip (newest first) +
                   Min version. A click shows it, and the design it was made from comes with it. */}
               {polishes.length > 0 && !polishBusy && !realBusy && (
-                <div className="mt-2 flex items-stretch gap-1.5" data-custom-polish-toggle data-custom-polish-strip>
+                <div className="mt-2 flex items-stretch gap-1.5" data-custom-polish-toggle>
+                  {/* Every AI picture stays (Calle 2026-11-12: only three fitted, the first was gone):
+                      the strip scrolls, arrows step it when it overflows. Utkast stays put. */}
+                  {polishStripOver && <button type="button" className="px-1 text-[13px] text-[var(--fg-2)] hover:text-[var(--fg)]" aria-label={s.polishStripPrev} title={s.polishStripPrev}
+                    onClick={() => polishStripRef.current?.scrollBy({ left: -160, behavior: 'smooth' })} data-custom-polish-strip-prev>‹</button>}
+                  <div ref={polishStripRef} className="flex items-stretch gap-1.5 overflow-x-auto min-w-0 flex-1 [scrollbar-width:none]" data-custom-polish-strip>
                   {polishes.map((p) => {
                     const on = aiVisible && polish?.id === p.id;
                     return (
                       <button key={p.id} type="button" data-custom-polish-pick={p.id} aria-pressed={on}
                         title={s.polishPick.replace('{0}', p.n)} aria-label={s.polishPick.replace('{0}', p.n)}
-                        className={`relative rounded overflow-hidden border-2 ${on ? 'border-[var(--fg)]' : 'border-transparent opacity-80 hover:opacity-100'}`}
+                        className={`relative shrink-0 rounded overflow-hidden border-2 ${on ? 'border-[var(--fg)]' : 'border-transparent opacity-80 hover:opacity-100'}`}
                         onClick={() => { setPickId(p.id); setShowAi(true); setViewOld(p.key !== designKey ? p.id : null); }}>
-                        <img src={p.thumb} alt="" className="block h-12 w-auto" />
+                        <img src={p.thumb} alt="" className="block h-12 w-auto max-w-none" />
                         <span className="absolute left-0.5 bottom-0.5 text-[10px] leading-none px-1 py-0.5 rounded bg-[var(--bg)] text-[var(--fg)]">{p.n}</span>
                       </button>
                     );
                   })}
-                  <button type="button" data-custom-polish-pick="mine" aria-pressed={!aiVisible}
-                    className={`px-2 rounded border text-[11px] ${!aiVisible ? 'border-[var(--fg)] text-[var(--fg)]' : 'border-[var(--line)] text-[var(--fg-2)]'}`}
+                  </div>
+                  {polishStripOver && <button type="button" className="px-1 text-[13px] text-[var(--fg-2)] hover:text-[var(--fg)]" aria-label={s.polishStripNext} title={s.polishStripNext}
+                    onClick={() => polishStripRef.current?.scrollBy({ left: 160, behavior: 'smooth' })} data-custom-polish-strip-next>›</button>}
+                  <button type="button" data-custom-polish-pick="mine" aria-pressed={!aiVisible} title={s.polishShowMineTip}
+                    className={`shrink-0 px-2 rounded border text-[11px] ${!aiVisible ? 'border-[var(--fg)] text-[var(--fg)]' : 'border-[var(--line)] text-[var(--fg-2)]'}`}
                     onClick={() => { setShowAi(false); setViewOld(null); }}>{s.polishShowMine}</button>
                 </div>
               )}
