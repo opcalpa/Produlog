@@ -2783,6 +2783,42 @@ export default function CustomStudioPage() {
     } catch { setStatus(s.copyImageFailed); }
   };
   const canShare = typeof navigator !== 'undefined' && !!navigator.canShare;
+  // Fable-dom 2026-11-12 (Calle: "välja själv att bifoga sin putsade bild till eget email eller
+  // WhatsApp … standard Send via"): the picture chosen in the dialog, as a file, three ways.
+  const pickedBlob = (type = 'image/jpeg') => new Promise((resolve) => {
+    const src = sendPicture(); if (!src) { resolve(null); return; }
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0);
+      c.toBlob((b) => resolve(b), type, 0.92);
+    };
+    im.onerror = () => resolve(null);
+    im.src = src;
+  });
+  const sharePicked = async () => {
+    try {
+      // Once the page exists, the share sheet carries the link (the customer sees the page);
+      // before, the picture itself.
+      if (send?.url && navigator.share) { await navigator.share({ url: send.url, title: fileName('jpg').replace(/\.jpg$/, '') }); trackActivation(FUNNEL.CUSTOM_EXPORT, { how: 'share-link' }); return; }
+      const b = await pickedBlob(); if (!b) return;
+      const file = new File([b], fileName('jpg'), { type: 'image/jpeg' });
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); trackActivation(FUNNEL.CUSTOM_EXPORT, { how: 'share' }); }
+    } catch { /* the user closed the share sheet */ }
+  };
+  const copyPicked = async () => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pickedBlob('image/png') })]);
+      setSend((x) => ({ ...x, note: s.copiedImage }));
+      trackActivation(FUNNEL.CUSTOM_EXPORT, { how: 'copy' });
+    } catch { setSend((x) => ({ ...x, note: s.copyImageFailed })); }
+  };
+  const jpgPicked = async () => {
+    const b = await pickedBlob(); if (!b) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName('jpg'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    trackActivation(FUNNEL.CUSTOM_EXPORT, { how: 'jpg' });
+  };
+
   const shareImage = async () => {
     const b = await shownBlob('image/png'); if (!b) return;
     const file = new File([b], fileName('png'), { type: 'image/png' });
@@ -3861,6 +3897,14 @@ export default function CustomStudioPage() {
               <button type="button" className="pl-btn pl-btn-acid w-full" disabled={send.state === 'busy' || !sendPicture()} onClick={publishSend} data-custom-send-publish>
                 {send.state === 'busy' ? s.sendBusy : isDemo ? s.sendSignup : send.id ? s.sendUpdate : s.sendCopy}
               </button>
+              {/* Or just the picture, the sender's own way (mail, WhatsApp, …). Works in the demo too. */}
+              <p className="text-[11px] text-[var(--fg-3)] -mt-1" data-custom-send-file>
+                {s.sendFileOr}{' '}
+                {(canShare) && <><button type="button" className="underline hover:text-[var(--fg)]" onClick={sharePicked} data-custom-send-share>{s.sendFileShare}</button>{' · '}</>}
+                <button type="button" className="underline hover:text-[var(--fg)]" onClick={copyPicked} data-custom-send-copy>{s.sendFileCopy}</button>{' · '}
+                <button type="button" className="underline hover:text-[var(--fg)]" onClick={jpgPicked} data-custom-send-jpg>JPG</button>
+              </p>
+              {send.note && <p className="text-[11px] text-[var(--fg-2)]" role="status">{send.note}</p>}
               {send.state === 'failed' && <p className="text-[11px] text-red-500" role="status">{s.sendFailed}</p>}
               {send.url && send.state !== 'busy' && (
                 <div className="text-[11px] text-[var(--fg-2)] leading-snug" data-custom-send-done>

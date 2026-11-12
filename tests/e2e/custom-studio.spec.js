@@ -1372,6 +1372,10 @@ test('Visa för kunden visar skissen i helskärm, Skicka ligger bredvid, katalog
   await expect(dlg.locator('[data-custom-send-publish]')).toHaveText(/Registrera dig för att skicka|Sign up to send/); // the demo cannot send
   await dlg.locator('[data-custom-send-message]').fill('Här är skon i klubbens färger.');
   await expect(dlg.locator('[data-presentation-message]')).toHaveText('Här är skon i klubbens färger.');
+  // Or just the picture, the sender's own way: JPG of the CHOSEN picture, in the demo too.
+  await expect(dlg.locator('[data-custom-send-file]')).toContainText(/eller bara bilden|or just the picture/);
+  const [dl] = await Promise.all([page.waitForEvent('download'), dlg.locator('[data-custom-send-jpg]').click()]);
+  expect(dl.suggestedFilename()).toMatch(/\.jpg$/);
   await page.keyboard.press('Escape');
   await expect(dlg).toHaveCount(0);
   await topbar.getByRole('button', { name: /Mer: ladda ner|More: download/ }).click();
