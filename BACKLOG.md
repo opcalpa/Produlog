@@ -196,15 +196,12 @@ Mätt (syntetiskt, `restoreMark` med en 2 px omålad glipa 26 px från loggans m
 
 ---
 id: custom-area-material
-status: doing
+status: todo
 priority: P2
 tags: [custom, studio, ai, polish, material, fabian]
 created: 2026-11-12
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-12 13:15
 ---
 ## Material per del: byt tåhättan till lack, mocka eller grängat läder
-Rör: supabase/functions/_shared/recolour.js, src/components/customizer/CustomStudioPage.jsx, src/components/customizer/strings.js, tests/unit/recolour*.test.js
 
 **Calle 2026-11-12:** "i Gustavs fall vill jag pröva göra om skons Cap Toe till att få ett mer glansigt material, typ som en Lanvin sneaker classic patent shiny cap toe … typ som en ny egenskapsväljare bredvid Color som heter Material, som i dessa skofall skulle kunna växla mellan Leather, Suede, Glossy leather." Calle bifogade en lista med ett trettiotal material i fem grupper och rådet "group by finish, not just material".
 
@@ -236,6 +233,10 @@ Byggt: `zone.finish` (sju val i tre grupper: Slät = Slätt läder · Lack; Text
 ## ▶ Calles egen provkörning av studion 2026-11-12 (Fable-dom, fem kort)
 
 Calle byggde Djursholm-skon själv efter UX-rondens rättningar och lämnade fem iakttagelser med skärmbilder. Orsakerna är lästa i koden där det står "mätt".
+
+### Läge 2026-11-12
+Calle driftsätter custom-polish, sedan en riktig körning: Lack på tåhättan (Djursholm-skon)
+
 
 ---
 id: custom-show-and-send-is-the-main-act
