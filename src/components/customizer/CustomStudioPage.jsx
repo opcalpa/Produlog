@@ -46,10 +46,9 @@ import { trackActivation, FUNNEL } from '../../lib/activation';
 import { publishTryLink, publishPresentation, getShareStats } from '../../lib/shareCatalog';
 import PresentationView from '../share/PresentationView';
 import useGuestModal from '../../store/useGuestModal';
-import useProfileDrawer from '../../store/useProfileDrawer';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { supabase } from '../../lib/supabase';
-import { customTitle, pageLook, mailtoHref, mailHtml, mailText } from '../../lib/customizer/presentation';
+import { customTitle, pageLook, mailtoHref } from '../../lib/customizer/presentation';
 import { imageUrlsOf } from '../table/cellDisplay';
 
 /** The row's product photo: first image cell URL, else its library main image. */
@@ -293,6 +292,15 @@ function MoreMenu({ label, children, text = null, data = null }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** An icon button whose tooltip says what it does (Calle 2026-11-12: icons, not sentences). */
+function IconBtn({ label, onClick, data, children }) {
+  return (
+    <button type="button" title={label} aria-label={label} onClick={onClick} className="p-1.5 rounded hover:bg-[var(--bg-2)] hover:text-[var(--fg)]" {...(data ? { [data]: '' } : {})}>
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{children}</svg>
+    </button>
   );
 }
 
@@ -2686,19 +2694,9 @@ export default function CustomStudioPage() {
   const profileEmail = useProfileStore((st) => st.email);
   const replyTo = (profileEmail || '').trim() || send?.account || '';
   const titleRef = useRef(null);
+  const [editReply, setEditReply] = useState(false);
   const sendUrlNow = send?.url || '';
   const mailOpen = () => { if (!sendUrlNow) return; window.location.href = mailtoHref({ title: sendTitle, message: recipe.sendMessage, url: sendUrlNow }); trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'mail' }); };
-  const mailCopy = async () => {
-    if (!sendUrlNow || !send?.id) return;
-    const args = { title: sendTitle, message: recipe.sendMessage, url: sendUrlNow, imageUrl: `${window.location.origin}/share-image/${send.id}` };
-    try {
-      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([mailHtml(args)], { type: 'text/html' }), 'text/plain': new Blob([mailText(args)], { type: 'text/plain' }) })]);
-      setSend((x) => (x ? { ...x, note: s.sendMailCopied } : x));
-    } catch {
-      try { await navigator.clipboard.writeText(mailText(args)); setSend((x) => (x ? { ...x, note: s.sendMailCopied } : x)); } catch { /* blocked */ }
-    }
-    trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'mail-copy' });
-  };
   const sendPresentation = (src) => {
     const prof = useProfileStore.getState();
     const logo = typeof prof.brandLogo === 'string' && prof.brandLogo.length < 400000 ? prof.brandLogo : '';
@@ -2714,6 +2712,8 @@ export default function CustomStudioPage() {
       look: pageLook({ brandColors: prof.brandColors, headerFontFamily: useCatalogPageStore.getState().documentStyles?.headerFontFamily }),
     };
   };
+  // What the page says, without the picture's bytes: a changed field turns "Kopiera länk" into "Uppdatera".
+  const sendSig = send ? JSON.stringify([send.pick, sendTitle, sendTo, recipe.sendMessage || '', replyTo, customerName.trim()]) : '';
   /** The chosen picture at most 2000 px on its longest side, as a JPEG (it rides in the row). */
   const shrink = (src) => new Promise((resolve) => {
     const im = new Image();
@@ -2732,11 +2732,19 @@ export default function CustomStudioPage() {
     setSend((x) => ({ ...x, state: 'busy' }));
     try {
       const small = await shrink(src);
+      // Nothing changed since the last publish: just copy the link again.
+      if (send.id && send.url && send.sig === sendSig) {
+        try { await navigator.clipboard.writeText(send.url); } catch { /* the open icon still works */ }
+        setSend((x) => ({ ...x, state: 'sent', copied: true }));
+        setTimeout(() => setSend((x) => (x ? { ...x, copied: false } : x)), 2000);
+        return;
+      }
       const { id, url } = await publishPresentation(sendPresentation(small), { id: send.id || undefined });
       if (draft.id) rememberSendLink(draft.id, id);
       let copied = false;
       try { await navigator.clipboard.writeText(url); copied = true; } catch { /* the link stays visible */ }
-      setSend((x) => ({ ...x, state: 'sent', id, url, copied }));
+      setSend((x) => ({ ...x, state: 'sent', id, url, copied, sig: sendSig }));
+      if (copied) setTimeout(() => setSend((x) => (x ? { ...x, copied: false } : x)), 2000);
       trackActivation(FUNNEL.CUSTOM_PRESENTATION_PUBLISHED, { picture: send.pick === 'draft' ? 'draft' : 'ai', message: !!(recipe.sendMessage || '').trim(), update: !!send.id });
     } catch { setSend((x) => ({ ...x, state: 'failed' })); }
   };
@@ -4011,38 +4019,40 @@ export default function CustomStudioPage() {
                   onChange={(e) => { const v = e.target.value.slice(0, 400); setRecipe((r) => ({ ...r, sendMessage: v || undefined })); }}
                   className="w-full text-[12px] px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] resize-none" />
               </label>
-              <p className="text-[11px] text-[var(--fg-3)] -mt-1 truncate" data-custom-send-reply-to>
-                {replyTo ? s.sendReplyTo.replace('{0}', replyTo) : s.sendReplyNone}{' · '}
-                <button type="button" className="underline hover:text-[var(--fg)]" onClick={() => useProfileDrawer.getState().openProfile()}>{s.sendReplyChange}</button>
-              </p>
+              {/* Kort custom-share-dialog-icons (Calle 2026-11-12: "låt ikoner tala för sig själva"): the reply
+                  address is the link you click to change it; one button; the rest are icons with tooltips. */}
+              <div className="text-[11px] text-[var(--fg-3)] -mt-1 flex items-center gap-1 min-w-0" data-custom-send-reply-to>
+                <span className="shrink-0">{s.sendReplyTo}</span>
+                {editReply ? (
+                  <input autoFocus type="email" defaultValue={replyTo} placeholder="namn@foretag.se" data-custom-send-reply-input
+                    onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); setEditReply(false); } }}
+                    onBlur={(e) => { const v = e.target.value.trim(); if (v !== replyTo) useProfileStore.getState().setField('email', v); setEditReply(false); }}
+                    className="flex-1 min-w-0 text-[11px] px-1.5 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
+                ) : (
+                  <button type="button" className="min-w-0 truncate underline decoration-dotted underline-offset-2 text-[var(--fg-2)] hover:text-[var(--fg)]" title={s.sendReplyEdit}
+                    onClick={() => setEditReply(true)} data-custom-send-reply-edit>{replyTo || s.sendReplyNone}</button>
+                )}
+              </div>
               <button type="button" className="pl-btn pl-btn-acid w-full" disabled={send.state === 'busy' || !sendPicture()} onClick={publishSend} data-custom-send-publish>
-                {send.state === 'busy' ? s.sendBusy : isDemo ? s.sendSignup : send.id ? s.sendUpdate : s.sendCopy}
+                {send.state === 'busy' ? s.sendBusy : isDemo ? s.sendSignup : send.copied ? s.sendCopiedShort : send.id && sendSig !== send.sig ? s.sendUpdate : s.sendCopy}
               </button>
-              {/* Or just the picture, the sender's own way (mail, WhatsApp, …). Works in the demo too. */}
-              <p className="text-[11px] text-[var(--fg-3)] -mt-1" data-custom-send-file>
-                {s.sendFileOr}{' '}
-                {(canShare) && <><button type="button" className="underline hover:text-[var(--fg)]" onClick={sharePicked} data-custom-send-share>{s.sendFileShare}</button>{' · '}</>}
-                <button type="button" className="underline hover:text-[var(--fg)]" onClick={copyPicked} data-custom-send-copy>{s.sendFileCopy}</button>{' · '}
-                <button type="button" className="underline hover:text-[var(--fg)]" onClick={jpgPicked} data-custom-send-jpg>JPG</button>
-              </p>
+              <div className="flex items-center gap-0.5 -mt-1 text-[var(--fg-2)]" data-custom-send-icons>
+                {send.url && <IconBtn label={s.sendMailOpen} onClick={mailOpen} data="data-custom-send-mail-open"><path d="M3 5.5h14v9H3z" /><path d="M3.5 6l6.5 5 6.5-5" /></IconBtn>}
+                {canShare && <IconBtn label={s.sendFileShare} onClick={sharePicked} data="data-custom-send-share"><path d="M10 3v10M6.5 6.5L10 3l3.5 3.5M5 10v6.5h10V10" /></IconBtn>}
+                <IconBtn label={s.sendFileCopy} onClick={copyPicked} data="data-custom-send-copy"><rect x="7" y="7" width="10" height="10" rx="1.5" /><path d="M13 7V4.5A1.5 1.5 0 0011.5 3h-7A1.5 1.5 0 003 4.5v7A1.5 1.5 0 004.5 13H7" /></IconBtn>
+                <IconBtn label={s.sendFileJpg} onClick={jpgPicked} data="data-custom-send-jpg"><path d="M10 3v10M6 9l4 4 4-4M4 16.5h12" /></IconBtn>
+                {send.url && send.state !== 'busy' && <TryLinkQr url={send.url} s={s} compact />}
+                {send.url && send.state !== 'busy' && (
+                  <a href={send.url} target="_blank" rel="noopener noreferrer" title={s.sendOpen} aria-label={s.sendOpen} className="p-1.5 rounded hover:bg-[var(--bg-2)] hover:text-[var(--fg)]" data-custom-send-open>
+                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M11 3h6v6M17 3l-8 8M15 12v4.5H3.5V5H8" /></svg>
+                  </a>
+                )}
+                {send.opens != null && (
+                  <span className="ml-auto flex items-center gap-1 text-[11px] text-[var(--fg-3)] tabular-nums" title={s.sendOpens.replace('{0}', send.opens)} data-custom-send-opens><Eye size={14} />{send.opens}</span>
+                )}
+              </div>
               {send.note && <p className="text-[11px] text-[var(--fg-2)]" role="status">{send.note}</p>}
               {send.state === 'failed' && <p className="text-[11px] text-red-500" role="status">{s.sendFailed}</p>}
-              {send.url && send.state !== 'busy' && (
-                <div className="text-[11px] text-[var(--fg-2)] leading-snug" data-custom-send-done>
-                  {send.copied && <p className="mb-1">{s.sendCopied}</p>}
-                  <div className="flex gap-2 items-center">
-                    <input readOnly value={send.url} onFocus={(e) => e.target.select()} className="flex-1 min-w-0 text-[11px] px-1.5 py-1 rounded border border-[var(--line)] bg-[var(--bg-2)]" data-custom-send-url />
-                    <a href={send.url} target="_blank" rel="noopener noreferrer" className="underline shrink-0">{s.sendOpen}</a>
-                  </div>
-                  <p className="mt-1.5" data-custom-send-mail>
-                    <button type="button" className="underline hover:text-[var(--fg)]" onClick={mailOpen} data-custom-send-mail-open>{s.sendMailOpen}</button>{' · '}
-                    <button type="button" className="underline hover:text-[var(--fg)]" onClick={mailCopy} data-custom-send-mail-copy>{s.sendMailCopy}</button>
-                  </p>
-                  {send.opens != null && <p className="mt-1 text-[var(--fg-3)]" data-custom-send-opens>{s.sendOpens.replace('{0}', send.opens)}</p>}
-                  {/* At the fair: the contact scans the page with their phone. */}
-                  <TryLinkQr url={send.url} s={s} />
-                </div>
-              )}
             </div>
           </div>
         </div>

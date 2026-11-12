@@ -1480,7 +1480,14 @@ test('Helskärm visar skissen, Dela ligger bredvid, katalogen under ⋯', async 
   await expect(gate).toHaveCount(0);
   await expect(dlg).toBeVisible();
   // Or just the picture, the sender's own way: JPG of the CHOSEN picture, in the demo too.
-  await expect(dlg.locator('[data-custom-send-file]')).toContainText(/eller bara bilden|or just the picture/);
+  // Calle 2026-11-12: icons with tooltips, no sentences under the button; the reply address is the link to change it.
+  await expect(dlg.locator('[data-custom-send-icons] [data-custom-send-copy]')).toHaveAttribute('title', /Kopiera bilden|Copy the picture/);
+  await expect(dlg.locator('[data-custom-send-file], [data-custom-send-url]')).toHaveCount(0);
+  await dlg.locator('[data-custom-send-reply-edit]').click();
+  await dlg.locator('[data-custom-send-reply-input]').fill('hej@pinehollow.example');
+  await dlg.locator('[data-custom-send-reply-input]').press('Enter');
+  await expect(dlg.locator('[data-custom-send-reply-edit]')).toHaveText('hej@pinehollow.example');
+  await expect(dlg.locator('[data-presentation-reply]')).toHaveAttribute('role', 'presentation');
   const [dl] = await Promise.all([page.waitForEvent('download'), dlg.locator('[data-custom-send-jpg]').click()]);
   expect(dl.suggestedFilename()).toMatch(/\.jpg$/);
   await page.keyboard.press('Escape');

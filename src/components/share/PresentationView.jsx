@@ -43,7 +43,7 @@ export default function PresentationView({ p, id = '', preview = false, onReply,
   const headFont = font ? { fontFamily: `'${font}', system-ui, sans-serif` } : undefined;
   const madeHref = `https://getprodulog.com/?ref=share${id ? `&sid=${encodeURIComponent(id)}` : ''}`;
   return (
-    <div className={`${preview ? 'h-full' : 'min-h-screen'} w-full text-white flex flex-col items-center`} style={{ background: p?.look?.bg || '#0d0d0f' }} data-presentation>
+    <div className={`${preview ? 'min-h-full' : 'min-h-screen'} w-full text-white flex flex-col items-center`} style={{ background: p?.look?.bg || '#0d0d0f' }} data-presentation>
       <header className="w-full px-5 sm:px-8 pt-7 pb-5 flex justify-center">
         {p?.from?.logo
           ? <img src={p.from.logo} alt={brand} className="h-7 w-auto max-w-[180px] object-contain" style={{ filter: p.from.logoOnDark ? 'none' : 'brightness(0) invert(1)' }} data-presentation-logo />
