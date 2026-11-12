@@ -195,6 +195,25 @@ created: 2026-11-12
 Mätt (syntetiskt, `restoreMark` med en 2 px omålad glipa 26 px från loggans mitt, AI-bilden jämnt röd): grönkanalen över glipan blev 157/137 där AI:n hade 18 = den ljusa linjen, hypotes 1 bekräftad i mekanismen. Fix: `markSurface(areaMasks, ink)` (paint.js) = ytan loggan sitter på (vilka färgade ytor som täcker pixeln; flest röster under bläcket; krympt 2 px); `restoreMark(..., { within })` nollar lappen utanför, vårt bläck alltid kvar; ringen som mäter AI:ns färg mäts bara på samma yta. `polishNow` skickar ytorna för alla synliga icke-logga-lager. Enhetstest: glipan blir AI:ns pixlar, loggan vår, AI:ns ring runt loggan borta på loggans egen yta. Kvar: provat bara syntetiskt; nästa riktiga körning på Djursholm-skon visar det.
 
 ---
+id: custom-polish-default-without-prompt-reflection
+status: todo
+priority: P1
+tags: [custom, studio, ai, polish, reflektion, fabian, ux]
+created: 2026-11-12
+---
+## Reflektion (Fable): standardvägen utan egen prompt är "värdelös" jämfört med Calles egen prompt
+
+**Calle 2026-11-12:** "vill liksom inte kräva av användarna att de ska vara promptmasters för att lyckas med detta, men om det krävs, så måste vi ha guidade steg för steg process som frågar på smart sätt vad användaren vill framhäva eller beskriva om olika detaljer eller material som sticker ut (universellt, för många olika typer av produkter). Nu testade jag helt utan custom prompt och den blev ärligt talat värdelös jämfört med senaste med custom … när man tittar på kanterna mot skosnörena och hur platt cap toe känns."
+
+**Underlag (två körningar, samma design, Djursholm-skon, 2K, custom-polish v12):**
+- 13.26 MED egen prompt: "make shoe realistic with lanvin patented glossy cap toe, suede heel detail, and keeping crossings between materials and new patches natural" → blank lack på tåhättan, grängat läder, loggan tryckt, naturliga övergångar.
+- 13.31 UTAN egen prompt (materialraden; oklart om Lack var vald på tåhättan) → tåhättan platt mörkröd utan glans, platta skarpa kanter mot snörena.
+
+**Hypotes (ej mätt):** standardprompten (`recolourPrompt`) är en RETUSCH-instruktion ("keep EVERYTHING else exactly", "recolour ONLY these parts"), Calles är en FÖRVANDLINGS-instruktion ("make shoe realistic … natural crossings"). Modellen gör det den blir tillsagd.
+
+**Frågor att döma:** (1) Ska standarden själv vara "gör den verklig" med delarna som underlag, i stället för retusch? Vad förlorar vi (märket, utsnittet, färgerna: allt grindarna skyddade)? (2) Guidad fråga vs smart standard: vilka 2–3 frågor fungerar för alla produkter (sko, väska, plagg, mugg), och var i flödet (före AI-knappen, på delen, efter första svaret som "vad ska bli bättre?")? (3) Ska AI:n själv föreslå material per del (custom-parts ser redan material) så användaren bara säger ja? (4) Mätning: samma design, A = dagens standard, B = förvandlingsprompt med samma delar, C = Calles prompt; domaren parvis.
+
+---
 id: custom-area-material
 status: todo
 priority: P2
