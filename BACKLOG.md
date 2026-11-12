@@ -97,6 +97,29 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 ## ▶ Calles andra provkörning 2026-11-12 (Fable-dom, två kort)
 
 ---
+id: custom-ai-picture-never-replaces-the-design
+status: todo
+priority: P1
+tags: [custom, studio, ai, polish, data-loss, ux]
+created: 2026-11-12
+---
+## Ett klick på ett gammalt AI-förslag skriver över designen man arbetar med
+
+**Calle 2026-11-12 (skärmbild: röd sko, AI-förslag 2 och 1, "My version"):** "jag gjorde massa ändringar på designen nu, la till en custom instruktion för AI, och det låg några AI-förslag sedan tidigare, och då hoppades min design över … jag kommer inte tillbaka till den längre, utan bara från ursprungligt AI-förslag och de layers som fanns då?! … viktigast är att allra senaste modifikationen med layers och dess egenskaper alltid finns kvar, nu tappade jag den."
+
+**Mätt i koden:** klick på en ruta i remsan med AI-förslag kör `patch(() => structuredClone(p.recipe))` när förslaget gjordes av en äldre design (`CustomStudioPage.jsx`, `data-custom-polish-pick`, kort `custom-polish-keep-history` skiva 2: "the design it was made from comes with it"). Hela designen byts alltså mot den gamla, utan fråga och utan besked. "Min version" visar sedan den gamla designen, eftersom den nu ÄR designen. Bytet är ett ångra-steg (⌘Z, högst HISTORY_LIMIT steg, bara tills sidan laddas om), men utkastet sparas över efter 0,8 s, så efter en omladdning är den nya designen borta. Det här är ett fel i den domen, inte ett handhavandefel.
+
+**Dom:**
+1. **Ett klick på ett AI-förslag visar bilden. Det ändrar aldrig designen.** Lagren, färgerna och inställningarna är alltid den senaste designen, oavsett vilken bild som visas.
+2. **"Min version" heter "Min design nu"** och visar alltid den senaste designen.
+3. **Ett förslag gjort av en äldre design säger det**, under remsan: "Den här AI-bilden gjordes av en tidigare version av designen." Bredvid står knappen "Gå tillbaka till den versionen". Den byter designen, visar "Designen byttes till versionen bakom AI-bild 1 · Ångra" på bilden, och är ett ångra-steg. Det är samma väg som `polishRestore` redan är för en inaktuell bild; den ska vara den ENDA vägen som byter design.
+4. **Säkerhetsnät före bytet i punkt 3:** den design som ersätts sparas som en egen skiss i Mina skisser ("<namn> före byte, <klockslag>"), så att den finns kvar också efter en omladdning. Högst en sådan per design; en ny ersätter den gamla.
+5. Äldre versioner av designen sparas inte per AI-bild utöver det som redan finns (`p.recipe`). Calle: "kanske onödigt".
+
+**Done:** ändra en design som har två gamla AI-förslag, klicka på båda förslagen och på Min design nu: lagren är oförändrade hela tiden. e2e låser det.
+**End user:** att titta på en gammal AI-bild ändrar aldrig det du jobbar med. Vill du gå tillbaka till en äldre version trycker du på en knapp som säger just det, och den nya finns kvar i Mina skisser.
+
+---
 id: custom-layer-delete-and-redraw
 status: done
 priority: P1
