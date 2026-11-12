@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cleanRecolour, recolourPrompt } from '../../supabase/functions/_shared/recolour.js';
+import { cleanRecolour, recolourPrompt, SEAM_RULE } from '../../supabase/functions/_shared/recolour.js';
 
 describe('färg som instruktion (kort custom-polish-colour-as-instruction)', () => {
   it('keeps valid parts, lowercases hex, drops junk and duplicates', () => {
@@ -104,5 +104,13 @@ describe('material per del (kort custom-area-material)', () => {
   });
   it('without a material the prompt is as before', () => {
     expect(recolourPrompt([{ part: 'quarter', hex: '#6d1f2b' }])).toContain('The parts change like a real dyed material');
+  });
+  // Kort custom-ai-colours-only-what-was-drawn (ux-rond 2026-11-12b): a part with no seam in the photo got
+  // a whole invented panel. Mätt after the rule: 3/3 on the example shoe without one (tour-seam).
+  it('a whole part or a material change carries the seam rule; an exact shape alone does not need it', () => {
+    expect(recolourPrompt([{ part: 'Hälkappa bak', hex: '#1f3a5f' }])).toContain(SEAM_RULE);
+    expect(recolourPrompt([{ part: 'Toe cap', material: 'patent' }])).toContain(SEAM_RULE);
+    expect(recolourPrompt([{ part: 'Sidan', hex: '#1f3a5f', edge: 'exact' }])).not.toContain(SEAM_RULE);
+    expect(SEAM_RULE).toMatch(/Never add a seam, panel/);
   });
 });

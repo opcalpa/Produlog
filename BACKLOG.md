@@ -280,12 +280,15 @@ Testaren (arbetshästen, riktig mus i Calles Chrome) körde uppdraget `2026-11-1
 
 ---
 id: custom-ai-colours-only-what-was-drawn
-status: todo
+status: doing
 priority: P1
 tags: [custom, studio, ai, ux-rond, fabian]
 created: 2026-11-12
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-12 15:20
 ---
 ## AI-bilden färgar bara det som är ritat: ingen påhittad panel, och ett klick tillbaka när den ändå gör det
+Rör: supabase/functions/_shared/recolour.js, tests/unit, tools
 
 **Syntes (ux-rond 2026-11-12b, bild 02, 11, 13, 29, 30):** exempelskon, bara Hälflik satt till lack. AI-bilden gav lack på hälfliken men också en hel marinblå mockapanel runt loggan och en lackrand längs kragen. I skissen är panelen vit; "Hälkappa bak" är en 12 px bred remsa. Klick på panelen markerar "Hela produkten", så den går inte att rätta.
 
@@ -300,17 +303,21 @@ created: 2026-11-12
 **Done:** 3 körningar på exempelskon utan påhittad panel; raden och knappen syns när svaret ändå färgar för mycket; inget veto.
 **End user:** bilden kunden får visar skon du ritade. Hittar AI:n på en färgad del säger studion det och du rättar med ett klick, i stället för att stå med en bild du inte kan laga.
 
+
+### Läge 2026-11-12 (produlog-e6, Opus): byggt, edge-funktionen väntar på Calles deploy
+1. `SEAM_RULE` i `recolourPrompt` (efter kartraden, när en hel del eller ett material skickas). Enhetstest.
+2. Mätt med studions äkta indata (fångad ur Chrome, exakt testarens läge: Hälflik lack + Hälkappa bak navy, `evals/custom-real/shots/tour-seam/`): nano-banana-pro 3/3 utan påhittad panel, remsan smal, ingen kragrand. `edge: 'print'` på exemplet behövdes inte.
+3. Per del i putsen: efterfrågad färg UTANFÖR alla ritade ytor och märken / delens yta (`overflow`, i `__produlogLastPolish`). Mätt lokalt: bra svar 0,2–0,6, påmålad panel 8,9 (grannen Hälflik 2,9) → `OVERFLOW_LIMIT = 3`. Över gränsen: raden "AI:n färgade mer än du ritade på X." + "Gör om med bara min form (≈25 s)" (Kant = Tryckt på de delarna, ett ångrasteg, sedan putsen). Inget veto.
+4. e2e "AI:n som färgar mer än du ritade…" (stubbat svar med påmålad panel → raden, Gör om → `edge: exact` skickas, raden borta).
+**Kvar:** Calle kör `supabase functions deploy custom-polish` (prompten ligger i `_shared/recolour.js`, delad); sedan done.
 ---
 id: custom-send-dialog-holds
-status: doing
+status: done
 priority: P1
 tags: [custom, studio, growth, ux-rond, fabian]
 created: 2026-11-12
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-12 15:08
 ---
 ## Skickadialogen: registreringsrutan syns, och meddelandet ligger kvar
-Rör: CustomStudioPage.jsx, GuestSignupModal.jsx, strings.js, tests/e2e
 
 **Syntes (bild 22; 18, 20, 21):** (a) "Registrera dig för att skicka" gör inget synligt i demot. (b) Meddelandet till kunden är tomt efter Esc och Skicka igen; kundnamnet ligger kvar.
 
@@ -353,15 +360,12 @@ created: 2026-11-12
 
 ---
 id: custom-send-or-show-says-which
-status: doing
+status: todo
 priority: P2
 tags: [custom, studio, ui, ux-rond, fabian]
 created: 2026-11-12
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-12 15:10
 ---
 ## Översta radens två knappar heter "Dela" och "Helskärm" (universella ord, inte användningsfall)
-Rör: CustomStudioPage.jsx, strings.js, tests/e2e
 
 **Syntes (ux-rond 2026-11-12b, bild 01, 02):** översta raden har "Send" (linje) och "Show the customer" (fylld, lime). Testaren visste inte vilken som skickar.
 
@@ -381,6 +385,10 @@ Rör: CustomStudioPage.jsx, strings.js, tests/e2e
 
 ### Läge 2026-11-12 (produlog-e6, Opus): byggt
 "Dela"/"Share" fylld längst till höger, "Helskärm"/"Full screen" linje med tooltip; dialogens rubrik "Dela", demots knapp "Registrera dig för att dela". Fästen orörda. Antal knappar i raden oförändrat (2). Kvar: punkt 3, svepet över studions övriga knappnamn (lista till Calle). Obs: dialogen har nu "Dela" som rubrik och "Dela …" i raden "eller bara bilden"; ta med i svepet.
+
+### Läge 2026-11-12
+punkt 3: svepet över studions knappnamn
+
 
 ---
 id: custom-ux-rond-2026-11-12b-smaskav

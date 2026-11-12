@@ -593,6 +593,68 @@ test('Hela produkten går att rätta: sudda bort skuggan, receptet minns, Ta bor
   await expect.poll(async () => (await recipe()).productZone?.strokes?.length).toBe(0);
 });
 
+// Kort custom-ai-colours-only-what-was-drawn (ux-rond 2026-11-12b): an AI answer that colours a whole panel
+// past a part with no seam says so in one line, and "Gör om med bara min form" runs again with that part as
+// exactly its shape. The first answer paints the asked navy far past Hälkappa bak; the second is the map.
+test('AI:n som färgar mer än du ritade säger det, och gör om med bara din form', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  const sent = [];
+  await page.route(/functions\/v1\/custom-polish/, async (route) => {
+    const body = JSON.parse(route.request().postData() || '{}');
+    sent.push(body.recolour || []);
+    let image = body.originalBase64;
+    if (sent.length === 1) {
+      image = await page.evaluate((src) => new Promise((resolve) => {
+        const im = new Image();
+        im.onload = () => {
+          const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+          const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+          x.fillStyle = '#1f3a5f'; x.fillRect(c.width * (275 / 1638), c.height * (940 / 2048), c.width * (300 / 1638), c.height * (170 / 2048));
+          resolve(c.toDataURL('image/png'));
+        };
+        im.src = src;
+      }), body.originalBase64);
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ image, model: 'mock' }) });
+  });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.endsWith('pl-custom-studio-v1'));
+    const r = JSON.parse(localStorage.getItem(k));
+    const g = document.createElement('canvas'); g.width = 8; g.height = 8;
+    const ctx = g.getContext('2d'); ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, 8, 8);
+    r.zones.forEach((z) => { z.aiFrom = 'make-real'; });
+    r.surface = { ...(r.surface || {}), depth: g.toDataURL('image/png') };
+    localStorage.setItem(k, JSON.stringify(r));
+  });
+  await page.reload();
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+
+  await page.getByRole('button', { name: /^(Gör den riktig|Make it real)/ }).click();
+  await page.locator('[data-custom-make-real]').click();
+  const line = page.locator('[data-custom-polish-overflow]');
+  await expect(line).toBeVisible({ timeout: 30_000 });
+  await expect(line).toContainText('Hälkappa bak');
+  expect(sent[0].find((r) => r.part === 'Hälkappa bak')?.edge).toBe('part');
+
+  await line.locator('[data-custom-polish-overflow-redo]').click();
+  await expect.poll(() => sent.length, { timeout: 30_000 }).toBe(2);
+  expect(sent[1].find((r) => r.part === 'Hälkappa bak')?.edge).toBe('exact');
+  await expect(page.locator('[data-custom-polish-pick="2"]')).toBeVisible({ timeout: 30_000 });
+  await expect(line).toHaveCount(0); // the map as answer: nothing past the drawing
+});
+
 // Kort custom-polish-keep-history skiva 1 (Calle 2026-11-10: "försvinner AI-jobbet då?"): att
 // klicka på en yta behåller AI-bilden; en ändring döljer den MED en rad, och "Tillbaka till
 // AI-bilden" tar fram den igen som ett steg ⌘Z kan ångra. Putsen svarar med kartan (ingen kvot).

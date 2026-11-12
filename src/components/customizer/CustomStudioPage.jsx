@@ -435,6 +435,8 @@ const NOTE_GUARDED = /\b(crop(s|ped)?|reframe|frame|background|backdrop|logos?|e
 export const noteDropped = (note) => String(note || '').split(/(?<=[.!?])\s+/).some((x) => NOTE_GUARDED.test(x));
 /** The map-only colour of an unnamed area that changes material and has no colour of its own. */
 export const MATERIAL_MARK = '#ff00ff';
+/** Kort custom-ai-colours-only-what-was-drawn: the asked colour outside every drawn area, as a multiple of the part's area. */
+export const OVERFLOW_LIMIT = 3; // mätt 2026-11-12: bra svar 0,2–0,6, påhittad panel 8,9 (grannen 2,9)
 export function recolourList(recipe, colours) {
   const byZone = new Map();
   for (const l of colours) byZone.set(l.zone, l);
@@ -2408,6 +2410,22 @@ export default function CustomStudioPage() {
         : new Uint8Array(W * H);
       const logoW = Math.max(0, ...logos.map((l) => l.width || 0));
       const inkGrown = logoW ? featherMask(growMask(inkA, W, H, Math.round(logoW * 0.12)), W, H, 2) : inkA;
+      // Kort custom-ai-colours-only-what-was-drawn (ux-rond 2026-11-12b): the asked colour carried far past
+      // a part with no seam is an invented panel, not the instruction done. Measured, never a veto: per part
+      // sent as a whole part, the asked colour OUTSIDE every drawn area and the marks, against the part's own area.
+      const overflow = [];
+      if (recolour.length) {
+        const drawn = new Uint8Array(W * H);
+        for (const l of colours) { const zm = cache.zone(zoneById(recipe, l.zone) || productZoneOf(recipe)).mask; for (let p = 0; p < zm.length; p++) if (zm[p] > 127) drawn[p] = 1; }
+        for (const l of colours) {
+          const z = zoneById(recipe, l.zone); if (!z || (z.edge === 'print' && !z.finish)) continue;
+          const zm = cache.zone(z).mask; const area = count(zm); if (!area) continue;
+          const own = instructedSpill(theirs, [{ mask: zm, rgb: hexToRgb(l.color) }], W, H, { reach: Math.round(Math.max(W, H) * 0.1), shadowReach: Math.round(Math.max(W, H) * 0.01) });
+          let out = 0; for (let p = 0; p < own.length; p++) if (own[p] && !drawn[p] && inkGrown[p] < 128) out++;
+          const ratio = Math.round((out / area) * 10) / 10;
+          overflow.push({ zone: z.id, name: z.name || '', ratio, over: ratio > OVERFLOW_LIMIT, canExact: !z.finish });
+        }
+      }
       for (let p = 0; p < known.length; p++) { if (spill[p]) known[p] = 255; if (inkGrown[p] > known[p]) known[p] = inkGrown[p]; }
       // Where nobody drew (ours = the photo), did the AI change a colour?
       const productMask = cache.zone(productZoneOf(recipeRef.current)).mask;
@@ -2447,7 +2465,7 @@ export default function CustomStudioPage() {
       // Kort custom-make-real-box-earns-every-word: only the mark measure warns, on the picture it is about.
       const warn = marks.some((m) => m.agree < MARK_AGREE && !m.restored);
       // Diagnostic (window.__produlogLastPolish): the measures, counted, none applied.
-      try { window.__produlogLastPolish = { ...(window.__produlogLastPolish || {}), gates: { spill: count(spill), recoloured, invented: inventedPx, held }, marks, panels, warn, restored }; } catch { /* diagnostics only */ }
+      try { window.__produlogLastPolish = { ...(window.__produlogLastPolish || {}), gates: { spill: count(spill), recoloured, invented: inventedPx, held }, marks, panels, warn, restored, overflow }; } catch { /* diagnostics only */ }
       const img = canvasOf(theirs);
       // Kort custom-polish-keep-history skiva 1: the design the finish was made from, so an
       // edit afterwards hides the AI picture but never loses it ("Tillbaka till AI-bilden").
@@ -2460,7 +2478,7 @@ export default function CustomStudioPage() {
       const keep = document.createElement('canvas'); keep.width = W; keep.height = H;
       keep.getContext('2d').drawImage(img, 0, 0);
       const src = keep.toDataURL('image/jpeg', 0.92);
-      setPolishes((list) => [{ id: n, n, thumb, key, at: Date.now(), img, src, frame, warn, invented: inventedPx, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks, panels }, ...list].slice(0, KEEP_POLISHES));
+      setPolishes((list) => [{ id: n, n, thumb, key, at: Date.now(), img, src, frame, warn, invented: inventedPx, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks, panels, overflow: overflow.filter((o) => o.over) }, ...list].slice(0, KEEP_POLISHES));
       setPickId(n);
       setShowAi(true);
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', recolour: recolour.length, exact: recolour.filter((r) => r.edge === 'exact').length, marks: marks.length, warn, agree: marks.length ? Math.min(...marks.map((m) => m.agree)) : null, panelsHeld: panels.filter((p) => !p.kept).length, note: !!polishNote.trim(), invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
@@ -2478,6 +2496,12 @@ export default function CustomStudioPage() {
    * the product's shape is read, patterns and logos follow it, then the AI finish.
    * Everything before the finish is ONE undo step.
    */
+  /** Kort custom-ai-colours-only-what-was-drawn: these parts as exactly their shape (Kant = Tryckt, one undo step), then the finish again. */
+  const redoJustMyShape = (zoneIds) => {
+    patch((r) => { for (const z of r.zones) if (zoneIds.includes(z.id) && !z.finish) z.edge = 'print'; return r; });
+    trackActivation(FUNNEL.CUSTOM_AI_ZONE, { kind: 'overflow-redo', parts: zoneIds.length });
+    polishNow();
+  };
   const [realBusy, setRealBusy] = useState(false);
   const makeReal = async () => {
     const cache = cacheRef.current;
@@ -3823,6 +3847,16 @@ export default function CustomStudioPage() {
                   <button type="button" data-custom-polish-pick="mine" aria-pressed={!aiVisible} title={s.polishShowMineTip}
                     className={`shrink-0 px-2 rounded border text-[11px] ${!aiVisible ? 'border-[var(--fg)] text-[var(--fg)]' : 'border-[var(--line)] text-[var(--fg-2)]'}`}
                     onClick={() => { setShowAi(false); setViewOld(null); }}>{s.polishShowMine}</button>
+                </div>
+              )}
+              {/* Kort custom-ai-colours-only-what-was-drawn: only when the shown AI picture coloured past what was drawn. */}
+              {aiVisible && polish?.overflow?.length > 0 && !polishBusy && !realBusy && (
+                <div className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug" data-custom-polish-overflow>
+                  <p>{s.polishOverflow.replace('{0}', polish.overflow.map((o) => o.name || s.polishOverflowPart).join(', '))}</p>
+                  {polish.overflow.some((o) => o.canExact) && (
+                    <button type="button" className="pl-btn pl-btn-sm pl-btn-line mt-1" disabled={aiBusy}
+                      onClick={() => redoJustMyShape(polish.overflow.filter((o) => o.canExact).map((o) => o.zone))} data-custom-polish-overflow-redo>{s.polishOverflowRedo}</button>
+                  )}
                 </div>
               )}
               {/* Kort custom-polish-keep-history skiva 1: an edit after the finish hid the AI

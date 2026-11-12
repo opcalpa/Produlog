@@ -50,6 +50,9 @@ export function cleanRecolour(raw) {
 }
 
 /** The prompt for a photo (image 1, with the customer's marks on it) + a colour map (image 2). */
+/** Kort custom-ai-colours-only-what-was-drawn: the guard against invented panels (exported for the test). */
+export const SEAM_RULE = 'A seam only counts if image 1 shows it. Where image 1 shows no seam or edge near a part\'s shape on the map, the shape on the map IS the edge. Never add a seam, panel, stitch line, stripe or trim that image 1 does not have.';
+
 export function recolourPrompt(list, { marks = false } = {}) {
   const coloured = list.filter((r) => r.hex);
   const whole = coloured.filter((r) => r.edge !== 'exact');
@@ -59,6 +62,9 @@ export function recolourPrompt(list, { marks = false } = {}) {
     lines.push(`Recolour ONLY these parts of the product: ${whole.map(({ part, hex }) => `${part} to ${hex}`).join('; ')}.`);
     lines.push('Image 2 is a rough map of where each of these colours goes. The colour fills the whole part the map touches and ends at that part\'s own seams and edges; the map\'s edges are NOT the colour\'s edges, and its flat colour is NOT the finish. Never copy image 2\'s flat look.');
   }
+  // Kort custom-ai-colours-only-what-was-drawn (ux-rond 2026-11-12b): with no seam in the photo the
+  // model invented a whole panel to fit the part's name. A seam only counts where image 1 shows it.
+  if (whole.length || list.some((r) => r.material)) lines.push(SEAM_RULE);
   for (const { part, hex } of exact) {
     lines.push(`Paint ONLY the exact shape image 2 shows for ${part}, in ${hex}, as a painted or dyed patch with the shape's own edge; do not extend it to the rest of the part.`);
   }
