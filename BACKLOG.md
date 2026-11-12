@@ -196,12 +196,15 @@ Mätt (syntetiskt, `restoreMark` med en 2 px omålad glipa 26 px från loggans m
 
 ---
 id: custom-area-material
-status: todo
+status: doing
 priority: P2
 tags: [custom, studio, ai, polish, material, fabian]
 created: 2026-11-12
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-12 13:15
 ---
 ## Material per del: byt tåhättan till lack, mocka eller grängat läder
+Rör: supabase/functions/_shared/recolour.js, src/components/customizer/CustomStudioPage.jsx, src/components/customizer/strings.js, tests/unit/recolour*.test.js
 
 **Calle 2026-11-12:** "i Gustavs fall vill jag pröva göra om skons Cap Toe till att få ett mer glansigt material, typ som en Lanvin sneaker classic patent shiny cap toe … typ som en ny egenskapsväljare bredvid Color som heter Material, som i dessa skofall skulle kunna växla mellan Leather, Suede, Glossy leather." Calle bifogade en lista med ett trettiotal material i fem grupper och rådet "group by finish, not just material".
 
@@ -226,6 +229,9 @@ Varför Calles egen prövning i studion föll (samma dag, "hade svårt att få s
 **Grindar:** PLG (yta: lagerkortet; gest: ett val; mätning: `custom_area_material {material}`).
 **Done:** tåhättan på Tour-skon blir lack i AI-bilden i minst två av tre körningar, resten av skon behåller sitt läder.
 **End user:** välj material på en del, till exempel lack på tåhättan. Du ser en skiss direkt, och det riktiga materialet när du trycker Gör den riktig.
+
+### Läge 2026-11-12 (produlog-e6, Opus): byggt, väntar på driftsättning av custom-polish
+Byggt: `zone.finish` (sju val i tre grupper: Slät = Slätt läder · Lack; Texturerad = Grängat läder · Canvas · Mesh; Luddig = Mocka · Nubuck; plus Som fotot) som en rad överst i ytans kort (`data-custom-area-material`), med raden "Skissen visar bara glansen. Det riktiga materialet syns efter ✨ Gör den riktig." I vår skiss ställer valet bara glansen (`FINISH_GLOSS`, compose.js; lagrets egen glans vinner). Till AI:n: `recolourList` lägger `material` på varje del, och en del med nytt material men utan egen färg går med som "keep its colour" (namnlös del markeras i kartan i #ff00ff, `MATERIAL_MARK`, bara i bild 2). `recolour.js`: `MATERIALS` (texten som når modellen, nyckeln valideras), en rad per materialbyte, och "samma material" gäller bara delar utan byte. Det gamla valet heter nu "Produkten är av". Händelse `produlog_custom_area_material {material}`. Tester: 3 enhet (recolourPrompt), 1 e2e. Inte byggt: bildrutor per val (en select med grupper i dag). Kvar: Calle driftsätter `custom-polish` (`supabase functions deploy custom-polish --project-ref ouobcxtqrpwilwoscqsq --yes`; tar också 2K), sedan en riktig körning: Lack på tåhättan på Djursholm-skon. Före driftsättning ignorerar servern materialet (färgade delar fungerar som förut).
 
 ## ▶ Calles egen provkörning av studion 2026-11-12 (Fable-dom, fem kort)
 
