@@ -12,7 +12,7 @@ import { useLang } from '../../i18n/useI18n';
 import { STRINGS } from './strings';
 import {
   loadImage, imageDataOf, canvasOf, createPhotoCache, renderDesign,
-  layersInDrawOrder, PRODUCT_ZONE, allZones, zoneById, productZoneOf, editableZone, defaultGloss,
+  layersInDrawOrder, PRODUCT_ZONE, allZones, zoneById, productZoneOf, editableZone, defaultGloss, FINISH_GLOSS, FINISH_GROUPS,
 } from '../../lib/customizer/compose';
 import { keyOutBackground, trimTransparent, logoPalette } from '../../lib/customizer/logo';
 import { LAYOUTS, GENERIC_TILES, LINE_TILES, genericTileSvg } from '../../lib/customizer/pattern';
@@ -427,18 +427,28 @@ function Section({ id, title, hint, info, note, children, right, open = true, on
  * whole product says where on the map instead. The topmost colour on an area wins. An area whose
  * Kant is Tryckt goes as edge 'exact' (only that shape); everything else as 'part'.
  */
+/** The map-only colour of an unnamed area that changes material and has no colour of its own. */
+export const MATERIAL_MARK = '#ff00ff';
 export function recolourList(recipe, colours) {
   const byZone = new Map();
   for (const l of colours) byZone.set(l.zone, l);
-  return [...byZone.values()].map((l) => {
+  const isGeneric = (name) => !name || /^(yta|area|del|part)\s*\d+$/i.test(name);
+  const out = [...byZone.values()].map((l) => {
     const hex = String(l.color || '').toLowerCase();
-    if (l.zone === PRODUCT_ZONE.id) return { part: 'the whole product', hex, edge: 'part' };
+    if (l.zone === PRODUCT_ZONE.id) return { part: 'the whole product', hex, edge: 'part', ...(recipe.productZone?.finish ? { material: recipe.productZone.finish } : {}) };
     const zone = zoneById(recipe, l.zone);
     const name = String(zone?.name || '').trim();
-    const generic = !name || /^(yta|area|del|part)\s*\d+$/i.test(name);
     // Kort custom-recolour-edge-to-prompt: Kant = Tryckt means exactly this shape, not the part.
-    return { part: generic ? `the part painted ${hex} in image 2` : name, hex, edge: zone?.edge === 'print' ? 'exact' : 'part' };
+    return { part: isGeneric(name) ? `the part painted ${hex} in image 2` : name, hex, edge: zone?.edge === 'print' ? 'exact' : 'part', ...(zone?.finish ? { material: zone.finish } : {}) };
   }).filter((r) => /^#[0-9a-f]{6}$/.test(r.hex));
+  // Kort custom-area-material: an area with a new material and no colour of its own still goes,
+  // "keep its colour". A numbered name is marked on the map in MATERIAL_MARK (map only).
+  for (const zone of recipe.zones || []) {
+    if (!zone.finish || byZone.has(zone.id)) continue;
+    const name = String(zone.name || '').trim();
+    out.push({ part: isGeneric(name) ? `the part marked ${MATERIAL_MARK} in image 2` : name, edge: zone.edge === 'print' ? 'exact' : 'part', material: zone.finish, mark: isGeneric(name) ? zone.id : undefined });
+  }
+  return out;
 }
 
 // productZone only when corrected, so a finish made before the correction existed stays current.
@@ -2244,7 +2254,10 @@ export default function CustomStudioPage() {
       // to retouch our flat colour the model returns a painted plate; asked to recolour the
       // photo it returns dyed leather. Marks and patterns stay pixels in image 1.
       const colours = recipe.layers.filter((l) => l.kind === 'color' && !l.hidden);
-      const recolour = recolourList(recipe, colours);
+      const recolourAll = recolourList(recipe, colours);
+      // `mark` is ours (which area the map marks), never sent.
+      const recolour = recolourAll.map(({ mark, ...r }) => r); // eslint-disable-line no-unused-vars
+      const marked = recolourAll.filter((r) => r.mark).map((r) => r.mark);
       let first = designUrl; let second;
       if (recolour.length) {
         const marksOnly = await renderDesign(cache, { ...recipe, layers: recipe.layers.filter((l) => l.kind !== 'color') }, logoCanvases.current, surfaceRef.current);
@@ -2252,6 +2265,13 @@ export default function CustomStudioPage() {
         sctx.drawImage(canvasOf(marksOnly), pad.x * k, pad.y * k, W * k, H * k);
         first = send.toDataURL('image/jpeg', 0.9);
         second = designUrl;
+        if (marked.length) {
+          // The map shows an unnamed material-only area in MATERIAL_MARK so the prompt can point at it.
+          const map = await renderDesign(cache, { ...recipe, layers: [...recipe.layers, ...marked.map((z) => ({ id: `mark-${z}`, kind: 'color', zone: z, color: MATERIAL_MARK }))] }, logoCanvases.current, surfaceRef.current);
+          sctx.fillRect(0, 0, send.width, send.height);
+          sctx.drawImage(canvasOf(map), pad.x * k, pad.y * k, W * k, H * k);
+          second = send.toDataURL('image/jpeg', 0.9);
+        }
       } else {
         // Kort custom-polish-relight-not-replace: the photo before the design, padded the
         // same way, so the AI sees the real material and carries it across the print.
@@ -2886,7 +2906,7 @@ export default function CustomStudioPage() {
                           {selLayer.kind === 'color' && (
                             <>
                               <ColorPick label={s.color} value={selLayer.color} onChange={(v) => setLayer(selLayer.id, { color: v })} palette={palette} />
-                              <Slider label={s.shine} value={selLayer.gloss ?? defaultGloss(recipe)} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { gloss: v })} />
+                              <Slider label={s.shine} value={selLayer.gloss ?? FINISH_GLOSS[zoneById(recipe, selLayer.zone)?.finish] ?? defaultGloss(recipe)} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { gloss: v })} />
                               <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
                               <Slider label={s.texture} title={s.textureTip} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
                             </>
@@ -2990,6 +3010,22 @@ export default function CustomStudioPage() {
                       <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={aiBusy || !isDrawn(selZone)} onClick={aiZone} title={aiSnaps(selZone) ? s.aiSnapHint : s.aiFindHint} data-custom-ai-snap={aiSnaps(selZone) ? '' : undefined}>
                         {aiBusy ? <Working label={s.aiFinding} /> : aiSnaps(selZone) ? s.aiSnap : s.aiFind}
                       </button>
+                    </div>
+                    {/* Kort custom-area-material: the area's material, grouped by surface. */}
+                    <div className="mb-2" data-custom-area-material>
+                      <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)]" title={s.areaMaterialTip}>
+                        <span className="shrink-0">{s.areaMaterial}</span>
+                        <select value={selZone.finish || ''} className="flex-1 min-w-0 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" data-custom-area-material-select
+                          onChange={(e) => { const v = e.target.value; setZone(selZone.id, { finish: v || undefined }); if (v) trackActivation(FUNNEL.CUSTOM_AREA_MATERIAL, { material: v }); }}>
+                          <option value="">{s.finishes['']}</option>
+                          {FINISH_GROUPS.map(([g, keys]) => (
+                            <optgroup key={g} label={s.finishGroups[g]}>
+                              {keys.map((k) => <option key={k} value={k}>{s.finishes[k]}</option>)}
+                            </optgroup>
+                          ))}
+                        </select>
+                      </label>
+                      {selZone.finish && <p className="mt-1 text-[10px] text-[var(--fg-3)] leading-snug" data-custom-area-material-hint>{s.areaMaterialHint}</p>}
                     </div>
                     <Slider label={s.round} title={s.roundTip} value={selZone.round || 0} min={0} max={1} step={0.05} format={pct} disabled={!isDrawn(selZone)}
                       onChange={(v) => setZone(selZone.id, { round: v })} onReset={() => setZone(selZone.id, { round: 0 })} onCommit={() => shapeCommit('round')} data="data-custom-round" />

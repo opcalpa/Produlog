@@ -85,6 +85,7 @@ export const FUNNEL = {
   CUSTOM_EDITION_SAVED: 'produlog_custom_edition_saved',
   CUSTOM_AI_ZONE: 'produlog_custom_ai_zone', // "Låt AI hitta hela ytan" {ok, points, ms}
   CUSTOM_EDGE_SET: 'produlog_custom_edge_set', // zonens kant: tryckt/under söm/mjuk {edge}
+  CUSTOM_AREA_MATERIAL: 'produlog_custom_area_material', // material på en del: lack/mocka … {material}
   CUSTOM_SHAPE_SLIDER: 'produlog_custom_shape_slider', // ytans reglage släppt: Rundare/Större {slider, value} (kort custom-area-shape-sliders)
   CUSTOM_KIT_READ: 'produlog_custom_kit_read', // kundens adress läst i studion {host, logos, ok} (kort custom-customer-kit-from-url)
   CUSTOM_PRESENT_OPEN: 'produlog_custom_present_open', // Visa för kunden {ai}

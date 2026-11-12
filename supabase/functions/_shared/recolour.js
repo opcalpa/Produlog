@@ -8,6 +8,21 @@
 const MAX_PARTS = 8;
 
 /**
+ * Kort custom-area-material (mätt 2026-11-12, tour-material: lack 3/3, mocka 3/3 with the
+ * photo as image 1 and one line naming the part and the material): the finishes an area can
+ * change to, grouped by surface. The key travels; only this text reaches the model.
+ */
+export const MATERIALS = Object.freeze({
+  smooth: 'smooth leather: a fine even surface with a soft satin sheen and almost no grain',
+  patent: 'glossy patent leather: high gloss, sharp crisp reflections of the studio light, a perfectly smooth surface with no grain',
+  grained: 'grained tumbled leather: a visible pebbled grain and a soft matte sheen',
+  canvas: 'cotton canvas: a visible woven texture, matte',
+  mesh: 'technical mesh: an open breathable knit with small holes, matte',
+  suede: 'suede: a soft matte napped surface with fine fibres and no shine',
+  nubuck: 'nubuck: a very fine velvety nap, matte, smoother than suede',
+});
+
+/**
  * The client's list → at most 8 { part, hex, edge } with a short name and a #rrggbb colour; [] when
  * nothing usable. Kort custom-recolour-edge-to-prompt: edge 'exact' = paint only the shape on the
  * map (the area's Kant = Tryckt); anything else = 'part', the whole part to its seams.
@@ -18,14 +33,17 @@ export function cleanRecolour(raw) {
   const seen = new Set();
   for (const r of raw) {
     const hex = String(r?.hex ?? '').trim().toLowerCase();
-    if (!/^#[0-9a-f]{6}$/.test(hex)) continue;
+    const material = Object.hasOwn(MATERIALS, String(r?.material ?? '')) ? String(r.material) : '';
+    // A colour, a new material, or both; neither = nothing to ask for.
+    const okHex = /^#[0-9a-f]{6}$/.test(hex);
+    if (!okHex && !material) continue;
     // A part name is words, nothing that could carry an instruction of its own.
     const part = String(r?.part ?? '').replace(/[^\p{L}\p{N} '-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
     if (!part) continue;
     const key = part.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ part, hex, edge: r?.edge === 'exact' ? 'exact' : 'part' });
+    out.push({ part, ...(okHex ? { hex } : {}), edge: r?.edge === 'exact' ? 'exact' : 'part', ...(material ? { material } : {}) });
     if (out.length >= MAX_PARTS) break;
   }
   return out;
@@ -33,8 +51,9 @@ export function cleanRecolour(raw) {
 
 /** The prompt for a photo (image 1, with the customer's marks on it) + a colour map (image 2). */
 export function recolourPrompt(list, { marks = false } = {}) {
-  const whole = list.filter((r) => r.edge !== 'exact');
-  const exact = list.filter((r) => r.edge === 'exact');
+  const coloured = list.filter((r) => r.hex);
+  const whole = coloured.filter((r) => r.edge !== 'exact');
+  const exact = coloured.filter((r) => r.edge === 'exact');
   const lines = [];
   if (whole.length) {
     lines.push(`Recolour ONLY these parts of the product: ${whole.map(({ part, hex }) => `${part} to ${hex}`).join('; ')}.`);
@@ -43,10 +62,16 @@ export function recolourPrompt(list, { marks = false } = {}) {
   for (const { part, hex } of exact) {
     lines.push(`Paint ONLY the exact shape image 2 shows for ${part}, in ${hex}, as a painted or dyed patch with the shape's own edge; do not extend it to the rest of the part.`);
   }
+  // Kort custom-area-material: one line per part that changes material, after its colour.
+  const changed = list.filter((r) => r.material && MATERIALS[r.material]);
+  for (const { part, hex, material } of changed) {
+    lines.push(`Change the material of ${part} to ${MATERIALS[material]}. ${hex ? `Its colour is ${hex}.` : 'Keep its colour.'} It ends at the part's own seams; the parts around it keep their own material.`);
+  }
+  const sameMaterial = changed.length ? 'Recoloured parts without a new material change like a real dyed material, and every other part keeps its own material' : 'The parts change like a real dyed material';
   return `You are retouching a product photo for a premium wholesale catalog.
 Image 1 is the real product photo${marks ? ' with the customer\'s marks (logos, emblems, patterns) already printed on it' : ''}. THIS is the picture to edit and return.
 ${lines.join('\n')}
-The parts change like a real dyed material: the same grain, texture, stitching, perforations, creases, highlights and shadows as in image 1, never a flat paint layer. Parts that are not named keep their colour exactly (for example laces, sole, lining, unless named).
+${sameMaterial}: the same grain, texture, stitching, perforations, creases, highlights and shadows as in image 1, never a flat paint layer. Parts that are not named keep their colour exactly (for example laces, sole, lining, unless named).
 ${marks ? 'Every mark in image 1 stays exactly as it is: same outline, same colours, same place, same size, same count; it sits on the recoloured material.\n' : ''}Keep EVERYTHING else exactly as in image 1:
 - EXACTLY the same framing as image 1: the whole product visible, the same distance, the same position and size in the picture; never crop, zoom in or move closer;
 - the same product, shape, angle and background;

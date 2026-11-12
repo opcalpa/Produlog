@@ -137,6 +137,13 @@ export const editableZone = (r, id) => {
  */
 export const GLOSS_BY_MATERIAL = Object.freeze({ knit: 0.2, paper: 0.2, textile: 0.3, leather: 0.6, plastic: 0.9, glass: 0.9, metal: 0.9 });
 export const defaultGloss = (recipe) => GLOSS_BY_MATERIAL[recipe?.material] ?? 0.6;
+/**
+ * Kort custom-area-material: in our own sketch an area's material only sets the shine of the
+ * colour on it (the photo's highlights, more or less). The real material comes with the AI.
+ */
+export const FINISH_GLOSS = Object.freeze({ smooth: 0.75, patent: 1, grained: 0.5, canvas: 0.2, mesh: 0.15, suede: 0, nubuck: 0.05 });
+/** The choices, grouped by surface (the card's "group by finish, not just material"). */
+export const FINISH_GROUPS = Object.freeze([['smooth', ['smooth', 'patent']], ['textured', ['grained', 'canvas', 'mesh']], ['napped', ['suede', 'nubuck']]]);
 
 export function createPhotoCache(base) {
   const L = luminance(base);
@@ -336,7 +343,7 @@ export async function renderDesign(cache, recipe, logos = {}, surface = null) {
     }
     paintLayer(out, albedo, hit.mask, shading, {
       opacity: layer.opacity ?? 1,
-      gloss: layer.gloss ?? (layer.kind === 'color' ? defaultGloss(recipe) : 0.25),
+      gloss: layer.gloss ?? (layer.kind === 'color' ? (FINISH_GLOSS[z.finish] ?? defaultGloss(recipe)) : 0.25),
     });
   }
   return out;

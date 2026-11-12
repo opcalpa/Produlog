@@ -1471,3 +1471,62 @@ test('papperskorgen på lagerraden tar bort lagret med Ångra, och Rita om tömm
   await page.keyboard.press('Delete');
   await expect.poll(async () => (await rec()).zones.some((z) => z.id === 'zone-heel')).toBe(false);
 });
+
+// Kort custom-area-material (mätt 2026-11-12: lack 3/3, mocka 3/3): the material is the area's,
+// picked on the area's card, and reaches the AI per part, also without a colour of its own.
+test('material per del: välj Lack på hälfliken, och AI:n får materialet per del', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  let sent = null;
+  await page.route(/functions\/v1\/custom-polish/, async (route) => {
+    sent = JSON.parse(route.request().postData() || '{}');
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ image: sent.originalBase64, model: 'mock' }) });
+  });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  const panel = page.locator('[data-custom-panel]');
+  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  // An unnamed area with a new material and no colour of its own.
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.endsWith('pl-custom-studio-v1'));
+    const r = JSON.parse(localStorage.getItem(k));
+    const g = document.createElement('canvas'); g.width = 8; g.height = 8;
+    const ctx = g.getContext('2d'); ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, 8, 8);
+    r.zones.forEach((z) => { z.aiFrom = 'make-real'; });
+    r.surface = { ...(r.surface || {}), depth: g.toDataURL('image/png') };
+    r.zones.push({ id: 'zone-toe', name: 'Area 9', kind: 'poly', combine: true, pts: [[1300, 900], [1500, 900], [1500, 1000], [1300, 1000]], strokes: [], seeds: [], tolerance: 22, feather: 1, edge: 'seam', finish: 'suede' });
+    localStorage.setItem(k, JSON.stringify(r));
+  });
+  await page.reload();
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+
+  await panel.locator('[data-custom-section="zones"]').getByRole('button', { name: /^(Lager|Layers)/ }).click();
+  const heel = panel.locator('[data-custom-area="zone-heel"]');
+  await heel.locator('> button').click();
+  await heel.locator('[data-custom-area-shape] > button').click();
+  const card = page.locator('[data-custom-zone-card]');
+  await expect(card).toBeVisible();
+  await expect(card.locator('[data-custom-area-material-hint]')).toHaveCount(0);
+  await card.locator('[data-custom-area-material-select]').selectOption('patent');
+  await expect(card.locator('[data-custom-area-material-hint]')).toBeVisible();
+  const heelName = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))).zones.find((z) => z.id === 'zone-heel'));
+  expect(heelName.finish).toBe('patent');
+
+  await page.getByRole('button', { name: /^(Gör den riktig|Make it real)/ }).click();
+  await page.locator('[data-custom-make-real]').click();
+  await expect.poll(() => sent, { timeout: 30_000 }).not.toBeNull();
+  const list = sent.recolour || [];
+  expect(list.find((r) => r.material === 'patent')).toBeTruthy();
+  const toe = list.find((r) => r.material === 'suede');
+  expect(toe).toMatchObject({ part: 'the part marked #ff00ff in image 2' });
+  expect(toe.hex).toBeUndefined();
+  expect(list.every((r) => !('mark' in r))).toBe(true);
+});
