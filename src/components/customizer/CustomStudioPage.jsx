@@ -36,8 +36,9 @@ import { kitGroups } from '../../lib/customizer/kitColours';
 import TryLinkQr from './TryLinkQr';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { webAddress } from '../../lib/customizer/address';
+import { savePolishes, loadPolishes } from '../../lib/customizer/polishStore';
 import { requestPolish, logoDrift, inkAlpha, inventedMarks, recolouredMask, markAgreement, meanColour, requestParts, productBox, registerBoxes, panelColourMatch, instructedSpill } from '../../lib/customizer/polish';
-import { nearestAspect, padToAspect, hexToRgb, relight } from '../../lib/customizer/paint';
+import { nearestAspect, padToAspect, hexToRgb, restoreMark } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
 import { trackActivation, FUNNEL } from '../../lib/activation';
@@ -869,9 +870,41 @@ export default function CustomStudioPage() {
   const [noteOpen, setNoteOpen] = useState(false);
   const [materialOpen, setMaterialOpen] = useState(false);
   const designKey = designKeyOf(recipe);
-  const polishOk = !!polish && polish.key === designKey && !polish.frame;
-  const aiVisible = !!polish && polish.key === designKey && showAi && (polishOk || polish.forced);
+  // Kort custom-ai-picture-never-replaces-the-design (Calle 2026-11-12): an AI picture is a
+  // picture. A click on an older one SHOWS it (viewOld); it never changes the design, and the
+  // next edit shows the design again.
+  const [viewOld, setViewOld] = useState(null);
+  const polishOk = !!polish && !polish.frame;
+  const aiVisible = !!polish && showAi && (polishOk || polish.forced) && (polish.key === designKey || viewOld === polish.id);
   // The shown proposal's id too: "Prova igen" while the AI picture was visible never redrew (mätt 2026-11-10).
+  // The next edit shows the design again (an older AI picture is only looked at).
+  const lastKeyRef = useRef(designKey);
+  useEffect(() => { if (lastKeyRef.current !== designKey) { lastKeyRef.current = designKey; setViewOld(null); } }, [designKey]);
+  // The AI pictures belong to the open design and survive a reload (IndexedDB).
+  const polishOwner = draft.id || (recipe.origin?.rowId ? `row:${recipe.origin.rowId}` : 'studio');
+  const polishLoadedFor = useRef(null);
+  const polishesRef = useRef(polishes);
+  polishesRef.current = polishes;
+  useEffect(() => {
+    let alive = true;
+    const prev = polishLoadedFor.current;
+    polishLoadedFor.current = null;
+    loadPolishes(polishOwner).then((list) => {
+      if (!alive) return;
+      polishLoadedFor.current = polishOwner;
+      // A design that just got its id (first edit) keeps the pictures made before it had one.
+      const provisional = !prev || prev === 'studio' || prev.startsWith('row:');
+      if (!list.length && provisional && polishesRef.current.length) { savePolishes(polishOwner, polishesRef.current); return; }
+      setPolishes(list);
+      setPickId(list[0]?.id ?? null);
+      polishSeq.current = Math.max(0, ...list.map((p) => p.n || 0));
+    });
+    return () => { alive = false; };
+  }, [polishOwner]);
+  useEffect(() => {
+    if (polishLoadedFor.current !== polishOwner) return;
+    savePolishes(polishOwner, polishes);
+  }, [polishes]); // eslint-disable-line react-hooks/exhaustive-deps
   const renderKey = JSON.stringify([recipe.zones, recipe.productZone || null, recipe.layers, recipe.material || '', photoReady, logosReady, compare, surfaceReady, aiVisible, aiVisible ? polish?.id : 0]);
   useEffect(() => {
     const cache = cacheRef.current;
@@ -2374,7 +2407,8 @@ export default function CustomStudioPage() {
       let restored = false;
       if (hasInk && logos.length && (tooSmall || (logoMark && logoMark.agree < MARK_AGREE))) {
         const noLogos = await renderDesign(cache, { ...recipe, layers: recipe.layers.filter((l) => l.kind !== 'logo') }, logoCanvases.current, surfaceRef.current);
-        theirs = relight(ours, theirs, inkAlpha(ours, noLogos), { min: 0.6, max: 1.4, grain: 0.3 });
+        // Kort custom-polish-one-mark: the AI's own drawing of the mark goes, ours takes its place.
+        theirs = restoreMark(ours, theirs, inkAlpha(ours, noLogos)).image;
         restored = true;
         if (logoMark) logoMark.restored = true;
       }
@@ -2389,7 +2423,11 @@ export default function CustomStudioPage() {
       tc.width = Math.max(1, Math.round(W * tk)); tc.height = 48;
       tc.getContext('2d').drawImage(img, 0, 0, tc.width, tc.height);
       const thumb = tc.toDataURL('image/jpeg', 0.6);
-      setPolishes((list) => [{ id: n, n, thumb, key, recipe, img, frame, warn, invented: inventedPx, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks, panels }, ...list].slice(0, 3));
+      // The picture as a JPEG to keep (an OffscreenCanvas has no toDataURL).
+      const keep = document.createElement('canvas'); keep.width = W; keep.height = H;
+      keep.getContext('2d').drawImage(img, 0, 0);
+      const src = keep.toDataURL('image/jpeg', 0.92);
+      setPolishes((list) => [{ id: n, n, thumb, key, at: Date.now(), img, src, frame, warn, invented: inventedPx, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks, panels }, ...list].slice(0, 3));
       setPickId(n);
       setShowAi(true);
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', recolour: recolour.length, exact: recolour.filter((r) => r.edge === 'exact').length, marks: marks.length, warn, agree: marks.length ? Math.min(...marks.map((m) => m.agree)) : null, panelsHeld: panels.filter((p) => !p.kept).length, note: !!polishNote.trim(), invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
@@ -3602,10 +3640,7 @@ export default function CustomStudioPage() {
                       <button key={p.id} type="button" data-custom-polish-pick={p.id} aria-pressed={on}
                         title={s.polishPick.replace('{0}', p.n)} aria-label={s.polishPick.replace('{0}', p.n)}
                         className={`relative rounded overflow-hidden border-2 ${on ? 'border-[var(--fg)]' : 'border-transparent opacity-80 hover:opacity-100'}`}
-                        onClick={() => {
-                          setPickId(p.id); setShowAi(true);
-                          if (p.key !== designKey && p.recipe) { const r = p.recipe; patch(() => structuredClone(r)); }
-                        }}>
+                        onClick={() => { setPickId(p.id); setShowAi(true); setViewOld(p.key !== designKey ? p.id : null); }}>
                         <img src={p.thumb} alt="" className="block h-12 w-auto" />
                         <span className="absolute left-0.5 bottom-0.5 text-[10px] leading-none px-1 py-0.5 rounded bg-[var(--bg)] text-[var(--fg)]">{p.n}</span>
                       </button>
@@ -3613,7 +3648,7 @@ export default function CustomStudioPage() {
                   })}
                   <button type="button" data-custom-polish-pick="mine" aria-pressed={!aiVisible}
                     className={`px-2 rounded border text-[11px] ${!aiVisible ? 'border-[var(--fg)] text-[var(--fg)]' : 'border-[var(--line)] text-[var(--fg-2)]'}`}
-                    onClick={() => setShowAi(false)}>{s.polishShowMine}</button>
+                    onClick={() => { setShowAi(false); setViewOld(null); }}>{s.polishShowMine}</button>
                 </div>
               )}
               {/* Kort custom-polish-keep-history skiva 1: an edit after the finish hid the AI
@@ -3621,12 +3656,8 @@ export default function CustomStudioPage() {
               {polishMsg && !polishBusy && (
                 <p className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug" role="status" data-custom-polish-msg>{polishMsg}</p>
               )}
-              {polish && polish.key !== designKey && polish.recipe && !polishBusy && !realBusy && (
-                <div className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug" data-custom-polish-stale>
-                  <p>{s.polishStale}</p>
-                  <button type="button" className="underline text-[var(--fg-3)]" data-custom-polish-restore
-                    onClick={() => { const r = polish.recipe; patch(() => structuredClone(r)); setShowAi(true); setPolishMsg(s.polishRestored); }}>{s.polishRestore}</button>
-                </div>
+              {polish && polish.key !== designKey && !polishBusy && !realBusy && (
+                <p className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug" data-custom-polish-stale>{aiVisible ? s.polishOlder : s.polishStale}</p>
               )}
               {polish && polish.key === designKey && !polishOk && !polish.forced && (
                 <div className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug">

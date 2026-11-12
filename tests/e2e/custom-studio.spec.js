@@ -651,15 +651,26 @@ test('AI-bilden tappas inte: klick behåller den, en ändring döljer den med en
   await expect(page.locator('[data-custom-polish-stale]')).toBeVisible();
   await expect(page.locator('[data-custom-polish-pick="mine"]')).toHaveAttribute('aria-pressed', 'true');
 
-  // Tillbaka: designen blir den AI-bilden gjordes av, utan ny AI-körning.
-  await page.locator('[data-custom-polish-restore]').click();
+  // Kort custom-ai-picture-never-replaces-the-design (Calle 2026-11-12): a click on the AI picture
+  // shows it, and the design stays as it is now: the moved logo stays moved.
+  const logoX = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))).layers.find((l) => l.id === 'layer-logo').x);
+  const moved = await logoX();
+  await page.locator('[data-custom-polish-pick="1"]').click();
   await expect(page.locator('[data-custom-polish-pick="1"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-custom-polish-stale]')).toHaveCount(0);
+  await expect(page.locator('[data-custom-polish-stale]')).toContainText(/tidigare version|earlier version/);
+  expect(await logoX()).toBe(moved);
   expect(polishCalls).toBe(1);
-  // ⌘Z tar tillbaka ändringen (och döljer AI-bilden igen).
-  await canvas.focus().catch(() => {});
-  await page.keyboard.press('ControlOrMeta+z');
-  await expect(page.locator('[data-custom-polish-stale]')).toBeVisible();
+  await expect(page.locator('[data-custom-polish-restore]')).toHaveCount(0);
+  // "Min design nu" shows the design again, still with the move.
+  await page.locator('[data-custom-polish-pick="mine"]').click();
+  await expect(page.locator('[data-custom-polish-pick="mine"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(await logoX()).toBe(moved);
+  // The AI picture survives a reload of the page.
+  await page.reload();
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  if (!(await page.locator('[data-custom-polish-strip]').isVisible())) await page.getByRole('button', { name: /^(Gör den riktig|Make it real)/ }).click();
+  await expect(page.locator('[data-custom-polish-pick="1"]')).toBeVisible({ timeout: 10_000 });
+  expect(await logoX()).toBe(moved);
 });
 
 // Kort custom-polish-trust-pro-or-tools (dom 2026-11-10): Pros svar visas rakt. Svaret här är
@@ -812,7 +823,7 @@ test('AI-förslagen ligger kvar som en remsa: Prova igen skriver inte över, kli
 
   await page.locator('[data-custom-polish-pick="mine"]').click();
   await expect(page.locator('[data-custom-polish-pick="mine"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-custom-save-picked]')).toHaveText(/din version|your version/);
+  await expect(page.locator('[data-custom-save-picked]')).toHaveText(/din version|your version|din design|your design/);
   expect(calls).toBe(2);
 });
 

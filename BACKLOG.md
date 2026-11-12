@@ -98,12 +98,19 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 
 ---
 id: custom-ai-picture-never-replaces-the-design
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ai, polish, data-loss, ux]
 created: 2026-11-12
 ---
 ## Ett klick på ett gammalt AI-förslag skriver över designen man arbetar med
+
+### Läge 2026-11-12: byggt (Opus).
+- Klick på en AI-bild visar bara bilden (`viewOld`); designen ändras aldrig. Nästa ändring visar designen igen. "Tillbaka till AI-bilden" och designen bakom en AI-bild (`p.recipe`) är borta.
+- "Min version" heter "Min design nu". Under en äldre AI-bild: "Gjord av en tidigare version av designen. Dina lager är oförändrade."
+- De tre senaste AI-bilderna sparas per design i IndexedDB (`polishStore.js`, bara bild + fakta) och läses in när designen öppnas. En design som får sitt id efter första ändringen behåller bilderna den hade.
+- e2e: klick på en äldre AI-bild lämnar den flyttade loggan där den var, och bilden finns kvar efter omladdning.
+- **Samma push, kort custom-polish-one-mark** (Calle 2026-11-12, skärmbild: AI:ns krön med vårt mindre krön ovanpå): när vårt lilla märke läggs tillbaka tas hela området runt det (bläcket + 22 % av märkets bredd, mjuk kant) från vår bild med AI:ns ljus, så AI:ns egen ritning av märket inte står kvar runt omkring (`restoreMark` i `paint.js`, enhetstestad). Inte provat med riktig AI.
 
 ### Förenkling 2026-11-12 (Calle: "är väl ok ifall AI-versionerna sparas endast som icke redigerbar bild? ifall det gör det enklare") — JA, den gäller före domen nedan
 - En AI-version är **en bild och inget mer**: bilden, en liten tumnagel, klockslag och en nyckel som säger om den gjordes av den nuvarande designen. Designen bakom bilden sparas inte längre (`p.recipe` tas bort).

@@ -11,7 +11,7 @@
 //
 // Pure functions over ImageData-like { width, height, data }.
 
-import { srgbToLab, growMask } from './mask.js';
+import { srgbToLab, growMask, featherMask } from './mask.js';
 
 /** Rec. 709 luma of every pixel, 0..1. */
 export function luminance(img) {
@@ -357,6 +357,32 @@ export function relight(ours, theirs, alpha, { min = 0.6, max = 1.3, blur, grain
     }
   }
   return out;
+}
+
+/**
+ * Kort custom-polish-one-mark (Calle 2026-11-12: "den la typ en logga ovanpå den genererade
+ * snyggare loggan"): when our small mark goes back into the AI picture, the AI's own drawing of
+ * it must go. Putting back only our ink left the AI's mark around it wherever the AI drew it a
+ * little larger or off, so two marks showed. The whole footprint (the ink grown by `spread` of
+ * its width, feathered) takes OUR pixels with the AI's light, and the light is blurred over a
+ * large radius so the AI's mark cannot come through as a brighter ghost.
+ */
+export function restoreMark(ours, theirs, ink, { spread = 0.22, min = 0.7, max = 1.25 } = {}) {
+  const { width: w, height: h } = theirs;
+  let x0 = w; let y0 = h; let x1 = -1; let y1 = -1;
+  for (let p = 0; p < ink.length; p++) {
+    if (ink[p] < 128) continue;
+    const x = p % w; const y = (p - x) / w;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < 0) return { image: theirs, footprint: new Uint8Array(w * h) };
+  const size = Math.max(x1 - x0 + 1, y1 - y0 + 1);
+  const g = Math.max(2, Math.round(size * spread));
+  const solid = new Uint8Array(w * h);
+  for (let p = 0; p < ink.length; p++) solid[p] = ink[p] >= 128 ? 255 : 0;
+  const footprint = featherMask(growMask(solid, w, h, g), w, h, Math.max(1, Math.round(g / 3)));
+  const image = relight(ours, theirs, footprint, { min, max, blur: Math.max(4, Math.round(size * 0.6)), grain: 0.15, grainClip: 4 });
+  return { image, footprint };
 }
 
 /**
