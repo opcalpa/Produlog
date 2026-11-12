@@ -1,4 +1,5 @@
 import useProfileStore from '../../store/useProfileStore';
+import { fieldOfPaletteName } from '../../lib/brandSources';
 
 // Mini-panel exposing brand colors directly in the DESIGN tab. The colors
 // already lived inside DocumentStylePanel → Table colors and were also
@@ -17,6 +18,9 @@ export default function BrandColorsPanel() {
   function updateColor(idx, hex) {
     const next = brandColors.map((c, i) => (i === idx ? { ...c, hex } : c));
     setBrandColors(next);
+    // Kort brand-identity-from-store-url: a colour she sets is hers; the next store import leaves it.
+    const field = fieldOfPaletteName(brandColors[idx]?.name);
+    if (field) useProfileStore.getState().claimBrandField(field);
   }
 
   return (

@@ -33,7 +33,7 @@ import { categoryColumnsOf } from './categoryColumns';
 import { groupingFromHeaders, chaptersCarry } from './grouping';
 import { pickCoverImage, pickSiteCoverImage, pickChapterImages } from '../agent/coverCandidates';
 import useTableStore from '../store/useTableStore';
-import { canWrite, isSeedOwned, makeSource, staleImportValues, hostKey, USER, SEED } from './brandSources';
+import { canWrite, isSeedOwned, makeSource, staleImportValues, hostKey, USER, SEED, storeMayWriteColours } from './brandSources';
 import { dedupeSiteImages } from './siteImageCandidates';
 import { pickShopCollection } from './siteCollections';
 import { storeCollectionFromUrl } from '../../supabase/functions/_shared/storeCrawl.js';
@@ -737,16 +737,19 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = 
   // sitt om dem (kortet `mood-image-chooser`).
   rememberSiteImages(spec.images, target);
 
-  // Paletten fylls bara när den är tom. Den är BrandKit-material här, inte en
-  // omstilning av katalogen: ingen `setDocumentStyle`, se doc-kommentaren.
-  if (!(profile.brandColors || []).length) {
-    const colors = [
-      { name: 'Background', hex: spec.bgColor },
-      { name: 'Text', hex: spec.textColor },
-      { name: 'Accent', hex: spec.accentColor },
-    ].filter((c) => c.hex);
-    if (colors.length) {
-      profile.setBrandColors(colors);
+  // Kort brand-identity-from-store-url (Calle 2026-11-12, "Varumärket är minnet"): the store's colours
+  // go into the BRAND when nobody chose any (the palette was only filled when EMPTY, and it never is:
+  // every profile is born with three placeholders). Still BrandKit material, never a restyle of the
+  // catalog: no `setDocumentStyle` here (the templates take it via mapPaletteToTemplate).
+  if (storeMayWriteColours(profile.brandColors, profile.brandFieldSources || {})) {
+    const picked = [
+      ['paper', 'Background', spec.bgColor],
+      ['text', 'Text', spec.textColor],
+      ['accent', 'Accent', spec.accentColor],
+    ].filter(([, , hex]) => /^#[0-9a-f]{6}$/i.test(String(hex || '')));
+    if (picked.length) {
+      profile.setBrandColors(picked.map(([, name, hex]) => ({ name, hex: hex.toLowerCase() })));
+      profile.recordBrandSource?.(makeSource({ kind: 'url', ref: target, at: Date.now(), values: { brandColors: picked.map(([, , h]) => h) } }), picked.map(([f]) => f));
       out.colors = true;
     }
   }
@@ -859,7 +862,12 @@ export function finishImport({ headers = [], rows = [], brandName = '', url = ''
   // Fire-and-forget: loggan får aldrig fördröja att produkterna syns.
   // `headers`/`rows` följer med så omslagsdörren kan avgöra om den packshot
   // som redan sitter där är vårt eget förslag eller hennes val.
-  if (url) adoptSiteIdentity(url, { headers, rows, fresh, collection }).catch(() => { /* best-effort */ });
+  if (url) {
+    adoptSiteIdentity(url, { headers, rows, fresh, collection })
+      // Kort brand-identity-from-store-url, led b: say what went into the brand, once, and where it lives.
+      .then((got) => { if (got?.colors || got?.logo) brandSavedNotice({ logo: !!got.logo, colours: !!got.colors }); })
+      .catch(() => { /* best-effort */ });
+  }
   return result;
 }
 
@@ -905,3 +913,16 @@ export function releasePreviousImport(url = '') {
 }
 
 export default finishImport;
+
+/** "Sparat i varumärket: logga och färger. Ändra under Varumärke." (only what was saved). */
+async function brandSavedNotice({ logo, colours }) {
+  try {
+    const [{ default: useI18nStore }, { translations }, { notice }] = await Promise.all([
+      import('../i18n/useI18n'), import('../i18n/translations'), import('./notice'),
+    ]);
+    const lang = useI18nStore.getState().lang;
+    const tr = (k) => translations[lang]?.[k] ?? translations.en[k] ?? k;
+    const what = [logo && tr('brandSavedLogo'), colours && tr('brandSavedColours')].filter(Boolean).join(tr('brandSavedAnd'));
+    if (what) notice(tr('brandSavedNotice').replace('{0}', what));
+  } catch { /* a notice is never a condition */ }
+}

@@ -219,3 +219,31 @@ export function originOf(field, state = {}) {
   if (owner === USER) return { kind: USER };
   return (state.brandSources || []).find((s) => s.id === owner) || null;
 }
+
+// Kort brand-identity-from-store-url (mätt 2026-11-12): every profile is born with these three
+// placeholder colours, and the store import only filled an EMPTY palette, so a store's colours
+// never reached the brand (Goatlane, Växbo Lin and Maria Nilsdotter all still had them).
+export const PLACEHOLDER_PALETTE = Object.freeze(['#1a1a2e', '#c9a96e', '#e94560']);
+export function isPlaceholderPalette(colors) {
+  if (!Array.isArray(colors) || !colors.length) return true;
+  return colors.length === PLACEHOLDER_PALETTE.length
+    && colors.every((c, i) => String(c?.hex || '').toLowerCase() === PLACEHOLDER_PALETTE[i]);
+}
+
+/** The palette entry a source writes, and the identity field it stands for. */
+const PALETTE_FIELD = { background: 'paper', text: 'text', accent: 'accent', heading: 'heading' };
+export function fieldOfPaletteName(name) {
+  return PALETTE_FIELD[String(name || '').trim().toLowerCase()] || null;
+}
+
+/**
+ * May a store import write its colours into the palette? Only when nobody chose them: the
+ * palette is still the placeholder, or every colour field it would write came from a source
+ * (a re-import). A colour the user set herself is hers (claimed) and stops it.
+ */
+export function storeMayWriteColours(colors, fieldSources = {}) {
+  const fields = ['paper', 'text', 'accent'];
+  if (fields.some((f) => fieldSources[f] === USER)) return false;
+  if (isPlaceholderPalette(colors)) return true;
+  return fields.every((f) => fieldSources[f] && fieldSources[f] !== SEED);
+}

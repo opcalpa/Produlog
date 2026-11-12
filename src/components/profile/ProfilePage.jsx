@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { readOneImage } from '../../lib/imageUpload';
 import { useShallow } from 'zustand/react/shallow';
 import useProfileStore from '../../store/useProfileStore';
+import { fieldOfPaletteName } from '../../lib/brandSources';
 import { socialIcons, socialFieldLabels } from '../icons/SocialIcons';
 import { supabase } from '../../lib/supabase';
 import DeleteAccountSection from './DeleteAccountSection';
@@ -187,6 +188,9 @@ function BrandColorPalette() {
   function updateColor(index, hex) {
     const next = brandColors.map((c, i) => (i === index ? { ...c, hex } : c));
     setBrandColors(next);
+    // Kort brand-identity-from-store-url: a colour she sets is hers; the next store import leaves it.
+    const field = fieldOfPaletteName(brandColors[index]?.name);
+    if (field) useProfileStore.getState().claimBrandField(field);
   }
 
   function removeColor(index) {
