@@ -550,15 +550,12 @@ created: 2026-11-12
 `ScaledPreview`: sidan i 1100 px bredd, skalad till rutan (0,55–1), rutan i sidans papper. Dialogen `min(1400px,96vw)` × `min(92vh,980px)`. Sedd i Chrome vid 1200 px (skala 0,77).
 ---
 id: share-page-swatches-you-choose
-status: doing
+status: done
 priority: P2
 tags: [custom-studio, share, ui, fable-dom]
 created: 2026-11-12
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-12 23:42
 ---
 ## Säljsidans färgrutor: en odöpt del visas aldrig, och namnet ändras där du ser det (Fable-dom, Calle "ok" 2026-11-12)
-Rör: src/components/customizer/CustomStudioPage.jsx src/components/customizer/strings.js src/lib/customizer/presentation.js tests/
 
 **Calles fynd:** säljsidan visade "Area 1" bredvid "Cap Toe · Patent (glossy)". Han föreslog en väljare med kategorier (Delar, Material, Färger, Logga). **Domen:** ingen väljare, det blir ett formulär bredvid designen och två ställen som bestämmer samma sak. Delens namn ÄR raden på sidan. Tre små saker saknas.
 
@@ -576,15 +573,12 @@ Rör: src/components/customizer/CustomStudioPage.jsx src/components/customizer/s
 
 ---
 id: custom-finish-patent-label
-status: doing
+status: done
 priority: P3
 tags: [custom-studio, copy]
 created: 2026-11-12
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-12 23:42
 ---
 ## Lacken heter som sina syskon: "Lackläder (blankt)" och "Patent leather (glossy)"
-Rör: src/components/customizer/strings.js
 
 Calle undrade om "Patent" är Lanvins. Det är det inte: patent leather är branschens neutrala ord (lackläder), och fabriker säger så. "Glossy leather" vore vagare. Ändra bara etiketten i `finishes` i src/components/customizer/strings.js (rad 382 och 786) så den slutar på läder/leather som Slätt läder och Grängat läder. Nyckeln `patent` rörs inte. Kolla att raden ryms i materialväljaren och i säljsidans ruta på 360 px.
 
