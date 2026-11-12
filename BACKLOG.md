@@ -258,6 +258,51 @@ created: 2026-11-12
 Raden Material först på delens kort (`data-custom-area-material`, flyttad ur `zoneEditor`), den hopfällda raden visar valet (`data-custom-area-material-summary`, "· Lack"), Hela produkten har ingen rad och `recolourList` läser inte längre `productZone.finish`, en del med `finish` går alltid som `edge: 'part'`. Mätt i appen: Lager → delen → välj = 3 klick (förr 4). e2e `material per del` utan att öppna Formen.
 
 ---
+id: custom-send-is-a-presentation-page
+status: todo
+priority: P1
+tags: [custom, studio, share, plg, traction, fabian, wow]
+created: 2026-11-12
+---
+## "Skicka till kunden" ska vara en säljsida med bilden, inte en dörr in i editorn
+
+**Calle 2026-11-12:** "syftet med Send to customer är ju att sälja proffsigt, till ex. chef eller inköpare på anrik golfklubb, nu länkar den in till redigerbar Produlog Custom editor?! … vad ska den då visa? själva bilden (i framtiden vridbar 3d modell) eller ett mindre bildbibliotek, kanske något sätt att ta action från deras håll … att det blir tydligt vilken version av bild man skickar, måste kunna se en Preview på vad kunden mottar i sin helhet … Nu öppnas grunddesignen av sko, och inte min specifika AI-putsade bild … Utöver detta vill jag kunna ge en länk till Gustav som låter dem gå in och börja redigera, men viktigast är först att de kan börja skicka till kunder, riktiga high end golfklubbar, och att andra typer av brands kan göra detsamma."
+
+**Mätt i koden (Opus + Fable 2026-11-12):**
+- "Skicka som provlänk" (`makeTryLink` → `publishTryLink`, `shareCatalog.js:177`) sparar katalogens ögonblicksbild + designens RECEPT utan foto (`const { photo, ...design } = recipe`) och ger adressen `/try/<id>`, som leder till `/demo/try/<id>` = en redigerbar kopia av studion. Det är alltså en inbjudan att REDIGERA, märkt som "Skicka till kunden".
+- AI-bilden följer aldrig med: AI-bilderna finns bara i avsändarens webbläsare (IndexedDB, `polishStore.js`). Mottagaren ser skissen som studion ritar om från receptet på produktradens foto ur ögonblicksbilden. Det är därför Calle såg grunddesignen.
+- Det finns redan ett läsrum (`/share/<id>`, `ShareViewer.jsx`): mörkt, "Prepared for {kund}", "Powered by"-rad (`show_powered_by`), länkförhandsvisning (`og_title/og_description/og_image`, `functions/share/[id].js`), visningsstatistik (`get_share_stats`, `logShareEvent`). Det visar KATALOGEN, och för en provlänk en dörr "Change the logo and colours yourself".
+- Inget meddelande kan följa med, mottagaren kan inte svara, och avsändaren ser ingen förhandsvisning av det mottagaren får. Ingen inkorg finns.
+
+**Dom (produlog-e6, Fable): två mottagare har fått en och samma länk. Dela dem.**
+
+| | Säljsidan (NY, det här kortet) | Provlänken (finns, byter namn och plats) |
+|---|---|---|
+| Mottagare | Avsändarens KUND: inköparen på klubben | En kollega eller ett annat varumärke som ska prova verktyget |
+| Visar | Bilden som valdes, klar | En redigerbar kopia av designen |
+| Syfte | Sälja skon | Sälja Produlog |
+| Namn i studion | Skicka till kunden | "Låt någon prova själv (egen kopia)", under ⋯ |
+
+**Säljsidan, första versionen (det minsta som går att skicka till Gustav som om han vore klubben):**
+1. **En sida, inget att redigera.** Samma adressform som läsrummet (`/share/<id>`), samma rad i `shared_catalogs`, med `snapshot.presentation` i stället för katalogvyn. Ingen ny tabell, ingen ny renderare för katalogen (skyddsräcke 1).
+2. **Innehåll uppifrån och ned:** avsändarens varumärke (logga eller namn ur profilen) · "Till {kund}" · BILDEN stor (den som visades i studion när man tryckte: AI-bild nr N eller Utkast, sparad som JPEG, längsta sida 2000 px, i raden) · produktens namn · meddelandet (en kort text från avsändaren, högst 400 tecken, valfritt) · EN knapp · längst ned, litet och grått: "Made with Produlog" (länk till startsidan med `?ref=share`).
+3. **EN handling för mottagaren: "Svara {avsändarens förnamn}"** = e-post till avsändaren med ämnet ifyllt ("{produkt} för {kund}"). Klicket loggas (`logShareEvent … 'reply_click'`). Ingen inkorg, inga ordrar nu: se "Inte nu".
+4. **Ingen dörr till editorn på säljsidan.** En inköpare ska inte bjudas in att rita om varumärkets sko. PLG-dörren är fotraden; den som själv säljer produkter klickar där.
+5. **Länkens förhandsvisning** (mejl, iMessage, WhatsApp) visar bilden och "{produkt} för {kund}" (`og_image` = bilden; kräver att bilden går att hämta på en adress: en väg i `functions/share/` som serverar den ur raden, eftersom ingen bildlagring används i dag (mät först: finns en bucket, använd den)).
+6. **Förhandsvisningen ÄR skickadialogen.** "Skicka till kunden" öppnar en ruta: till vänster sidan exakt som mottagaren ser den (samma komponent, inte en avbildning), till höger tre saker: vilken bild (remsans rutor + Utkast, den visade är förvald), meddelandet, knappen "Kopiera länken". Under knappen, när länken finns: "Öppnad N gånger" (finns i `get_share_stats`). Ändrar man bild eller text efteråt uppdateras SAMMA länk (`updateShareSettings` med ny ögonblicksbild), så en skickad länk aldrig visar fel version.
+7. **Var det ligger:** översta radens "Skicka" öppnar dialogen (bild som fil, kopiera och JPG flyttar till ⋯ bredvid). Sektionen "Skicka till kunden" i panelen ERSÄTTS av dialogen (inte en yta till). "Visa för kunden" (helskärm på plats) står kvar orörd.
+8. **Kräver konto** som i dag (demot kan inte skicka). Kundnamn krävs inte; saknas det står ingen "Till"-rad.
+
+**Provlänken:** flyttar till ⋯ som "Låt någon prova själv (egen kopia)". Oförändrad i övrigt. Svar på Calles fråga om datan: mottagarens kopia innehåller katalogens ögonblicksbild (produktraden med sitt foto) + receptet; inga AI-bilder. Det är rätt för en provlänk (den som provar ska rita, inte titta), och fel för en kund, vilket är skälet till att säljsidan behövs.
+
+**Inte nu (inga kort förrän en riktig mottagare har svarat):** bildgalleri med flera bilder eller vinklar (hör ihop med `custom-angle-views`; sidan byggs så att `presentation.images` är en lista med en bild), vridbar 3D (`custom-3d-turntable`), svar som landar i en inkorg i avsändarens Produlog-konto, order från sidan, att stänga av "Made with Produlog" (framtida betalspak, spec `kommersiell-modell-2026-11-01.md`). Lägesdomen (`specs/lagesanalys-traction-2026-11-11.md`) gäller: flaskhalsen är utskick. Den här sidan ÄR utskicket, därför P1; allt som kommer efter första svaret väntar på första svaret.
+
+**Grindar:** WOW-grinden (säljsidan är mottagarens förstavy: EN promotad handling = Svara, allt annat viskar; dialogen ersätter panelsektionen). PLG (yta: fotraden på säljsidan + dialogen i studion; gest: ett klick; tillstånd: konto + en design med foto; mätning: `custom_send_open`, ny `custom_presentation_published {picture: 'ai'|'draft', message: bool}`, delningshändelserna `view`, `reply_click`, `made_with_click`). ui-proffs och copywriter före texten på sidan (den läses av en klubbchef, inte av en användare).
+**Mät före done:** öppna länken utloggad i ett rent fönster, 390 px och 1280 px: bilden är AI-bilden som valdes, inget går att redigera, en knapp; klistra in länken i ett mejlutkast och se förhandsvisningen.
+**Done:** Calle skickar Djursholm-skon till Gustav med säljsidan (kort `traction-send-what-is-ready`).
+**End user:** du trycker Skicka, ser exakt vad kunden får, skriver en rad och kopierar länken. Kunden ser din sko, ditt namn och en knapp för att svara dig. Ingen hamnar i ett redigeringsverktyg.
+
+---
 id: custom-make-real-box-earns-every-word
 status: done
 priority: P1
