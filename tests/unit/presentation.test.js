@@ -48,3 +48,41 @@ describe('the link in the sender\'s own mail', () => {
     expect(mailText(p)).toContain('https://getprodulog.com/share/abc');
   });
 });
+
+// Kort share-page-swatches-you-choose (Calle 2026-11-12): "Area 1" stod på säljsidan bredvid "Cap Toe · Patent (glossy)".
+import { isPlaceholderZoneName, swatchChoices, pageSwatches } from '../../src/lib/customizer/presentation.js';
+describe('the swatches the sales page shows', () => {
+  const words = ['Yta', 'Area'];
+  it('knows the studio’s own names in either language', () => {
+    expect(isPlaceholderZoneName('Area 1', words)).toBe(true);
+    expect(isPlaceholderZoneName('yta 12', words)).toBe(true);
+    expect(isPlaceholderZoneName('', words)).toBe(true);
+    expect(isPlaceholderZoneName('Cap Toe', words)).toBe(false);
+    expect(isPlaceholderZoneName('Djursholms GK Brand Red', words)).toBe(false);
+    expect(isPlaceholderZoneName('Panel 2', words)).toBe(false); // the seller's own numbering is theirs
+  });
+  const zones = { a: { name: 'Area 1' }, b: { name: 'Cap Toe', finish: 'patent' }, c: { name: 'Heel', finish: 'patent' } };
+  const layers = [
+    { kind: 'color', zone: 'a', color: '#ff0000' },
+    { kind: 'color', zone: 'b', color: '#880000' },
+    { kind: 'color', zone: 'b', color: '#000000' }, // second fill on the same part: one swatch
+    { kind: 'logo', zone: 'c' },
+    { kind: 'color', zone: 'c', color: '#880000' },
+    { kind: 'color', zone: 'd', color: '#111111', hidden: true },
+  ];
+  const opts = { zoneOf: (id) => zones[id], productId: 'product', productName: 'Whole product', finishName: (f) => ({ patent: 'Patent leather (glossy)' }[f]), words };
+  it('lists every coloured part once, and marks the unnamed one', () => {
+    const c = swatchChoices(layers, opts);
+    expect(c.map((x) => x.zone)).toEqual(['a', 'b', 'c']);
+    expect(c[0].unnamed).toBe(true);
+    expect(c[1]).toMatchObject({ hex: '#880000', name: 'Cap Toe', material: 'Patent leather (glossy)', unnamed: false });
+  });
+  it('the page gets the named, not crossed out', () => {
+    expect(pageSwatches(swatchChoices(layers, opts)).map((x) => x.name)).toEqual(['Cap Toe', 'Heel']);
+    expect(pageSwatches(swatchChoices(layers, { ...opts, hidden: ['c'] })).map((x) => x.name)).toEqual(['Cap Toe']);
+  });
+  it('the whole product is always named', () => {
+    const c = swatchChoices([{ kind: 'color', zone: 'product', color: '#fff' }], opts);
+    expect(c[0]).toMatchObject({ name: 'Whole product', unnamed: false });
+  });
+});

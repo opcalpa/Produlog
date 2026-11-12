@@ -1667,3 +1667,57 @@ test('material per del: välj Lack på hälfliken, och AI:n får materialet per 
   expect(toe.hex).toBeUndefined();
   expect(list.every((r) => !('mark' in r))).toBe(true);
 });
+
+// Kort share-page-swatches-you-choose (Calle 2026-11-12: "Area 1" stod på säljsidan): an unnamed part
+// never reaches the customer, it is named in the send dialog, and a cross keeps a colour off the page.
+test('säljsidans färgrutor: odöpt del syns inte, döps i Dela, och krysset tar bort en ruta', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))));
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.endsWith('pl-custom-studio-v1'));
+    const r = JSON.parse(localStorage.getItem(k));
+    r.zones.push({ id: 'zone-toe', name: 'Area 9', kind: 'poly', combine: true, pts: [[1300, 900], [1500, 900], [1500, 1000], [1300, 1000]], strokes: [], seeds: [], tolerance: 22, feather: 1, edge: 'seam' });
+    r.layers.push({ id: 'layer-toe', kind: 'color', zone: 'zone-toe', color: '#c8102e', opacity: 1 });
+    localStorage.setItem(k, JSON.stringify(r));
+  });
+  await page.reload();
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+
+  await page.locator('[data-custom-topbar] [data-custom-send-menu]').click();
+  const dlg = page.locator('[data-custom-send]');
+  const preview = dlg.locator('[data-custom-send-preview] [data-presentation-swatches]');
+  const toe = dlg.locator('[data-custom-send-swatch="zone-toe"]');
+  const heel = dlg.locator('[data-custom-send-swatch="zone-heel"]');
+  await expect(toe).toHaveAttribute('data-unnamed', '');
+  await expect(toe).toContainText(/Ge den ett namn|Give it a name/);
+  await expect(preview).toBeVisible({ timeout: 10_000 });
+  await expect(preview).not.toContainText('Area 9');
+
+  await toe.locator('[data-custom-send-swatch-name]').click();
+  await toe.locator('[data-custom-send-swatch-rename]').fill('Djursholms GK röd');
+  await toe.locator('[data-custom-send-swatch-rename]').press('Enter');
+  await expect(preview).toContainText('Djursholms GK röd');
+  expect((await stored()).zones.find((z) => z.id === 'zone-toe').name).toBe('Djursholms GK röd'); // the part itself is renamed
+
+  const heelName = await heel.locator('[data-custom-send-swatch-name]').innerText();
+  await expect(preview).toContainText(heelName);
+  await heel.locator('[data-custom-send-swatch-toggle]').click();
+  await expect(heel).toHaveAttribute('data-off', '');
+  await expect(preview).not.toContainText(heelName);
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  expect((await stored()).sendHide).toEqual(['zone-heel']);
+});

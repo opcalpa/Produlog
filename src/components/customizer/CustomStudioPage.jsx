@@ -48,7 +48,7 @@ import PresentationView from '../share/PresentationView';
 import useGuestModal from '../../store/useGuestModal';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { supabase } from '../../lib/supabase';
-import { customTitle, pageLook, mailtoHref, parseDetails } from '../../lib/customizer/presentation';
+import { customTitle, pageLook, mailtoHref, parseDetails, swatchChoices, pageSwatches } from '../../lib/customizer/presentation';
 import { imageUrlsOf } from '../table/cellDisplay';
 
 /** The row's product photo: first image cell URL, else its library main image. */
@@ -746,7 +746,7 @@ export default function CustomStudioPage() {
     historyRef.current = res.history;
     // Kort custom-send-dialog-holds: the message to the customer is not part of the drawing; ⌘Z never takes it.
     const cur = recipeRef.current;
-    const kept = { ...res.recipe, sendMessage: cur.sendMessage, sendTo: cur.sendTo, sendTitle: cur.sendTitle, sendDetails: cur.sendDetails };
+    const kept = { ...res.recipe, sendMessage: cur.sendMessage, sendTo: cur.sendTo, sendTitle: cur.sendTitle, sendDetails: cur.sendDetails, sendHide: cur.sendHide };
     recipeRef.current = kept;
     setRecipeState(kept);
     setHistTick((n) => n + 1);
@@ -2726,17 +2726,19 @@ export default function CustomStudioPage() {
   const sendUrlNow = send?.url || '';
   const mailOpen = () => { if (!sendUrlNow) return; window.location.href = mailtoHref({ title: sendTitle, message: recipe.sendMessage, url: sendUrlNow }); trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'mail' }); };
   // Kort share-page-presentations: the design's own colours as named swatches (Muuto), nothing to type.
-  const sendSwatches = (() => {
-    const seen = new Set(); const out = [];
-    for (const l of recipe.layers) {
-      if (l.kind !== 'color' || l.hidden || !l.color || seen.has(l.zone)) continue;
-      seen.add(l.zone);
-      const z = zoneById(recipe, l.zone);
-      out.push({ hex: l.color, name: z?.name || (l.zone === PRODUCT_ZONE.id ? s.productArea : ''), material: z?.finish ? s.finishes[z.finish] : '' });
-      if (out.length >= 5) break;
-    }
-    return out.filter((x) => x.name);
-  })();
+  // Kort share-page-swatches-you-choose: a part still called "Area 1" never reaches the customer; the
+  // send dialog lists them all so it can be named there, and a cross keeps one off the page.
+  const sendChoices = swatchChoices(recipe.layers, {
+    zoneOf: (id) => zoneById(recipe, id), productId: PRODUCT_ZONE.id, productName: s.productArea,
+    finishName: (f) => s.finishes[f], words: [STRINGS.sv.zone, STRINGS.en.zone], hidden: recipe.sendHide,
+  });
+  const sendSwatches = pageSwatches(sendChoices);
+  const [renamingSwatch, setRenamingSwatch] = useState(null);
+  const toggleSwatch = (zone) => setRecipe((r) => {
+    const off = new Set(r.sendHide || []);
+    if (off.has(zone)) off.delete(zone); else off.add(zone);
+    return { ...r, sendHide: off.size ? [...off] : undefined };
+  });
   const sendDetails = parseDetails(recipe.sendDetails);
   const sendPresentation = (src, detail = send?.detailSrc || '') => {
     const prof = useProfileStore.getState();
@@ -4103,6 +4105,43 @@ export default function CustomStudioPage() {
                   onChange={(e) => { const v = e.target.value.slice(0, 400); setRecipe((r) => ({ ...r, sendMessage: v || undefined })); }}
                   className="w-full text-[12px] px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] resize-none" />
               </label>
+              {sendChoices.length > 0 && (
+                <div data-custom-send-swatches>
+                  <span className="block text-[11px] text-[var(--fg-3)] mb-1">{s.sendSwatchesLabel}</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {sendChoices.map((c) => {
+                      const off = c.unnamed || c.hidden;
+                      return (
+                        <div key={c.zone} className={`flex items-center gap-1 max-w-full rounded-full border border-[var(--line)] pl-1.5 pr-0.5 py-0.5 text-[11px] ${off ? 'opacity-55' : ''}`}
+                          data-custom-send-swatch={c.zone} data-unnamed={c.unnamed ? '' : undefined} data-off={c.hidden ? '' : undefined}>
+                          <span className="w-3 h-3 rounded-full border border-[var(--line)] shrink-0" style={{ background: c.hex }} aria-hidden />
+                          {renamingSwatch === c.zone ? (
+                            <input autoFocus defaultValue={c.unnamed ? '' : c.name} placeholder={c.name} aria-label={s.sendSwatchRename} data-custom-send-swatch-rename
+                              className="w-36 text-[11px] px-1 py-0 rounded border border-[var(--accent)] bg-[var(--bg)] text-[var(--fg)]"
+                              onBlur={(e) => { const v = e.target.value.trim().slice(0, 60); if (v && v !== c.name) setZone(c.zone, { name: v }); setRenamingSwatch(null); }}
+                              onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); setRenamingSwatch(null); } }} />
+                          ) : c.zone === PRODUCT_ZONE.id ? (
+                            <span className="truncate text-[var(--fg-2)]">{c.name}</span>
+                          ) : (
+                            <button type="button" className="truncate text-left text-[var(--fg-2)] hover:text-[var(--fg)] underline decoration-dotted underline-offset-2"
+                              title={c.unnamed ? s.sendSwatchUnnamed : s.sendSwatchRename} onClick={() => setRenamingSwatch(c.zone)} data-custom-send-swatch-name>
+                              {c.unnamed ? s.sendSwatchUnnamed : c.name}
+                            </button>
+                          )}
+                          {c.material && !c.unnamed && <span className="text-[var(--fg-3)] truncate">· {c.material}</span>}
+                          {!c.unnamed && (
+                            <button type="button" className="w-5 h-5 shrink-0 rounded-full grid place-items-center text-[var(--fg-3)] hover:text-[var(--fg)] hover:bg-[var(--bg-2)]"
+                              title={c.hidden ? s.sendSwatchOn : s.sendSwatchOff} aria-label={c.hidden ? s.sendSwatchOn : s.sendSwatchOff} aria-pressed={!c.hidden}
+                              onClick={() => toggleSwatch(c.zone)} data-custom-send-swatch-toggle>
+                              {c.hidden ? '+' : '×'}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <label className="block">
                 <span className="block text-[11px] text-[var(--fg-3)] mb-1">{s.sendDetailsLabel}</span>
                 <textarea value={recipe.sendDetails || ''} maxLength={300} rows={2} placeholder={s.sendDetailsPh} data-custom-send-details

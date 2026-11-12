@@ -107,3 +107,37 @@ export function mailHtml({ title, message, url, imageUrl }) {
 export function mailText({ title, message, url }) {
   return [String(message || '').trim(), title, url].filter(Boolean).join('\n\n');
 }
+
+/**
+ * Kort share-page-swatches-you-choose (Calle 2026-11-12: "Area 1" stod på säljsidan): a part still
+ * carrying the name the studio gave it ("Area 3", "Yta 2", in whatever language it was made) is ours,
+ * not the seller's, and never reaches the customer. `words` = the studio's word for a part, per language.
+ */
+export function isPlaceholderZoneName(name, words = []) {
+  const n = String(name || '').trim();
+  if (!n) return true;
+  const m = /^(.+?)\s+\d+$/.exec(n);
+  return !!m && words.some((w) => String(w || '').toLowerCase() === m[1].toLowerCase());
+}
+
+/**
+ * The colour swatches the sales page can show, one per coloured part, in layer order:
+ * { zone, hex, name, material, unnamed, hidden }. The page takes the named, not-hidden ones (at most
+ * five); the send dialog shows them all so an unnamed part can be named instead of vanishing.
+ */
+export function swatchChoices(layers = [], { zoneOf = () => null, productId = '', productName = '', finishName = () => '', words = [], hidden = [] } = {}) {
+  const seen = new Set(); const out = [];
+  const off = new Set(hidden || []);
+  for (const l of layers) {
+    if (!l || l.kind !== 'color' || l.hidden || !l.color || seen.has(l.zone)) continue;
+    seen.add(l.zone);
+    const z = zoneOf(l.zone);
+    const isProduct = l.zone === productId;
+    const name = isProduct ? productName : (z?.name || '');
+    out.push({ zone: l.zone, hex: l.color, name, material: z?.finish ? finishName(z.finish) || '' : '', unnamed: !isProduct && isPlaceholderZoneName(name, words), hidden: off.has(l.zone) });
+  }
+  return out;
+}
+
+/** What the page shows: named, not crossed out, at most five. */
+export const pageSwatches = (choices = []) => choices.filter((c) => !c.unnamed && !c.hidden).slice(0, 5).map(({ hex, name, material }) => ({ hex, name, material }));

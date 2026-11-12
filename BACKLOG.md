@@ -549,6 +549,63 @@ created: 2026-11-12
 ### Läge 2026-11-12 (produlog-e6, Opus): byggt
 `ScaledPreview`: sidan i 1100 px bredd, skalad till rutan (0,55–1), rutan i sidans papper. Dialogen `min(1400px,96vw)` × `min(92vh,980px)`. Sedd i Chrome vid 1200 px (skala 0,77).
 ---
+id: share-page-swatches-you-choose
+status: doing
+priority: P2
+tags: [custom-studio, share, ui, fable-dom]
+created: 2026-11-12
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-12 23:42
+---
+## Säljsidans färgrutor: en odöpt del visas aldrig, och namnet ändras där du ser det (Fable-dom, Calle "ok" 2026-11-12)
+Rör: src/components/customizer/CustomStudioPage.jsx src/components/customizer/strings.js src/lib/customizer/presentation.js tests/
+
+**Calles fynd:** säljsidan visade "Area 1" bredvid "Cap Toe · Patent (glossy)". Han föreslog en väljare med kategorier (Delar, Material, Färger, Logga). **Domen:** ingen väljare, det blir ett formulär bredvid designen och två ställen som bestämmer samma sak. Delens namn ÄR raden på sidan. Tre små saker saknas.
+
+**Mätt:** rutorna byggs i `sendSwatches` (src/components/customizer/CustomStudioPage.jsx:2729), upp till fem färgade delar, namn = `zone.name`, material = `zone.finish`. Platshållarnamnet bakas in när delen skapas: `${s.zone} ${n}` på fyra ställen (rad 1755, 1867, 1911, 3043), på det språk som gällde då. Byt namn finns bara i delens ⋯-meny (rad 3319).
+
+**Bygg (hypotes, mät före första kodraden):**
+1. **Odöpt del når aldrig kunden.** En ren hjälpare `isPlaceholderZoneName(name)` som känner igen `<ordet för del på sv eller en> <tal>` (läs orden ur strings.js, hårdkoda inte). `sendSwatches` hoppar över dem. Gamla recept fungerar utan migrering.
+2. **Rad i Dela-dialogen, mellan Meddelande och Detaljer:** rutorna som kommer med på sidan som små chip (färgprick + namn + material). Klick på namnet = byt namn på delen (samma `setZone` som ⋯-menyn, ingen kopia). Kryss = ta bort rutan från sidan, sparas som `recipe.sendHide: [zoneId]` utanför ⌘Z som övriga send-fält (se rad 749, lägg till fältet där). Tooltip säger vad klicket gör (husregel 17: ikon, inte mening).
+3. **Odöpt del står nedtonad i samma rad** med "Ge den ett namn så visas den" och klick = byt namn. Annars försvinner klubbens färg tyst.
+4. Förhandsvisningen (`ScaledPreview`) följer direkt.
+
+**Inte i kortet:** ordningen på sidan ändras inte (hälsningen före rutorna: rutorna är en förklaring till bilden, inte knappar som i en butik; fråga Gustav vad han läste först). Färg ur kundens klubbfärger som får namnet av sig själv ("Djursholms GK · röd") är en idé att mäta senare, inte ett löfte: kolla först om kundens kit bär färgnamn.
+
+**Klart när:** e2e: ny del utan namn + färg → syns inte på sidan, syns nedtonad i dialogen; döp den i dialogen → syns på sidan och heter så i studion; kryssa bort en → borta efter omladdning. PLG: ytan är dialogen själv. Mobil: raden bryts, inget sidscroll.
+
+---
+id: custom-finish-patent-label
+status: doing
+priority: P3
+tags: [custom-studio, copy]
+created: 2026-11-12
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-12 23:42
+---
+## Lacken heter som sina syskon: "Lackläder (blankt)" och "Patent leather (glossy)"
+Rör: src/components/customizer/strings.js
+
+Calle undrade om "Patent" är Lanvins. Det är det inte: patent leather är branschens neutrala ord (lackläder), och fabriker säger så. "Glossy leather" vore vagare. Ändra bara etiketten i `finishes` i src/components/customizer/strings.js (rad 382 och 786) så den slutar på läder/leather som Slätt läder och Grängat läder. Nyckeln `patent` rörs inte. Kolla att raden ryms i materialväljaren och i säljsidans ruta på 360 px.
+
+---
+id: brand-own-materials
+status: todo
+priority: P4
+tags: [custom-studio, brand, idea, parked]
+created: 2026-11-12
+---
+## Parkerat: märkets egna material och egna namn på material
+
+**Calle 2026-11-12:** märken ska kunna lägga till egna, ibland skyddade, material och beskriva dem så AI:n anpassar sig. Han sa själv "too much nu kanske". **Domen: parkera.** Ingen har bett om ett material som saknas, flaskhalsen är utskick (specs/lagesanalys-traction-2026-11-11.md).
+
+**Väcks när:** ett riktigt märke (Gustav, Fabian) saknar ett material i listan eller vill se sitt eget namn på sidan.
+
+**Formen när den väcks (två skivor):**
+1. **Eget namn ovanpå ett grundmaterial** ("Mirror Calf" = `patent`): sparas i varumärket (principen Varumärket är minnet), visas i väljaren och på säljsidan, AI:n får grundmaterialet. Litet.
+2. **Eget material:** namn + en rad beskrivning som går till AI-prompten + närmaste grundmaterial (ger glansen i skissen via `FINISH_GLOSS` och gruppen i `FINISH_GROUPS`, src/lib/customizer/compose.js:144). Beskrivningen är användartext in i en prompt: längdtak och samma skydd som fritextprompten.
+
+---
 id: share-page-zoom-like-a-shop
 status: todo
 priority: P2
@@ -3948,6 +4005,21 @@ created: 2026-11-06
 **Blockerat på Fabian:** har de neutrala (vita) foton av Tour och Contour i sida + ovan + detalj? Fråga i nästa mejl.
 **Fix (när svaret är ja):** receptet får `photos: [{ id, src, zones }]` i stället för ett `photo` + `zones` (migration: dagens recept = ett foto); zoner får `role` ("hälflik", "sidan", "tunga") och lager pekar på roll, inte zon-id, så ett färglager på "hälflik" renderas i varje foto som har en zon med den rollen. Studion får en fotoväljare överst på canvasen (flikar per vinkel), zonerna ritas per foto EN gång per modell (Fabian), designen görs en gång per klubb. "Spara som produkt" ger alla vinklar som bilder på raden (huvudbild = sidan). Ingen 3D-vy: klickbar vridning går via turntable-foton senare, om alls.
 **End user:** Fabian ritar zonerna en gång per sko; varje klubb får sedan sin design i alla vinklar på en gång, och däcket har sida + ovan + detalj utan ett extra handgrepp.
+
+### Dom 2026-11-12 (produlog-e6, Fable): blockeringen på foton är löst, formen ändras till syskon-designer
+**Calle 2026-11-12:** vill lägga 1–3 foton till i utskicket som ett svepbart galleri, som goatlane.com (https://goatlane.com/en-se/products/the-contour-sand: sida, par bakifrån, par snett framifrån, ovan + sula, närbilder). Förslag: en underdel "More photos" under Product där varje markerat foto går igenom hela processen med egna lager; kund och färger gemensamma, men varje foto styrbart.
+
+**Blockeringen ("har de foton i fler vinklar?") är besvarad av skärmbilderna: ja, varje produktsida har 5–6.** Kvar att mäta före bygge: följer de med in i produktraden vid butiksimport, eller bara huvudbilden?
+
+**Formen ändras (hypotes, mät först):** INTE `photos: [{id, src, zones}]` i receptet. Den migreringen rör hela studion (4 000 rader, utkast, historik, AI-remsan, editioner). I stället **syskon-designer**: utkast finns redan (`src/lib/customizer/drafts.js`, flera designer per produkt, `blankFromDesign`). Ett foto till = ett utkast till på samma produkt och samma kund, med ett fält som säger vilket foto. Noll migrering, och varje foto går igenom exakt dagens process (delar, lager, Gör den riktig), vilket är det Calle bad om.
+1. **Skiva 1, fotoraden:** produktens övriga foton som små bilder vid canvasen (som butikens galleri, inte en underdel med bockar i Product; verktygen bor vid canvasen, specs/custom-studio-verktygs-ux-2026-11-09.md). Klick = arbeta med det fotot. Nytt foto ärver kunden, kundens färger och loggfilerna. Ett foto som har en design får en prick. "Change product photo" står kvar för huvudfotot.
+2. **Skiva 2, säljsidan:** de foton som har en design kommer med (ett orört foto visar skon utan kundens färger och ska aldrig med). Första bilden stor, resten i rutnät på dator och svep på telefon, högst 4. `presentation.images` är redan en lista och bläddringen finns (`custom-present-steps-through-pictures`). I Dela-dialogen: samma chip-rad som färgrutorna (`share-page-swatches-you-choose`), kryss = inte med.
+3. **Skiva 3, namnet bär färgen:** delar med samma namn delar färg och material mellan fotona ("Heel" i foto 2 får det "Heel" har i foto 1; ändrar du i ett foto följer de andra, utom där du själv ändrat). "Hitta delarna" namnger redan delarna; mät om namnen blir desamma på två foton av samma sko. Loggans plats är alltid per foto.
+
+**Risker att mäta före skiva 2:** (a) Gör den riktig per foto kan ge olika röd i två bilder, och sida vid sida syns det; kör samma design på två foton och mät färgskillnaden. (b) Kostnad: en AI-bild per foto, bakom konto som i dag.
+
+**Ordning:** före `custom-angle-views` (riktiga foton håller designen sann, genererade vinklar gissar). Men efter att Gustav sett Djursholm-skon på ett foto: lägg frågan "vill klubben se den från fler håll?" i samma mejl (lägesdomen, flaskhalsen är utskick).
+**End user:** du klickar på nästa foto av skon, färgerna och loggan är redan där, och kunden sveper mellan tre bilder av sin sko i stället för att se en.
 
 
 ---
