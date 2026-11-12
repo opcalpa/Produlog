@@ -577,15 +577,12 @@ created: 2026-11-12
 `ImageViewer` i PresentationView: klick 2× → 4× → 1× mot punkten, hjul och nyp 1–5×, dra flyttar; stäng med Esc, ✕ eller klick bredvid. e2e i try-link. **Ej gjort:** punkt 5 (samma komponent i studions Helskärm) och punkt 4 (skärpan vid 4× mätt på en riktig AI-bild).
 ---
 id: custom-ux-rond-2026-11-12b-smaskav
-status: doing
+status: todo
 priority: P3
 tags: [custom, studio, ui, ux-rond]
 created: 2026-11-12
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-12 22:37
 ---
 ## Småskav ur ux-ronden 2026-11-12b (samlingskort)
-Rör: CustomStudioPage.jsx, strings.js, example.js, AssistantWidget.jsx, tests/e2e
 
 1. **⋯-menyn klipper sina rader** (bild 26, 27, 28). Mätt: `w-[220px]` fast bredd i `MoreMenu` (CustomStudioPage ~286), raderna bryts inte. I mörkt tema hamnar slutet som ljus text på den vita duken. Gör: `min-w-[220px] w-max max-w-[320px]`, parentesen till `title`. "Open recipe" mörk på mörkt: hypotes att raden är en `label` som inte ärver `text-[var(--fg)]`; läs raden först.
 2. **Materialvalet flyttar inte Glans** (bild 04, 04b). Mätt: reglaget läser `selLayer.gloss ?? FINISH_GLOSS[finish]` (~3029); exempellagren har eget `gloss: 0.6`, så lack syns aldrig i skissen. Gör: när material väljs nollställs `gloss` på delens färglager (ångerbart, ett steg), så lack ger blank skiss. Då kan hjälpraden "The sketch only shows the shine…" flytta till ⓘ.
@@ -604,6 +601,10 @@ Rör: CustomStudioPage.jsx, strings.js, example.js, AssistantWidget.jsx, tests/e
 
 ### Läge 2026-11-12 (produlog-e6, Opus): 1–5, 7–9 byggda; 6 väntar på Calle; 10 mätt
 1 ⋯-menyn: `min-w-[200px] w-max max-w-[320px]`, raderna kortade (parenteserna bort), "Öppna recept …" fick `text-[var(--fg)]` (mätt: labeln saknade den). Sett i Chrome: 0 klippta rader. 2 Materialval tar bort färglagrets eget `gloss` på delen (ett ångrasteg) så `FINISH_GLOSS` syns i skissen; hjälpraden flyttad till väljarens tooltip. 3 `format={pct}` på Glans och Täckning i panelen. 4 Kaisa-knappen och dess panel ligger 338 px från höger i studion på bred skärm (dukens hörn, inte över panelen). 5 "Skiss"/"Sketch". 7 `exampleRecipe(lang)`: engelska delnamn (Heel tab, Heel counter, Side) i engelskt gränssnitt, går även till AI:n. 8 "Kundens märke satt tillbaka skarpt: AI:n ritade det suddigt." 9 Raden "Formen är läst ✓" struken ("Läs formen igen" bär läget), inget hopp. **6 (temaknappen)** väntar på Calles ja. **10** dubbla "Your shop · goatlane" = Calles webbläsardata (ej sett i ren demo), duken bakom dialogen och platshållarens kontrast: inte åtgärdade, ej sedda som fel efter ombyggnaden. 201 e2e gröna.
+
+### Läge 2026-11-12
+6 temaknappen väntar på Calles ja; 10 tre olästa småsaker
+
 ---
 id: custom-mark-patch-keeps-the-ai-leather
 status: todo
