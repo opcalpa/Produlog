@@ -167,17 +167,29 @@ created: 2026-11-12
 **End user:** blev formen fel trycker du Rita om och börjar om. Vill du inte ha lagret alls trycker du på papperskorgen på dess rad.
 
 ---
-id: custom-seam-transition-reflection
+id: custom-mark-patch-stays-on-its-part
 status: todo
-priority: P2
-tags: [custom, studio, ai, polish, reflektion, fabian]
+priority: P1
+tags: [custom, studio, ai, polish, fabian]
 created: 2026-11-12
 ---
-## Reflektion (Fable): övergången mellan två material blir en ful linje
+## Lappen runt loggan får aldrig korsa en söm (övergången läder → mocka på hälen)
 
-**Calle 2026-11-12** (skärmbild, Djursholm-skon, röd ovandel): "tycker liksom inte övergången från lädret till vänster om loggan till yttersta baksidans mocka detalj blir så bra linje, vet inte hur vi kan få sådana avgränsningsbyten att bli snyggare? håller du med?"
+**Calle 2026-11-12** (skärmbild, Djursholm-skon bakifrån, allt rött): "tycker liksom inte övergången från lädret till vänster om loggan till yttersta baksidans mocka detalj blir så bra linje … hur kan vi få sådana avgränsningsbyten att bli snyggare? håller du med?"
 
-Öppen designfråga, inget bygge förrän omdömesmodellen dömt. Att väga: är det vår ritade ytgräns (polygonkant/fjädring i `paint.js`) eller AI:ns tolkning av sömmen; ska en gräns mot en söm snäppa till sömmen (Kant = Söm), och ska AI:n få "en riktig söm här" som instruktion. Hör ihop med `custom-area-material` (material per del gör sömmarna fler).
+**Dom 2026-11-12 (produlog-e6, Fable): ja, linjen är ful, och den är med största sannolikhet VÅR, inte AI:ns.** Tre orsaker, i den ordning de ska tas:
+
+1. **Lappen runt loggan (trolig huvudorsak, hypotes tills mätt).** `restoreMark` (`paint.js`) lägger tillbaka vår logga OCH allt inom 22 % av loggans bredd runt den, taget ur VÅR bild. Krönet på Djursholm-skon är stort och sitter intill bakremsan, så lappen når över sömmen. Vår bild har där en rak polygonkant (1 px skarp, `crispEdge`) och ofta en ofärgad glipa mellan två handritade ytor: det är den raka ljusa linjen i Calles bild. Lädret till vänster om loggan är slätt för att det är vår platta färg, mockan bredvid är AI:ns. Belägg för att AI:n själv gör övergången bra: `evals/custom-real/shots/angles/B-tour-vit-bakifran/jamforelse.png` (Pro rå, bakremsa i mocka mot läder, ingen logga intill: ren söm) och `tour-recolour/nano-banana-pro-combo.png` (hälfliken).
+2. **Upplösningen.** AI-svaret är 1K och visas på ett 2048 px foto, så mockans ludd blir mörkt brus och varje kant grövre. 2K är byggt (1d21f0c) men `custom-polish` är inte driftsatt (Calle: `supabase functions deploy custom-polish --project-ref ouobcxtqrpwilwoscqsq --yes`; 2K kostar samma 0,15 USD, mätt på fal 2026-11-12).
+3. **Samma färg på båda sidor.** En söm läses genom kontrast. Rött läder mot röd mocka har bara strukturen att skilja på, så varje fel i kanten syns. Det är inget fel, men Goatlanes egna customs ger bakremsan och hälfliken en egen ton. Inget gränssnitt för det; ett råd i säljsamtalet.
+
+**Mät först (Opus, ingen AI-kostnad):** replay av `angles/B-tour-vit-bakifran/pro-raa.png` som svar (route-mock som i e2e) på en design där loggan sitter ≤ 15 % av sin bredd från bakremsans kant och båda ytorna har samma färg. Läs en pixelrad tvärs över sömmen i (a) AI:ns råa svar, (b) det studion visar. Finns den ljusa linjen bara i (b) är hypotes 1 bekräftad. Finns den i (a) är det AI:n: stryk fixen nedan och gör kortet till en prompt-rad ("where two recoloured parts meet, keep the real seam: the fold, the stitch shadow").
+
+**Exakt fix (om bekräftad):** `restoreMark` får en valfri `within`-mask = masken för ytan loggans lager ligger på (`zoneMask`, för Hela produkten `productMask`), krympt 2 px. `footprint = footprint ∧ within`. Lappen stannar alltså på loggans egen del och bär aldrig med sig en ytkant eller en glipa. Anropet i `polishNow` (`CustomStudioPage.jsx:2411`) skickar masken per logga. Enhetstest: en logga 5 px från en ytkant → inga av våra pixlar på andra sidan kanten. e2e: replayfallet ovan, pixelraden över sömmen är AI:ns.
+
+**Inte nu:** en egen "söm"-instruktion per gräns, eller att snäppa ytkanter till sömmen i vår egen bild. Vår bild är skissen; AI-bilden är den som visas för kunden, och där ritar AI:n sömmen bra när vi inte ritar över den.
+
+**End user:** loggan sitter kvar skarp, men lädret och sömmen runt den är AI-bildens egna. Ingen rak ljus linje där två delar möts.
 
 ---
 id: custom-area-material
@@ -1503,6 +1515,9 @@ created: 2026-11-10
 
 ### Dom 2026-11-10 (produlog-4c, Fable)
 (1) Det är en SÄLJBILD (klubbens "så här blir den"), inte beslutsunderlag; en gissad baksida är ok om den är konsekvent, vilket Pro var. (2) Billigare än 3D och gott nog för mässan; `custom-3d-turntable` står kvar som steg två om klubbarna vill vrida själva. (3) Inte för gäster: en sats om 3 vinklar = 0,45 USD, bakom konto. (4) Märket kontrolleras av domaren (samma märke? ja/nej per vinkel, Opus-vision ≈ 0,01 USD) eftersom pixel-jämförelse inte går på en ny vinkel; en vinkel som faller visas inte. **Men inte nu:** blockerat på att Fabian/Gustav ber om det (mät i custom-fair-pitch-flow). Kvar P2.
+
+### Dom 2026-11-12 (produlog-e6, Fable): står kvar, med en ändring
+Calle tog upp att vrida produkten igen. Sedan förra domen har två saker ändrats: en AI-bild är nu bara en bild (ingen design bakom, a50d796) och remsan rymmer alla bilder (9bd969d). En vinkel är alltså inget nytt begrepp, det är en AI-bild till i remsan, och bygget krymper till en meny på knappen ("Samma sko från: snett framifrån · snett bakifrån · ovanifrån", 0,15 USD styck, bakom konto) plus domaren. Men ordningen står kvar: lägesdomen (`specs/lagesanalys-traction-2026-11-11.md`) säger att flaskhalsen är utskick, inte funktioner. Byggs när Gustav har sett Djursholm-skon och antingen frågar efter fler vinklar eller svarar ja på EN fråga i samma mejl: "vill klubben se den från fler håll?". Fritt vridbar sko (dra med musen) är fortfarande `custom-3d-turntable`, inte detta.
 
 ---
 id: custom-recolour-edge-to-prompt
