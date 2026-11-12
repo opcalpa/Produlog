@@ -34,18 +34,48 @@ const lum = (hex) => {
 
 const SYSTEM_DEFAULTS = new Set(['', 'arial', 'helvetica', 'system-ui']);
 
+const ratio = (a, b) => { const la = lum(a); const lb = lum(b); if (la == null || lb == null) return 21; const [hi, lo] = la > lb ? [la, lb] : [lb, la]; return (hi + 0.05) / (lo + 0.05); };
+
+/** Text that reads on the paper: the brand's own when it has 4.5:1, else near-black or white. */
+export function readableInk(paper, ink) {
+  if (ink && ratio(paper, ink) >= 4.5) return ink.toLowerCase();
+  return (lum(paper) ?? 1) > 0.4 ? '#111111' : '#ffffff';
+}
+
 /**
- * How the page follows the brand: its heading font (when it chose one) and its primary colour
- * as the background when that colour is dark enough for white text. Otherwise the dark default.
+ * Kort share-page-wears-the-brand (mätt 2026-11-12: Goatlanes palett var förvalets platshållare,
+ * #1a1a2e, och sidan blev blålila): the page wears what the CATALOG renders (documentStyles),
+ * never the palette list. A brand nobody styled renders white paper and black text, so the
+ * fallback is white (Calle: "Vit får bli default fallback").
  */
-export function pageLook({ brandColors, headerFontFamily } = {}) {
-  const primary = Array.isArray(brandColors) ? brandColors[0]?.hex : '';
-  const l = lum(primary);
+export function pageLook({ catalogBgColor, cellColor, headerFontFamily } = {}, { brandColors = [], brandFieldSources = {} } = {}) {
+  // Kort brand-identity-from-store-url: a paper or text colour a source gave (the store import, a brand
+  // read) or the user set is the brand's own and wins; otherwise what the catalog renders.
+  const named = (n) => brandColors.find((c) => String(c?.name || '').toLowerCase() === n)?.hex || '';
+  if (brandFieldSources.paper && named('background')) catalogBgColor = named('background');
+  if (brandFieldSources.text && named('text')) cellColor = named('text');
+  const paper = /^#[0-9a-f]{6}$/i.test(String(catalogBgColor || '')) ? catalogBgColor.toLowerCase() : '#ffffff';
   const font = String(headerFontFamily || '').trim();
   return {
-    bg: l != null && l < 0.05 ? primary.toLowerCase() : '',
+    paper,
+    ink: readableInk(paper, /^#[0-9a-f]{6}$/i.test(String(cellColor || '')) ? cellColor : ''),
     font: SYSTEM_DEFAULTS.has(font.toLowerCase()) ? '' : font,
   };
+}
+
+/** Old pages: `look.bg` (dark, white text) or no look at all (the first dark page). */
+export function lookOf(p) {
+  const l = p?.look || {};
+  if (l.paper) return { paper: l.paper, ink: readableInk(l.paper, l.ink), font: l.font || '' };
+  return { paper: l.bg || '#0d0d0f', ink: '#ffffff', font: l.font || '' };
+}
+
+/** "Hälflik: Lack" lines → [{ label, value }], at most four; a line without ":" is a value alone. */
+export function parseDetails(text) {
+  return String(text || '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 4).map((l) => {
+    const i = l.indexOf(':');
+    return i > 0 ? { label: l.slice(0, i).trim().slice(0, 30), value: l.slice(i + 1).trim().slice(0, 80) } : { label: '', value: l.slice(0, 80) };
+  });
 }
 
 /** "https://www.goatlane.com/sv" → "goatlane.com". */

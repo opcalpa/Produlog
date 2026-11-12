@@ -17,11 +17,10 @@ describe('the sales page title', () => {
 });
 
 describe('the page follows the brand', () => {
-  it('a dark primary is the background; a light one leaves the dark default', () => {
-    expect(pageLook({ brandColors: [{ hex: '#000000' }] }).bg).toBe('#000000');
-    expect(pageLook({ brandColors: [{ hex: '#1a1a2e' }] }).bg).toBe('#1a1a2e');
-    expect(pageLook({ brandColors: [{ hex: '#c9a96e' }] }).bg).toBe('');
-    expect(pageLook({}).bg).toBe('');
+  it('the page wears what the catalog renders, never the palette list (the placeholder painted it #1a1a2e)', () => {
+    expect(pageLook({ catalogBgColor: '#000000', cellColor: '#ffffff' }).paper).toBe('#000000');
+    expect(pageLook({ catalogBgColor: '#ffffff' }).paper).toBe('#ffffff');
+    expect(pageLook({}).paper).toBe('#ffffff'); // Calle: "Vit får bli default fallback"
   });
   it('a chosen heading font goes, the system default does not', () => {
     expect(pageLook({ headerFontFamily: 'Montserrat' }).font).toBe('Montserrat');

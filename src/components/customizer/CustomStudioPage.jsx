@@ -48,7 +48,7 @@ import PresentationView from '../share/PresentationView';
 import useGuestModal from '../../store/useGuestModal';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { supabase } from '../../lib/supabase';
-import { customTitle, pageLook, mailtoHref } from '../../lib/customizer/presentation';
+import { customTitle, pageLook, mailtoHref, parseDetails } from '../../lib/customizer/presentation';
 import { imageUrlsOf } from '../table/cellDisplay';
 
 /** The row's product photo: first image cell URL, else its library main image. */
@@ -291,6 +291,34 @@ function MoreMenu({ label, children, text = null, data = null }) {
           {children}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Kort custom-share-dialog-shows-the-whole-page: the child drawn at the page's real width (1100 px) and
+ * scaled down to the box, both ways when it fits at 0.55 or more; under that the box scrolls.
+ */
+function ScaledPreview({ children, width = 1100, bg }) {
+  const boxRef = useRef(null); const innerRef = useRef(null);
+  const [fit, setFit] = useState({ k: 1, h: 0 });
+  useEffect(() => {
+    const box = boxRef.current; const inner = innerRef.current; if (!box || !inner) return undefined;
+    const measure = () => {
+      const bw = box.clientWidth; const bh = box.clientHeight; const ih = inner.scrollHeight;
+      if (!bw || !ih) return;
+      const kw = bw / width; const kh = bh / ih;
+      const k = Math.min(1, Math.max(0.55, Math.min(kw, kh)), kw);
+      setFit((f) => (Math.abs(f.k - k) > 0.005 || f.h !== ih ? { k, h: ih } : f));
+    };
+    const ro = new ResizeObserver(measure); ro.observe(box); ro.observe(inner); measure();
+    return () => ro.disconnect();
+  }, [width]);
+  return (
+    <div ref={boxRef} className="w-full h-full overflow-auto" style={{ background: bg }} data-custom-send-scale={fit.k.toFixed(2)}>
+      <div style={{ width: width * fit.k, height: fit.h * fit.k, margin: '0 auto' }}>
+        <div ref={innerRef} style={{ width, transform: `scale(${fit.k})`, transformOrigin: 'top left' }}>{children}</div>
+      </div>
     </div>
   );
 }
@@ -718,7 +746,7 @@ export default function CustomStudioPage() {
     historyRef.current = res.history;
     // Kort custom-send-dialog-holds: the message to the customer is not part of the drawing; ⌘Z never takes it.
     const cur = recipeRef.current;
-    const kept = { ...res.recipe, sendMessage: cur.sendMessage, sendTo: cur.sendTo, sendTitle: cur.sendTitle };
+    const kept = { ...res.recipe, sendMessage: cur.sendMessage, sendTo: cur.sendTo, sendTitle: cur.sendTitle, sendDetails: cur.sendDetails };
     recipeRef.current = kept;
     setRecipeState(kept);
     setHistTick((n) => n + 1);
@@ -2697,23 +2725,66 @@ export default function CustomStudioPage() {
   const [editReply, setEditReply] = useState(false);
   const sendUrlNow = send?.url || '';
   const mailOpen = () => { if (!sendUrlNow) return; window.location.href = mailtoHref({ title: sendTitle, message: recipe.sendMessage, url: sendUrlNow }); trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'mail' }); };
-  const sendPresentation = (src) => {
+  // Kort share-page-presentations: the design's own colours as named swatches (Muuto), nothing to type.
+  const sendSwatches = (() => {
+    const seen = new Set(); const out = [];
+    for (const l of recipe.layers) {
+      if (l.kind !== 'color' || l.hidden || !l.color || seen.has(l.zone)) continue;
+      seen.add(l.zone);
+      const z = zoneById(recipe, l.zone);
+      out.push({ hex: l.color, name: z?.name || (l.zone === PRODUCT_ZONE.id ? s.productArea : ''), material: z?.finish ? s.finishes[z.finish] : '' });
+      if (out.length >= 5) break;
+    }
+    return out.filter((x) => x.name);
+  })();
+  const sendDetails = parseDetails(recipe.sendDetails);
+  const sendPresentation = (src, detail = send?.detailSrc || '') => {
     const prof = useProfileStore.getState();
     const logo = typeof prof.brandLogo === 'string' && prof.brandLogo.length < 400000 ? prof.brandLogo : '';
     return {
-      v: 1, lang,
-      images: [{ src }],
+      v: 2, lang, at: Date.now(),
+      images: [{ src }, ...(detail ? [{ src: detail, role: 'detail' }] : [])],
+      swatches: sendSwatches,
+      details: sendDetails,
       product: recipe.origin?.name || '',
       title: sendTitle.trim().slice(0, 120),
       customer: customerName.trim(),
       to: sendTo.trim(),
       message: (recipe.sendMessage || '').trim().slice(0, 400),
       from: { brand: (prof.brandName || prof.companyName || '').trim(), logo, email: replyTo, web: (prof.websiteUrl || '').trim() },
-      look: pageLook({ brandColors: prof.brandColors, headerFontFamily: useCatalogPageStore.getState().documentStyles?.headerFontFamily }),
+      look: pageLook(useCatalogPageStore.getState().documentStyles || {}, prof),
     };
   };
   // What the page says, without the picture's bytes: a changed field turns "Kopiera länk" into "Uppdatera".
-  const sendSig = send ? JSON.stringify([send.pick, sendTitle, sendTo, recipe.sendMessage || '', replyTo, customerName.trim()]) : '';
+  const sendSig = send ? JSON.stringify([send.pick, sendTitle, sendTo, recipe.sendMessage || '', replyTo, customerName.trim(), recipe.sendDetails || '', sendSwatches]) : '';
+  // Kort share-page-presentations: the customer's mark up close, cut from the chosen picture (the Reztokia
+  // detail square). Skipped when the cut would be under 360 px of real pixels: a blurry close-up sells less.
+  const markCrop = (src) => new Promise((resolve) => {
+    const mark = recipe.layers.find((l) => l.kind === 'logo' && !l.hidden && l.width);
+    const base = cacheRef.current?.base;
+    if (!src || !mark || !base) { resolve(''); return; }
+    const im = new Image();
+    im.onload = () => {
+      const k = im.naturalWidth / base.width;
+      const side = Math.max(mark.width * 2.6, Math.min(base.width, base.height) * 0.22) * k;
+      if (side < 360) { resolve(''); return; }
+      const x = Math.max(0, Math.min(im.naturalWidth - side, mark.x * k - side / 2));
+      const y = Math.max(0, Math.min(im.naturalHeight - side, mark.y * k - side / 2));
+      const out = Math.min(900, Math.round(side));
+      const c = document.createElement('canvas'); c.width = out; c.height = out;
+      const cx = c.getContext('2d'); cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, out, out); cx.drawImage(im, x, y, side, side, 0, 0, out, out);
+      resolve(c.toDataURL('image/jpeg', 0.88));
+    };
+    im.onerror = () => resolve('');
+    im.src = src;
+  });
+  const sendPicSrc = send ? sendPicture() : '';
+  useEffect(() => {
+    if (!send) return undefined;
+    let live = true;
+    markCrop(sendPicSrc).then((d) => { if (live) setSend((x) => (x && x.detailSrc !== d ? { ...x, detailSrc: d } : x)); });
+    return () => { live = false; };
+  }, [sendPicSrc]); // eslint-disable-line react-hooks/exhaustive-deps
   /** The chosen picture at most 2000 px on its longest side, as a JPEG (it rides in the row). */
   const shrink = (src) => new Promise((resolve) => {
     const im = new Image();
@@ -2739,7 +2810,8 @@ export default function CustomStudioPage() {
         setTimeout(() => setSend((x) => (x ? { ...x, copied: false } : x)), 2000);
         return;
       }
-      const { id, url } = await publishPresentation(sendPresentation(small), { id: send.id || undefined });
+      const detail = await markCrop(src);
+      const { id, url } = await publishPresentation(sendPresentation(small, detail), { id: send.id || undefined });
       if (draft.id) rememberSendLink(draft.id, id);
       let copied = false;
       try { await navigator.clipboard.writeText(url); copied = true; } catch { /* the link stays visible */ }
@@ -3974,9 +4046,11 @@ export default function CustomStudioPage() {
       {send && (
         <div className="fixed inset-0 z-[210] bg-black/60 flex items-center justify-center p-3 sm:p-6" role="dialog" aria-label={s.sendTitle}
           onMouseDown={(e) => { if (e.target === e.currentTarget) setSend(null); }} onKeyDown={(e) => { if (e.key === 'Escape') setSend(null); }} data-custom-send>
-          <div className="w-full max-w-[1100px] max-h-full overflow-auto rounded-lg bg-[var(--bg)] border border-[var(--line)] shadow-2xl flex flex-col md:flex-row">
-            <div className="md:flex-1 min-w-0 h-[52vh] md:h-[78vh] overflow-auto rounded-t-lg md:rounded-l-lg md:rounded-tr-none" data-custom-send-preview>
-              <PresentationView p={sendPresentation(sendPicture())} preview onEditTitle={() => { const el = titleRef.current; if (el) { el.focus(); el.select(); } }} />
+          {/* Kort custom-share-dialog-shows-the-whole-page: wider and taller, and the preview is the page at its
+              real width scaled to fit, so its line breaks are the customer's. */}
+          <div className="w-full max-w-[min(1400px,96vw)] max-h-[94vh] overflow-auto rounded-lg bg-[var(--bg)] border border-[var(--line)] shadow-2xl flex flex-col md:flex-row">
+            <div className="md:flex-1 min-w-0 h-[45vh] md:h-[min(92vh,980px)] overflow-auto rounded-t-lg md:rounded-l-lg md:rounded-tr-none" data-custom-send-preview>
+              <ScaledPreview bg={pageLook(useCatalogPageStore.getState().documentStyles || {}, useProfileStore.getState()).paper}><PresentationView p={sendPresentation(sendPicture())} preview onEditTitle={() => { const el = titleRef.current; if (el) { el.focus(); el.select(); } }} /></ScaledPreview>
             </div>
             <div className="md:w-[300px] shrink-0 p-4 flex flex-col gap-3 text-[12px]">
               <div className="flex items-center">
@@ -4025,8 +4099,14 @@ export default function CustomStudioPage() {
               </label>
               <label className="block">
                 <span className="block text-[11px] text-[var(--fg-3)] mb-1">{s.sendMessage}</span>
-                <textarea value={recipe.sendMessage || ''} maxLength={400} rows={4} placeholder={s.sendMessagePh} data-custom-send-message
+                <textarea value={recipe.sendMessage || ''} maxLength={400} rows={3} placeholder={s.sendMessagePh} data-custom-send-message
                   onChange={(e) => { const v = e.target.value.slice(0, 400); setRecipe((r) => ({ ...r, sendMessage: v || undefined })); }}
+                  className="w-full text-[12px] px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] resize-none" />
+              </label>
+              <label className="block">
+                <span className="block text-[11px] text-[var(--fg-3)] mb-1">{s.sendDetailsLabel}</span>
+                <textarea value={recipe.sendDetails || ''} maxLength={300} rows={2} placeholder={s.sendDetailsPh} data-custom-send-details
+                  onChange={(e) => { const v = e.target.value.slice(0, 300); setRecipe((r) => ({ ...r, sendDetails: v || undefined })); }}
                   className="w-full text-[12px] px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] resize-none" />
               </label>
               {/* Kort custom-share-dialog-icons (Calle 2026-11-12: "låt ikoner tala för sig själva"): the reply

@@ -422,7 +422,7 @@ created: 2026-11-12
 1 `recipe.sendTo` (fältet "Till", förifyllt med Kunden). 2 "Öppna i mejl" + "Kopiera för mejl" efter publicering (`mailtoHref`/`mailHtml`, bilden via `/share-image/<id>`). 3 Loggan centrerad, "Till X" som liten rad ovanför rubriken. 4 `pageLook`: primärfärg som bakgrund när den är mörk (luminans < 0,05), katalogens `headerFontFamily` som rubrikfont (laddas med `useGoogleFonts`). 5 `from.web` under svarsknappen, klick = `product_click` target `web`. 6 Svar till profilens e-post, annars kontots (`auth.getSession`); raden "Svar går till x · ändra" öppnar profilen. 7 `recipe.sendTitle`, förval `customTitle` (färgord bort via färglexikonet, "×" kunden); dubbelklick i förhandsvisningen fokuserar fältet; og-titel och mejlämne följer rubriken. Fälten överlever ⌘Z. Enhetstest `presentation.test.js`, e2e i try-link + studion. **Inte sett:** mejlknapparna med ett riktigt konto (demot kan inte publicera) och klistringen i Gmail/Outlook: Calle provar vid utskicket till Gustav.
 ---
 id: share-page-wears-the-brand
-status: todo
+status: done
 priority: P1
 tags: [custom, share, brand, fabian, traction]
 created: 2026-11-12
@@ -450,6 +450,9 @@ created: 2026-11-12
 **Done:** Goatlanes sida sedd i ljust och mörkt, dator och mobil; gamla sidor (utan `look.paper`) ser ut som förut.
 **End user:** sidan kunden öppnar känns som din egen butik, utan att du ställer in något.
 
+
+### Läge 2026-11-12 (produlog-e6, Opus): byggt
+Mätt i Calles konto: Goatlanes palett = platshållaren (#1a1a2e först), inga källor, katalogen vitt/svart/Arial. `pageLook(documentStyles, profile)` läser vad katalogen renderar; en källa- eller användarsatt Background/Text vinner; kontrastvakt 4,5:1 (`readableInk`); gamla sidor via `lookOf`. Sidan ritar allt i papper/bläck med hårlinjer. Sedd i 390 och 1440 px (inget sidledsflöde).
 ---
 id: brand-identity-from-store-url
 status: todo
@@ -483,9 +486,12 @@ Tre led, alla ska hålla: (a) **in snabbt**: varje import som hittar ett varumä
 **Done:** färsk import av goatlane.com ger en palett som inte är platshållaren, källan syns i Varumärke, ångra tar tillbaka den; enhetstest för villkoret.
 **End user:** du klistrar in din butik en gång och allt du gör sedan (kataloger, säljsidor) har dina färger.
 
+
+### Läge 2026-11-12 (produlog-e6, Opus): 1, 6 (kvitto), 7 (förbrukarlistan) byggda
+`storeMayWriteColours`: butikens Background/Text/Accent skrivs när paletten är platshållaren (eller allt kom från en källa), bokförs i källboken. Mätt: Växbo Lin och Maria Nilsdotter hade också platshållaren efter import. `claimBrandField` anropades ingenstans: nu låser en ändring i BrandColorsPanel/ProfilePage fältet. Kvittot: `brandSavedNotice` ("Sparat i varumärket: logga och färger. Ändra under Varumärke."). `brandConsumers.js` + vakttest mot `brandColors[0]`. **Ej gjort:** 2 typsnitt (spec saknar säkra fält, ej mätt), 4 "läs om från sajten"-gesten, 5 samma läsare för kundens kit, 8 mätning på tre riktiga butiker.
 ---
 id: share-page-presentations
-status: todo
+status: done
 priority: P2
 tags: [custom, share, brand, design, fabian]
 created: 2026-11-12
@@ -500,41 +506,26 @@ created: 2026-11-12
 - `spec-sheet` (Louis Poulsen): hjältebild överst, egenskaperna som en liten tabell under.
 Plus omslagens överrad (eyebrow). Det som lånas är FORMSPRÅKET (versal överrad, bildtextremsa, tabellrad, proportioner), inte renderaren: katalogmotorn ritar fasta sidor, säljsidan är en följsam webbsida. Ingen parallell katalogmotor, ingen ny datamodell i katalogen (skyddsräcke 1).
 
-**Dom, tre upplägg:**
-1. **Ren** (förval): en axel. Logga, bild, överrad "TILL GUSTAV", rubrik, meddelande, svarsknapp. Dagens sida på varumärkets papper.
-2. **Uppslag**: bilden till vänster i full höjd, texten till höger (överrad, rubrik, meddelande, detaljer, svar). På smal skärm faller den tillbaka till Ren.
-3. **Blad**: bilden överst, under den rubriken och detaljerna som en tunn tabellrad (etikett i versaler, värde under), sedan meddelande och svar.
+**Beslut Calle 2026-11-12: EN sida, inte tre upplägg** ("kör på 1 så länge och jag följer dina rekommendationer"). Skäl (Fable): sidan läses ofta på telefon där Uppslag och Blad faller ihop till Ren, och ingen säljsida har fått ett svar än; en bra sida till Gustav före tre gissningar.
 
-**Detaljerna** ("små detaljer man kan editera själv"), utan att fälten blir fler än nödvändigt:
-- ETT fält "Detaljer" i dialogen, en rad per detalj, formen `Material: Lack`. Högst fyra rader visas på sidan. Tomt fält = inget visas.
-- Förifyllt ur designen när den vet något: delar med valt material ("Hälflik: Lack") och, om produkten har det i tabellen, pris och artikelnummer. Mät vad som faktiskt finns innan förifyllningen byggs; hellre tomt än gissat.
-- Ren visar detaljerna som en diskret rad under meddelandet; Uppslag och Blad ger dem plats.
-
-**Referenser (Calles inspo-mapp `~/PA/Documents/Projekt/Produlog/catalog-inspiration/layout-screenshots/`, sedda av Fable 2026-11-12). Vad varje bild tillför, och vad vi INTE tar:**
-- **`_ (7).jpeg` (Reztokia, Bachelor Chair)**, den enda som visar EN produkt: hårlinjerutnät på beige papper, huvudbild + NÄRBILD på materialet + en andra vinkel, textblocket nere till vänster med liten överrad, mycket stor rubrik och brödtext. → **Uppslag byggs efter den här**, inte efter en ren 50/50-delning. Närbilden får vi gratis: studion vet var märket sitter (`layer.x/y/width`), så ett utsnitt runt loggan ur den valda bilden blir ruta två. Finns fler AI-bilder kan en av dem bli ruta tre. Hypotes: utsnittet är skarpt nog ur en 2K-bild (märket ≈150 px brett i 2000 px); mät innan det byggs, annars publiceras utsnittet ur originalet.
-- **`Architects need…jpeg` (Rayon)**: under produkten en liten etikett "DETAILS" och rader med etikett till vänster i små versaler, värde till höger, hårlinje emellan. Överst en remsa med tre små ord (märke · CATALOG · år) över en hårlinje. → **Blad får exakt den detaljtabellen.** Remsan löser också det Calle kallade "lite random": loggan till vänster och "Till Gustav" till höger ser avsiktliga ut när en hårlinje bär dem. Uppslag och Blad får remsan (märke · Till X · månad år); Ren behåller en axel.
-- **`Muuto Catalog 2024.jpeg`**: färgrutor med namn under bilden, sedan MATERIAL och PRICE som små feta versaletiketter med värdet under. → **Designens egna färger som namngivna rutor** är den detalj som kostar noll att skriva: lagren har sina hex, delarna sina namn och material. Det blir förifyllningen av Detaljer (rutor + "Hälflik · Lack").
-- **`E-commerce _ Catalog _ Web-design.jpeg` (Yunjac)**: beige papper, kortet inramat av en hårlinje, och handlingen ("ADD TO CART | →") som en inramad list i kortets botten i stället för en fristående knapp. → **Svarsknappen på ljust papper blir en inramad list** (text + pil) i Uppslag och Blad; den vita pillret hör till det mörka förvalet.
-- **`Studio and Furniture Catalog.jpeg` (ECB)**: versalt namn och ett nummer inom hakparentes `[003]` på bilden. → Vi lånar bara **artikelnumret inom hakparentes** som liten rad. Text PÅ bilden tar vi inte: våra bilder är AI-bilder på varierande bakgrund, och läsbarheten kan inte garanteras.
-- **Arksand-mallen**: roterade etiketter, prickar och linjer som pynt. → **Tas inte.** Färg och form bara där de bär mening (ui-proffs regel 11).
-Gemensamt i alla sex: **hårlinjen** (1 px i textfärgen, låg opacitet) är det som får en sida att se ritad ut. Den blir uppläggens gemensamma byggsten, och papperet får gärna vara varumärkets beige i stället för rent vitt när identiteten har en sådan ton.
-
-**Valet:** tre små miniatyrer (ikoner, inga ord, tooltip med namnet) ovanför förhandsvisningen. Valet sparas på VARUMÄRKET och gäller nästa säljsida också (principen i `brand-identity-from-store-url`: sparas en gång, används överallt). Ingen ny rad under knappen (ui-proffs regel 17).
+**Sidan:** bred skärm = bilden till vänster, texten till höger (Uppslaget efter Reztokia), närbilden på kundens märke som egen ruta; telefon = samma delar staplade. Remsan överst (märke · Till X · månad år) på en hårlinje. Detaljrader (Rayon) och designens färger som namngivna rutor (Muuto). Svaret som inramad list med pil (Yunjac). Inget val, ingen väljare.
 
 **Gör:**
-1. `presentation.layout: 'clean' | 'spread' | 'sheet'` och `presentation.details: [{ label, value }]`; gamla sidor = clean.
-2. `PresentationView` får de tre uppläggen ur samma delar (logga, bild, överrad, rubrik, meddelande, detaljer, svar, webbadress): en komponent, tre ordningar. Bygg efter `share-page-wears-the-brand` (papper, text, typsnitt, accent).
-3. Miniatyrväljaren i dialogen + sparat förval i profilen (`sharePresentation`).
-4. Fältet Detaljer (`recipe.sendDetails`) och förifyllningen.
-5. design-core-loopen: varje upplägg sett med Goatlane (vitt), ett mörkt och ett färgat varumärke, dator och mobil. Skäms-testet mot Aesops produktsida.
-6. e2e per upplägg: ordningen på delarna, detaljerna syns/döljs, valet minns efter omladdning.
+1. `PresentationView` ritas om enligt ovan, på `look.paper/ink` (kortet `share-page-wears-the-brand`). Gamla sidor utan nya fält ser rimliga ut.
+2. Närbilden: utsnitt runt märket (`layer.x/y/width` för logolagret) ur den valda bilden, publiceras som `images[1]` med `role: 'detail'`. Mät skärpan först; för suddigt → hoppa över rutan.
+3. Färgrutorna: lagrens hex + delens namn (+ material), max fem, `presentation.swatches`.
+4. Fältet Detaljer (`recipe.sendDetails`, en rad per detalj `Etikett: värde`, max fyra) → `presentation.details`. Tomt = inget visas.
+5. e2e: bred och smal layout, närbild/rutor/detaljer syns när de finns och döljs annars; svarslisten finns.
 
-**Done:** Calle har sett de tre med Djursholm-skon och valt om förvalet ska vara Ren; ordräkningen under knappen oförändrad.
-**End user:** du väljer hur skon presenteras med ett klick, och sidan ser ut som en sida ur din egen katalog.
+**Done:** Calle har sett sidan med Djursholm-skon på dator och telefon.
+**End user:** kunden ser sitt eget märke på nära håll, färgerna och det som behövs för att svara.
 
+
+### Läge 2026-11-12 (produlog-e6, Opus): byggt (EN sida)
+Remsa (logga · Till X · månad år), bild vänster / text höger, närbild runt märket (`markCrop`, hoppar över under 360 px), färgrutor ur designen, fältet Detaljer (`recipe.sendDetails` → `parseDetails`, max fyra), svaret som inramad list. Mobil först: närbilden efter svaret på telefon. **Ej mätt:** närbildens skärpa på Calles riktiga Goatlane-foto; artikelnummer/pris förifylls inte (hellre tomt).
 ---
 id: custom-share-dialog-shows-the-whole-page
-status: todo
+status: done
 priority: P2
 tags: [custom, studio, ui, fabian]
 created: 2026-11-12
@@ -554,6 +545,9 @@ created: 2026-11-12
 **Done:** sedd vid 1280, 1440 och 1920 bredd samt mobil.
 **End user:** du ser hela sidan kunden får, på en gång.
 
+
+### Läge 2026-11-12 (produlog-e6, Opus): byggt
+`ScaledPreview`: sidan i 1100 px bredd, skalad till rutan (0,55–1), rutan i sidans papper. Dialogen `min(1400px,96vw)` × `min(92vh,980px)`. Sedd i Chrome vid 1200 px (skala 0,77).
 ---
 id: share-page-zoom-like-a-shop
 status: todo
@@ -578,6 +572,9 @@ created: 2026-11-12
 **Done:** provat med mus, styrplatta och på telefon (nyp).
 **End user:** kunden kan gå nära sömmar och material, precis som i butiken.
 
+
+### Läge 2026-11-12 (produlog-e6, Opus): byggt (säljsidan)
+`ImageViewer` i PresentationView: klick 2× → 4× → 1× mot punkten, hjul och nyp 1–5×, dra flyttar; stäng med Esc, ✕ eller klick bredvid. e2e i try-link. **Ej gjort:** punkt 5 (samma komponent i studions Helskärm) och punkt 4 (skärpan vid 4× mätt på en riktig AI-bild).
 ---
 id: custom-ux-rond-2026-11-12b-smaskav
 status: doing

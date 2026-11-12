@@ -146,7 +146,7 @@ test('säljsidan: bilden, meddelandet och en svarsknapp, ingen dörr till editor
   await expect(view.locator('[data-presentation-to]')).toHaveText('Till Djursholms Golfklubb');
   await expect(view.locator('[data-presentation-message]')).toHaveText('Här är skon i klubbens färger.');
   const reply = view.locator('[data-presentation-reply]');
-  await expect(reply).toHaveText('Svara Goatlane');
+  await expect(reply).toContainText('Svara Goatlane');
   await expect(reply).toHaveAttribute('href', /^mailto:hello@goatlane\.example\?subject=Tour%20f%C3%B6r%20Djursholms%20Golfklubb$/);
   await expect(page.locator('[data-share-owner-door], [data-share-bar], [data-custom-studio]')).toHaveCount(0);
   await expect(view.locator('[data-presentation-made] a')).toHaveAttribute('href', /getprodulog\.com\/\?ref=share&sid=goatlane-sale123/);
@@ -155,7 +155,7 @@ test('säljsidan: bilden, meddelandet och en svarsknapp, ingen dörr till editor
 // Kort custom-share-page-sells (Calle 2026-11-12): the page's own title (not the original's colour
 // words), "To" on its own line above it, the logo on the centre axis, the brand's dark colour and
 // its website under the reply.
-test('säljsidan: egen rubrik, Till ovanför, en axel, varumärkets färg och webbadress', async ({ page }) => {
+test('säljsidan: egen rubrik, Till i remsan bredvid loggan, varumärkets färg och webbadress', async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ } });
   const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQBcvHMkAAAAAElFTkSuQmCC';
   const presentation = { v: 1, lang: 'sv', images: [{ src: PIXEL }], product: 'Tour Classic White/Navy', title: 'Tour Classic × Djursholms Golfklubb', customer: 'Djursholms Golfklubb', to: 'Gustav', message: 'Hej!', from: { brand: 'Goatlane', email: 'hello@goatlane.example', web: 'https://www.goatlane.com/sv' }, look: { bg: '#000000', font: '' } };
@@ -171,13 +171,57 @@ test('säljsidan: egen rubrik, Till ovanför, en axel, varumärkets färg och we
   await expect(view).toBeVisible({ timeout: 30_000 });
   await expect(view.locator('[data-presentation-product]')).toHaveText('Tour Classic × Djursholms Golfklubb');
   await expect(view.locator('[data-presentation-to]')).toHaveText('Till Gustav');
-  const toBox = await view.locator('[data-presentation-to]').boundingBox();
-  const h1Box = await view.locator('[data-presentation-product]').boundingBox();
-  expect(toBox.y).toBeLessThan(h1Box.y);
+  // The strip: the brand and the addressee on ONE ruled line (Calle: "lite random" when they floated apart).
   const brandBox = await view.locator('[data-presentation-brand]').boundingBox();
-  const vw = page.viewportSize().width;
-  expect(Math.abs(brandBox.x + brandBox.width / 2 - vw / 2)).toBeLessThan(8);
+  const stripTo = await view.locator('[data-presentation-to]').boundingBox();
+  expect(Math.abs((brandBox.y + brandBox.height / 2) - (stripTo.y + stripTo.height / 2))).toBeLessThan(6);
   await expect(view).toHaveCSS('background-color', 'rgb(0, 0, 0)');
   await expect(view.locator('[data-presentation-web]')).toHaveText('goatlane.com');
   await expect(view.locator('[data-presentation-reply]')).toHaveAttribute('href', /subject=Tour%20Classic%20%C3%97%20Djursholms%20Golfklubb$/);
+});
+
+// Kort share-page-wears-the-brand + share-page-presentations + share-page-zoom-like-a-shop (Calle 2026-11-12):
+// a brand whose catalog is white gets a white page with dark text (the placeholder palette never paints it);
+// the details table, the swatches and the close-up show; a click on the picture opens it and further clicks
+// zoom 2× → 4× → back while the picture stays open; Esc closes.
+test('säljsidan: varumärkets papper, detaljer, närbild, och bilden zoomar som i en butik', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ } });
+  const PNG = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><rect width="800" height="1000" fill="#f2f2f2"/><rect x="200" y="400" width="400" height="200" fill="#1f3a5f"/></svg>').toString('base64');
+  const presentation = { v: 2, lang: 'sv', at: Date.UTC(2026, 10, 12), images: [{ src: PNG }, { src: PNG, role: 'detail' }], title: 'Tour Classic × Djursholms GK', to: 'Gustav',
+    message: 'Hej!', swatches: [{ hex: '#1f3a5f', name: 'Hälflik', material: 'Lack (blankt)' }], details: [{ label: 'Pris', value: '1 450 kr' }, { label: 'Leverans', value: '8 veckor' }],
+    from: { brand: 'Goatlane', email: 'hello@goatlane.example' }, look: { paper: '#ffffff', ink: '#000000', font: '' } };
+  await page.route(/\/rest\/v1\/rpc\/get_shared_catalog_meta/, (route) => route.fulfill({ status: 200, contentType: 'application/json',
+    body: JSON.stringify([{ row_exists: true, expired: false, has_password: false, title: 'Tour Classic × Djursholms GK' }]) }));
+  await page.route(/\/rest\/v1\/rpc\/get_shared_catalog$/, (route) => route.fulfill({ status: 200, contentType: 'application/json',
+    body: JSON.stringify([{ snapshot: { presentation }, title: 'Tour', recipient_name: 'Gustav' }]) }));
+  await page.goto('/share/goatlane-sale125');
+  const view = page.locator('[data-presentation]');
+  await expect(view).toBeVisible({ timeout: 30_000 });
+  await expect(view).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(view.locator('[data-presentation-product]')).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(view.locator('[data-presentation-when]')).toHaveText('nov 2026');
+  await expect(view.locator('[data-presentation-details]')).toContainText('1 450 kr');
+  await expect(view.locator('[data-presentation-swatches]')).toContainText('Hälflik · Lack (blankt)');
+  await expect(view.locator('[data-presentation-detail-img]')).toBeVisible();
+  // Wide: the picture left, the words right.
+  const img = await view.locator('[data-presentation-image]').boundingBox();
+  const h1 = await view.locator('[data-presentation-product]').boundingBox();
+  expect(h1.x).toBeGreaterThan(img.x + img.width - 2);
+
+  await view.locator('[data-presentation-image]').click();
+  const viewer = page.locator('[data-presentation-viewer]');
+  await expect(viewer).toBeVisible();
+  const big = viewer.locator('[data-presentation-viewer-img]');
+  await big.click(); await expect(viewer).toHaveAttribute('data-zoom', '2');
+  await big.click(); await expect(viewer).toHaveAttribute('data-zoom', '4');
+  await big.click(); await expect(viewer).toHaveAttribute('data-zoom', '1');
+  await expect(viewer).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(viewer).toHaveCount(0);
+
+  // A phone: the same parts stacked.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const img2 = await view.locator('[data-presentation-image]').boundingBox();
+  const h12 = await view.locator('[data-presentation-product]').boundingBox();
+  expect(h12.y).toBeGreaterThan(img2.y + img2.height - 2);
 });
