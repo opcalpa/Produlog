@@ -259,12 +259,15 @@ Raden Material först på delens kort (`data-custom-area-material`, flyttad ur `
 
 ---
 id: ux-rond-2026-11-12-skicka-dom
-status: todo
+status: doing
 priority: P1
 tags: [custom, studio, ux-rond, reflektion, fabian]
 created: 2026-11-12
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-12 14:55
 ---
 ## Döm ux-ronden "skicka, material, AI-rutan" (omdömesmodellen, steg 4–6 i skillen ux-rond)
+Rör: BACKLOG.md, .cowork/processed-reports.txt, .cowork/vakt-log.md
 
 Testaren (arbetshästen, riktig mus i Calles Chrome) körde uppdraget `2026-11-12-kansla-custom-studio-skicka-material.md` mot prod 4e1e0e2-ish (säljsidan, materialraden, AI-rutan) och lämnade 12 fynd, 34 bilder. Rapport: `CoworkLoops/produlog/outbox/2026-11-12-rapport-kansla-skicka.md` (kort länk /Users/calpa/PA/l/rapport-kansla-skicka.md), bilder med prefix `2026-11-12-kansla-skicka-` i samma outbox.
 
@@ -277,6 +280,116 @@ Testaren (arbetshästen, riktig mus i Calles Chrome) körde uppdraget `2026-11-1
 
 **Gör (Fable):** läs rapporten och bilderna, mät orsakerna i koden (mätt/hypotes), högst fem kort + ett samlingskort, bildrapport (`bildrapport.py`), frågorna i chatten, `facit.md` i `~/PA/Documents/Projekt/Produlog/Tester/ux-rond-2026-11-12b/`. Stryk rapporten i `.cowork/processed-reports.txt` + `.cowork/vakt-log.md` så vakten inte gör kort av den igen.
 **Obs:** testaren gav en del guldfärg i demot efter AI-körningen; den ligger kvar i Calles webbläsares demoläge.
+
+---
+id: custom-ai-colours-only-what-was-drawn
+status: todo
+priority: P1
+tags: [custom, studio, ai, ux-rond, fabian]
+created: 2026-11-12
+---
+## AI-bilden färgar bara det som är ritat: ingen påhittad panel, och ett klick tillbaka när den ändå gör det
+
+**Syntes (ux-rond 2026-11-12b, bild 02, 11, 13, 29, 30):** exempelskon, bara Hälflik satt till lack. AI-bilden gav lack på hälfliken men också en hel marinblå mockapanel runt loggan och en lackrand längs kragen. I skissen är panelen vit; "Hälkappa bak" är en 12 px bred remsa. Klick på panelen markerar "Hela produkten", så den går inte att rätta.
+
+**Orsak (mätt):** AI:n gör det prompten säger. `recolourPrompt` (`supabase/functions/_shared/recolour.js`) skriver för varje del med `edge !== 'exact'`: "The colour fills the whole part the map touches and ends at that part's own seams and edges; the map's edges are NOT the colour's edges". `zone-back` i `example.js` saknar `edge`, alltså 'part', och en del med material går alltid som 'part' (`recolourList`). Fotot har ingen söm där, så modellen hittar på en panel som passar namnet. Efteråt räknar `instructedSpill` allt i den efterfrågade färgen inom 10 % av bildens längsta sida som "instruktionen utförd" (`reach`, CustomStudioPage ~2405), så inget varnar. Regeln från 2026-11-10 (färg som instruktion) håller när delen HAR sömmar i fotot; den saknar fallet när den inte har det.
+
+**Gör (i den ordningen):**
+1. Prompten: sömmen måste finnas i bild 1. Lägg till i `recolourPrompt`, direkt efter kartraden: "A seam only counts if image 1 shows it. Where image 1 shows no seam or edge near the map's shape, the map's shape IS the edge. Never add a seam, panel, stitch line or trim that image 1 does not have." Samma mening i materialraden. Enhetstest på strängen.
+2. Mät före driftsättning (hypotes att 1 räcker): exempelskon med lack på hälfliken, 3 körningar i tour-harnessen (≈0,45 USD). Godkänt = 0 av 3 har färg på mer än 3× remsans yta. Faller det: sätt `edge: 'print'` på `zone-back` i `example.js` och mät om.
+3. Mätningen blir synlig, inte ett veto: per del, `spillyta / maskyta`. Över 3× → EN rad vid AI-bilden (bara då): "AI:n färgade mer än du ritade på Hälkappa bak." + knapp "Gör om med bara min form (≈25 s)" som kör om med den delen som `exact`. AI-bilden visas ändå (beslutet 2026-11-10 står kvar).
+4. e2e med stubbat AI-svar: raden syns över tröskeln, syns inte under.
+
+**Done:** 3 körningar på exempelskon utan påhittad panel; raden och knappen syns när svaret ändå färgar för mycket; inget veto.
+**End user:** bilden kunden får visar skon du ritade. Hittar AI:n på en färgad del säger studion det och du rättar med ett klick, i stället för att stå med en bild du inte kan laga.
+
+---
+id: custom-send-dialog-holds
+status: todo
+priority: P1
+tags: [custom, studio, growth, ux-rond, fabian]
+created: 2026-11-12
+---
+## Skickadialogen: registreringsrutan syns, och meddelandet ligger kvar
+
+**Syntes (bild 22; 18, 20, 21):** (a) "Registrera dig för att skicka" gör inget synligt i demot. (b) Meddelandet till kunden är tomt efter Esc och Skicka igen; kundnamnet ligger kvar.
+
+**Orsak (mätt):**
+- (a) Rutan öppnas, men BAKOM dialogen: `GuestSignupModal` har `z-[200]`, skickadialogen `z-[210]` (CustomStudioPage ~3876). Testarens hypotes (inte monterad) stämmer inte; `DemoPage` monterar den. Gästgrinden loggas alltså som visad utan att någon ser den.
+- (b) `openSend` sätter `message: ''` varje gång och `setSend(null)` kastar hela läget (~2614).
+
+**Gör:**
+1. Registreringsrutan över dialogen (`z-[220]` eller högre än 210), och anropet får `reason: 'createShare'` i stället för 'save' så rubriken handlar om att skicka. e2e: klick i demot → rutan synlig och klickbar.
+2. Meddelandet följer designen: `recipe.sendMessage` (max 400 tecken), läses i `openSend`, skrivs vid varje tangent. Ingår inte i `designKeyOf` (ett meddelande gör inte AI-bilden gammal). e2e: skriv, Esc, öppna, texten kvar; ladda om, texten kvar.
+3. Samma fält efter registrering: kontrollera att designen med meddelandet finns kvar när gästen blivit konto (mät, annars eget kort).
+
+**Done:** båda e2e gröna; `guest_gate` följs av en synlig ruta i demot.
+**End user:** du skriver raden till kunden en gång. Och när demot ber dig skapa konto för att skicka ser du faktiskt rutan.
+**CTO:** det här är demots mest motiverade ögonblick (designen klar, kunden namngiven) och knappen var död. Varje gäst som kom så långt tappades.
+
+---
+id: custom-stale-ai-picture-says-so
+status: todo
+priority: P2
+tags: [custom, studio, ux-rond, fabian]
+created: 2026-11-12
+---
+## En AI-bild från före senaste ändringen säger det där du väljer bild
+
+**Syntes (bild 32, 33):** färgbyte efter AI-körningen → duken visar skissen, Skicka förväljer "Utkast", AI-bilden "1" (utan ändringen) går fortfarande att välja. Testaren såg ingen förklaring.
+
+**Orsak (mätt):** förklaringen finns (`polishStale`, `data-custom-polish-stale`) men står sist i rutan Gör den riktig, under vikningen när ett delkort är öppet, delvis bakom Kaisa-knappen. I skickadialogen och i Visa för kunden finns ingen markering alls på en bild vars `key !== designKey`.
+
+**Gör:**
+1. Miniatyren för en äldre AI-bild får en liten markering (klocka eller "äldre") i remsan, i skickadialogen och i Visa för kunden: samma komponent, ett attribut `data-custom-polish-older`.
+2. I skickadialogen, bara när den nyaste AI-bilden är äldre än designen: EN rad under bildvalet: "AI-bilden är från före din senaste ändring." + länk "Gör om (≈25 s)". Förvalet Utkast står kvar (det är den sanna bilden).
+3. Raden `polishStale` i panelen stryks när 1 finns (markeringen bär den); texten flyttas till miniatyrens tooltip.
+
+**Done:** e2e: ändra efter AI → markering på miniatyren på alla tre ställena, raden i dialogen syns, försvinner efter ny körning.
+**End user:** du skickar aldrig av misstag skissen när du trodde att kunden fick fotot, eller ett foto som saknar din senaste ändring.
+
+---
+id: custom-send-or-show-says-which
+status: todo
+priority: P2
+tags: [custom, studio, ui, ux-rond, fabian]
+created: 2026-11-12
+---
+## "Skicka" och "Visa för kunden": två knappar som låter som samma sak
+
+**Syntes (bild 01, 02):** översta raden har "Send" (linje) och "Show the customer" (fylld, lime). Testaren visste inte vilken som skickar.
+
+**Orsak (mätt):** `sendBtn` / `presentBtn` i `strings.js`. Båda namnen beskriver mottagaren, ingen beskriver vad som händer (en länk skapas / bilden fyller skärmen här och nu).
+
+**Dom:** två olika ögonblick (på distans, vid bordet), båda ska finnas. Men knappen ska säga vad klicket gör, och den fyllda ska vara den vi mäter traction på: en skickad sida.
+
+**Gör:** "Skicka länk" / "Send a link" blir den fyllda knappen. "Visa för kunden" blir "Helskärm" / "Full screen" som linjeknapp (tooltip: "Visa bilden för kunden på den här skärmen"). Inga nya element. Uppdatera e2e-fästena, mät knapparna i översta raden före och efter (ska vara samma antal).
+
+**Done:** Calle har sagt ja till namnen och till vilken som är fylld; e2e grön.
+**End user:** du ser direkt vilken knapp som ger en länk att skicka och vilken som bara visar bilden stort.
+
+---
+id: custom-ux-rond-2026-11-12b-smaskav
+status: todo
+priority: P3
+tags: [custom, studio, ui, ux-rond]
+created: 2026-11-12
+---
+## Småskav ur ux-ronden 2026-11-12b (samlingskort)
+
+1. **⋯-menyn klipper sina rader** (bild 26, 27, 28). Mätt: `w-[220px]` fast bredd i `MoreMenu` (CustomStudioPage ~286), raderna bryts inte. I mörkt tema hamnar slutet som ljus text på den vita duken. Gör: `min-w-[220px] w-max max-w-[320px]`, parentesen till `title`. "Open recipe" mörk på mörkt: hypotes att raden är en `label` som inte ärver `text-[var(--fg)]`; läs raden först.
+2. **Materialvalet flyttar inte Glans** (bild 04, 04b). Mätt: reglaget läser `selLayer.gloss ?? FINISH_GLOSS[finish]` (~3029); exempellagren har eget `gloss: 0.6`, så lack syns aldrig i skissen. Gör: när material väljs nollställs `gloss` på delens färglager (ångerbart, ett steg), så lack ger blank skiss. Då kan hjälpraden "The sketch only shows the shine…" flytta till ⓘ.
+3. **Glans "60%" i raden, "0.6" i panelen** (bild 31). Mätt: flytande raden använder `pct`, panelens `Slider` saknar `format`. Gör: `format={pct}` på Glans och Täckning i panelen.
+4. **Kaisa-knappen täcker "Utkast"** (bild 32). Hypotes: fast position nere till höger över panelen; mät vid 921 px höjd. Gör: panelen får bottenluft lika med knappens höjd, eller knappen flyttar till dukens hörn i studion.
+5. **"Utkast" / "Draft" kräver tolkning.** Gör: "Skiss" / "Sketch" i rutan och i skickadialogen (samma ord som tooltipen redan använder).
+6. **Temaknappen kräver ibland två klick** (bild 14). Mätt: tre lägen (`light`, `dark`, `system` i `useAppTheme.js`), två ser likadana ut. Gör: knappen växlar mellan de två synliga; "följ systemet" bor i profilen. Rör hela appen: fråga Calle först.
+7. **Delnamn på svenska i engelskt gränssnitt** (bild 05). Mätt: `example.js` har "Hälflik", "Hälkappa bak", "Sidan" hårdkodat. Gör: namn per språk när exemplet laddas. Obs: namnet går till AI:n som del; engelska namn ("Heel tab") är dessutom tydligare för modellen.
+8. **"The customer's mark is your own in the AI picture: it was too small…"** kräver tolkning. Gör via skillen copywriter, en rad som säger vad som hände: "Vi satte tillbaka kundens märke skarpt; AI:n ritade det suddigt."
+9. **Panelen hoppar ~20 px** när "Shape read ✓" dyker upp (bild 10 mot 08). Gör: reservera raden.
+10. Ej sedda, bara lästa: dubbla rader "Your shop · goatlane" i demolistan (troligen Calles webbläsardata), duken ser förstorad ut bakom dialogen, platshållarens kontrast i mörkt tema. Mät innan något ändras.
+
+**Done:** 1–5, 8, 9 byggda och sedda i ljust och mörkt; 6 avgjord av Calle; 7 mätt med en AI-körning; 10 mätt eller struket.
+**End user:** menyn går att läsa, lack ser blank ut direkt, och samma reglage visar samma siffra överallt.
 
 ---
 id: custom-mark-patch-keeps-the-ai-leather
