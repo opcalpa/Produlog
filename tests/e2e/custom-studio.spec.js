@@ -1345,7 +1345,7 @@ test('ränder är hela linjer vid varje avstånd, och motivet väljs med bilder'
 
 // Kort custom-show-and-send-is-the-main-act (Calle 2026-11-12): the filled button shows the sketch
 // full screen for the customer; Send is beside it; the catalogue is under ⋯.
-test('Visa för kunden visar skissen i helskärm, Skicka ligger bredvid, katalogen under ⋯', async ({ page }) => {
+test('Helskärm visar skissen, Dela ligger bredvid, katalogen under ⋯', async ({ page }) => {
   await page.addInitScript(() => {
     try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
   });
@@ -1361,7 +1361,7 @@ test('Visa för kunden visar skissen i helskärm, Skicka ligger bredvid, katalog
 
   const topbar = page.locator('[data-custom-topbar]');
   await expect(topbar.locator('.pl-btn-acid')).toHaveCount(1);
-  await expect(topbar.locator('.pl-btn-acid')).toHaveAttribute('data-custom-present-open');
+  await expect(topbar.locator('.pl-btn-acid')).toHaveAttribute('data-custom-send-menu'); // Calle 2026-11-12: Dela is the filled one
   await expect(topbar.locator('[data-custom-to-catalog]')).toHaveCount(0);
   await expect(topbar.locator('[data-custom-send-menu]')).toBeVisible();
 
@@ -1382,9 +1382,23 @@ test('Visa för kunden visar skissen i helskärm, Skicka ligger bredvid, katalog
   const dlg = page.locator('[data-custom-send]');
   await expect(dlg.locator('[data-custom-send-preview] [data-presentation-image]')).toBeVisible({ timeout: 10_000 });
   await expect(dlg.locator('[data-presentation-made]')).toContainText(/Gjord med|Made with/);
-  await expect(dlg.locator('[data-custom-send-publish]')).toHaveText(/Registrera dig för att skicka|Sign up to send/); // the demo cannot send
+  await expect(dlg.locator('[data-custom-send-publish]')).toHaveText(/Registrera dig för att dela|Sign up to share/); // the demo cannot send
   await dlg.locator('[data-custom-send-message]').fill('Här är skon i klubbens färger.');
   await expect(dlg.locator('[data-presentation-message]')).toHaveText('Här är skon i klubbens färger.');
+  // Kort custom-send-dialog-holds: the message stays with the design (Esc, open again) and the
+  // demo's button opens the signup box ABOVE the dialog (it opened behind it, z 200 under 210).
+  await page.keyboard.press('Escape');
+  await expect(dlg).toHaveCount(0);
+  await topbar.locator('[data-custom-send-menu]').click();
+  await expect(dlg.locator('[data-custom-send-message]')).toHaveValue('Här är skon i klubbens färger.');
+  await dlg.locator('[data-custom-send-publish]').click();
+  const gate = page.locator('[data-guest-gate="createShare"]');
+  await expect(gate).toBeVisible();
+  const onTop = await gate.evaluate((el) => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return el.contains(hit); });
+  expect(onTop).toBe(true);
+  await gate.click({ position: { x: 5, y: 5 } }); // the dim backdrop closes it
+  await expect(gate).toHaveCount(0);
+  await expect(dlg).toBeVisible();
   // Or just the picture, the sender's own way: JPG of the CHOSEN picture, in the demo too.
   await expect(dlg.locator('[data-custom-send-file]')).toContainText(/eller bara bilden|or just the picture/);
   const [dl] = await Promise.all([page.waitForEvent('download'), dlg.locator('[data-custom-send-jpg]').click()]);

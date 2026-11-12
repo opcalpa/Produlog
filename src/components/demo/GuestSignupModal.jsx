@@ -67,10 +67,12 @@ export default function GuestSignupModal() {
     navigate('/?signup=1');
   }
 
+  // z 240: above every dialog that can open it (the studio's share dialog is 210, ux-rond 2026-11-12b).
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center p-6"
+      className="fixed inset-0 z-[240] flex items-center justify-center p-6"
       style={{ background: 'rgba(0,0,0,0.55)' }}
+      role="dialog" data-guest-gate={reason || 'save'}
       onClick={close}
     >
       <div

@@ -697,8 +697,10 @@ export default function CustomStudioPage() {
     if (!res) return;
     setStatus(''); setCanvasNote('');
     historyRef.current = res.history;
-    recipeRef.current = res.recipe;
-    setRecipeState(res.recipe);
+    // Kort custom-send-dialog-holds: the message to the customer is not part of the drawing; ⌘Z never takes it.
+    const kept = recipeRef.current.sendMessage ? { ...res.recipe, sendMessage: recipeRef.current.sendMessage } : res.recipe;
+    recipeRef.current = kept;
+    setRecipeState(kept);
     setHistTick((n) => n + 1);
     setNode(null);
   }, []);
@@ -2614,7 +2616,7 @@ export default function CustomStudioPage() {
   const openSend = async () => {
     trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'dialog' });
     const linkId = draft.id ? sendLinkOf(draft.id) : null;
-    setSend({ pick: aiVisible && polish ? polish.id : 'draft', draftSrc: '', message: '', state: linkId ? 'sent' : 'idle', id: linkId, url: linkId ? `${window.location.origin}/share/${linkId}` : '', opens: null, copied: false });
+    setSend({ pick: aiVisible && polish ? polish.id : 'draft', draftSrc: '', state: linkId ? 'sent' : 'idle', id: linkId, url: linkId ? `${window.location.origin}/share/${linkId}` : '', opens: null, copied: false });
     // Utkast = the design as drawn, without the AI picture on top.
     const cache = cacheRef.current;
     if (cache) {
@@ -2640,7 +2642,7 @@ export default function CustomStudioPage() {
       images: [{ src }],
       product: recipe.origin?.name || '',
       customer: customerName.trim(),
-      message: (send?.message || '').trim().slice(0, 400),
+      message: (recipe.sendMessage || '').trim().slice(0, 400),
       from: { brand: (prof.brandName || prof.companyName || '').trim(), logo, email: (prof.email || '').trim() },
     };
   };
@@ -2657,7 +2659,7 @@ export default function CustomStudioPage() {
     im.src = src;
   });
   const publishSend = async () => {
-    if (isDemo) { useGuestModal.getState().show({ reason: 'save' }); return; }
+    if (isDemo) { useGuestModal.getState().show({ reason: 'createShare' }); return; }
     const src = sendPicture(); if (!src) return;
     setSend((x) => ({ ...x, state: 'busy' }));
     try {
@@ -2667,7 +2669,7 @@ export default function CustomStudioPage() {
       let copied = false;
       try { await navigator.clipboard.writeText(url); copied = true; } catch { /* the link stays visible */ }
       setSend((x) => ({ ...x, state: 'sent', id, url, copied }));
-      trackActivation(FUNNEL.CUSTOM_PRESENTATION_PUBLISHED, { picture: send.pick === 'draft' ? 'draft' : 'ai', message: !!(send.message || '').trim(), update: !!send.id });
+      trackActivation(FUNNEL.CUSTOM_PRESENTATION_PUBLISHED, { picture: send.pick === 'draft' ? 'draft' : 'ai', message: !!(recipe.sendMessage || '').trim(), update: !!send.id });
     } catch { setSend((x) => ({ ...x, state: 'failed' })); }
   };
 
@@ -3236,10 +3238,11 @@ export default function CustomStudioPage() {
                 {!isDemo && <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={makeTryLink} data-custom-send-link>{s.tryLinkMenu}</button>}
               </MoreMenu>
             )}
+            {/* Kort custom-send-or-show-says-which (Calle 2026-11-12): the universal words, Share filled. */}
+            {recipe.photo && <button type="button" className="pl-btn pl-btn-sm pl-btn-line" title={s.presentTip} onClick={openPresent} data-custom-present-open>{s.presentBtn}</button>}
             {recipe.photo && (
-              <button type="button" className="pl-btn pl-btn-sm pl-btn-line" title={s.sendTip} onClick={openSend} data-custom-send-menu>{s.sendBtn}</button>
+              <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" title={s.sendTip} onClick={openSend} data-custom-send-menu>{s.sendBtn}</button>
             )}
-            {recipe.photo && <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" onClick={openPresent} data-custom-present-open>{s.presentBtn}</button>}
           </div>
         </div>
         <div
@@ -3911,8 +3914,8 @@ export default function CustomStudioPage() {
               </label>
               <label className="block">
                 <span className="block text-[11px] text-[var(--fg-3)] mb-1">{s.sendMessage}</span>
-                <textarea value={send.message} maxLength={400} rows={4} placeholder={s.sendMessagePh} data-custom-send-message
-                  onChange={(e) => { const v = e.target.value; setSend((x) => ({ ...x, message: v })); }}
+                <textarea value={recipe.sendMessage || ''} maxLength={400} rows={4} placeholder={s.sendMessagePh} data-custom-send-message
+                  onChange={(e) => { const v = e.target.value.slice(0, 400); setRecipe((r) => ({ ...r, sendMessage: v || undefined })); }}
                   className="w-full text-[12px] px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] resize-none" />
               </label>
               <button type="button" className="pl-btn pl-btn-acid w-full" disabled={send.state === 'busy' || !sendPicture()} onClick={publishSend} data-custom-send-publish>
