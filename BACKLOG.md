@@ -94,6 +94,64 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 **Done:** en tabell med tre dörrar × två bredder i `specs/lagesanalys-traction-2026-11-11.md`, och noll stoppande fynd öppna.
 **End user:** den som klickar på Calles länk kommer fram till sin katalog eller sin sko utan att fastna.
 
+## ▶ Calles andra provkörning 2026-11-12 (Fable-dom, två kort)
+
+---
+id: custom-layer-delete-and-redraw
+status: todo
+priority: P1
+tags: [custom, studio, ui, ux]
+created: 2026-11-12
+---
+## Ta bort ett lager från lagerraden, och rita om en form utan att förlora det som ligger på den
+
+**Calle 2026-11-12:** "har jag Shape aktiverat och ett av shape-väljande verktygen så vill man ju se noderna och blåa hjälpytan, nu har jag svårt att korrigera en felaktig shape och liksom börja från scratch med den shapen. Så vill dels snabbare hitta en x/radera-knapp direkt vid första Layer title-menyn bredvid ögat … man måste kunna ta bort layers enklare för att börja om." Och: "jag kanske missade något … du kan väl verifiera mina misstankar."
+
+**Mätt i koden (inte provat med mus):**
+- **Noderna och den blå ytan fungerar som tänkt, ingen ändring.** De ritas när en yta är markerad och pekaren är på bilden. De döljs bara medan pekaren är över panelen eller raden vid bilden (`looking = handOff && selZone`, `CustomStudioPage.jsx:1010`), och kommer tillbaka när pekaren lämnar. En målad yta (pensel) har blå yta men aldrig noder, det är avsett.
+- **Att ta bort ett lager ligger fyra steg in:** öppna lagret → öppna Form → ⋯ → Ta bort ytan (`removeZone`, rad 2951). Delete-tangenten tar bort en markerad fyllning eller en markerad nod, aldrig lagret.
+- **Det finns ingen väg att börja om med formen.** Väljer man Rita konturen på en yta som redan har punkter fortsätter man på den gamla konturen. Enda sättet är att ta bort lagret, och då försvinner färgen och loggan som låg på det.
+- Ögat på lagerraden finns bara när lagret har något på sig, så ett tomt lager har ingen knapp alls på raden.
+
+**Dom:**
+1. **Papperskorg på lagerraden, bredvid ögat.** Visas vid hover och när lagret är öppet, på alla lager utom Hela produkten, också tomma. Klick tar bort lagret med det som ligger på det och visar "Lagret togs bort · Ångra" på bilden i 5 s (rutan finns sedan `custom-colour-in-hand`). Ingen fråga först.
+2. **Delete med ett lager markerat (formen öppen, ingen nod vald) tar bort lagret**, samma ruta med Ångra.
+3. **"Rita om" i formkortet, bredvid Klar.** Tömmer konturen, penseldragen och klicken, nollställer Rundare och Större, behåller namnet, kanten och allt som ligger på lagret, och sätter Rita konturen i handen. Ett ångra-steg.
+4. "Ta bort ytan" under ⋯ finns kvar.
+
+**Done:** ett lager tas bort med ett klick från listan och kommer tillbaka med Ångra. Rita om ger en tom form med färgen kvar.
+**End user:** blev formen fel trycker du Rita om och börjar om. Vill du inte ha lagret alls trycker du på papperskorgen på dess rad.
+
+---
+id: custom-area-material
+status: todo
+priority: P2
+tags: [custom, studio, ai, polish, material, fabian]
+created: 2026-11-12
+---
+## Material per del: byt tåhättan till lack, mocka eller grängat läder
+
+**Calle 2026-11-12:** "i Gustavs fall vill jag pröva göra om skons Cap Toe till att få ett mer glansigt material, typ som en Lanvin sneaker classic patent shiny cap toe … typ som en ny egenskapsväljare bredvid Color som heter Material, som i dessa skofall skulle kunna växla mellan Leather, Suede, Glossy leather." Calle bifogade en lista med ett trettiotal material i fem grupper och rådet "group by finish, not just material".
+
+**Mätt i koden:**
+- Material finns i dag bara som EN inställning för hela bilden ("Material: Låt AI:n se själv · ändra", åtta val: läder, tyg, stickat …). Den säger vad produkten ÄR, så att AI:n behåller det.
+- Vår egen bild färgar genom att lägga färgen på fotots ljus. Den kan göra en yta blankare eller mattare (reglagen Glans och Materialstruktur på en färg) men kan inte hitta på speglingar eller ludd som inte finns i fotot.
+- AI-finishen får delarna som en lista "del → färg" (`recolourList`, `supabase/functions/_shared/recolour.js`) och regeln att delen ska se ut som "samma material, infärgat". Ett materialbyte finns inte i prompten.
+- Fältet "Säg något eget till AI:n" skickas sist i prompten. Det är vägen att prova i dag, se nedan.
+
+**Dom:**
+1. **Material är lagrets egenskap, inte färgens.** En rad i lagerkortet, över fyllningarna: "Material: Som fotot ▾". Den gäller hela delen oavsett vilken färg eller vilket mönster som ligger på den, och fungerar utan färg (samma färg, nytt material).
+2. **Kort lista, grupperad efter yta, inte trettio namn.** Första versionen, åtta val i fyra grupper: Slät (Slätt läder · Lack) · Texturerad (Grängat läder · Canvas · Mesh) · Luddig (Mocka · Nubuck) · Som fotot. Varje val har en liten bildruta. Fler material läggs till när ett riktigt jobb frågar efter dem. Metall, sula och trä väntar.
+3. **Två verkningar, sagda rakt ut:** i vår egen bild ställer valet Glans och Materialstruktur (Lack: full glans, ingen struktur; Mocka: ingen glans). Det är en skiss. Det riktiga materialet kommer med AI-knappen, och det står på raden: "Syns på riktigt efter Gör den riktig".
+4. **AI:n får materialet som instruktion per del**, bredvid färgen: `{ part, hex?, edge, material }`. Prompten får en rad per materialbyte, till exempel för lack: hög glans, skarpa speglingar av studioljuset, slät yta utan gräng, sömmarna kvar. Kräver ändring i `recolour.js` och driftsättning av `custom-polish` (Calle).
+5. **Den gamla inställningen byter namn** till "Produkten är av:" så att de två inte blandas ihop.
+
+**Mät först (eval-grinden):** innan något byggs i gränssnittet, kör Tour-skon tre gånger med tåhättan som lack via fältet "Säg något eget till AI:n" och tre gånger med mocka. Bedöm: byter bara tåhättan material, står färgen kvar, ser lacken ut som lack. Faller det (hela skon blir blank, eller ingenting händer) ska kortet göras om till en prompt-undersökning i stället för ett gränssnitt. Kostnad: sex AI-körningar.
+
+**Grindar:** PLG (yta: lagerkortet; gest: ett val; mätning: `custom_area_material {material}`).
+**Done:** tåhättan på Tour-skon blir lack i AI-bilden i minst två av tre körningar, resten av skon behåller sitt läder.
+**End user:** välj material på en del, till exempel lack på tåhättan. Du ser en skiss direkt, och det riktiga materialet när du trycker Gör den riktig.
+
 ## ▶ Calles egen provkörning av studion 2026-11-12 (Fable-dom, fem kort)
 
 Calle byggde Djursholm-skon själv efter UX-rondens rättningar och lämnade fem iakttagelser med skärmbilder. Orsakerna är lästa i koden där det står "mätt".
