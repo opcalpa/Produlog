@@ -2758,18 +2758,28 @@ export default function CustomStudioPage() {
     const c = viewRef.current; if (!c) return;
     const flat = document.createElement('canvas'); flat.width = c.width; flat.height = c.height;
     const fx = flat.getContext('2d'); fx.fillStyle = '#ffffff'; fx.fillRect(0, 0, flat.width, flat.height); fx.drawImage(c, 0, 0);
-    setPresent({ src: flat.toDataURL('image/jpeg', 0.92), ratio: c.width / c.height });
+    // Kort custom-present-steps-through-pictures (Calle 2026-11-12, mässan): the picture shown
+    // first, then the other AI pictures in the strip; ← → or a swipe steps between them.
+    const ratio = c.width / c.height;
+    const shownId = aiVisible && polish ? polish.id : null;
+    const others = polishes.filter((q) => q.id !== shownId && (q.src || q.thumb)).map((q) => ({ src: q.src || q.thumb, ratio }));
+    setPresent({ list: [{ src: flat.toDataURL('image/jpeg', 0.92), ratio }, ...others], i: 0 });
     setSelected(null); setInHand(null);
     trackActivation(FUNNEL.CUSTOM_PRESENT_OPEN, { ai: !!polish && showAi });
     setTimeout(() => { try { presentRef.current?.requestFullscreen?.().catch(() => {}); } catch { /* not allowed: the overlay is enough */ } }, 0);
   };
+  const stepPresent = (d) => setPresent((pr) => (pr && pr.list.length > 1 ? { ...pr, i: (pr.i + d + pr.list.length) % pr.list.length } : pr));
+  const swipeRef = useRef(null);
   const closePresent = () => {
     setPresent(null);
     try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* fine */ }
   };
   useEffect(() => {
     if (!present) return undefined;
-    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); closePresent(); } };
+    const key = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); closePresent(); }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); stepPresent(e.key === 'ArrowRight' ? 1 : -1); }
+    };
     const left = () => { if (!document.fullscreenElement) setPresent(null); };
     window.addEventListener('keydown', key, true);
     document.addEventListener('fullscreenchange', left);
@@ -3243,11 +3253,22 @@ export default function CustomStudioPage() {
           data-custom-stage
         >
           {present && (
-            <div ref={presentRef} className="fixed inset-0 z-[200] bg-[#0d0d0f] flex flex-col items-center justify-center p-6 cursor-zoom-out" role="dialog" aria-label={s.presentBtn}
-              onClick={closePresent} data-custom-present>
+            <div ref={presentRef} className="fixed inset-0 z-[200] bg-[#0d0d0f] flex flex-col items-center justify-center p-6 cursor-zoom-out select-none" role="dialog" aria-label={s.presentBtn}
+              onPointerDown={(e) => { swipeRef.current = e.clientX; }}
+              onClick={(e) => { const x0 = swipeRef.current; swipeRef.current = null; if (x0 != null && Math.abs(e.clientX - x0) > 40) { stepPresent(e.clientX < x0 ? 1 : -1); return; } closePresent(); }}
+              data-custom-present data-custom-present-index={present.i}>
               {/* Fills the screen whatever the photo's size (a 506 px photo stayed 506 px on an iPad). */}
-              <img src={present.src} alt="" className="rounded shadow-2xl bg-white" data-custom-present-img
-                style={{ width: `min(100%, calc(82vh * ${present.ratio || 1}))`, aspectRatio: String(present.ratio || 1) }} />
+              <img src={present.list[present.i].src} alt="" className="rounded shadow-2xl bg-white" data-custom-present-img draggable={false}
+                style={{ width: `min(100%, calc(82vh * ${present.list[present.i].ratio || 1}))`, aspectRatio: String(present.list[present.i].ratio || 1) }} />
+              {present.list.length > 1 && (
+                <>
+                  <button type="button" aria-label={s.presentPrev} className="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full text-white/50 hover:text-white text-[28px] leading-none" onClick={(e) => { e.stopPropagation(); stepPresent(-1); }} data-custom-present-prev>‹</button>
+                  <button type="button" aria-label={s.presentNext} className="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full text-white/50 hover:text-white text-[28px] leading-none" onClick={(e) => { e.stopPropagation(); stepPresent(1); }} data-custom-present-next>›</button>
+                  <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex gap-1.5" data-custom-present-dots>
+                    {present.list.map((_, k) => <span key={k} className={`w-1.5 h-1.5 rounded-full ${k === present.i ? 'bg-white' : 'bg-white/30'}`} />)}
+                  </div>
+                </>
+              )}
               {(customerName.trim() || recipe.origin?.name) && (
                 <div className="mt-5 text-center">
                   {customerName.trim() && <p className="text-[22px] font-semibold text-white tracking-tight">{customerName.trim()}</p>}

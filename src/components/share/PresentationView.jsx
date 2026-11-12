@@ -37,7 +37,9 @@ export default function PresentationView({ p, id = '', preview = false, onReply,
       </header>
       <main className="w-full max-w-[1100px] px-5 sm:px-8 flex-1 flex flex-col items-center">
         {image && (
-          <img src={image} alt={p?.product || ''} className={`block w-auto h-auto max-w-full ${preview ? 'max-h-[56vh]' : 'max-h-[72vh]'} rounded-md`} data-presentation-image />
+          <img src={image} alt={p?.product || ''} className={`block w-auto h-auto max-w-full ${preview ? 'max-h-[56vh]' : 'max-h-[72vh] cursor-zoom-in'} rounded-md`} data-presentation-image
+            // On the page: a click shows the picture full screen (a buyer with a tablet in a meeting).
+            onClick={preview ? undefined : (e) => { const el = e.currentTarget; try { if (document.fullscreenElement) document.exitFullscreen(); else el.requestFullscreen?.(); } catch { /* not allowed */ } }} />
         )}
         <div className="w-full max-w-[640px] mt-6 sm:mt-8 text-center">
           {p?.product && <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-tight" data-presentation-product>{p.product}</h1>}

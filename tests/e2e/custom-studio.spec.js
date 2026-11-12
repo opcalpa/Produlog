@@ -839,6 +839,19 @@ test('AI-förslagen ligger kvar som en remsa: Prova igen skriver inte över, kli
   await expect(page.locator('[data-custom-polish-strip] [data-custom-polish-pick]')).toHaveCount(4);
   await expect(page.locator('[data-custom-polish-pick="1"]')).toHaveCount(1);
   await expect(page.locator('[data-custom-polish-pick="mine"]')).toHaveText(/Utkast|Draft/);
+
+  // Kort custom-present-steps-through-pictures: Visa för kunden steps through the AI pictures.
+  await page.locator('[data-custom-present-open]').click();
+  const shown = page.locator('[data-custom-present]');
+  await expect(shown.locator('[data-custom-present-dots] span')).toHaveCount(4);
+  await expect(shown).toHaveAttribute('data-custom-present-index', '0');
+  await page.keyboard.press('ArrowRight');
+  await expect(shown).toHaveAttribute('data-custom-present-index', '1');
+  await shown.locator('[data-custom-present-prev]').click();
+  await expect(shown).toHaveAttribute('data-custom-present-index', '0');
+  await expect(shown).toBeVisible(); // an arrow does not close
+  await page.keyboard.press('Escape');
+  await expect(shown).toHaveCount(0);
 });
 
 // Kort custom-area-shape-sliders (Calle 2026-11-11): two sliders on what was drawn,
