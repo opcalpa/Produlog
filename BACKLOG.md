@@ -280,7 +280,7 @@ Testaren (arbetshästen, riktig mus i Calles Chrome) körde uppdraget `2026-11-1
 
 ---
 id: custom-ai-colours-only-what-was-drawn
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ai, ux-rond, fabian]
 created: 2026-11-12
@@ -306,7 +306,7 @@ created: 2026-11-12
 2. Mätt med studions äkta indata (fångad ur Chrome, exakt testarens läge: Hälflik lack + Hälkappa bak navy, `evals/custom-real/shots/tour-seam/`): nano-banana-pro 3/3 utan påhittad panel, remsan smal, ingen kragrand. `edge: 'print'` på exemplet behövdes inte.
 3. Per del i putsen: efterfrågad färg UTANFÖR alla ritade ytor och märken / delens yta (`overflow`, i `__produlogLastPolish`). Mätt lokalt: bra svar 0,2–0,6, påmålad panel 8,9 (grannen Hälflik 2,9) → `OVERFLOW_LIMIT = 3`. Över gränsen: raden "AI:n färgade mer än du ritade på X." + "Gör om med bara min form (≈25 s)" (Kant = Tryckt på de delarna, ett ångrasteg, sedan putsen). Inget veto.
 4. e2e "AI:n som färgar mer än du ritade…" (stubbat svar med påmålad panel → raden, Gör om → `edge: exact` skickas, raden borta).
-**Kvar:** Calle kör `supabase functions deploy custom-polish` (prompten ligger i `_shared/recolour.js`, delad); sedan done.
+**Driftsatt 2026-11-12** av Calle: custom-polish v13, `SEAM_RULE` verifierad i den driftsatta källan (get_edge_function).
 
 ### Läge 2026-11-12
 Calle kör supabase functions deploy custom-polish
