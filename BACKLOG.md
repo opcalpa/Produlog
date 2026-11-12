@@ -168,12 +168,15 @@ created: 2026-11-12
 
 ---
 id: custom-mark-patch-stays-on-its-part
-status: todo
+status: doing
 priority: P1
 tags: [custom, studio, ai, polish, fabian]
 created: 2026-11-12
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-12 13:08
 ---
 ## Lappen runt loggan får aldrig korsa en söm (övergången läder → mocka på hälen)
+Rör: src/lib/customizer/paint.js, src/components/customizer/CustomStudioPage.jsx, tests/unit/paint*.test.js
 
 **Calle 2026-11-12** (skärmbild, Djursholm-skon bakifrån, allt rött): "tycker liksom inte övergången från lädret till vänster om loggan till yttersta baksidans mocka detalj blir så bra linje … hur kan vi få sådana avgränsningsbyten att bli snyggare? håller du med?"
 
@@ -190,6 +193,9 @@ created: 2026-11-12
 **Inte nu:** en egen "söm"-instruktion per gräns, eller att snäppa ytkanter till sömmen i vår egen bild. Vår bild är skissen; AI-bilden är den som visas för kunden, och där ritar AI:n sömmen bra när vi inte ritar över den.
 
 **End user:** loggan sitter kvar skarp, men lädret och sömmen runt den är AI-bildens egna. Ingen rak ljus linje där två delar möts.
+
+### Läge 2026-11-12 (produlog-e6, Opus): byggt
+Mätt (syntetiskt, `restoreMark` med en 2 px omålad glipa 26 px från loggans mitt, AI-bilden jämnt röd): grönkanalen över glipan blev 157/137 där AI:n hade 18 = den ljusa linjen, hypotes 1 bekräftad i mekanismen. Fix: `markSurface(areaMasks, ink)` (paint.js) = ytan loggan sitter på (vilka färgade ytor som täcker pixeln; flest röster under bläcket; krympt 2 px); `restoreMark(..., { within })` nollar lappen utanför, vårt bläck alltid kvar; ringen som mäter AI:ns färg mäts bara på samma yta. `polishNow` skickar ytorna för alla synliga icke-logga-lager. Enhetstest: glipan blir AI:ns pixlar, loggan vår, AI:ns ring runt loggan borta på loggans egen yta. Kvar: provat bara syntetiskt; nästa riktiga körning på Djursholm-skon visar det.
 
 ---
 id: custom-area-material
