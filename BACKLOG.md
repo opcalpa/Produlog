@@ -196,7 +196,7 @@ Mätt (syntetiskt, `restoreMark` med en 2 px omålad glipa 26 px från loggans m
 
 ---
 id: custom-area-material
-status: todo
+status: done
 priority: P2
 tags: [custom, studio, ai, polish, material, fabian]
 created: 2026-11-12
@@ -227,7 +227,7 @@ Varför Calles egen prövning i studion föll (samma dag, "hade svårt att få s
 **Done:** tåhättan på Tour-skon blir lack i AI-bilden i minst två av tre körningar, resten av skon behåller sitt läder.
 **End user:** välj material på en del, till exempel lack på tåhättan. Du ser en skiss direkt, och det riktiga materialet när du trycker Gör den riktig.
 
-### Läge 2026-11-12 (produlog-e6, Opus): byggt; custom-polish driftsatt av Calle 2026-11-12 (v12, tar även 2K). Kvar: en riktig körning, Lack på tåhättan
+### Läge 2026-11-12 (produlog-e6, Opus): byggt; custom-polish driftsatt av Calle 2026-11-12 (v12, tar även 2K). Riktig körning 13.26 (Calle, Djursholm-skon): tåhättan blank lack, resten grängat läder, loggan tryckt i lädret (2K-svaret: loggan stor nog att vara AI:ns egen), ingen linje vid hälen. **Done.** Iakttagelse: lacken blev mörkare röd än ovandelen när tåhättan saknade egen färg; ge den klubbens färg för samma ton
 Byggt: `zone.finish` (sju val i tre grupper: Slät = Slätt läder · Lack; Texturerad = Grängat läder · Canvas · Mesh; Luddig = Mocka · Nubuck; plus Som fotot) som en rad överst i ytans kort (`data-custom-area-material`), med raden "Skissen visar bara glansen. Det riktiga materialet syns efter ✨ Gör den riktig." I vår skiss ställer valet bara glansen (`FINISH_GLOSS`, compose.js; lagrets egen glans vinner). Till AI:n: `recolourList` lägger `material` på varje del, och en del med nytt material men utan egen färg går med som "keep its colour" (namnlös del markeras i kartan i #ff00ff, `MATERIAL_MARK`, bara i bild 2). `recolour.js`: `MATERIALS` (texten som når modellen, nyckeln valideras), en rad per materialbyte, och "samma material" gäller bara delar utan byte. Det gamla valet heter nu "Produkten är av". Händelse `produlog_custom_area_material {material}`. Tester: 3 enhet (recolourPrompt), 1 e2e. Inte byggt: bildrutor per val (en select med grupper i dag). Kvar: Calle driftsätter `custom-polish` (`supabase functions deploy custom-polish --project-ref ouobcxtqrpwilwoscqsq --yes`; tar också 2K), sedan en riktig körning: Lack på tåhättan på Djursholm-skon. Före driftsättning ignorerar servern materialet (färgade delar fungerar som förut).
 
 ## ▶ Calles egen provkörning av studion 2026-11-12 (Fable-dom, fem kort)
