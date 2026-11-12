@@ -11,7 +11,7 @@
 //
 // Pure functions over ImageData-like { width, height, data }.
 
-import { srgbToLab, growMask, featherMask } from './mask.js';
+import { srgbToLab, growMask } from './mask.js';
 
 /** Rec. 709 luma of every pixel, 0..1. */
 export function luminance(img) {
@@ -359,6 +359,27 @@ export function relight(ours, theirs, alpha, { min = 0.6, max = 1.3, blur, grain
   return out;
 }
 
+/** Chamfer distance (px, 3-4 metric / 3) from every pixel to the nearest ink pixel (255). */
+function distanceToInk(solid, w, h) {
+  const INF = 1e9;
+  const d = new Float32Array(w * h);
+  for (let p = 0; p < d.length; p++) d[p] = solid[p] ? 0 : INF;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = y * w + x; let v = d[p];
+    if (x > 0) v = Math.min(v, d[p - 1] + 3);
+    if (y > 0) { v = Math.min(v, d[p - w] + 3); if (x > 0) v = Math.min(v, d[p - w - 1] + 4); if (x < w - 1) v = Math.min(v, d[p - w + 1] + 4); }
+    d[p] = v;
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+    const p = y * w + x; let v = d[p];
+    if (x < w - 1) v = Math.min(v, d[p + 1] + 3);
+    if (y < h - 1) { v = Math.min(v, d[p + w] + 3); if (x < w - 1) v = Math.min(v, d[p + w + 1] + 4); if (x > 0) v = Math.min(v, d[p + w - 1] + 4); }
+    d[p] = v;
+  }
+  for (let p = 0; p < d.length; p++) d[p] /= 3;
+  return d;
+}
+
 /**
  * Kort custom-mark-patch-stays-on-its-part: the surface a mark sits on, as a mask. Each pixel's
  * surface is WHICH of the coloured areas cover it (none = the bare photo, e.g. a gap between two
@@ -389,7 +410,7 @@ export function markSurface(areaMasks, ink, w, h, { shrink = 2 } = {}) {
  * its width, feathered) takes OUR pixels with the AI's light, and the light is blurred over a
  * large radius so the AI's mark cannot come through as a brighter ghost.
  */
-export function restoreMark(ours, theirs, ink, { spread = 0.22, grain = 0.35, grainClip = 6, within = null } = {}) {
+export function restoreMark(ours, theirs, ink, { spread = 0.22, grain = 0.35, grainClip = 6, within = null, keepBelow = 10 } = {}) {
   const { width: w, height: h } = theirs;
   let x0 = w; let y0 = h; let x1 = -1; let y1 = -1;
   for (let p = 0; p < ink.length; p++) {
@@ -402,36 +423,50 @@ export function restoreMark(ours, theirs, ink, { spread = 0.22, grain = 0.35, gr
   const g = Math.max(2, Math.round(size * spread));
   const solid = new Uint8Array(w * h);
   for (let p = 0; p < ink.length; p++) solid[p] = ink[p] >= 128 ? 255 : 0;
-  const core = growMask(solid, w, h, g);
-  const footprint = featherMask(core, w, h, Math.max(1, Math.round(g / 3)));
+  // Kort custom-mark-patch-keeps-the-ai-leather (Calle 2026-11-12: "en svag fyrkantig linje runt
+  // loggan"). Mätt: growMask grows with two straight sweeps (a SQUARE), and the edge faded over a
+  // third of it, so our smooth sketch leather met the AI's grained leather in a square line. Now:
+  // the reach is ROUND (distance to the ink), fades over its whole outer half, and inside it every
+  // pixel decides for itself: the AI's own leather stays the AI's, only the AI's drawing of the
+  // mark (pixels unlike the leather around) takes our material.
+  const dist = distanceToInk(solid, w, h);
+  const reach = new Uint8Array(w * h);
+  for (let p = 0; p < reach.length; p++) {
+    const d = dist[p];
+    reach[p] = d <= g * 0.5 ? 255 : d >= g ? 0 : Math.round(255 * (g - d) / (g * 0.5));
+  }
   // Kort custom-mark-patch-stays-on-its-part (Calle 2026-11-12, mätt): the patch carried our
   // sketch's edge and the unpainted gap between two areas into the AI picture as a light line
   // where the leather met the suede. `within` = the surface the mark sits on; outside it the
   // AI picture stays the AI's (our ink is always ours).
   if (within) {
-    for (let p = 0; p < footprint.length; p++) if (!(within[p] > 127) && !solid[p]) { footprint[p] = 0; core[p] = 0; }
+    for (let p = 0; p < reach.length; p++) if (!(within[p] > 127) && !solid[p]) { reach[p] = 0; }
   }
-  // Calle 2026-11-12 (second picture): the footprint showed as a lighter, flatter square. Our
-  // flat colour is not the AI's dyed material, and a light ratio blurred over the AI's white
-  // mark lifted the whole patch. So: no light ratio at all (our render already has the photo's
-  // shading); the material around the mark takes the AI's colour, measured in a ring just
-  // outside the footprint (a per-channel gain on our material, never on our ink); and the AI's
-  // fine grain, clipped, so the patch keeps the leather's texture.
-  const ring = growMask(core, w, h, Math.max(2, Math.round(g / 2)));
+  // The AI's leather colour, measured in a ring just outside the reach.
+  const ring = new Uint8Array(w * h);
+  for (let p = 0; p < ring.length; p++) if (dist[p] > g && dist[p] <= g * 1.5 && (!within || within[p] > 127)) ring[p] = 255;
   const o = ours.data; const t = theirs.data;
   const sumO = [0, 0, 0]; const sumT = [0, 0, 0]; let n = 0;
   for (let p = 0, i = 0; p < ring.length; p++, i += 4) {
-    if (!(ring[p] > 127) || core[p] > 127 || (within && !(within[p] > 127))) continue;
+    if (!ring[p]) continue;
     for (let c = 0; c < 3; c++) { sumO[c] += o[i + c]; sumT[c] += t[i + c]; }
     n++;
   }
   const gain = [0, 1, 2].map((c) => (n && sumO[c] > n ? Math.min(3, Math.max(0.2, sumT[c] / sumO[c])) : 1));
+  const leather = n ? srgbToLab(sumT[0] / n, sumT[1] / n, sumT[2] / n) : null;
   const adj = { width: w, height: h, data: new Uint8ClampedArray(o) };
   const a = adj.data;
+  const footprint = new Uint8Array(w * h);
   for (let p = 0, i = 0; p < solid.length; p++, i += 4) {
-    if (!(footprint[p] > 0)) continue;
+    if (!reach[p]) continue;
     const material = 1 - Math.min(1, (ink[p] || 0) / 255);
     for (let c = 0; c < 3; c++) a[i + c] = o[i + c] * (1 + (gain[c] - 1) * material);
+    if (solid[p] || !leather) { footprint[p] = reach[p]; continue; }
+    // Like the leather around (chroma first, light as a tie-breaker, as snapToPalette) = keep the AI.
+    const L = srgbToLab(t[i], t[i + 1], t[i + 2]);
+    const dE = Math.hypot(L[1] - leather[1], L[2] - leather[2]) + Math.abs(L[0] - leather[0]) * 0.25;
+    const replace = dE <= keepBelow ? 0 : dE >= keepBelow * 2 ? 1 : (dE - keepBelow) / keepBelow;
+    footprint[p] = Math.round(reach[p] * Math.max(replace, (ink[p] || 0) / 255));
   }
   const image = relight(adj, theirs, footprint, { min: 1, max: 1, grain, grainClip });
   return { image, footprint, gain };

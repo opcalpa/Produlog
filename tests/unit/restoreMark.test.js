@@ -47,8 +47,10 @@ describe('restoreMark', () => {
     const areaA = new Uint8Array(W * H).map((_, p) => (p % W < 126 ? 255 : 0));
     const areaB = new Uint8Array(W * H).map((_, p) => (p % W > 127 ? 255 : 0));
     const within = markSurface([areaA, areaB], ink, W, H);
+    // Kort custom-mark-patch-keeps-the-ai-leather: the AI's leather is kept pixel by pixel, so even
+    // without `within` our gap does not come through any more (it measured green 157 before).
     const before = restoreMark(oursGap, theirsSmooth, ink).image;
-    expect(px(before, 126, 100)[1]).toBeGreaterThan(100); // the line, as measured
+    expect(px(before, 126, 100)).toEqual(px(theirsSmooth, 126, 100));
     const { image } = restoreMark(oursGap, theirsSmooth, ink, { within });
     for (const x of [125, 126, 127, 128, 130]) expect(px(image, x, 100)).toEqual(px(theirsSmooth, x, 100));
     expect(px(image, 100, 100)[1]).toBeGreaterThan(200); // our mark stays
@@ -62,5 +64,24 @@ describe('restoreMark', () => {
     expect(px(image, 110, 100)[1]).toBeGreaterThan(200);
     expect(px(image, 90, 100)[1]).toBeGreaterThan(200);
     expect(markSurface([], ink, W, H).every((v) => v === 255)).toBe(true);
+  });
+
+  // Kort custom-mark-patch-keeps-the-ai-leather (Calle 2026-11-12: "en svag fyrkantig linje runt"):
+  // grained AI leather and an AI mark drawn larger. Outside the AI's mark every pixel is the AI's,
+  // so no edge can show; the AI's mark is gone; our ink is ours.
+  it('no square: the AI leather around the mark stays the AI\'s own, grain and all', () => {
+    let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const grain = new Float32Array(W * H).map(() => (rnd() - 0.5) * 18);
+    const leather = (x, y) => { const g = grain[y * W + x]; return [190 + g, 18 + g * 0.3, 28 + g * 0.3]; };
+    const theirsGrain = img((x, y) => (inDisc(x, y, 26) ? white : leather(x, y)));
+    const oursFlat = img((x, y) => (inDisc(x, y, 20) ? white : red));
+    const { image } = restoreMark(oursFlat, theirsGrain, ink);
+    // The four corners of what used to be a square reach, and the ring just outside the AI's mark.
+    for (const [x, y] of [[100 + 27, 100 + 27], [100 - 27, 100 - 27], [100 + 30, 100], [100, 100 - 30], [100 + 19, 100 + 22]]) {
+      if (inDisc(x, y, 26)) continue;
+      expect(px(image, x, y)).toEqual(px(theirsGrain, x, y));
+    }
+    expect(px(image, 100 + 23, 100)[1]).toBeLessThan(80); // the AI's larger white mark is gone
+    expect(px(image, 100, 100)[1]).toBeGreaterThan(200); // our white mark stays
   });
 });
