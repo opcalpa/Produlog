@@ -230,7 +230,7 @@ created: 2026-11-12
 3. **Ingen guide med frågor.** Den guidade processen ÄR delarna: varje del säger sin färg och sitt material, och AI:n får det som en rad per del. Det är universellt (sko, väska, plagg, mugg) eftersom delarna är produktens egna. Det som saknas är att användaren SER vad AI:n kommer att få veta, före klicket.
 4. **Den egna raden står kvar** som den är (sist, bakom ⋯), för det verktyget inte kan uttrycka. Den är inte vägen till ett bra resultat.
 
-**Två byggkort (Opus), i ordning:** `custom-material-row-on-the-area` (P1) och `custom-ai-brief-before-the-click` (P1). Senare, inget kort än: AI:n föreslår material per del (edge `custom-parts` returnerar redan `material` per del) så raden säger "Som fotot (läder)" och ett byte är ett val.
+**Två byggkort (Opus), i ordning:** `custom-material-row-on-the-area` (P1) och `custom-make-real-box-earns-every-word` (P1; ersatte `custom-ai-brief-before-the-click`, som ströks samma dag efter Calles genomgång av rutan: ingen ny textrad, lagerlistan är uppdraget). Senare, inget kort än: AI:n föreslår material per del (edge `custom-parts` returnerar redan `material` per del) så raden säger "Som fotot (läder)" och ett byte är ett val.
 
 ---
 id: custom-material-row-on-the-area
@@ -245,7 +245,7 @@ created: 2026-11-12
 
 **Exakt fix:**
 1. Flytta raden (flytta, kopiera inte: en mekanism per betydelse) till delens kort, FÖRST i `data-custom-area-fills`, före fyllningarna: "Material · Som fotot ▾" (samma `select`, samma `data-custom-area-material-select`, samma händelse). Synlig så fort delen är öppen. Ta bort den ur `zoneEditor`.
-2. Delens hopfällda rad visar materialet när det är valt: "Tåhätta · Lack" (samma plats som dagens sammanfattning), så det syns utan att öppna.
+2. Delens hopfällda rad visar materialet när det är valt: "Tåhätta · Lack" (samma plats som dagens sammanfattning), så det syns utan att öppna. Tillsammans med färgprickarna som redan står på raden är lagerlistan därmed hela uppdraget till AI:n i klartext; ingen separat lista byggs (se `custom-make-real-box-earns-every-word`).
 3. Raden under valet står kvar ("Skissen visar bara glansen …") men bara när ett material är valt.
 4. Hela produkten får INTE raden (där finns "Produkten är av" under AI-knappen); `recolourList` slutar läsa `productZone.finish`.
 5. Material betyder alltid hela delen: en del med `finish` skickas som `edge: 'part'` även när Kant = Bara formen (ett materialbyte är en panel, inte ett tryck). Mätt: modellen löste krocken själv i A, men prompten ska inte säga två saker.
@@ -255,33 +255,34 @@ created: 2026-11-12
 **End user:** öppna en del, välj material direkt under namnet. Du behöver inte leta.
 
 ---
-id: custom-ai-brief-before-the-click
+id: custom-make-real-box-earns-every-word
 status: todo
 priority: P1
 tags: [custom, studio, ai, polish, ux, fabian]
 created: 2026-11-12
 ---
-## Före AI-klicket: en rad per del som säger vad AI:n får veta
+## Rutan "Gör den riktig": varje rad ska förtjäna sin plats (fyra hjälprader bort)
 
-**Calle 2026-11-12:** "vill liksom inte kräva av användarna att de ska vara promptmasters … då måste väl verktyget känna till vad jag menar för material osv på cap toe?" Dom: verktyget vet det redan (delarna), men visar det inte. Se `custom-polish-default-without-prompt-reflection`.
+**Calle 2026-11-12** (skärmbild av rutan): "du vet att jag inte gillar hjälptexter särskilt mycket, om de inte verkligen fyller direkt syfte, användare klickar mest direkt och vill testa saker, så måste verkligen vara motiverat varje pixel och tecken. Vad menas med 'the AI fills the whole part up to the seam for: Area 1, Area 2', men jag har ju en egen för Cap Toe också!? Behövs denna text? 'The product is made of xx', ett plagg eller sko kan ju ha olika material, ska den tro att cap toe är vanlig suede/nubuck? Skoblocket då?! Bara så vi har genomtänkta funktioner här som är var för sig bevisade om de ens ska finnas med."
 
-**Exakt fix:** i sektionen Gör den riktig, direkt över knappen, ERSÄTTER raden `data-custom-fills-out` ("AI:n fyller ut hela delen, fram till sömmen, för: …") med en lista, en rad per del som går till AI:n (samma källa som anropet: `recolourList(recipe, colours)`, så listan kan aldrig säga något annat än det som skickas):
+**Dom 2026-11-12 (produlog-e6, Fable). Mätt i skärmbilden: knappen + remsan är det som används; runt dem står fyra hjälprader, cirka 70 ord. Efter: noll stående hjälprader.** Detta kort ERSÄTTER `custom-ai-brief-before-the-click` (struket samma dag: en lista över delarna ovanför knappen hade varit en femte textrad och en kopia av lagerlistan som står i samma panel; lagerlistan ÄR uppdraget när raden visar färg och material, se `custom-material-row-on-the-area` punkt 2).
 
-    Det här gör AI:n:
-    ● Tåhätta · vinröd · Lack
-    ● Hälflik · navy · Mocka
-    ● Sidan · röd · som fotot
+| # | Det som står i rutan | Dom | Belägg |
+|---|---|---|---|
+| 1 | Knappen "✨ Gör den riktig / Gör om med AI (≈25 s)" + ⋯ | **Kvar**, oförändrad | Den enda handlingen; tiden är kostnaden och ska stå. |
+| 2 | "Produkten är av: Låt AI:n se själv · ändra" | **Bort** (raden, valet och att det skickas) | Calle har rätt: en produkt har flera material, och ett enda ord för hela bilden kan bara vara fel för någon del (tåhätta i lack, hälflik i mocka, skoblock i trä och mässing). Mätt: i körning A (`shots/tour-default/`) skickades inget material (`material: None`) och AI:n läste läder, mocka och lack rätt ur fotot. Material per del finns nu på delen. `recipe.material` läses bara vidare som glansens förval i gamla skisser (ingen bild ändras), utan kontroll. |
+| 3 | "AI:n fyller ut hela delen, fram till sömmen, för: Yta 1, Yta 2" | **Bort** | Raden listar bara färgade ytor vars kant inte är "Bara formen". Calles handritade Cap Toe saknas därför i listan, och raden läses som "de här delarna går till AI:n", alltså som att tåhättan inte kommer med. En varning för ett sällsynt fall som blev en felaktig statuslista. Kantvalet står kvar på ytan där det hör hemma. |
+| 4 | Fältet "Säg något eget till AI:n" | **Kvar bakom ⋯**, som i dag (öppet bara när man valt det eller skrivit något) | Flyktvägen för det verktyget inte kan uttrycka. Inte vägen till ett bra resultat: i körning C färgade Calles rad om hälkappan och åt upp loggans ring. |
+| 5 | "Skickas sist, efter våra regler. Ord om loggan, texten, bakgrunden eller beskärningen tas bort …" | **Bort som stående text.** Visas bara i det ögonblick en mening faktiskt stryks: "Meningen om loggan skickas inte: AI:n får aldrig ändra den." | Texten förklarar en regel som nästan aldrig slår till. Samma regex som serverns `cleanNote` körs på klienten när fältet lämnas. |
+| 6 | Remsan med AI-bilder ‹ › + Utkast | **Kvar** | Byggd i dag på Calles begäran (9bd969d). |
+| 7 | "Kolla loggan och färgerna: AI:n kan ha ändrat dem. Håll in bilden för att se originalet, eller prova igen (≈25 s)." | **Bort som text.** En ⚠ på just den bildens ruta i remsan när loggmåttet faller (`marks` under tröskeln och inte tillbakalagd); muspekaren över den säger "Loggan kan ha ändrats. Jämför med Utkast." Panelmåttet (`panels … !kept`) slutar varna. | En varning som står under nästan varje bild är ingen varning. Måttet är dessutom mätt opålitligt (`custom-polish` fall A: agree 0,72 fast loggan var rätt). Signalen hör till BILDEN den gäller, inte till rutan. |
+| 8 | ⓘ vid rubriken (två stycken: vad som händer + vart bilden skickas) | **Kvar bakom ⓘ**, men kortad till två meningar: "AI:n gör skissen till ett foto av en riktig produkt (≈25 s). Fotot och skissen skickas till en bild-AI (Googles Nano Banana Pro, via fal.ai)." | Vart bilden skickas är en konsekvens och ska gå att hitta; resten upprepar knappen. |
+| 9 | Raderna som bara syns ibland (`polishStale`, `polishOlder`, `polishFrame`, `polishMarkKept`, `polishReturnedPhoto`, fel) | **Kvar**, oförändrade | De säger något som just hänt och försvinner. Inte granskade var för sig här; tas om Calle pekar på en. |
 
-- Färgpricken är delens färg; "som fotot" när inget material är valt, och det ordet är klickbart: klick = öppnar delens materialval (kortet ovan). Klick på namnet = öppnar delen.
-- En del med numrerat namn ("Yta 3") visas som "Yta 3 · döp den" (klick = byt namn), eftersom namnet är det AI:n får veta.
-- Kant = Bara formen visas som "· bara formen"; annars inget (hela delen är standard).
-- Ingen del med färg eller material: raden säger "Lägg en färg eller välj ett material på en del först" och knappen står kvar som i dag.
-- Högst sex rader, sedan "+ N till" (anropet tar åtta).
-- Händelse: `produlog_custom_ai_brief_click {what: 'material'|'name'|'area'}`.
-
-**Grindar:** WOW-grinden rör inte (inte en förstavy). ui-proffs: raderna säger vad som händer, inga interna ord ("recolour", "edge"). Mät före done: reglage och ord i sektionen före och efter (spec `custom-studio-verktygs-ux-2026-11-09.md`); listan ersätter en rad, lägger inte till en.
-**Done:** e2e: en del med färg + Lack och en med bara färg ger två rader med rätt ord, och klick på "som fotot" öppnar delens materialval.
-**End user:** innan du trycker på AI-knappen ser du i klartext vad den kommer att göra med varje del, och kan rätta det med ett klick. Du skriver aldrig en prompt.
+**Exakt fix (Opus):** ta bort `data-custom-material-line` (+ `materialOpen`, `setMaterial`, `material` ur anropet till `requestPolish`; servern tål att fältet saknas), `data-custom-fills-out` (+ strängen `fillsOut`), `polishNoteSent` som stående rad, `polishCheck` som rad. Lägg `data-custom-polish-warn` på remsans ruta när `p.warn` (sätt `warn` bara av loggmåttet). Korta `polishHint`/`realHint`. e2e som läser `data-custom-fills-out` (`en handritad yta förblir exakt …`) skrivs om till att läsa `sent.recolour`. Händelser oförändrade.
+**Mät före done (spec `custom-studio-verktygs-ux-2026-11-09.md`):** ord och kontroller synliga i rutan efter en AI-körning, före och efter (före: ≈70 ord hjälptext, 4 rader; mål: 0 stående rader, knapp + ⋯ + remsa).
+**Grindar:** skyddsräcke 1 (inget manuellt läge rörs; det som tas bort är text och ett val som bevisats onödigt). Ingen ny förmåga, alltså ingen PLG.
+**End user:** rutan är en knapp och dina AI-bilder. Inget att läsa innan du provar.
 
 ---
 id: custom-area-material
