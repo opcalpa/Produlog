@@ -18,7 +18,7 @@
 
 import { zoneShape, zoneEdge, refineMask, maskBounds, seamShade } from './mask.js';
 import { luminance, zoneShading, paintLayer, keepInk, hexToRgb } from './paint.js';
-import { tileCenters, wholeTiles, genericTileSvg } from './pattern.js';
+import { tileCenters, wholeTiles, genericTileSvg, lineTiling, LINE_TILES } from './pattern.js';
 import { warpAlbedo, shadeBySurface, bendPixels } from './surface.js';
 
 export function makeCanvas(w, h) {
@@ -95,10 +95,10 @@ function tinted(source, color) {
 }
 
 const svgCache = new Map();
-async function genericTile(kind, size, a, b) {
-  const key = `${kind}|${size}|${a}|${b}`;
+async function genericTile(kind, size, a, b, opts = {}) {
+  const key = `${kind}|${size}|${a}|${b}|${opts.thickness ?? ''}|${opts.length ?? ''}|${opts.amp ?? ''}`;
   if (!svgCache.has(key)) {
-    const svg = genericTileSvg(kind, size, a, b);
+    const svg = genericTileSvg(kind, size, a, b, opts);
     svgCache.set(key, loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`));
   }
   return svgCache.get(key);
@@ -239,6 +239,27 @@ async function albedoFor(layer, zoneHit, W, H, logos) {
     if (layer.colorB && layer.tile !== 'logo') {
       // Two-colour generic patterns: colour B is the ground under the tiles.
       ctx.fillStyle = layer.colorB; ctx.fillRect(0, 0, W, H);
+    }
+    if (LINE_TILES.includes(layer.tile)) {
+      // Kort custom-stripes-are-lines: touching tiles, one px of overlap along the line so the
+      // seams between tiles never show at an angle.
+      const { thickness, step, length, tiling } = lineTiling(layer);
+      const src = await genericTile(layer.tile, step, layer.colorA || '#1d1d1f', 'none', { thickness, length, amp: layer.amp ?? 0.5 });
+      const along = { ...tiling, size: step };
+      for (const t of tileCenters(zoneHit.bounds, along)) {
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.rotate((t.rot * Math.PI) / 180);
+        // A wave tile is three steps long: each column draws its third of it, so the wave runs on.
+        if (length > step) {
+          const sx = (((t.i % 3) + 3) % 3) * step;
+          ctx.drawImage(src, sx, 0, step, step, -step / 2 - 0.5, -step / 2, step + 1, step);
+        } else {
+          ctx.drawImage(src, -step / 2 - 0.5, -step / 2, step + 1, step);
+        }
+        ctx.restore();
+      }
+      return ctx.getImageData(0, 0, W, H);
     }
     let src;
     if (layer.tile === 'logo') {

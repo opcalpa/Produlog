@@ -48,3 +48,28 @@ export function blankFromDesign(recipe = {}) {
   const { layers, logos, polishNote, ...rest } = recipe; // eslint-disable-line no-unused-vars
   return { ...structuredClone(rest), layers: [], logos: {} };
 }
+
+/**
+ * Kort custom-designs-named-and-findable (Calle 2026-11-12: "vill kunna spara drafts och döpa
+ * dessa … en tydlig dropdown som visar alla sparade designs"). A design's name: its own if
+ * given, else the customer's, else the product's. Every design that can be opened (it belongs
+ * to a product), newest first.
+ */
+export function designTitle(d = {}, untitled = '') {
+  return String(d.name || '').trim() || String(d.customerName || '').trim() || String(d.recipe?.origin?.name || '').trim() || untitled;
+}
+
+export function allDesigns(drafts = {}, liveRowIds = null) {
+  return Object.values(drafts)
+    .filter((d) => d && d.originRowId)
+    .sort((a, b) => (b.at || 0) - (a.at || 0))
+    .map((d) => ({
+      id: d.id,
+      originRowId: d.originRowId,
+      name: String(d.name || '').trim(),
+      customerName: String(d.customerName || '').trim(),
+      product: String(d.recipe?.origin?.name || '').trim(),
+      inCatalog: !!d.editionRowId && (!liveRowIds || liveRowIds.has(d.editionRowId)),
+      at: d.at || 0,
+    }));
+}

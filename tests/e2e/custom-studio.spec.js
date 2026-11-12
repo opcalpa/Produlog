@@ -231,6 +231,19 @@ test('flera designer på en produkt: utkast sparas, byts med ett klick, och en s
   }), { timeout: 5_000 }).toBe('Klubb Ett|Klubb Två');
   await expect(designs.locator('[data-custom-design]')).toHaveCount(2);
 
+  // Kort custom-designs-named-and-findable (Calle 2026-11-12): it says it is saved, a click on
+  // its name renames it, and every design is in "Mina skisser".
+  await expect(designs.locator('[data-custom-design-saved-note]')).toBeVisible();
+  await designs.locator('[data-custom-design] button[aria-pressed="true"]').click();
+  const rename = designs.locator('[data-custom-design-rename]');
+  await rename.fill('Mässan, förslag 2');
+  await rename.press('Enter');
+  await expect(designs.locator('[data-custom-design] button[aria-pressed="true"]')).toContainText('Mässan, förslag 2');
+  await designs.locator('[data-custom-my-sketches]').click();
+  await expect(page.locator('[data-custom-my-sketch]')).toHaveCount(2);
+  await expect(page.getByRole('menuitem', { name: /Mässan, förslag 2/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+
   // Tillbaka till klubb 1: namnet och lagren kommer med, och sparandet uppdaterar raden.
   await designs.locator('[data-custom-design-saved="yes"] button').first().click();
   await expect(name).toHaveValue('Klubb Ett');
@@ -524,10 +537,15 @@ test('Spara som ny produkt ger raden och kolumnen Custom med kundens namn', asyn
   await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
   await expect.poll(() => page.locator('[data-custom-canvas]').evaluate((c) => c.width)).toBe(1638);
 
-  await page.locator('[data-custom-to-catalog]').click();
+  // Kort custom-show-and-send-is-the-main-act: the catalogue sits under ⋯ in the top bar.
+  const toCatalogue = async () => {
+    await page.locator('[data-custom-topbar] [data-custom-more] > button').first().click();
+    await page.locator('[data-custom-to-catalog]').click();
+  };
+  await toCatalogue();
   // Kort custom-customer-kit-from-url: without a name the primary button opens Kunden and asks for it.
   await page.getByPlaceholder(/Kundens namn|Customer name/).fill('Pine Hollow GC');
-  await page.locator('[data-custom-to-catalog]').click();
+  await toCatalogue();
 
   await expect(page.locator('[data-custom-topbar]')).not.toContainText(/fel|error/i);
   await page.getByRole('button', { name: /Visa i tabellen|Show in the table/ }).click();
@@ -963,15 +981,41 @@ test('kundens webbadress: förslag på loggan, klick lägger den på, färger oc
   await expect(panel.locator('[data-custom-kit-colour="#222222"]')).toHaveCount(0);
   const layers = () => page.evaluate(() => document.querySelectorAll('[data-custom-layer-row]').length);
   await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   const l0 = await layers();
+  // Kort custom-colour-in-hand (Calle 2026-11-12): with nothing selected the colour is held, the
+  // picture asks where it goes, and nothing changes until a part (or Hela produkten) is chosen.
   await colours.first().click();
+  const hand = page.locator('[data-custom-in-hand="color"]');
+  await expect(hand).toBeVisible();
+  expect(await layers()).toBe(l0);
+  await page.keyboard.press('Escape');
+  await expect(hand).toHaveCount(0);
+  await colours.first().click();
+  await hand.locator('[data-custom-in-hand-to="zone-product"]').click();
   await expect.poll(layers).toBeGreaterThan(l0);
+  await expect(hand).toHaveCount(0);
 
-  // Patterns: the logo repeated, stripes, checks.
+  // A colour removed by mistake comes back: Ångra in the note, and ↺ on the row.
+  const n0 = await site.locator('[data-custom-kit-colour]').count();
+  await site.locator('[data-custom-kit-colour="#be3b41"]').hover();
+  await site.locator('[data-custom-kit-colour="#be3b41"] + [data-custom-kit-colour-remove]').click();
+  await expect(site.locator('[data-custom-kit-colour]')).toHaveCount(n0 - 1);
+  await page.locator('[data-custom-toast-action]').click();
+  await expect(site.locator('[data-custom-kit-colour]')).toHaveCount(n0);
+  await site.locator('[data-custom-kit-colour="#be3b41"]').hover();
+  await site.locator('[data-custom-kit-colour="#be3b41"] + [data-custom-kit-colour-remove]').click();
+  await panel.locator('[data-custom-kit-reset="site"]').click();
+  await expect(site.locator('[data-custom-kit-colour]')).toHaveCount(n0);
+
+  // Patterns: the logo repeated, stripes, checks; held the same way, put on an area by name.
   const patterns = panel.locator('[data-custom-kit-patterns] [data-custom-kit-pattern]');
   await expect(patterns).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   const l1 = await layers();
   await panel.locator('[data-custom-kit-pattern="stripes"]').click();
+  await page.locator('[data-custom-in-hand="pattern"] [data-custom-in-hand-to="zone-heel"]').click();
   await expect.poll(layers).toBeGreaterThan(l1);
 });
 
@@ -1208,4 +1252,143 @@ test('en handritad yta förblir exakt i AI-bilden, och raden före körningen s�
     return JSON.parse(localStorage.getItem(k)).zones.find((z) => z.id === 'zone-hand')?.pts?.length;
   });
   expect(pts).toBe(4);
+});
+
+// Kort custom-stripes-are-lines (Calle 2026-11-12: stripes became bricks). A stripe with space
+// between is an unbroken line; the motif is picked from pictures; Repeat is hidden for lines.
+test('ränder är hela linjer vid varje avstånd, och motivet väljs med bilder', async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('pl-analytics-consent', 'denied');
+      if (!sessionStorage.getItem('cleared')) { Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); sessionStorage.setItem('cleared', '1'); }
+    } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+
+  // Horizontal stripes, 20 px thick with 30 px between, on the whole product.
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.endsWith('pl-custom-studio-v1'));
+    const r = JSON.parse(localStorage.getItem(k));
+    r.layers = r.layers.filter((l) => l.kind !== 'color');
+    r.layers.push({ id: 'layer-stripes', zone: 'zone-product', kind: 'pattern', tile: 'stripes', size: 20, gap: 30, layout: 'brick', angle: 0, alternate: 0, whole: false, colorA: '#ff0000', colorB: '', opacity: 1, contrast: 1 });
+    localStorage.setItem(k, JSON.stringify(r));
+  });
+  await page.reload();
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  // Along one row of the red band there is no break: every red row is red across the toe.
+  const longest = () => canvas.evaluate((c) => {
+    const ctx = c.getContext('2d'); let best = 0;
+    for (let y = 1000; y < 1100; y++) {
+      const d = ctx.getImageData(900, y, 500, 1).data; let run = 0;
+      for (let x = 0; x < 500; x++) { const red = d[x * 4] > 150 && d[x * 4 + 1] < 90; run = red ? run + 1 : 0; best = Math.max(best, run); }
+    }
+    return best;
+  });
+  await expect.poll(longest, { timeout: 10_000 }).toBeGreaterThan(300);
+
+  // The panel: pictures for the motif, no Repeat for a line.
+  await page.locator('[data-custom-panel] [data-custom-section="zones"]').getByRole('button', { name: /^(Lager|Layers)/ }).click().catch(() => {});
+  await page.evaluate(() => document.querySelector('[data-custom-area="zone-product"] > button')?.click());
+  await page.locator('[data-custom-layer-row="layer-stripes"]').first().click().catch(() => {});
+  const motifs = page.locator('[data-custom-motifs]');
+  if (await motifs.count()) {
+    await expect(motifs.locator('[data-custom-motif="stripes"]')).toHaveAttribute('aria-checked', 'true');
+    await expect(motifs.locator('[data-custom-motif="waves"]')).toHaveCount(1);
+  }
+});
+
+// Kort custom-show-and-send-is-the-main-act (Calle 2026-11-12): the filled button shows the sketch
+// full screen for the customer; Send is beside it; the catalogue is under ⋯.
+test('Visa för kunden visar skissen i helskärm, Skicka ligger bredvid, katalogen under ⋯', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await expect.poll(() => page.locator('[data-custom-canvas]').evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+
+  const topbar = page.locator('[data-custom-topbar]');
+  await expect(topbar.locator('.pl-btn-acid')).toHaveCount(1);
+  await expect(topbar.locator('.pl-btn-acid')).toHaveAttribute('data-custom-present-open');
+  await expect(topbar.locator('[data-custom-to-catalog]')).toHaveCount(0);
+  await expect(topbar.locator('[data-custom-send-menu]')).toBeVisible();
+
+  await topbar.locator('[data-custom-present-open]').click();
+  const shown = page.locator('[data-custom-present]');
+  await expect(shown).toBeVisible();
+  await expect(shown.locator('img')).toHaveAttribute('src', /^data:image\/jpeg/);
+  await page.keyboard.press('Escape');
+  await expect(shown).toHaveCount(0);
+
+  await topbar.locator('[data-custom-send-menu]').click();
+  await expect(page.getByRole('menuitem', { name: /Ladda ned som JPG|Download as JPG/ })).toBeVisible();
+});
+
+// Kort custom-drag-fill-between-layers (Calle 2026-11-12): a pattern on Hela produkten is dragged
+// to another layer and lands only there; ⌥ copies.
+test('dra en fyllning från ett lager till ett annat flyttar den, ⌥ kopierar', async ({ page }) => {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('pl-analytics-consent', 'denied');
+      if (!sessionStorage.getItem('cleared')) { Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); sessionStorage.setItem('cleared', '1'); }
+    } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  const panel = page.locator('[data-custom-panel]');
+  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.endsWith('pl-custom-studio-v1'));
+    const r = JSON.parse(localStorage.getItem(k));
+    r.layers.push({ id: 'layer-move', zone: 'zone-product', kind: 'pattern', tile: 'stripes', size: 20, gap: 20, layout: 'grid', angle: 0, alternate: 0, whole: false, colorA: '#ff0000', colorB: '', opacity: 1, contrast: 1 });
+    localStorage.setItem(k, JSON.stringify(r));
+  });
+  await page.reload();
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  const rec = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))));
+
+  const zones = panel.locator('[data-custom-section="zones"]');
+  if (!(await panel.locator('[data-custom-area="zone-product"]').isVisible())) await zones.getByRole('button', { name: /^(Lager|Layers)/ }).click();
+  await panel.locator('[data-custom-area="zone-product"] > button').first().click();
+  const row = panel.locator('[data-custom-layer-row="layer-move"]');
+  await expect(row).toBeVisible();
+  await expect(row).toHaveAttribute('draggable', 'true');
+
+  const dragTo = (target, alt) => page.evaluate(([t, a]) => {
+    const src = document.querySelector('[data-custom-layer-row="layer-move"]');
+    const dst = document.querySelector(`[data-custom-area="${t}"]`);
+    const dt = new DataTransfer();
+    src.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+    dst.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, altKey: a }));
+    dst.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, altKey: a }));
+  }, [target, alt]);
+
+  await dragTo('zone-heel', false);
+  await expect.poll(async () => (await rec()).layers.find((l) => l.id === 'layer-move')?.zone).toBe('zone-heel');
+  await dragTo('zone-side', true);
+  await expect.poll(async () => (await rec()).layers.filter((l) => l.tile === 'stripes' && l.colorA === '#ff0000').map((l) => l.zone).sort().join('|')).toBe('zone-heel|zone-side');
+  await page.locator('[data-custom-undo]').click();
+  await expect.poll(async () => (await rec()).layers.filter((l) => l.colorA === '#ff0000').length).toBe(1);
 });

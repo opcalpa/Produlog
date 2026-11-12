@@ -100,12 +100,19 @@ Calle byggde Djursholm-skon själv efter UX-rondens rättningar och lämnade fem
 
 ---
 id: custom-show-and-send-is-the-main-act
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ui, ux, fabian]
 created: 2026-11-12
 ---
 ## Studions huvudhandling är att visa och skicka skissen, inte att lägga den i katalogen
+
+### Läge 2026-11-12: byggt (Opus).
+- Översta radens fyllda knapp är "Visa för kunden": skissen som den syns (AI-bilden om den visas) i helskärm på mörk botten, kundens namn och produkten under, Esc eller klick stänger. Webbläsarens helskärm begärs; nekas den räcker överlägget.
+- "Skicka" bredvid: kopiera bilden, dela, ladda ned som JPG och (inloggad) skicka som provlänk, som öppnar sektionen Skicka.
+- "Lägg i katalogen" ligger under ⋯ och i sin sektion.
+- Mätning: `produlog_custom_present_open`, `produlog_custom_send_open {how}`.
+- Inte mätt: iPad i 1024×768.
 
 **Calle 2026-11-12:** "Det tydligaste man ser nu är Add to the Catalogue, men jag tror Add to catalogue kommer vara edge case här, utan det är mest för säljare som Fabian att kunna snabbt sketcha på en mässa, presentera för en kontakt på plats via sin dator/ipad, och maila över den sen efter fysiskt snack."
 
@@ -123,12 +130,19 @@ created: 2026-11-12
 
 ---
 id: custom-designs-named-and-findable
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ui, ux, fabian]
 created: 2026-11-12
 ---
 ## Mina skisser: alla sparade designer i en lista, med egna namn, också från huvudmenyn
+
+### Läge 2026-11-12: byggt (Opus).
+- "Mina skisser (n) ▾" överst i panelen listar alla designer på produkter, senast ändrad först, med namn, produkt och datum. Klick öppnar. (`allDesigns`, `designTitle` i `drafts.js`, enhetstestade.)
+- Klick på den öppna designens namn byter namn; namnet sparas på utkastet (`name`) och går före kundens namn.
+- "Sparad" står till höger i raden.
+- Huvudmenyn: de fem senaste skisserna under Custom editions och "Alla skisser…".
+- Inte gjort: liten bild i listan (utkasten sparas utan foto). Designer på en uppladdad bild utan produkt syns inte i listan.
 
 **Calle 2026-11-12:** "Är add to the catalogue samma som att man bara vill spara sin draft så den inte försvinner från appen? vill kunna spara drafts och döpa dessa, och att man har en tydlig dropdown selector som visar alla sparade Custom designs/drafts … kanske även som child dropdown från Custom i huvudmenyn."
 
@@ -145,12 +159,18 @@ created: 2026-11-12
 
 ---
 id: custom-colour-in-hand
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ui, ux, kit]
 created: 2026-11-12
 ---
 ## Ett klick på kundens färg fyller hela produkten utan att fråga, och en bortklickad färg går inte att få tillbaka
+
+### Läge 2026-11-12: byggt (Opus).
+- Färg eller mönster under Kunden med inget markerat hålls i handen: pricken får en ring, pekaren blir kopiera, och en ruta längst ned på bilden säger "Klicka på delen som ska få färgen, eller välj:" med Hela produkten och en knapp per yta. Klick på bilden går samma väg som ett släpp. Esc lägger ifrån sig.
+- En yta markerad: färgen hamnar där direkt, som förut.
+- Kryss på en färg ger "Färgen togs bort. Ångra" i 5 s, och ↺ sist i gruppen hämtar loggans eller sajtens färger igen.
+- Punkt 3 är löst genom att ytorna (också de AI:n hittat) står som knappar i rutan. Ingen ny delsökning körs i smyg.
 
 **Calle 2026-11-12:** "jag råkade klicka på den färgen och då fylls Whole product direkt, kanske man inte fattar … kanske man vill få fråga istället vart vill du placera denna färg? … klart häftigt ifall man kunde få välja av default logiska areas som AI hjälpt mappa ut." Och: "jag råkade klicka bort en kundanpassad färg och nu är den borta från menyn, borde det inte finnas kvar?"
 
@@ -167,12 +187,19 @@ created: 2026-11-12
 
 ---
 id: custom-stripes-are-lines
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, pattern, ux]
 created: 2026-11-12
 ---
 ## Ränder blir tegelstenar: mönstret "Ränder" ska vara hela linjer, och kundens mönster ska gå att välja i lagret
+
+### Läge 2026-11-12: byggt (Opus).
+- Ränder och det nya motivet Vågor är linjemotiv (`lineTiling` i `pattern.js`, enhetstestad): Storlek = Tjocklek, Avstånd = Luft mellan, rutorna ligger kant i kant med 1 px överlapp, så linjen bryts aldrig. Vågor har reglaget Våghöjd.
+- Upprepning, "Vänd varannan" och "Bara hela" visas inte för linjemotiv.
+- Motiv väljs med bildrutor i lagrets färger; kundens ränder och rutor står först när kunden har färger.
+- Gamla recept med Ränder ritas nu som linjer med samma tjocklek och luft.
+- e2e mäter en obruten röd rad över 300 px vid Avstånd 30.
 
 **Calle 2026-11-12 (skärmbild: röd sko med grå rektanglar):** "Hur får jag stripes att bli hela linjer över hela arean? och inte bricks? ser inte riktigt skillnaden på Bricks och Straight grid … kanske lines kan bli Curves eller Waves också? Vet inte hur våra Brand-tolkade Patterns väljs ut, men dom vore väl självklara att kunna välja på Pattern nere i Layer section."
 
@@ -190,12 +217,17 @@ created: 2026-11-12
 
 ---
 id: custom-drag-fill-between-layers
-status: todo
+status: done
 priority: P2
 tags: [custom, studio, dnd, ux]
 created: 2026-11-12
 ---
 ## Dra en färg, ett mönster eller en logga från ett lager till ett annat
+
+### Läge 2026-11-12: byggt (Opus).
+- En fyllnings rad i lagerkortet går att dra. Släpp på ett annat lagerkort flyttar den dit (kortet får accentram medan man håller över), ⌥ kopierar. Ett ångra-steg.
+- Släpp på bilden: på en ritad yta flyttas den dit; annars hittar AI:n delen, och yta + flytt är ett ångra-steg.
+- Rullistan Yta finns kvar. Tooltip på raden säger att den går att dra.
 
 **Calle 2026-11-12:** "vore häftigt om man kunde drag n droppa sådana properties mellan olika skapade Layers, så ifall jag gjort ett pattern på Whole product layer, men så vill jag dragga det till annat, typ Cap Toe Area eller Sole."
 

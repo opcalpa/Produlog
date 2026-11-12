@@ -15,7 +15,7 @@ import {
   layersInDrawOrder, PRODUCT_ZONE, allZones, zoneById, productZoneOf, editableZone, defaultGloss,
 } from '../../lib/customizer/compose';
 import { keyOutBackground, trimTransparent, logoPalette } from '../../lib/customizer/logo';
-import { LAYOUTS, GENERIC_TILES } from '../../lib/customizer/pattern';
+import { LAYOUTS, GENERIC_TILES, LINE_TILES, genericTileSvg } from '../../lib/customizer/pattern';
 import { EXAMPLE_RECIPE } from './example';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useDemoMode } from '../demo/DemoContext';
@@ -26,7 +26,7 @@ import useCustomStore from '../../store/useCustomStore';
 import useWorkspaceStore from '../../store/useWorkspaceStore';
 import { getActiveWorkspaceId } from '../../lib/workspaceKey';
 import { applyCustomEdition, updateCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
-import { newDraftId, draftsForOrigin, draftToContinue, draftForEdition, blankFromDesign } from '../../lib/customizer/drafts';
+import { newDraftId, draftsForOrigin, draftToContinue, draftForEdition, blankFromDesign, allDesigns, designTitle } from '../../lib/customizer/drafts';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
 import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from '../../lib/transformGesture';
 import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea, fitToNeighbours, outlineOf, gridOutline } from '../../lib/customizer/mask';
@@ -264,7 +264,7 @@ function ToolPalette({ s, tool, onPick, onFindParts, findBusy, partsOpen }) {
 }
 
 /** Kort custom-one-primary-action: the less used file actions, one click away. */
-function MoreMenu({ label, children }) {
+function MoreMenu({ label, children, text = null, data = null }) {
   const [open, setOpen] = useState(null); // the button's rect while open (the top bar clips, so the menu is fixed)
   useEffect(() => {
     if (!open) return undefined;
@@ -276,8 +276,8 @@ function MoreMenu({ label, children }) {
   }, [open]);
   return (
     <div className="relative" onPointerDown={(e) => e.stopPropagation()} data-custom-more>
-      <button type="button" className="pl-btn pl-btn-sm pl-btn-line px-2" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={!!open}
-        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setOpen((v) => (v ? null : { top: r.bottom + 4, right: window.innerWidth - r.right })); }}>⋯</button>
+      <button type="button" className={`pl-btn pl-btn-sm pl-btn-line ${text ? '' : 'px-2'}`} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={!!open} {...(data ? { [data]: '' } : {})}
+        onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setOpen((v) => (v ? null : { top: r.bottom + 4, right: window.innerWidth - r.right })); }}>{text || '⋯'}</button>
       {open && (
         <div role="menu" className="fixed z-50 flex flex-col w-[220px] py-1 rounded border border-[var(--line)] bg-[var(--bg)] shadow-lg" style={{ top: open.top, right: open.right }}
           onClick={(e) => { if (e.target.closest('button')) setOpen(null); }}>
@@ -606,6 +606,16 @@ export default function CustomStudioPage() {
   // shown on the picture, and what the AI picture says in its own section; the row at the top
   // is the tool's hint.
   const [canvasNote, setCanvasNote] = useState('');
+  // Kort custom-colour-in-hand (Calle 2026-11-12): a colour or pattern clicked with nothing
+  // selected is held, not laid on the whole product. The next click on the picture puts it down.
+  const [inHand, setInHand] = useState(null); // { kind: 'color'|'pattern', color, tile?, colorB? }
+  const inHandRef = useRef(null);
+  inHandRef.current = inHand;
+  const dropFillRef = useRef(null);
+  // A short answer with one action (Ångra), at the bottom of the picture.
+  const [toast, setToast] = useState(null); // { text, label, run }
+  const toastTimer = useRef(null);
+  const showToast = useCallback((t) => { clearTimeout(toastTimer.current); setToast(t); if (t) toastTimer.current = setTimeout(() => setToast(null), 5000); }, []);
   const [polishMsg, setPolishMsg] = useState('');
   const noteTimer = useRef(null);
   const noteOnPicture = useCallback((text, ms = 5000) => {
@@ -782,6 +792,14 @@ export default function CustomStudioPage() {
     if (draft.id && draft.originRowId === recipe.origin?.rowId && !list.some((d) => d.id === draft.id)) list.unshift({ id: draft.id, customerName: customerName.trim(), unsaved: true });
     return list.map((d) => ({ ...d, inCatalog: !!d.editionRowId && liveRows.has(d.editionRowId) }));
   }, [drafts, draft, recipe.origin?.rowId, customerName, liveRows]);
+  // Kort custom-designs-named-and-findable: every design, for "Mina skisser".
+  const everyDesign = useMemo(() => allDesigns(drafts, liveRows), [drafts, liveRows]);
+  const [renamingDesign, setRenamingDesign] = useState(false);
+  const renameDesign = (name) => {
+    setRenamingDesign(false);
+    if (!draft.id) return;
+    useCustomStore.getState().saveDraft(draft.id, { name: String(name || '').trim(), originRowId: draft.originRowId || recipe.origin?.rowId || null });
+  };
   const editingEdition = !!draft.editionRowId && liveRows.has(draft.editionRowId) && (recipe.origin?.rowId || null) === draft.originRowId;
   const newDesign = (copy) => {
     const originRowId = recipe.origin?.rowId; if (!originRowId) return;
@@ -1208,6 +1226,12 @@ export default function CustomStudioPage() {
     if (!cacheRef.current || e.button !== 0) return;
     const [x, y] = toPhoto(e);
     const k = photoPerScreen();
+    if (inHandRef.current && !parts) {
+      const fill = inHandRef.current;
+      setInHand(null);
+      dropFillRef.current?.(fill, x, y);
+      return;
+    }
     if (parts) {
       const i = partAt(x, y);
       if (i >= 0) setParts((p) => { const chosen = new Set(p.chosen); if (chosen.has(i)) chosen.delete(i); else chosen.add(i); return { ...p, chosen }; });
@@ -1424,6 +1448,7 @@ export default function CustomStudioPage() {
     if (toolKeys[k] && recipe.photo && !parts && !e.altKey && !e.shiftKey) { e.preventDefault(); pickToolRef.current?.(toolKeys[k]); return; }
     if (k === ' ' && recipe.photo) { e.preventDefault(); if (!spaceRef.current) { spaceRef.current = true; setSpaceHeld(true); } return; }
     if (k === 'Escape') {
+      if (inHandRef.current) { setInHand(null); return; }
       if (strokeRef.current) { strokeRef.current = null; drawLiveStroke(); return; }
       if (node) { setNode(null); return; }
       if (selLayer) { setOpenArea(selLayer.zone); setSelected(null); return; }
@@ -1756,6 +1781,43 @@ export default function CustomStudioPage() {
       setStatus(s.aiFailed);
     } finally { setAiBusy(false); }
   };
+  dropFillRef.current = dropFill;
+  /**
+   * Kort custom-drag-fill-between-layers (Calle 2026-11-12): a fill dragged from one layer to
+   * another moves there (⌥ copies), one undo step. On the picture it goes to the area under the
+   * pointer, or to the part the AI finds there, the same way as a drop from Kunden.
+   */
+  const [layerDragOver, setLayerDragOver] = useState(null);
+  const moveFill = (layerId, zoneId, copy = false, step = undefined) => {
+    patch((r) => {
+      const l = r.layers.find((q) => q.id === layerId); if (!l || l.zone === zoneId) return r;
+      if (copy) r.layers.push({ ...structuredClone(l), id: newId('layer'), zone: zoneId });
+      else l.zone = zoneId;
+      return r;
+    }, step);
+    setOpenArea(zoneId);
+    trackActivation(FUNNEL.CUSTOM_FILL_ADDED, { kind: 'move', copy });
+  };
+  const dropLayerOnPicture = async (layerId, x, y, copy) => {
+    const hit = drawnZoneAt(x, y);
+    if (hit) { moveFill(layerId, hit.id, copy); noteOnPicture(''); return; }
+    if (!onProduct(x, y)) { noteOnPicture(s.dropOffProduct); return; }
+    if (aiBusy) return;
+    setAiBusy(true); setStatus(s.dropFinding);
+    try {
+      const { polys, index } = await partsAtPoint([Math.round(x), Math.round(y)]);
+      if (!polys.length) { setStatus(''); noteOnPicture(s.noPartHere); return; }
+      const zone = { id: newId('zone'), name: `${s.zone} ${recipeRef.current.zones.length + 1}`, kind: 'poly', combine: true, pts: polys[index], strokes: [], seeds: [], tolerance: 22, feather: 1, edge: 'seam', aiFrom: 'drop' };
+      const step = { key: `move:${zone.id}`, windowMs: Infinity };
+      patch((r) => { r.zones.push(zone); return r; }, step);
+      moveFill(layerId, zone.id, copy, step);
+      setPartAlt({ zoneId: zone.id, polys, index });
+      setStatus('');
+    } catch (e) {
+      console.warn('[custom] moving a fill to a part failed', e);
+      setStatus(s.aiFailed);
+    } finally { setAiBusy(false); }
+  };
   /**
    * Kort custom-click-finds-part: the tool "Klicka på ytan". The first click on a new area
    * asks the AI for the part there (≈1 s); a click on the same spot again takes the AI's
@@ -1803,6 +1865,8 @@ export default function CustomStudioPage() {
   const onLibraryDrop = (e) => {
     const cache = cacheRef.current;
     setDropHint(null);
+    const movedLayer = e.dataTransfer.getData('application/x-produlog-layer');
+    if (movedLayer && cache) { e.preventDefault(); const [lx, ly] = toPhoto(e); dropLayerOnPicture(movedLayer, lx, ly, e.altKey); return; }
     const rawFill = e.dataTransfer.getData('application/x-produlog-fill');
     if (rawFill && cache) {
       e.preventDefault();
@@ -2510,6 +2574,34 @@ export default function CustomStudioPage() {
     flat.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName('jpg'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, 'image/jpeg', 0.92);
     trackActivation(FUNNEL.CUSTOM_EXPORT, { how: 'jpg' });
   };
+  /**
+   * Kort custom-show-and-send-is-the-main-act (Calle 2026-11-12: Fabian sketches at a fair, turns
+   * the screen to the contact, and mails it after the talk). The picture as shown, full screen,
+   * nothing else: the customer's name under it. Esc or a click closes.
+   */
+  const [present, setPresent] = useState(null); // { src } while open
+  const presentRef = useRef(null);
+  const openPresent = () => {
+    const c = viewRef.current; if (!c) return;
+    const flat = document.createElement('canvas'); flat.width = c.width; flat.height = c.height;
+    const fx = flat.getContext('2d'); fx.fillStyle = '#ffffff'; fx.fillRect(0, 0, flat.width, flat.height); fx.drawImage(c, 0, 0);
+    setPresent({ src: flat.toDataURL('image/jpeg', 0.92) });
+    setSelected(null); setInHand(null);
+    trackActivation(FUNNEL.CUSTOM_PRESENT_OPEN, { ai: !!polish && showAi });
+    setTimeout(() => { try { presentRef.current?.requestFullscreen?.().catch(() => {}); } catch { /* not allowed: the overlay is enough */ } }, 0);
+  };
+  const closePresent = () => {
+    setPresent(null);
+    try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* fine */ }
+  };
+  useEffect(() => {
+    if (!present) return undefined;
+    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); closePresent(); } };
+    const left = () => { if (!document.fullscreenElement) setPresent(null); };
+    window.addEventListener('keydown', key, true);
+    document.addEventListener('fullscreenchange', left);
+    return () => { window.removeEventListener('keydown', key, true); document.removeEventListener('fullscreenchange', left); };
+  }, [present]);
   const copyImage = async () => {
     try {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': shownBlob('image/png') })]);
@@ -2648,6 +2740,7 @@ export default function CustomStudioPage() {
       : (hover === 'turning' || hover?.startsWith('h:')) ? s.hintHandle : hover === 'logo' ? s.hintDrag : hover === 'fill' ? s.hintPick : selLayer?.kind === 'logo' ? s.hintDrag : s.hintIdle;
   const stageCursor = (aiBusy || polishBusy) ? 'progress'
     : spaceHeld ? (panRef.current ? 'grabbing' : 'grab')
+    : inHand ? 'copy'
     : brushOn ? 'none'
       : hover === 'node' ? 'pointer' : hover === 'edge' ? 'copy'
         : hover === 'turning' ? 'grabbing' : hover?.startsWith('h:') ? cursorFor(hover.slice(2), selLayer?.rotation || 0)
@@ -2674,6 +2767,33 @@ export default function CustomStudioPage() {
   const barSwatches = [...new Set([...palette, '#ffffff', '#1d1d1f'])].slice(0, 6);
   /* Kort custom-inspector-inline: what the hand holds opens right under its row in the tree
      (Calle 2026-11-09: settings under the NEXT layer were confusing), as in Figma and Keynote. */
+  const kitG = kitGroupsOf(recipe);
+  const kitColours = [...kitG.logo, ...kitG.site];
+  const kitTarget = () => selZone?.id || selLayer?.zone || (activeArea && zoneById(recipe, activeArea) ? activeArea : PRODUCT_ZONE.id);
+  const paintWith = (c) => {
+    if (selLayer?.kind === 'color') setLayer(selLayer.id, { color: c });
+    else if (selLayer?.kind === 'logo') setLayer(selLayer.id, { tint: c, tintMode: selLayer.tintMode === 'keepInk' ? 'keepInk' : 'one' });
+    else if (selLayer?.kind === 'pattern') setLayer(selLayer.id, { colorA: c });
+    else if (selZone) addLayer('color', selZone.id, { color: c });
+    else { setInHand((h) => (h?.kind === 'color' && h.color === c ? null : { kind: 'color', color: c })); return; }
+    trackActivation(FUNNEL.CUSTOM_KIT_CHOICE, { host: kit?.host || null, part: 'colour', index: kitColours.indexOf(c) });
+  };
+  const setKitColours = (list) => patch((r) => { r.kit = { ...(r.kit || {}), colours: list }; return r; });
+  const setSiteColours = (list) => patch((r) => { r.kit = { ...(r.kit || {}), siteEdited: list }; return r; });
+  const addKitPattern = (tile) => {
+    const colorB = tile === 'logo' ? '' : (kitColours[1] || '#ffffff');
+    if (!selZone && !selLayer) { setInHand((h) => (h?.kind === 'pattern' && h.tile === tile ? null : { kind: 'pattern', tile, color: kitColours[0], colorB })); return; }
+    addLayer('pattern', kitTarget(), { tile, color: kitColours[0], colorB });
+    trackActivation(FUNNEL.CUSTOM_KIT_CHOICE, { host: kit?.host || null, part: 'pattern', from: tile });
+  };
+  const firstLogoUrl = recipe.logos?.[Object.keys(recipe.logos || {})[0]]?.dataUrl || null;
+  const patternThumb = (tile) => {
+    const a = kitColours[0] || '#1f3a5f'; const b = kitColours[1] || '#ffffff';
+    if (tile === 'logo') return { backgroundColor: '#f2f2f2', backgroundImage: `url("${firstLogoUrl}")`, backgroundSize: '14px 14px', backgroundRepeat: 'repeat' };
+    if (tile === 'stripes') return { background: `repeating-linear-gradient(45deg, ${a} 0 5px, ${b} 5px 10px)` };
+    return { background: `conic-gradient(${a} 25%, ${b} 0 50%, ${a} 0 75%, ${b} 0) 0 0 / 12px 12px` };
+  };
+
   const layerEditor = selLayer && (
                         <div className="mt-1 p-2 rounded bg-[var(--bg-3)]" data-custom-layer-editor>
                           <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
@@ -2717,22 +2837,40 @@ export default function CustomStudioPage() {
 
                           {selLayer.kind === 'pattern' && (
                             <>
-                              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.motif}</span>
-                                <select value={selLayer.tile} onChange={(e) => setLayer(selLayer.id, { tile: e.target.value, gap: e.target.value === 'logo' ? (selLayer.gap || 10) : 0, ...(e.target.value === 'logo' ? { whole: true } : {}) })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
-                                  {logoIds.map((id) => <option key={id} value="logo">{s.tileLogo}</option>).slice(0, 1)}
-                                  {GENERIC_TILES.map((k) => <option key={k} value={k}>{s.tiles[k]}</option>)}
-                                </select>
-                              </label>
-                              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.layout}</span>
-                                <select value={selLayer.layout} onChange={(e) => setLayer(selLayer.id, { layout: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
-                                  {LAYOUTS.map((k) => <option key={k} value={k}>{s.layouts[k]}</option>)}
-                                </select>
-                              </label>
-                              <Slider label={s.size} value={selLayer.size} min={6} max={400} onChange={(v) => setLayer(selLayer.id, { size: v })} suffix=" px" />
-                              <Slider label={s.spacing} value={selLayer.gap} min={0} max={300} onChange={(v) => setLayer(selLayer.id, { gap: v })} suffix=" px" />
+                              {/* Kort custom-stripes-are-lines: the motif is picked by pointing at a picture of it,
+                                  in the layer's own colours, the customer's patterns first. */}
+                              <div className="flex items-start gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0 pt-1">{s.motif}</span>
+                                <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={s.motif} data-custom-motifs>
+                                  {kitColours.length > 0 && ['stripes', 'checks'].map((tile) => (
+                                    <button key={`kit-${tile}`} type="button" role="radio" aria-checked={false} title={`${s.kitPatternNames[tile]} · ${s.kitFromLogo}`} aria-label={`${s.kitPatternNames[tile]} · ${s.kitFromLogo}`} data-custom-motif-kit={tile}
+                                      onClick={() => setLayer(selLayer.id, { tile, colorA: kitColours[0], colorB: kitColours[1] || '#ffffff', gap: tile === 'stripes' ? (selLayer.gap || Math.round((selLayer.size || 40) / 2)) : 0, whole: false })}
+                                      className="w-7 h-7 rounded border border-[var(--line)] hover:border-[var(--fg-2)]" style={patternThumb(tile)} />
+                                  ))}
+                                  {kitColours.length > 0 && <span className="w-px h-7 bg-[var(--line)]" />}
+                                  {[...(logoIds.length ? ['logo'] : []), ...GENERIC_TILES].map((k) => {
+                                    const on = selLayer.tile === k;
+                                    const look = k === 'logo' ? patternThumb('logo') : { backgroundColor: selLayer.colorB || '#ffffff', backgroundImage: `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(genericTileSvg(k, 12, selLayer.colorA || '#1d1d1f', 'none', LINE_TILES.includes(k) ? { thickness: 5, length: k === 'waves' ? 36 : 12, amp: 0.8 } : {}))}")`, backgroundSize: k === 'waves' ? '24px 8px' : '9px 9px' };
+                                    return (
+                                      <button key={k} type="button" role="radio" aria-checked={on} title={k === 'logo' ? s.tileLogo : s.tiles[k]} aria-label={k === 'logo' ? s.tileLogo : s.tiles[k]} data-custom-motif={k}
+                                        onClick={() => setLayer(selLayer.id, { tile: k, gap: k === 'logo' ? (selLayer.gap || 10) : LINE_TILES.includes(k) ? (selLayer.gap || Math.round((selLayer.size || 40) / 2)) : 0, ...(k === 'logo' ? { whole: true } : { whole: false }) })}
+                                        className={`w-7 h-7 rounded border ${on ? 'border-[var(--fg)] ring-1 ring-[var(--fg)]' : 'border-[var(--line)] hover:border-[var(--fg-2)]'}`} style={look} />
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                              {!LINE_TILES.includes(selLayer.tile) && (
+                                <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.layout}</span>
+                                  <select value={selLayer.layout} onChange={(e) => setLayer(selLayer.id, { layout: e.target.value })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
+                                    {LAYOUTS.map((k) => <option key={k} value={k}>{s.layouts[k]}</option>)}
+                                  </select>
+                                </label>
+                              )}
+                              <Slider label={LINE_TILES.includes(selLayer.tile) ? s.thickness : s.size} value={selLayer.size} min={LINE_TILES.includes(selLayer.tile) ? 2 : 6} max={400} onChange={(v) => setLayer(selLayer.id, { size: v })} suffix=" px" data="data-custom-pattern-size" />
+                              <Slider label={LINE_TILES.includes(selLayer.tile) ? s.lineAir : s.spacing} value={selLayer.gap} min={0} max={300} onChange={(v) => setLayer(selLayer.id, { gap: v })} suffix=" px" />
+                              {selLayer.tile === 'waves' && <Slider label={s.waveHeight} value={selLayer.amp ?? 0.5} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { amp: v })} format={(v) => `${Math.round(v * 100)}%`} />}
                               <Slider label={s.rotation} value={selLayer.angle || 0} min={-90} max={90} onChange={(v) => setLayer(selLayer.id, { angle: v })} suffix="°" />
-                              <Slider label={s.alternate} value={selLayer.alternate || 0} min={0} max={180} step={15} onChange={(v) => setLayer(selLayer.id, { alternate: v })} suffix="°" />
-                              <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><input type="checkbox" checked={!!selLayer.whole} onChange={(e) => setLayer(selLayer.id, { whole: e.target.checked })} data-custom-whole />{s.wholeOnly}</label>
+                              {!LINE_TILES.includes(selLayer.tile) && <Slider label={s.alternate} value={selLayer.alternate || 0} min={0} max={180} step={15} onChange={(v) => setLayer(selLayer.id, { alternate: v })} suffix="°" />}
+                              {!LINE_TILES.includes(selLayer.tile) && <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><input type="checkbox" checked={!!selLayer.whole} onChange={(e) => setLayer(selLayer.id, { whole: e.target.checked })} data-custom-whole />{s.wholeOnly}</label>}
                               {recipe.surface?.depth
                                 ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
                                 : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
@@ -2819,29 +2957,6 @@ export default function CustomStudioPage() {
 
   // Kort custom-customer-kit-from-url: the customer's colours (from the logos until Fabian
   // changes them) and patterns made of them. One grammar: click = put it on what is selected.
-  const kitG = kitGroupsOf(recipe);
-  const kitColours = [...kitG.logo, ...kitG.site];
-  const kitTarget = () => selZone?.id || selLayer?.zone || (activeArea && zoneById(recipe, activeArea) ? activeArea : PRODUCT_ZONE.id);
-  const paintWith = (c) => {
-    if (selLayer?.kind === 'color') setLayer(selLayer.id, { color: c });
-    else if (selLayer?.kind === 'logo') setLayer(selLayer.id, { tint: c, tintMode: selLayer.tintMode === 'keepInk' ? 'keepInk' : 'one' });
-    else if (selLayer?.kind === 'pattern') setLayer(selLayer.id, { colorA: c });
-    else addLayer('color', kitTarget(), { color: c });
-    trackActivation(FUNNEL.CUSTOM_KIT_CHOICE, { host: kit?.host || null, part: 'colour', index: kitColours.indexOf(c) });
-  };
-  const setKitColours = (list) => patch((r) => { r.kit = { ...(r.kit || {}), colours: list }; return r; });
-  const setSiteColours = (list) => patch((r) => { r.kit = { ...(r.kit || {}), siteEdited: list }; return r; });
-  const addKitPattern = (tile) => {
-    addLayer('pattern', kitTarget(), { tile, color: kitColours[0], colorB: tile === 'logo' ? '' : (kitColours[1] || '#ffffff') });
-    trackActivation(FUNNEL.CUSTOM_KIT_CHOICE, { host: kit?.host || null, part: 'pattern', from: tile });
-  };
-  const firstLogoUrl = recipe.logos?.[Object.keys(recipe.logos || {})[0]]?.dataUrl || null;
-  const patternThumb = (tile) => {
-    const a = kitColours[0] || '#1f3a5f'; const b = kitColours[1] || '#ffffff';
-    if (tile === 'logo') return { backgroundColor: '#f2f2f2', backgroundImage: `url("${firstLogoUrl}")`, backgroundSize: '14px 14px', backgroundRepeat: 'repeat' };
-    if (tile === 'stripes') return { background: `repeating-linear-gradient(45deg, ${a} 0 5px, ${b} 5px 10px)` };
-    return { background: `conic-gradient(${a} 25%, ${b} 0 50%, ${a} 0 75%, ${b} 0) 0 0 / 12px 12px` };
-  };
 
   useEffect(() => {
     if (partAlt && selLayer?.zone !== partAlt.zoneId && selZone?.id !== partAlt.zoneId) setPartAlt(null);
@@ -2891,9 +3006,24 @@ export default function CustomStudioPage() {
                 <p className="px-3 pt-1 pb-0.5 text-[10px] uppercase tracking-wide text-[var(--fg-3)]">{s.menuRecipe}</p>
                 <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={saveRecipe}>{s.saveRecipe}</button>
                 <label role="menuitem" className="block w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)] cursor-pointer">{s.openRecipe}<input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && openRecipe(e.target.files[0])} /></label>
+                {/* Kort custom-show-and-send-is-the-main-act (Calle 2026-11-12): the catalogue is the
+                    rare case for Fabian; it stays one click away here and in its own section. */}
+                <span className="block h-px my-1 bg-[var(--line)]" />
+                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={toCatalog} data-custom-to-catalog>{s.toCatalog}</button>
               </MoreMenu>
             )}
-            {recipe.photo && <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" onClick={toCatalog} data-custom-to-catalog>{s.toCatalog}</button>}
+            {recipe.photo && (
+              <MoreMenu label={s.sendTip} text={s.sendBtn} data="data-custom-send-menu">
+                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={() => { trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'copy' }); copyImage(); }}>{s.copyImage}</button>
+                {canShare && <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={() => { trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'share' }); shareImage(); }}>{s.shareImage}</button>}
+                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={() => { trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'jpg' }); downloadJpg(); }}>{s.downloadJpg}</button>
+                {!isDemo && (
+                  <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" data-custom-send-link
+                    onClick={() => { trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'link' }); setOpenSecs((o) => ({ ...o, send: true })); setTimeout(() => document.querySelector('[data-custom-send]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60); }}>{s.tryLinkBtn}</button>
+                )}
+              </MoreMenu>
+            )}
+            {recipe.photo && <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" onClick={openPresent} data-custom-present-open>{s.presentBtn}</button>}
           </div>
         </div>
         <div
@@ -2906,7 +3036,39 @@ export default function CustomStudioPage() {
           style={(spaceHeld || aiBusy || polishBusy) ? { cursor: stageCursor } : undefined}
           data-custom-stage
         >
-          {canvasNote && (
+          {present && (
+            <div ref={presentRef} className="fixed inset-0 z-[200] bg-[#0d0d0f] flex flex-col items-center justify-center p-6 cursor-zoom-out" role="dialog" aria-label={s.presentBtn}
+              onClick={closePresent} data-custom-present>
+              <img src={present.src} alt="" className="max-w-full max-h-[82vh] object-contain rounded shadow-2xl bg-white" />
+              {(customerName.trim() || recipe.origin?.name) && (
+                <div className="mt-5 text-center">
+                  {customerName.trim() && <p className="text-[22px] font-semibold text-white tracking-tight">{customerName.trim()}</p>}
+                  {recipe.origin?.name && <p className="text-[13px] text-white/60 mt-0.5">{recipe.origin.name}</p>}
+                </div>
+              )}
+              <p className="absolute top-4 right-5 text-[11px] text-white/40">{s.presentClose}</p>
+            </div>
+          )}
+          {inHand && (
+            <div className="absolute left-1/2 -translate-x-1/2 bottom-4 z-30 max-w-[min(94%,640px)] px-3 py-2 rounded-lg bg-[var(--bg)] border border-[var(--line)] shadow-lg text-[12px] text-[var(--fg)] flex flex-wrap items-center gap-2" data-custom-in-hand={inHand.kind}>
+              <span className="w-5 h-5 rounded-full border border-[var(--line)] shrink-0" style={inHand.kind === 'color' ? { background: inHand.color } : patternThumb(inHand.tile)} />
+              <span>{inHand.kind === 'color' ? s.handColour : s.handPattern}</span>
+              <button type="button" className="pl-btn pl-btn-sm pl-btn-line" data-custom-in-hand-to={PRODUCT_ZONE.id}
+                onClick={() => { const h = inHand; setInHand(null); addLayer(h.kind === 'color' ? 'color' : 'pattern', PRODUCT_ZONE.id, { color: h.color, tile: h.tile, colorB: h.colorB }); }}>{s.productArea}</button>
+              {recipe.zones.map((z) => (
+                <button key={z.id} type="button" className="px-2 py-0.5 rounded-full border border-[var(--line)] text-[11px] text-[var(--fg-2)] hover:text-[var(--fg)] hover:border-[var(--fg-2)]" data-custom-in-hand-to={z.id}
+                  onClick={() => { const h = inHand; setInHand(null); addLayer(h.kind === 'color' ? 'color' : 'pattern', z.id, { color: h.color, tile: h.tile, colorB: h.colorB }); }}>{z.name}</button>
+              ))}
+              <button type="button" className="text-[10px] text-[var(--fg-3)] hover:text-[var(--fg)] ml-auto" onClick={() => setInHand(null)}>Esc</button>
+            </div>
+          )}
+          {toast && !inHand && (
+            <div className="absolute left-1/2 -translate-x-1/2 bottom-4 z-30 px-3 py-1.5 rounded-md bg-[var(--fg)] text-[var(--bg)] text-[12px] shadow flex items-center gap-3" role="status" data-custom-toast>
+              <span>{toast.text}</span>
+              {toast.run && <button type="button" className="underline font-medium" onClick={() => { const t = toast; setToast(null); t.run(); }} data-custom-toast-action>{toast.label}</button>}
+            </div>
+          )}
+          {canvasNote && !inHand && !toast && (
             <div className="absolute left-1/2 -translate-x-1/2 bottom-4 z-20 max-w-[min(90%,520px)] px-3 py-1.5 rounded-md bg-[var(--fg)] text-[var(--bg)] text-[12px] leading-snug shadow pointer-events-none text-center"
               role="status" data-custom-canvas-note>{canvasNote}</div>
           )}
@@ -2948,7 +3110,7 @@ export default function CustomStudioPage() {
                 onPointerLeave={onPointerLeave}
                 onDragOver={(e) => {
                   const types = e.dataTransfer.types;
-                  if (types.includes('application/x-produlog-logo')) { e.preventDefault(); return; }
+                  if (types.includes('application/x-produlog-logo') || types.includes('application/x-produlog-layer')) { e.preventDefault(); return; }
                   if (!types.includes('application/x-produlog-fill')) return;
                   e.preventDefault();
                   // Where it would land: a drawn area lights up, an undrawn part gets the AI.
@@ -3028,17 +3190,42 @@ export default function CustomStudioPage() {
           );
         })()}
         {/* Kort custom-many-designs-per-product: every design on this product, one click to switch. */}
-        {recipe.origin?.rowId && (
+        {(recipe.origin?.rowId || everyDesign.length > 0) && (
           <div className="py-2.5 border-b border-[var(--line)]" data-custom-designs>
-            <p className="text-[10px] uppercase tracking-wide text-[var(--fg-3)] mb-1.5">{s.designsOn.replace('{0}', recipe.origin.name || s.thisProduct)}</p>
-            <div className="flex flex-wrap gap-1.5 items-center">
+            {/* Kort custom-designs-named-and-findable (Calle 2026-11-12): every saved design in one
+                list, a name one gives it, and a word that it is saved. */}
+            <div className="flex items-center gap-2 mb-1.5">
+              {everyDesign.length > 0 && (
+                <MoreMenu label={s.mySketchesTip} text={`${s.mySketches} (${everyDesign.length}) ▾`} data="data-custom-my-sketches">
+                  {everyDesign.map((d) => (
+                    <button key={d.id} type="button" role="menuitem" className={`w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)] ${d.id === draft.id ? 'text-[var(--fg)] font-medium' : 'text-[var(--fg-2)]'}`}
+                      onClick={() => { if (d.id !== draft.id) goToDraft(d.originRowId, d.id); }} data-custom-my-sketch={d.id}>
+                      <span className="block truncate">{d.name || d.customerName || s.designUntitled}{d.inCatalog ? ' ✓' : ''}</span>
+                      <span className="block text-[10px] text-[var(--fg-3)] truncate">{d.product}{d.at ? ` · ${new Date(d.at).toLocaleDateString()}` : ''}</span>
+                    </button>
+                  ))}
+                </MoreMenu>
+              )}
+              {draft.id && recipe.origin?.rowId && <span className="ml-auto text-[10px] text-[var(--fg-3)]" title={s.designDraft} data-custom-design-saved-note>{s.designSaved}</span>}
+            </div>
+            {recipe.origin?.rowId && <p className="text-[10px] uppercase tracking-wide text-[var(--fg-3)] mb-1.5">{s.designsOn.replace('{0}', recipe.origin.name || s.thisProduct)}</p>}
+            {recipe.origin?.rowId && <div className="flex flex-wrap gap-1.5 items-center">
               {designs.map((d) => {
                 const on = d.id === draft.id;
+                const title = on ? (String(drafts[d.id]?.name || '').trim() || customerName.trim()) : designTitle({ ...d, recipe: null });
+                if (on && renamingDesign) {
+                  return (
+                    <input key={d.id} autoFocus defaultValue={title} aria-label={s.designRename} data-custom-design-rename
+                      onBlur={(e) => renameDesign(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); setRenamingDesign(false); } }}
+                      className="text-[11px] px-2 py-0.5 rounded border border-[var(--fg)] bg-[var(--bg)] text-[var(--fg)] w-[150px]" />
+                  );
+                }
                 return (
                   <span key={d.id} className={`inline-flex items-center rounded border text-[11px] ${on ? 'border-[var(--fg)] text-[var(--fg)]' : 'border-[var(--line)] text-[var(--fg-2)]'}`} data-custom-design={d.id} data-custom-design-saved={d.inCatalog ? 'yes' : 'no'}>
-                    <button type="button" aria-pressed={on} className="px-2 py-0.5 max-w-[150px] truncate" title={d.inCatalog ? s.designInCatalog : s.designDraft}
-                      onClick={() => { if (!on) goToDraft(recipe.origin.rowId, d.id); }}>
-                      {(on ? customerName.trim() : d.customerName) || s.designUntitled}{d.inCatalog ? ' ✓' : ''}
+                    <button type="button" aria-pressed={on} className="px-2 py-0.5 max-w-[150px] truncate" title={on ? s.designRenameTip : d.inCatalog ? s.designInCatalog : s.designDraft}
+                      onClick={() => { if (!on) goToDraft(recipe.origin.rowId, d.id); else if (!d.unsaved) setRenamingDesign(true); }}>
+                      {title || s.designUntitled}{d.inCatalog ? ' ✓' : ''}
                     </button>
                     {!on && !d.inCatalog && !d.unsaved && (
                       <button type="button" className="pr-1.5 text-[var(--fg-3)] hover:text-red-500" title={s.designRemove} aria-label={s.designRemove}
@@ -3049,7 +3236,7 @@ export default function CustomStudioPage() {
               })}
               <button type="button" className="text-[11px] px-1.5 text-[var(--fg-2)] hover:text-[var(--fg)] underline" title={s.designNewHint} onClick={() => newDesign(false)} data-custom-design-new>{s.designNew}</button>
               <button type="button" className="text-[11px] px-1.5 text-[var(--fg-2)] hover:text-[var(--fg)] underline" title={s.designCopyHint} onClick={() => newDesign(true)} data-custom-design-copy>{s.designCopy}</button>
-            </div>
+            </div>}
           </div>
         )}
         <Section {...sec('photo')} summary={recipe.photo ? (recipe.origin?.name || '✓') : null} title={s.secPhoto} note={recipe.origin?.name || null}>
@@ -3168,11 +3355,15 @@ export default function CustomStudioPage() {
                   <span key={c} className="relative group">
                     <button type="button" onClick={() => paintWith(c)} title={`${c} · ${s.kitColourTip} ${s.dragTip}`} aria-label={c} data-custom-kit-colour={c}
                       draggable onDragStart={(e) => { e.dataTransfer.setData('application/x-produlog-fill', JSON.stringify({ kind: 'color', color: c })); e.dataTransfer.effectAllowed = 'copy'; }}
-                      className="w-6 h-6 rounded-full border border-[var(--line)] block" style={{ background: c }} />
-                    <button type="button" onClick={() => setKitColours(kitG.logo.filter((x) => x !== c))} title={s.kitRemoveColour} aria-label={s.kitRemoveColour}
+                      className={`w-6 h-6 rounded-full border border-[var(--line)] block ${inHand?.kind === 'color' && inHand.color === c ? 'ring-2 ring-offset-2 ring-offset-[var(--bg)] ring-[var(--fg)]' : ''}`} style={{ background: c }} aria-pressed={inHand?.kind === 'color' && inHand.color === c} />
+                    <button type="button" onClick={() => { setKitColours(kitG.logo.filter((x) => x !== c)); showToast({ text: s.colourRemoved, label: s.undoWord, run: () => stepHistory(-1) }); }} title={s.kitRemoveColour} aria-label={s.kitRemoveColour}
                       className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[var(--bg)] border border-[var(--line)] text-[9px] leading-none hidden group-hover:block" data-custom-kit-colour-remove>×</button>
                   </span>
                 ))}
+                {Array.isArray(recipe.kit?.colours) && (
+                  <button type="button" className="text-[13px] text-[var(--fg-3)] hover:text-[var(--fg)] px-0.5" title={s.kitResetLogo} aria-label={s.kitResetLogo}
+                    onClick={() => patch((r) => { if (r.kit) delete r.kit.colours; return r; })} data-custom-kit-reset="logo">↺</button>
+                )}
                 {kitG.logo.length < 3 && (
                   <label className="relative w-6 h-6 rounded-full border border-dashed border-[var(--fg-3)] flex items-center justify-center cursor-pointer text-[var(--fg-3)]" title={s.kitAddColour} data-custom-kit-colour-add>
                     +<input type="color" className="absolute inset-0 opacity-0 cursor-pointer" onChange={(e) => setKitColours([...kitG.logo, e.target.value])} aria-label={s.kitAddColour} />
@@ -3186,11 +3377,15 @@ export default function CustomStudioPage() {
                   <span key={c} className="relative group">
                     <button type="button" onClick={() => paintWith(c)} title={`${c} · ${s.kitColourTip} ${s.dragTip}`} aria-label={c} data-custom-kit-colour={c}
                       draggable onDragStart={(e) => { e.dataTransfer.setData('application/x-produlog-fill', JSON.stringify({ kind: 'color', color: c })); e.dataTransfer.effectAllowed = 'copy'; }}
-                      className="w-6 h-6 rounded-full border border-[var(--line)] block" style={{ background: c }} />
-                    <button type="button" onClick={() => setSiteColours(kitG.site.filter((x) => x !== c))} title={s.kitRemoveColour} aria-label={s.kitRemoveColour}
+                      className={`w-6 h-6 rounded-full border border-[var(--line)] block ${inHand?.kind === 'color' && inHand.color === c ? 'ring-2 ring-offset-2 ring-offset-[var(--bg)] ring-[var(--fg)]' : ''}`} style={{ background: c }} aria-pressed={inHand?.kind === 'color' && inHand.color === c} />
+                    <button type="button" onClick={() => { setSiteColours(kitG.site.filter((x) => x !== c)); showToast({ text: s.colourRemoved, label: s.undoWord, run: () => stepHistory(-1) }); }} title={s.kitRemoveColour} aria-label={s.kitRemoveColour}
                       className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[var(--bg)] border border-[var(--line)] text-[9px] leading-none hidden group-hover:block" data-custom-kit-colour-remove>×</button>
                   </span>
                 ))}
+                    {Array.isArray(recipe.kit?.siteEdited) && (
+                      <button type="button" className="text-[13px] text-[var(--fg-3)] hover:text-[var(--fg)] px-0.5" title={s.kitResetSite} aria-label={s.kitResetSite}
+                        onClick={() => patch((r) => { if (r.kit) delete r.kit.siteEdited; return r; })} data-custom-kit-reset="site">↺</button>
+                    )}
                   </span>
                 )}
               </div>
@@ -3231,7 +3426,10 @@ export default function CustomStudioPage() {
               const isProduct = z.id === PRODUCT_ZONE.id;
               const fills = layersOfArea(z.id);
               return (
-                <div key={z.id} className={`group relative rounded-md border border-[var(--line)] ${open ? 'bg-[var(--bg-2)]' : 'bg-[var(--bg)]'}`} data-custom-area={z.id} data-custom-area-hidden={areaHidden(fills) ? '' : undefined}>
+                <div key={z.id} className={`group relative rounded-md border ${layerDragOver === z.id ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]' : 'border-[var(--line)]'} ${open ? 'bg-[var(--bg-2)]' : 'bg-[var(--bg)]'}`} data-custom-area={z.id} data-custom-area-hidden={areaHidden(fills) ? '' : undefined}
+                  onDragOver={(e) => { if (!e.dataTransfer.types.includes('application/x-produlog-layer')) return; e.preventDefault(); e.dataTransfer.dropEffect = e.altKey ? 'copy' : 'move'; if (layerDragOver !== z.id) setLayerDragOver(z.id); }}
+                  onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setLayerDragOver((v) => (v === z.id ? null : v)); }}
+                  onDrop={(e) => { const id = e.dataTransfer.getData('application/x-produlog-layer'); setLayerDragOver(null); if (!id) return; e.preventDefault(); moveFill(id, z.id, e.altKey); }}>
                   {renamingZone === z.id && !isProduct ? (
                     <input autoFocus defaultValue={z.name} aria-label={s.renameZone} data-custom-zone-rename
                       className="w-full text-[12px] px-2 py-1 rounded border border-[var(--accent)] bg-[var(--bg)] text-[var(--fg)]"
@@ -3262,7 +3460,9 @@ export default function CustomStudioPage() {
                         <div className="flex flex-col gap-0.5">
                           {[...fills].reverse().map((l, i, arr) => (
                             <div key={l.id}>
-                              <div data-custom-layer-row={l.id} className={`flex items-center gap-1 rounded ${selLayer?.id === l.id ? 'bg-[var(--bg-3)] shadow-[inset_2px_0_0_var(--accent)]' : ''}`}>
+                              <div data-custom-layer-row={l.id} draggable title={s.dragFillTip}
+                                onDragStart={(e) => { e.dataTransfer.setData('application/x-produlog-layer', l.id); e.dataTransfer.effectAllowed = 'copyMove'; }}
+                                className={`flex items-center gap-1 rounded cursor-grab active:cursor-grabbing ${selLayer?.id === l.id ? 'bg-[var(--bg-3)] shadow-[inset_2px_0_0_var(--accent)]' : ''}`}>
                                 <button type="button" onClick={() => pickListRow('layer', l.id)} aria-expanded={selLayer?.id === l.id ? bodyOpen : undefined} className="flex-1 min-w-0 text-left text-[12px] px-2 py-1.5 text-[var(--fg-2)] truncate">
                                   {l.kind === 'color' && <span className="inline-block w-3 h-3 rounded-full mr-1.5 align-middle border border-[var(--line)]" style={{ background: l.color }} />}
                                   {l.kind === 'logo' && recipe.logos?.[l.logo]?.dataUrl && <img src={recipe.logos[l.logo].dataUrl} alt="" className="inline-block w-4 h-4 object-contain mr-1.5 align-middle" />}

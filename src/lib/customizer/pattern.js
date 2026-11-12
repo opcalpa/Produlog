@@ -8,7 +8,23 @@
 // in compose.js; this file is the geometry, so it is testable.
 
 export const LAYOUTS = ['grid', 'halfdrop', 'brick'];
-export const GENERIC_TILES = ['stripes', 'checks', 'dots', 'diamonds'];
+export const GENERIC_TILES = ['stripes', 'waves', 'checks', 'dots', 'diamonds'];
+/** Motifs that are lines: one tile per step, touching, so the line never breaks. */
+export const LINE_TILES = ['stripes', 'waves'];
+
+/**
+ * Kort custom-stripes-are-lines (Calle 2026-11-12: "hur får jag stripes att bli hela linjer och
+ * inte bricks?"). A stripe was the top half of a tile and Avstånd left space between tiles, so
+ * any gap broke each line into bricks. For a line motif, Storlek is the line's thickness and
+ * Avstånd the air between lines: the tile is one step tall (thickness + air) and the tiles touch
+ * along the line. Waves are three steps long, so one tile holds a whole wave.
+ */
+export function lineTiling(layer = {}) {
+  const thickness = Math.max(2, Math.round(layer.size || 40));
+  const step = Math.max(thickness + 1, Math.round(thickness + Math.max(0, layer.gap ?? 0)));
+  const length = layer.tile === 'waves' ? step * 3 : step;
+  return { thickness, step, length, tiling: { ...layer, size: step, gap: 0, layout: 'grid', alternate: 0, whole: false } };
+}
 
 /**
  * Tile centres covering `bounds` (a zone's bounding box), in photo pixels.
@@ -40,7 +56,7 @@ export function tileCenters(bounds, { size = 40, gap = 10, layout = 'grid', angl
       if (x < bounds.x - step || x > bounds.x + bounds.w + step) continue;
       if (y < bounds.y - step || y > bounds.y + bounds.h + step) continue;
       const odd = ((i + j) & 1) === 1;
-      out.push({ x, y, rot: angle + (odd ? alternate : 0) });
+      out.push({ x, y, rot: angle + (odd ? alternate : 0), i, j });
     }
   }
   return out;
@@ -90,8 +106,26 @@ export function wholeTiles(bounds, layer, { tw, th, mask, w, h, minInside = 0.95
  * A generic tile as SVG (size × size), in two colours. Kept as SVG so the
  * same tile renders crisp at any scale and can be inspected in a test.
  */
-export function genericTileSvg(kind, size, a = '#1d1d1f', b = 'none') {
+export function genericTileSvg(kind, size, a = '#1d1d1f', b = 'none', { thickness = null, length = null, amp = 0.5 } = {}) {
   const s = size; const h = s / 2;
+  if (kind === 'stripes' || kind === 'waves') {
+    // A line tile: `length` wide, `size` tall (one step), a band `thickness` thick.
+    const L = length || s; const t = Math.min(s, thickness ?? h);
+    const bg = b && b !== 'none' ? `<rect width="${L}" height="${s}" fill="${b}"/>` : '';
+    let band;
+    if (kind === 'stripes') band = `<rect x="0" y="0" width="${L}" height="${t}" fill="${a}"/>`;
+    else {
+      // One sine period across the tile; the band's centre sways ±A, kept inside the tile.
+      const A = Math.max(0, Math.min(1, amp)) * Math.max(0, (s - t) / 2);
+      const mid = s / 2; const n = 48; const up = []; const down = [];
+      for (let i = 0; i <= n; i++) {
+        const x = (i / n) * L; const y = mid + A * Math.sin((i / n) * Math.PI * 2);
+        up.push(`${x.toFixed(2)} ${(y - t / 2).toFixed(2)}`); down.push(`${x.toFixed(2)} ${(y + t / 2).toFixed(2)}`);
+      }
+      band = `<path d="M${up.join(' L')} L${down.reverse().join(' L')} Z" fill="${a}"/>`;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${L}" height="${s}" viewBox="0 0 ${L} ${s}">${bg}${band}</svg>`;
+  }
   const bg = b && b !== 'none' ? `<rect width="${s}" height="${s}" fill="${b}"/>` : '';
   let body = '';
   if (kind === 'stripes') body = `<rect x="0" y="0" width="${s}" height="${h}" fill="${a}"/>`;

@@ -4,6 +4,8 @@ import { useT } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
 import useCatalogsStore from '../../store/useCatalogsStore';
 import useProfileStore from '../../store/useProfileStore';
+import useCustomStore from '../../store/useCustomStore';
+import { allDesigns } from '../../lib/customizer/drafts';
 import ConfirmDialog from '../table/ConfirmDialog';
 
 /* SectionRail — the left-hand primary nav shared by BOTH top bars (Navigation
@@ -47,6 +49,7 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
   const [searchParams] = useSearchParams();
   const isDemo = useDemoMode();
   const base = isDemo ? '/demo' : '';
+  const customDrafts = useCustomStore((st) => st.drafts);
 
   // open: null | 'tables' | 'catalogs'
   const [open, setOpen] = useState(null);
@@ -184,7 +187,25 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
   // Custom editions (Calle 2026-11-06): the studio lives under Design, as the
   // last row of its menu. In demo (no catalog list) the menu is just the two
   // destinations, so the studio is findable there too.
+  // Kort custom-designs-named-and-findable (Calle 2026-11-12): the newest sketches right under
+  // the studio's row, one click to open; the rest in the studio's "Mina skisser".
+  const recentSketches = allDesigns(customDrafts).slice(0, 5);
+  const openSketch = (d) => { setOpen(null); navigate(`${base}/custom?row=${encodeURIComponent(d.originRowId)}&draft=${encodeURIComponent(d.id)}&via=menu`); };
+  const sketchRows = recentSketches.length > 0 && (
+    <div data-rail-sketches>
+      <div className="pl-caps" style={{ padding: '4px 14px 2px 46px', fontSize: 9, color: 'var(--fg-3)', letterSpacing: '0.18em' }}>{t('railMySketches')}</div>
+      {recentSketches.map((d) => (
+        <button key={d.id} onClick={() => openSketch(d)} data-rail-sketch={d.id} style={{ ...rowBase, paddingLeft: 46, fontSize: 12 }} {...hover}>
+          <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--fg-2)' }}>
+            {d.name || d.customerName || d.product}{d.product && (d.name || d.customerName) ? <span style={{ color: 'var(--fg-3)' }}> · {d.product}</span> : null}
+          </span>
+        </button>
+      ))}
+      <button onClick={() => { setOpen(null); navigate(`${base}/custom?via=menu`); }} style={{ ...rowBase, paddingLeft: 46, fontSize: 11, color: 'var(--fg-3)' }} {...hover}>{t('railAllSketches')}</button>
+    </div>
+  );
   const customRow = (
+    <>
     <button
       onClick={() => { setOpen(null); navigate(`${base}/custom?via=menu`); }}
       data-rail-custom-editions
@@ -199,6 +220,8 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
         <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-3)', marginTop: 2 }}>{t('railCustomEditionsHint')}</span>
       </span>
     </button>
+    {sketchRows}
+    </>
   );
 
   const catalogsMenu = (
