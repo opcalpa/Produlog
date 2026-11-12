@@ -355,18 +355,23 @@ priority: P2
 tags: [custom, studio, ui, ux-rond, fabian]
 created: 2026-11-12
 ---
-## "Skicka" och "Visa för kunden": två knappar som låter som samma sak
+## Översta radens två knappar heter "Dela" och "Helskärm" (universella ord, inte användningsfall)
 
-**Syntes (bild 01, 02):** översta raden har "Send" (linje) och "Show the customer" (fylld, lime). Testaren visste inte vilken som skickar.
+**Syntes (ux-rond 2026-11-12b, bild 01, 02):** översta raden har "Send" (linje) och "Show the customer" (fylld, lime). Testaren visste inte vilken som skickar.
 
-**Orsak (mätt):** `sendBtn` / `presentBtn` i `strings.js`. Båda namnen beskriver mottagaren, ingen beskriver vad som händer (en länk skapas / bilden fyller skärmen här och nu).
+**Orsak (mätt):** `sendBtn` / `presentBtn` i `strings.js`. Båda namnen beskriver ett användningsfall (kunden), inget är ordet användaren redan kan från andra appar.
 
-**Dom:** två olika ögonblick (på distans, vid bordet), båda ska finnas. Men knappen ska säga vad klicket gör, och den fyllda ska vara den vi mäter traction på: en skickad sida.
+**Calle 2026-11-12 (ord för ord):** "generellt sätt kring knappar gillar jag inte att vi gör knappar övertydliga för use case ändamål, hellre standard universella knapp benämningar såsom Helskärm, Dela, osv. en produlog ICP skickar bara till potentiella kunder, partners osv, och kan såklart skicka till kollegor ibland. […] Det ska vara tydligt intuitivt och proffsigt". Domarens första förslag ("Skicka länk") ströks av samma skäl: det var också ett förklarande namn.
 
-**Gör:** "Skicka länk" / "Send a link" blir den fyllda knappen. "Visa för kunden" blir "Helskärm" / "Full screen" som linjeknapp (tooltip: "Visa bilden för kunden på den här skärmen"). Inga nya element. Uppdatera e2e-fästena, mät knapparna i översta raden före och efter (ska vara samma antal).
+**Gör:**
+1. `sendBtn`: "Dela" / "Share". `presentBtn`: "Helskärm" / "Full screen". Tooltipen bär resten ("Gör en sida med bilden och kopiera länken", "Visa bilden på hela skärmen").
+2. Orden följer med in: dialogens rubrik "Dela" (inte "Skicka till kunden"), knappen "Kopiera länk" som i dag, demots knapp "Registrera dig för att dela". Fältet "Kundens namn" står kvar (det är innehåll på sidan, inte en knapp).
+3. Svep över studions övriga knappar efter samma regel: lista varje knapp vars namn nämner kunden eller ett ändamål, med förslag på standardordet. Listan till Calle, ingen ändring utöver 1–2 utan hans ja.
+4. Vilken som är fylld: obesvarat. Domarens förslag är Dela (skickade sidor är det som mäts). Fråga Calle innan bygget.
+5. e2e-fästena (`data-custom-send-menu` m.fl.) rörs inte; bara strängarna. Antal knappar i raden före och efter ska vara lika.
 
-**Done:** Calle har sagt ja till namnen och till vilken som är fylld; e2e grön.
-**End user:** du ser direkt vilken knapp som ger en länk att skicka och vilken som bara visar bilden stort.
+**Done:** strängarna bytta på svenska och engelska, svepets lista lämnad till Calle, e2e grön.
+**End user:** knapparna heter som i alla andra appar. Du behöver inte läsa dem, du känner igen dem.
 
 ---
 id: custom-ux-rond-2026-11-12b-smaskav
