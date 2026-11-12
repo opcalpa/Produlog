@@ -81,7 +81,8 @@ export function tagsFor(meta, shareUrl) {
   let image = '';
 
   // Regel 1: utgången eller obefintlig länk → generiska taggar, noll läckage.
-  if (meta && meta.exists && !meta.expired) {
+  // The RPC answers `row_exists` (mätt 2026-11-12); `exists` was never set, so no link ever got its own title or picture.
+  if (meta && (meta.row_exists || meta.exists) && !meta.expired) {
     title = meta.og_title || meta.title || FALLBACK_TITLE;
     desc = meta.og_description || FALLBACK_DESC;
     // Regel 2: lösenordsskyddad → titel ja, bild nej.

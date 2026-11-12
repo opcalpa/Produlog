@@ -71,3 +71,14 @@ describe('länkförhandsvisningens tre säkerhetsregler', () => {
     expect(safeImage(null)).toBe('');
   });
 });
+
+// Mätt 2026-11-12: the live RPC answers `row_exists`, never `exists`; the tags must read it.
+import { tagsFor as tagsForLive } from '../../functions/share/[id].js';
+import { describe as d2, it as i2, expect as e2 } from 'vitest';
+d2('the live meta shape (row_exists)', () => {
+  i2('a live link gets its own title and picture', () => {
+    const t = tagsForLive({ row_exists: true, expired: false, has_password: false, title: 'Tour for Djursholm', og_image: 'https://getprodulog.com/share-image/abc123' }, 'https://getprodulog.com/share/abc123');
+    e2(t).toContain('Tour for Djursholm');
+    e2(t).toContain('og:image" content="https://getprodulog.com/share-image/abc123"');
+  });
+});
