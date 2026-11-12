@@ -258,13 +258,69 @@ created: 2026-11-12
 Raden Material först på delens kort (`data-custom-area-material`, flyttad ur `zoneEditor`), den hopfällda raden visar valet (`data-custom-area-material-summary`, "· Lack"), Hela produkten har ingen rad och `recolourList` läser inte längre `productZone.finish`, en del med `finish` går alltid som `edge: 'part'`. Mätt i appen: Lager → delen → välj = 3 klick (förr 4). e2e `material per del` utan att öppna Formen.
 
 ---
-id: custom-send-is-a-presentation-page
+id: custom-mark-patch-keeps-the-ai-leather
 status: todo
+priority: P1
+tags: [custom, studio, ai, polish, fabian]
+created: 2026-11-12
+---
+## Fyrkanten runt loggan: byt ut AI:ns MÄRKE, inte lädret runt det
+
+**Calle 2026-11-12 14.04** (skärmbilder, Djursholm-skon, körning utan egen prompt: "jättebra läder och captoe, och mocka häl, men loggan blev inte bra, trodde vi fixat den, kolla kanterna runt, som någon svag fyrkantig linje runt den?").
+
+**Mätt i koden (Fable 2026-11-12):**
+- Loggan är smalare än 220 px i AI-bilden, så `restoreMark` (`paint.js`) lägger tillbaka vår logga. Den byter då ut ALLT inom 22 % av loggans bredd mot vår platta skiss (färgjusterad mot AI:ns läder i en ring utanför).
+- `growMask` (`mask.js`) växer en mask med två raka svep (först vågrätt, sedan lodrätt). Formen blir en FYRKANT, inte en rundad kontur. Det är fyrkanten Calle ser.
+- Kanten på lappen tonas bara över en tredjedel av växten (`featherMask(core, …, g / 3)`), alltså några få pixlar. Innanför ligger vårt släta läder, utanför AI:ns läder med eget korn och eget ljus: en svag linje i fyrkantens form.
+- Dagens rättning (`within`, 295024d) stoppar lappen vid sömmen men rör inte detta.
+- Hypotes, ej mätt: AI:n kan dessutom ha ritat märket som en egen påsydd lapp, vars kant ligger kvar precis utanför vår. AI:ns råa svar sparas inte i dag, så det går inte att se i efterhand.
+
+**Dom: lappen är fel tanke. Lädret runt loggan ska vara AI-bildens eget; bara AI:ns ritning av märket ska bort.**
+
+**Exakt fix (Opus), i `restoreMark`:**
+1. Inom fotavtrycket avgörs varje pixel för sig: (a) vårt bläck → vår pixel, som i dag; (b) AI-pixeln ligger nära AI:ns läderfärg i ringen (Lab-avstånd under en tröskel, samma mått som `snapToPalette`) → AI-pixeln står KVAR orörd; (c) annars är det AI:ns eget märke eller dess rest → vårt läder med ringens färgjustering och AI:ns korn, som i dag. Mjuk övergång mellan (b) och (c) över ett par enheter i avstånd, så ingen ny kant uppstår.
+2. Fotavtrycket växer runt (avstånd till bläcket, inte två raka svep) och tonas över hela växten, inte en tredjedel.
+3. `window.__produlogLastPolish.raw` = AI:ns råa svar (data-URL) så nästa klagomål går att mäta på en minut.
+4. Enhetstest: AI-bild med kornigt läder (brus) och ett större AI-märke → utanför AI-märket är varje pixel exakt AI:ns; ingen pixelrad genom fotavtryckets kant skiljer sig från AI:n med mer än tröskeln; vårt bläck är vårt.
+
+**Mät först:** Calle (eller Opus i demot med en riktig körning, 0,15 USD) läser `raw` efter punkt 3 och jämför med det som visas: finns fyrkanten i AI:ns eget svar är det hypotesen ovan, och då räcker inte punkt 1–2 (AI:ns lappkant ligger utanför fotavtrycket; växten måste följa AI-märkets utbredning i stället för en fast andel).
+**Done:** Calle ser ingen kant runt loggan på Djursholm-skon i 2K.
+**End user:** loggan är skarp och läsbar, och lädret runt den är AI-bildens eget hela vägen in till bokstäverna.
+
+---
+id: custom-present-steps-through-pictures
+status: todo
+priority: P2
+tags: [custom, studio, share, fabian, ux]
+created: 2026-11-12
+---
+## Helskärmen "Visa för kunden" bläddrar mellan bilderna, och säljsidans bild går att öppna i helskärm
+
+**Calle 2026-11-12:** "kanske vi ska ha någon slags Preview eller motsvarande play eller bara ett helskärmsläge, där du i framtiden när vi har flera bilder från olika vinklar på samma produkt, eller kan vrida den 3d, att det funkar i ett helskärmsläge, enkel ikon bredvid zoom, så att Fabian kan presentera snyggt från sin padda eller dator ute på kundmässan?"
+
+**Mätt:** helskärmsläget finns: översta radens fyllda knapp "Visa för kunden" (`openPresent`, fyller skärmen på iPad sedan b84bf90). Det visar EN bild, den som syns just då, och kundens namn. Säljsidan visar också en bild, utan helskärm.
+
+**Dom (Fable): ingen ny ikon och inget nytt läge. Helskärmen finns och är redan den promotade handlingen; den ska kunna bläddra.** En andra knapp för samma sak bredvid zoomen vore två mekanismer för en betydelse.
+1. "Visa för kunden" visar samma sida som kunden får (`PresentationView` utan svarsknapp och fotrad): avsändarens namn, kundens namn, bilden. En yta att hålla snygg, inte två.
+2. Finns fler bilder (AI-bilderna i remsan + Utkast i dag; vinklar och 3D senare, kort `custom-angle-views`) bläddrar ← → och svep mellan dem, med små prickar nederst. Den bild som visades i studion kommer först.
+3. På säljsidan: klick på bilden = samma helskärm (mottagaren på en platta i ett styrelserum).
+4. `presentation.images` är redan en lista; säljsidan skickar fortfarande bara den valda bilden tills Calle vill annat.
+
+**Inte nu:** vridbar 3D och automatiskt bildspel ("play"). Väntar på att vinklar finns och att en klubb sett sidan.
+**Done:** på en iPad: Visa för kunden, svep mellan två AI-bilder, tryck för att stänga.
+**End user:** på mässan trycker du Visa för kunden, vänder plattan och sveper mellan dina bästa bilder.
+
+---
+id: custom-send-is-a-presentation-page
+status: doing
 priority: P1
 tags: [custom, studio, share, plg, traction, fabian, wow]
 created: 2026-11-12
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-12 14:01
 ---
 ## "Skicka till kunden" ska vara en säljsida med bilden, inte en dörr in i editorn
+Rör: src/components/share/*, src/lib/shareCatalog.js, functions/share/*, src/components/customizer/CustomStudioPage.jsx, strings.js, tests/e2e/*
 
 **Calle 2026-11-12:** "syftet med Send to customer är ju att sälja proffsigt, till ex. chef eller inköpare på anrik golfklubb, nu länkar den in till redigerbar Produlog Custom editor?! … vad ska den då visa? själva bilden (i framtiden vridbar 3d modell) eller ett mindre bildbibliotek, kanske något sätt att ta action från deras håll … att det blir tydligt vilken version av bild man skickar, måste kunna se en Preview på vad kunden mottar i sin helhet … Nu öppnas grunddesignen av sko, och inte min specifika AI-putsade bild … Utöver detta vill jag kunna ge en länk till Gustav som låter dem gå in och börja redigera, men viktigast är först att de kan börja skicka till kunder, riktiga high end golfklubbar, och att andra typer av brands kan göra detsamma."
 
@@ -301,6 +357,16 @@ created: 2026-11-12
 **Mät före done:** öppna länken utloggad i ett rent fönster, 390 px och 1280 px: bilden är AI-bilden som valdes, inget går att redigera, en knapp; klistra in länken i ett mejlutkast och se förhandsvisningen.
 **Done:** Calle skickar Djursholm-skon till Gustav med säljsidan (kort `traction-send-what-is-ready`).
 **End user:** du trycker Skicka, ser exakt vad kunden får, skriver en rad och kopierar länken. Kunden ser din sko, ditt namn och en knapp för att svara dig. Ingen hamnar i ett redigeringsverktyg.
+
+### Läge 2026-11-12 (produlog-e6, Opus): byggt
+- `PresentationView.jsx` (share/): samma komponent på sidan och i dialogen. Avsändarens logga eller namn · "Till {kund}" · bilden · produkt · meddelande · "Svara {varumärke}" (mailto med ämnet ifyllt; e-post ur profilen, annars kontots) · "Gjord med Produlog" (`?ref=share&sid=`). Språk = studions språk (`lang`).
+- `ShareViewer`: en rad med `snapshot.presentation` visar sidan, inget seedas in i katalogens stores. Svar loggas som `product_click` med target `reply`, "Gjord med" som `badge_click` (händelsetyperna är låsta av en check, ingen migrering i första versionen).
+- `publishPresentation` (shareCatalog.js): samma tabell, `{ presentation }` som ögonblicksbild, bilden ≤ 2000 px JPEG i raden (ingen bucket finns), `og_image` = `/share-image/<id>` (ny Pages-funktion som lämnar ut bilden ur raden; lösenord/utgången = 404). Samma länk uppdateras (`update_shared_catalog`, id per design i webbläsaren).
+- **Fynd på vägen, rättat:** `functions/share/[id].js` läste `meta.exists`, men RPC:n svarar `row_exists` (mätt mot prod). Ingen delad länk har någonsin fått egen titel eller bild i förhandsvisningen. Nu läses båda; enhetstest.
+- Studion: Skicka öppnar dialogen (förhandsvisning · bild: AI-bilderna + Utkast · kundens namn (samma fält som Kunden) · meddelande · EN knapp; efteråt länken, Öppna, "Öppnad N gånger", QR för mässan). Panelsektionen "Skicka till kunden" borta; provlänken = ⋯ "Låt någon prova själv (egen kopia)". I demot säger knappen "Registrera dig för att skicka".
+- ui-proffs 2026-11-12: sidan klarar hjälte/en handling/tyst status i 1280 och 390 px; dialogen i ljust + 390 px. Rättat: "+ Skriv kundens namn" stängde dialogen och tappade meddelandet → fältet ligger i dialogen.
+- **Tillägg till domen (Fable 2026-11-12, efter Calle: "bra ifall Fabian lika enkelt kan välja själv att bifoga sin önskade putsade bild till eget email eller Whatsapp … sådan standard Send via funktion"):** punkt 7 i domen flyttade bild-som-fil till ⋯; det var fel för just detta. Dialogen är stället där man väljer VILKEN bild, så bilden som fil hör hemma där också. Exakt ändring (Opus): under huvudknappen en tyst rad "eller bara bilden: Dela … · Kopiera · JPG" som gäller den VALDA bilden i dialogen (i dag gäller ⋯-raderna det canvasen visar). "Dela …" = systemets delningsruta (`navigator.share` med filen; finns redan som `shareImage`, visas bara där webbläsaren kan), och när länken är gjord delar samma ruta länken i stället. Raderna under ⋯ står kvar. Fungerar i demot utan konto (ingen länk skapas).
+- Kvar: Calle skickar Djursholm-skon till Gustav (kräver konto), ux-rond `2026-11-12-kansla-custom-studio-skicka-material.md`. Öppen fråga: sidans språk följer avsändarens studio, inte mottagaren (en svensk avsändare till en amerikansk klubb får svensk sida).
 
 ---
 id: custom-make-real-box-earns-every-word
