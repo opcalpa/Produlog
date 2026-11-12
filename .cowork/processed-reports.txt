@@ -12,3 +12,4 @@ rapport-fasC-pdf.md
 2026-08-27-rapport-kansla-panelkant-grepp-egenbutik.md
 2026-11-12-rapport-kansla-custom-studio.md
 2026-11-12-rapport-kontroll-custom-studio.md
+2026-11-12-rapport-kansla-skicka.md

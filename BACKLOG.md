@@ -258,6 +258,27 @@ created: 2026-11-12
 Raden Material först på delens kort (`data-custom-area-material`, flyttad ur `zoneEditor`), den hopfällda raden visar valet (`data-custom-area-material-summary`, "· Lack"), Hela produkten har ingen rad och `recolourList` läser inte längre `productZone.finish`, en del med `finish` går alltid som `edge: 'part'`. Mätt i appen: Lager → delen → välj = 3 klick (förr 4). e2e `material per del` utan att öppna Formen.
 
 ---
+id: ux-rond-2026-11-12-skicka-dom
+status: todo
+priority: P1
+tags: [custom, studio, ux-rond, reflektion, fabian]
+created: 2026-11-12
+---
+## Döm ux-ronden "skicka, material, AI-rutan" (omdömesmodellen, steg 4–6 i skillen ux-rond)
+
+Testaren (arbetshästen, riktig mus i Calles Chrome) körde uppdraget `2026-11-12-kansla-custom-studio-skicka-material.md` mot prod 4e1e0e2-ish (säljsidan, materialraden, AI-rutan) och lämnade 12 fynd, 34 bilder. Rapport: `CoworkLoops/produlog/outbox/2026-11-12-rapport-kansla-skicka.md` (kort länk /Users/calpa/PA/l/rapport-kansla-skicka.md), bilder med prefix `2026-11-12-kansla-skicka-` i samma outbox.
+
+**Testarens tre allvarligaste (SÅG):**
+1. AI:n gjorde hälfliken till lack men målade även hela bakre sidopanelen i navy mocka; panelen är vit i skissen, och klick på den markerar "Hela produkten", så den går inte att rätta (bild 11, 13, 29, 30).
+2. Meddelandet i skickadialogen försvinner vid Esc + öppna igen (kundnamnet ligger kvar) (bild 18, 20, 21). Orsak trolig: `openSend` nollställer `message` (mätt i koden av skribenten, ej rättat).
+3. "Registrera dig för att skicka" gör inget synligt i demot (bild 22). Hypotes: `useGuestModal.show` monteras bara på vissa ytor.
+
+**Övriga:** AI-bilden försvinner tyst vid ändring och dialogen föreslår då Utkast; Skicka och Visa för kunden båda i översta raden; ⋯-menyn klipper rader och blir vit-på-vit i mörkt tema ("Open recipe"); Shine "60%" i raden vs "0.6" i panelen; temaknappen kräver ibland två klick; den runda gula Kaisa-knappen täcker "Utkast". JPG ur dialogen ej provad (testaren väntade på Calles ok).
+
+**Gör (Fable):** läs rapporten och bilderna, mät orsakerna i koden (mätt/hypotes), högst fem kort + ett samlingskort, bildrapport (`bildrapport.py`), frågorna i chatten, `facit.md` i `~/PA/Documents/Projekt/Produlog/Tester/ux-rond-2026-11-12b/`. Stryk rapporten i `.cowork/processed-reports.txt` + `.cowork/vakt-log.md` så vakten inte gör kort av den igen.
+**Obs:** testaren gav en del guldfärg i demot efter AI-körningen; den ligger kvar i Calles webbläsares demoläge.
+
+---
 id: custom-mark-patch-keeps-the-ai-leather
 status: todo
 priority: P1
