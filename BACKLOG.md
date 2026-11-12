@@ -302,12 +302,15 @@ created: 2026-11-12
 
 ---
 id: custom-send-dialog-holds
-status: todo
+status: doing
 priority: P1
 tags: [custom, studio, growth, ux-rond, fabian]
 created: 2026-11-12
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-12 15:08
 ---
 ## Skickadialogen: registreringsrutan syns, och meddelandet ligger kvar
+Rör: CustomStudioPage.jsx, GuestSignupModal.jsx, strings.js, tests/e2e
 
 **Syntes (bild 22; 18, 20, 21):** (a) "Registrera dig för att skicka" gör inget synligt i demot. (b) Meddelandet till kunden är tomt efter Esc och Skicka igen; kundnamnet ligger kvar.
 
@@ -323,6 +326,9 @@ created: 2026-11-12
 **Done:** båda e2e gröna; `guest_gate` följs av en synlig ruta i demot.
 **End user:** du skriver raden till kunden en gång. Och när demot ber dig skapa konto för att skicka ser du faktiskt rutan.
 **CTO:** det här är demots mest motiverade ögonblick (designen klar, kunden namngiven) och knappen var död. Varje gäst som kom så långt tappades.
+
+### Läge 2026-11-12 (produlog-e6, Opus): byggt
+(a) `GuestSignupModal` z 200 → 240 + `data-guest-gate={reason}`, `publishSend` ber om `createShare` ("Skapa ett konto och se vem som öppnar länken"). (b) Meddelandet bor i `recipe.sendMessage` (via `setRecipe`, utanför ångra; `stepHistory` behåller det), så det överlever Esc och omladdning. e2e i `custom-studio.spec.js` (Helskärm-testet): Esc + öppna igen = texten kvar, klick i demot = rutan överst (elementFromPoint). Sett i Chrome :5003. Punkt 3 (efter registrering) ej mätt.
 
 ---
 id: custom-stale-ai-picture-says-so
@@ -347,12 +353,15 @@ created: 2026-11-12
 
 ---
 id: custom-send-or-show-says-which
-status: todo
+status: doing
 priority: P2
 tags: [custom, studio, ui, ux-rond, fabian]
 created: 2026-11-12
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-12 15:10
 ---
 ## Översta radens två knappar heter "Dela" och "Helskärm" (universella ord, inte användningsfall)
+Rör: CustomStudioPage.jsx, strings.js, tests/e2e
 
 **Syntes (ux-rond 2026-11-12b, bild 01, 02):** översta raden har "Send" (linje) och "Show the customer" (fylld, lime). Testaren visste inte vilken som skickar.
 
@@ -369,6 +378,9 @@ created: 2026-11-12
 
 **Done:** strängarna bytta på svenska och engelska, svepets lista lämnad till Calle, e2e grön.
 **End user:** knapparna heter som i alla andra appar. Du behöver inte läsa dem, du känner igen dem.
+
+### Läge 2026-11-12 (produlog-e6, Opus): byggt
+"Dela"/"Share" fylld längst till höger, "Helskärm"/"Full screen" linje med tooltip; dialogens rubrik "Dela", demots knapp "Registrera dig för att dela". Fästen orörda. Antal knappar i raden oförändrat (2). Kvar: punkt 3, svepet över studions övriga knappnamn (lista till Calle). Obs: dialogen har nu "Dela" som rubrik och "Dela …" i raden "eller bara bilden"; ta med i svepet.
 
 ---
 id: custom-ux-rond-2026-11-12b-smaskav
