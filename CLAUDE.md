@@ -5,6 +5,9 @@ Produlog: B2B SaaS som auto-genererar **premium produktkataloger** från CSV + e
 ## Strategisk riktning (2026-06-26): agent bygger, människa regisserar
 Från "verktyg du opererar" → "agent du regisserar". Användaren ger produktdata + en vibe, en dirigent producerar en färdig katalog, UI:t blir en gransknings-/kurationsyta. **Smak är vallgraven.** Sekundärt spår: paketera "generera katalog" som MCP/Shopify-app.
 
+## Varumärket är minnet (Calle 2026-11-12)
+Det en import hittar om varumärket (logga, färger, typsnitt, adress, e-post) **sparas i varumärket** när ingen satt det, **syns som sparat** (kvittot leder till Varumärke, där det går att ändra), och **återanvänds på varje yta där det kan vara till nytta**: katalogen, säljsidan för custom-linjer, Helskärm, läsrummet, PDF. En yta som läser en egen kopia eller en platshållare är en bugg (mätt 2026-11-12: säljsidan blev blålila av förvalspaletten). Ett värde användaren ändrat är hennes och skrivs aldrig över. Korten: `brand-identity-from-store-url`, `share-page-wears-the-brand`, `share-page-presentations`.
+
 ## HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort — se BACKLOG.md för fullständig text)
 1. **Additivt, aldrig destruktivt.** Det manuella läget lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv), ingen parallell renderare, ingen ny datamodell. Manuellt läge ÄR kurationsytan.
 2. Se BACKLOG.md för det andra skyddsräcket (BACKLOG.md är sanningskällan för skyddsräcken + strategi).

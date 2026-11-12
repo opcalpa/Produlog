@@ -443,7 +443,8 @@ created: 2026-11-12
 2. `pageLook` → `{ paper, ink, accent, font }` ur `documentStyles`, men bara för fält som källboken (`brandFieldSources`) säger kom från en källa eller användaren. Annars neutralt: vitt papper, nästan svart text, svart knapp.
 3. Kontrastvakt (ren funktion, enhetstest): text mot papper under 4,5:1 → texten blir svart eller vit; knappens text likaså mot accenten.
 4. `PresentationView`: alla `text-white/..` blir härledda ur `ink` (opacitet), loggans filter (`brightness(0) invert(1)`) bara på mörkt papper. Bilden: på ljust papper ingen vit platta med skugga, fotot får möta sidan (hårlinje bara om fotots kant skiljer sig från papperet).
-5. Inget val i dialogen (Calle: bara nödvändiga fält). Den som vill ha annat ändrar varumärket.
+5. Inget färgval i dialogen. Den som vill ha annat ändrar varumärket. (Uppläggen är ett eget kort: `share-page-presentations`.)
+   **Beslut Calle 2026-11-12:** "Vit får bli default fallback."
 6. e2e: vitt papper + svart text ger vit sida med svart rubrik; mörkt papper som förut; platshållarpalett ger neutralt vitt.
 
 **Done:** Goatlanes sida sedd i ljust och mörkt, dator och mobil; gamla sidor (utan `look.paper`) ser ut som förut.
@@ -464,6 +465,9 @@ created: 2026-11-12
 - **Butiksimporten** (`afterImport.js` ~rad 742): loggan, berättelsen, kontakt, omslagsbild. Färgerna (`spec.bgColor/textColor/accentColor`) skrivs till paletten BARA om paletten är tom. Den är aldrig tom: förvalet har tre färger och ingen väg tömmer den (`grep "brandColors: \[\]"` = 0 träffar). Alltså hamnar butikens färger aldrig i varumärket vid en vanlig import.
 - **Varumärkesinläsningen** (`brandIngest.js` `captureSiteDesign` → `applyDesignSpec`): skriver papper, text, rubrik, accent och typsnitt till `documentStyles` OCH paletten, med ångra och källbok (ett fält användaren satt skrivs aldrig över).
 
+**Principen (Calle 2026-11-12, ord för ord):** "man snabbt ska kunna få in sparade profil/brand värden, plus att användaren fattar då att man kan spara sådant och kan ändra själv sedan manuellt, och att dessa som sparas till brandet, återanvänds i alla olika ställen där dom är relevanta och KAN vara användningsbara, typ Catalog skaparen och denna Custom Line presenterare."
+Tre led, alla ska hålla: (a) **in snabbt**: varje import som hittar ett varumärkesvärde sparar det när ingen satt det; (b) **syns att det sparades**: kvittot efter importen säger vad som hamnade i varumärket och leder dit (`ingestReceipt` finns, bygg på det, ingen ny ruta); (c) **används överallt**: en lista i koden över vilka ytor som läser varje fält (katalogen, säljsidan, studions Helskärm, läsrummet, PDF), och ett test som faller när en yta läser en egen kopia.
+
 **Dom:** villkoret "tom palett" är fel fråga. Rätt fråga är källbokens: har någon (användaren eller en källa) satt fältet? Om inte, fyller butiken i det.
 
 **Gör:**
@@ -472,10 +476,52 @@ created: 2026-11-12
 3. Katalogens tema rörs INTE av butiksimporten (beslutet i `afterImport` står kvar: paletten är material, mallarna hämtar ur den via `mapPaletteToTemplate`). Det som ändras är att materialet nu finns.
 4. Skriva över: källboken gör redan jobbet. Ett fält användaren ändrat lämnas; "Läs om från sajten" i Varumärke uppdaterar resten. Mät att den gesten finns och var (hypotes: BrandIngestOverlay); saknas den, eget kort.
 5. Kundens kit i studion (`custom-customer-kit-from-url`) och det egna varumärket ska läsa sajten med SAMMA läsare. Mät om de gör det; två läsare = eget kort, bygg inte ihop dem här.
-6. Mät på tre riktiga butiker (Goatlane, en mörk, en färgad): vad `spec` ger mot vad ögat ser. Beige ton hos Goatlane: kommer den som accent, eller inte alls?
+6. Kvittot (led b): efter importen EN rad, bara när något sparades: "Sparat i varumärket: logga, färger, typsnitt" där orden leder till Varumärke. Ändrar användaren ett värde där är det hennes (källboken), och nästa import rör det inte.
+7. Förbrukarlistan (led c): `src/lib/brandConsumers.js`, fält → ytor, och enhetstestet. Varumärke-vyn behöver ingen ny text för detta.
+8. Mät på tre riktiga butiker (Goatlane, en mörk, en färgad): vad `spec` ger mot vad ögat ser. Beige ton hos Goatlane: kommer den som accent, eller inte alls?
 
 **Done:** färsk import av goatlane.com ger en palett som inte är platshållaren, källan syns i Varumärke, ångra tar tillbaka den; enhetstest för villkoret.
 **End user:** du klistrar in din butik en gång och allt du gör sedan (kataloger, säljsidor) har dina färger.
+
+---
+id: share-page-presentations
+status: todo
+priority: P2
+tags: [custom, share, brand, design, fabian]
+created: 2026-11-12
+---
+## Säljsidan får tre upplägg, lånade ur våra bästa katalogformer, med ett rent förval
+
+**Calle 2026-11-12:** "vad kan vi låna för designs och layout från våra snyggaste kataloger, där dom visar upp en Featured product … presenterar titeln plus lite små detaljer man kan editera själv? Kanske 2–3 alternativ, en stark default som är ren och avskalad."
+
+**Mätt (Fable, `src/data/dispositions.js`):** katalogen har redan tre former som bär EN produkt, var och en med en namngiven förebild:
+- `spread`, "Uppslaget" (Aesop, Kinfolk): bild till vänster, all text till höger, för få och dyra ting.
+- `lookbook` (Acne, COS): versaler, tunn bildtextremsa, ingen beskrivning.
+- `spec-sheet` (Louis Poulsen): hjältebild överst, egenskaperna som en liten tabell under.
+Plus omslagens överrad (eyebrow). Det som lånas är FORMSPRÅKET (versal överrad, bildtextremsa, tabellrad, proportioner), inte renderaren: katalogmotorn ritar fasta sidor, säljsidan är en följsam webbsida. Ingen parallell katalogmotor, ingen ny datamodell i katalogen (skyddsräcke 1).
+
+**Dom, tre upplägg:**
+1. **Ren** (förval): en axel. Logga, bild, överrad "TILL GUSTAV", rubrik, meddelande, svarsknapp. Dagens sida på varumärkets papper.
+2. **Uppslag**: bilden till vänster i full höjd, texten till höger (överrad, rubrik, meddelande, detaljer, svar). På smal skärm faller den tillbaka till Ren.
+3. **Blad**: bilden överst, under den rubriken och detaljerna som en tunn tabellrad (etikett i versaler, värde under), sedan meddelande och svar.
+
+**Detaljerna** ("små detaljer man kan editera själv"), utan att fälten blir fler än nödvändigt:
+- ETT fält "Detaljer" i dialogen, en rad per detalj, formen `Material: Lack`. Högst fyra rader visas på sidan. Tomt fält = inget visas.
+- Förifyllt ur designen när den vet något: delar med valt material ("Hälflik: Lack") och, om produkten har det i tabellen, pris och artikelnummer. Mät vad som faktiskt finns innan förifyllningen byggs; hellre tomt än gissat.
+- Ren visar detaljerna som en diskret rad under meddelandet; Uppslag och Blad ger dem plats.
+
+**Valet:** tre små miniatyrer (ikoner, inga ord, tooltip med namnet) ovanför förhandsvisningen. Valet sparas på VARUMÄRKET och gäller nästa säljsida också (principen i `brand-identity-from-store-url`: sparas en gång, används överallt). Ingen ny rad under knappen (ui-proffs regel 17).
+
+**Gör:**
+1. `presentation.layout: 'clean' | 'spread' | 'sheet'` och `presentation.details: [{ label, value }]`; gamla sidor = clean.
+2. `PresentationView` får de tre uppläggen ur samma delar (logga, bild, överrad, rubrik, meddelande, detaljer, svar, webbadress): en komponent, tre ordningar. Bygg efter `share-page-wears-the-brand` (papper, text, typsnitt, accent).
+3. Miniatyrväljaren i dialogen + sparat förval i profilen (`sharePresentation`).
+4. Fältet Detaljer (`recipe.sendDetails`) och förifyllningen.
+5. design-core-loopen: varje upplägg sett med Goatlane (vitt), ett mörkt och ett färgat varumärke, dator och mobil. Skäms-testet mot Aesops produktsida.
+6. e2e per upplägg: ordningen på delarna, detaljerna syns/döljs, valet minns efter omladdning.
+
+**Done:** Calle har sett de tre med Djursholm-skon och valt om förvalet ska vara Ren; ordräkningen under knappen oförändrad.
+**End user:** du väljer hur skon presenteras med ett klick, och sidan ser ut som en sida ur din egen katalog.
 
 ---
 id: custom-share-dialog-shows-the-whole-page
