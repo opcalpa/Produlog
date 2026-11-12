@@ -151,3 +151,33 @@ test('säljsidan: bilden, meddelandet och en svarsknapp, ingen dörr till editor
   await expect(page.locator('[data-share-owner-door], [data-share-bar], [data-custom-studio]')).toHaveCount(0);
   await expect(view.locator('[data-presentation-made] a')).toHaveAttribute('href', /getprodulog\.com\/\?ref=share&sid=goatlane-sale123/);
 });
+
+// Kort custom-share-page-sells (Calle 2026-11-12): the page's own title (not the original's colour
+// words), "To" on its own line above it, the logo on the centre axis, the brand's dark colour and
+// its website under the reply.
+test('säljsidan: egen rubrik, Till ovanför, en axel, varumärkets färg och webbadress', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ } });
+  const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQBcvHMkAAAAAElFTkSuQmCC';
+  const presentation = { v: 1, lang: 'sv', images: [{ src: PIXEL }], product: 'Tour Classic White/Navy', title: 'Tour Classic × Djursholms Golfklubb', customer: 'Djursholms Golfklubb', to: 'Gustav', message: 'Hej!', from: { brand: 'Goatlane', email: 'hello@goatlane.example', web: 'https://www.goatlane.com/sv' }, look: { bg: '#000000', font: '' } };
+  await page.route(/\/rest\/v1\/rpc\/get_shared_catalog_meta/, (route) => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify([{ row_exists: true, expired: false, has_password: false, title: 'Tour Classic × Djursholms Golfklubb' }]),
+  }));
+  await page.route(/\/rest\/v1\/rpc\/get_shared_catalog$/, (route) => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify([{ snapshot: { presentation }, title: 'Tour', recipient_name: 'Gustav' }]),
+  }));
+  await page.goto('/share/goatlane-sale124');
+  const view = page.locator('[data-presentation]');
+  await expect(view).toBeVisible({ timeout: 30_000 });
+  await expect(view.locator('[data-presentation-product]')).toHaveText('Tour Classic × Djursholms Golfklubb');
+  await expect(view.locator('[data-presentation-to]')).toHaveText('Till Gustav');
+  const toBox = await view.locator('[data-presentation-to]').boundingBox();
+  const h1Box = await view.locator('[data-presentation-product]').boundingBox();
+  expect(toBox.y).toBeLessThan(h1Box.y);
+  const brandBox = await view.locator('[data-presentation-brand]').boundingBox();
+  const vw = page.viewportSize().width;
+  expect(Math.abs(brandBox.x + brandBox.width / 2 - vw / 2)).toBeLessThan(8);
+  await expect(view).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  await expect(view.locator('[data-presentation-web]')).toHaveText('goatlane.com');
+  await expect(view.locator('[data-presentation-reply]')).toHaveAttribute('href', /subject=Tour%20Classic%20%C3%97%20Djursholms%20Golfklubb$/);
+});

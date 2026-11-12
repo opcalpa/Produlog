@@ -406,6 +406,7 @@ export default function ShareViewer() {
     return (
       <PresentationView p={presentation} id={id}
         onReply={() => { try { logShareEvent(id, 'product_click', null, shareSessionKey(id), 'reply'); } catch { /* never block */ } }}
+        onWeb={() => { try { logShareEvent(id, 'product_click', null, shareSessionKey(id), 'web'); } catch { /* never block */ } }}
         onMade={() => { try { logShareEvent(id, 'badge_click', null, shareSessionKey(id)); } catch { /* never block */ } }} />
     );
   }

@@ -46,6 +46,10 @@ import { trackActivation, FUNNEL } from '../../lib/activation';
 import { publishTryLink, publishPresentation, getShareStats } from '../../lib/shareCatalog';
 import PresentationView from '../share/PresentationView';
 import useGuestModal from '../../store/useGuestModal';
+import useProfileDrawer from '../../store/useProfileDrawer';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { supabase } from '../../lib/supabase';
+import { customTitle, pageLook, mailtoHref, mailHtml, mailText } from '../../lib/customizer/presentation';
 import { imageUrlsOf } from '../table/cellDisplay';
 
 /** The row's product photo: first image cell URL, else its library main image. */
@@ -705,7 +709,8 @@ export default function CustomStudioPage() {
     setStatus(''); setCanvasNote('');
     historyRef.current = res.history;
     // Kort custom-send-dialog-holds: the message to the customer is not part of the drawing; ⌘Z never takes it.
-    const kept = recipeRef.current.sendMessage ? { ...res.recipe, sendMessage: recipeRef.current.sendMessage } : res.recipe;
+    const cur = recipeRef.current;
+    const kept = { ...res.recipe, sendMessage: cur.sendMessage, sendTo: cur.sendTo, sendTitle: cur.sendTitle };
     recipeRef.current = kept;
     setRecipeState(kept);
     setHistTick((n) => n + 1);
@@ -2655,6 +2660,8 @@ export default function CustomStudioPage() {
       const cx = c.getContext('2d'); cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(canvasOf(out), 0, 0);
       setSend((x) => (x ? { ...x, draftSrc: c.toDataURL('image/jpeg', 0.9) } : x));
     }
+    // Kort custom-share-page-sells: replies go to the profile's address, else the account's.
+    supabase.auth.getSession().then(({ data }) => { const em = data?.session?.user?.email || ''; if (em) setSend((x) => (x ? { ...x, account: em } : x)); }).catch(() => {});
     if (linkId) getShareStats(linkId).then((st) => setSend((x) => (x ? { ...x, opens: Number(st?.opens || 0) } : x))).catch(() => {});
   };
   // Esc closes the share dialog wherever the focus is (it only worked once you had typed in it);
@@ -2672,6 +2679,26 @@ export default function CustomStudioPage() {
     const p = polishes.find((q) => q.id === send.pick);
     return p?.src || p?.thumb || '';
   };
+  // Kort custom-share-page-sells: who the page is to (free, from the customer), its title (the
+  // product without its colour words × the customer) and where a reply goes.
+  const sendTo = recipe.sendTo ?? customerName;
+  const sendTitle = recipe.sendTitle ?? customTitle(recipe.origin?.name || '', customerName);
+  const profileEmail = useProfileStore((st) => st.email);
+  const replyTo = (profileEmail || '').trim() || send?.account || '';
+  const titleRef = useRef(null);
+  const sendUrlNow = send?.url || '';
+  const mailOpen = () => { if (!sendUrlNow) return; window.location.href = mailtoHref({ title: sendTitle, message: recipe.sendMessage, url: sendUrlNow }); trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'mail' }); };
+  const mailCopy = async () => {
+    if (!sendUrlNow || !send?.id) return;
+    const args = { title: sendTitle, message: recipe.sendMessage, url: sendUrlNow, imageUrl: `${window.location.origin}/share-image/${send.id}` };
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([mailHtml(args)], { type: 'text/html' }), 'text/plain': new Blob([mailText(args)], { type: 'text/plain' }) })]);
+      setSend((x) => (x ? { ...x, note: s.sendMailCopied } : x));
+    } catch {
+      try { await navigator.clipboard.writeText(mailText(args)); setSend((x) => (x ? { ...x, note: s.sendMailCopied } : x)); } catch { /* blocked */ }
+    }
+    trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'mail-copy' });
+  };
   const sendPresentation = (src) => {
     const prof = useProfileStore.getState();
     const logo = typeof prof.brandLogo === 'string' && prof.brandLogo.length < 400000 ? prof.brandLogo : '';
@@ -2679,9 +2706,12 @@ export default function CustomStudioPage() {
       v: 1, lang,
       images: [{ src }],
       product: recipe.origin?.name || '',
+      title: sendTitle.trim().slice(0, 120),
       customer: customerName.trim(),
+      to: sendTo.trim(),
       message: (recipe.sendMessage || '').trim().slice(0, 400),
-      from: { brand: (prof.brandName || prof.companyName || '').trim(), logo, email: (prof.email || '').trim() },
+      from: { brand: (prof.brandName || prof.companyName || '').trim(), logo, email: replyTo, web: (prof.websiteUrl || '').trim() },
+      look: pageLook({ brandColors: prof.brandColors, headerFontFamily: useCatalogPageStore.getState().documentStyles?.headerFontFamily }),
     };
   };
   /** The chosen picture at most 2000 px on its longest side, as a JPEG (it rides in the row). */
@@ -3928,7 +3958,7 @@ export default function CustomStudioPage() {
           onMouseDown={(e) => { if (e.target === e.currentTarget) setSend(null); }} onKeyDown={(e) => { if (e.key === 'Escape') setSend(null); }} data-custom-send>
           <div className="w-full max-w-[1100px] max-h-full overflow-auto rounded-lg bg-[var(--bg)] border border-[var(--line)] shadow-2xl flex flex-col md:flex-row">
             <div className="md:flex-1 min-w-0 h-[52vh] md:h-[78vh] overflow-auto rounded-t-lg md:rounded-l-lg md:rounded-tr-none" data-custom-send-preview>
-              <PresentationView p={sendPresentation(sendPicture())} preview />
+              <PresentationView p={sendPresentation(sendPicture())} preview onEditTitle={() => { const el = titleRef.current; if (el) { el.focus(); el.select(); } }} />
             </div>
             <div className="md:w-[300px] shrink-0 p-4 flex flex-col gap-3 text-[12px]">
               <div className="flex items-center">
@@ -3966,8 +3996,13 @@ export default function CustomStudioPage() {
               {/* The same customer as in Kunden (one field, two places to type it): closing the
                   dialog to write it lost the message (ui-proffs 2026-11-12). */}
               <label className="block">
-                <span className="block text-[11px] text-[var(--fg-3)] mb-1">{s.customerName}</span>
-                <input value={customerName} onChange={(e) => { setCustomerName(e.target.value); setSaved(null); }} placeholder={s.customerNamePh} data-custom-send-customer
+                <span className="block text-[11px] text-[var(--fg-3)] mb-1">{s.sendTo}</span>
+                <input value={sendTo} onChange={(e) => { const v = e.target.value.slice(0, 80); setRecipe((r) => ({ ...r, sendTo: v })); }} placeholder={s.sendToPh} data-custom-send-to
+                  className="w-full text-[12px] px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
+              </label>
+              <label className="block">
+                <span className="block text-[11px] text-[var(--fg-3)] mb-1">{s.sendTitleLabel}</span>
+                <input ref={titleRef} value={sendTitle} placeholder={s.sendTitlePh} onChange={(e) => { const v = e.target.value.slice(0, 120); setRecipe((r) => ({ ...r, sendTitle: v })); }} data-custom-send-title
                   className="w-full text-[12px] px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
               </label>
               <label className="block">
@@ -3976,6 +4011,10 @@ export default function CustomStudioPage() {
                   onChange={(e) => { const v = e.target.value.slice(0, 400); setRecipe((r) => ({ ...r, sendMessage: v || undefined })); }}
                   className="w-full text-[12px] px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] resize-none" />
               </label>
+              <p className="text-[11px] text-[var(--fg-3)] -mt-1 truncate" data-custom-send-reply-to>
+                {replyTo ? s.sendReplyTo.replace('{0}', replyTo) : s.sendReplyNone}{' · '}
+                <button type="button" className="underline hover:text-[var(--fg)]" onClick={() => useProfileDrawer.getState().openProfile()}>{s.sendReplyChange}</button>
+              </p>
               <button type="button" className="pl-btn pl-btn-acid w-full" disabled={send.state === 'busy' || !sendPicture()} onClick={publishSend} data-custom-send-publish>
                 {send.state === 'busy' ? s.sendBusy : isDemo ? s.sendSignup : send.id ? s.sendUpdate : s.sendCopy}
               </button>
@@ -3995,6 +4034,10 @@ export default function CustomStudioPage() {
                     <input readOnly value={send.url} onFocus={(e) => e.target.select()} className="flex-1 min-w-0 text-[11px] px-1.5 py-1 rounded border border-[var(--line)] bg-[var(--bg-2)]" data-custom-send-url />
                     <a href={send.url} target="_blank" rel="noopener noreferrer" className="underline shrink-0">{s.sendOpen}</a>
                   </div>
+                  <p className="mt-1.5" data-custom-send-mail>
+                    <button type="button" className="underline hover:text-[var(--fg)]" onClick={mailOpen} data-custom-send-mail-open>{s.sendMailOpen}</button>{' · '}
+                    <button type="button" className="underline hover:text-[var(--fg)]" onClick={mailCopy} data-custom-send-mail-copy>{s.sendMailCopy}</button>
+                  </p>
                   {send.opens != null && <p className="mt-1 text-[var(--fg-3)]" data-custom-send-opens>{s.sendOpens.replace('{0}', send.opens)}</p>}
                   {/* At the fair: the contact scans the page with their phone. */}
                   <TryLinkQr url={send.url} s={s} />

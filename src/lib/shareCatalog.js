@@ -213,11 +213,12 @@ export async function publishPresentation(presentation, { id: existing, title } 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('not-authenticated');
   const p = { ...presentation, from: { ...(presentation.from || {}), email: presentation.from?.email || user.email || '' } };
-  const ogTitle = [p.product, p.customer].filter(Boolean).join(p.lang === 'sv' ? ' för ' : ' for ') || title || 'Produlog';
+  // Kort custom-share-page-sells: a custom title already names the customer ("Tour Classic × Djursholms GK").
+  const ogTitle = p.title || [p.product, p.customer].filter(Boolean).join(p.lang === 'sv' ? ' för ' : ' for ') || title || 'Produlog';
   if (existing) {
     const { error } = await supabase.rpc('update_shared_catalog', {
       p_id: existing, p_title: ogTitle, p_password: null, p_clear_password: false, p_expires_at: null,
-      p_recipient_name: p.customer || null, p_show_powered_by: null, p_og_title: ogTitle,
+      p_recipient_name: p.to || p.customer || null, p_show_powered_by: null, p_og_title: ogTitle,
       p_og_description: p.message ? p.message.slice(0, 160) : null, p_og_image: null,
       p_snapshot: { presentation: p },
     });
@@ -232,7 +233,7 @@ export async function publishPresentation(presentation, { id: existing, title } 
     p_snapshot: { presentation: p },
     p_password: null,
     p_expires_at: null,
-    p_recipient_name: p.customer || null,
+    p_recipient_name: p.to || p.customer || null,
     p_show_powered_by: true,
     p_og_title: ogTitle,
     p_og_description: p.message ? p.message.slice(0, 160) : (p.from?.brand || null),

@@ -1453,6 +1453,18 @@ test('Helskärm visar skissen, Dela ligger bredvid, katalogen under ⋯', async 
   await expect(dlg.locator('[data-custom-send-publish]')).toHaveText(/Registrera dig för att dela|Sign up to share/); // the demo cannot send
   await dlg.locator('[data-custom-send-message]').fill('Här är skon i klubbens färger.');
   await expect(dlg.locator('[data-presentation-message]')).toHaveText('Här är skon i klubbens färger.');
+  // Kort custom-share-page-sells: To is free (from the customer), the title is the product without its
+  // colour words × the customer, a double click on it in the preview puts the cursor in the field,
+  // and the dialog says where replies go.
+  await dlg.locator('[data-custom-send-to]').fill('Gustav');
+  await expect(dlg.locator('[data-presentation-to]')).toHaveText(/Gustav/);
+  const titleField = dlg.locator('[data-custom-send-title]');
+  await titleField.fill('Tour Classic × Pine Hollow');
+  await expect(dlg.locator('[data-presentation-product]')).toHaveText('Tour Classic × Pine Hollow');
+  await dlg.locator('[data-custom-send-to]').focus();
+  await dlg.locator('[data-presentation-product]').dblclick();
+  await expect(titleField).toBeFocused();
+  await expect(dlg.locator('[data-custom-send-reply-to]')).toBeVisible();
   // Kort custom-send-dialog-holds: the message stays with the design (Esc, open again) and the
   // demo's button opens the signup box ABOVE the dialog (it opened behind it, z 200 under 210).
   await page.keyboard.press('Escape');

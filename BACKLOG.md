@@ -395,6 +395,32 @@ punkt 3: svepet över studions knappnamn
 
 
 ---
+id: custom-share-page-sells
+status: done
+priority: P1
+tags: [custom, studio, growth, fabian, traction]
+created: 2026-11-12
+---
+## Säljsidan håller måttet: rätt rubrik, en axel, varumärkets ton, och mejlet går via avsändarens egen inkorg
+
+**Calle 2026-11-12 (två skärmbilder, Goatlane → Gustav):** fältet "Customer name" oklart (Gustav eller klubben?); "For Gustav" svävar uppe till höger och loggan uppe till vänster; bara svart bakgrund; rubriken "Tour Classic White/Navy" på en RÖD sko; svarsknappen måste fungera på riktigt; webbadressen saknas; skicka direkt eller via egen mejlklient? Domen (Fable) godkänd: "kör allt detta … hålla det till mest självklara och nödvändiga fält".
+
+**Gör (sju punkter, inga andra fält):**
+1. **Till**: dialogens fält heter "Till", förifyllt med kunden, fritt (`recipe.sendTo`); Kunden i panelen förblir klubben.
+2. **Ingen egen mejlavsändare.** Efter "Kopiera länken": "Öppna i mejl" (mailto med rubrik, meddelande, länk) och "Kopiera för mejl" (HTML-block med bilden som publik adress `/share-image/<id>` + länk, klistras in i Gmail/Outlook).
+3. **En axel:** loggan centrerad överst, "Till Gustav" som liten rad ovanför rubriken.
+4. **Varumärkets ton:** rubrikens typsnitt = katalogens rubriktypsnitt, bakgrund = varumärkets primärfärg när den är mörk, annars mörkt. Inget val i dialogen.
+5. **Webbadressen** (profilens `websiteUrl`) som liten länk under svarsknappen, klick loggas (`product_click` target `web`).
+6. **Svar till:** profilens e-post, annars kontots. En rad i dialogen "Svar går till x · ändra" (ändra = profilen).
+7. **Rubrik:** fält i dialogen, förval "Originalnamn utan färgord × kunden" (`customTitle`), `recipe.sendTitle`; dubbelklick på rubriken i förhandsvisningen sätter markören i fältet. Länkens förhandsvisning (og) och mejlets ämne använder rubriken.
+
+**Done:** sidan sedd i ljust/mörkt dialog + live-sidan i mobil och dator; e2e för Till, Rubrik (förval + dubbelklick), svarsadress-raden, mejlknapparna efter publicering; enhetstest för rubrik/ton/mejl.
+**End user:** kunden får en sida som ser ut som ditt varumärke, med rätt namn på skon, och du skickar den från din egen mejl som vanligt.
+
+
+### Läge 2026-11-12 (produlog-e6, Opus): byggt
+1 `recipe.sendTo` (fältet "Till", förifyllt med Kunden). 2 "Öppna i mejl" + "Kopiera för mejl" efter publicering (`mailtoHref`/`mailHtml`, bilden via `/share-image/<id>`). 3 Loggan centrerad, "Till X" som liten rad ovanför rubriken. 4 `pageLook`: primärfärg som bakgrund när den är mörk (luminans < 0,05), katalogens `headerFontFamily` som rubrikfont (laddas med `useGoogleFonts`). 5 `from.web` under svarsknappen, klick = `product_click` target `web`. 6 Svar till profilens e-post, annars kontots (`auth.getSession`); raden "Svar går till x · ändra" öppnar profilen. 7 `recipe.sendTitle`, förval `customTitle` (färgord bort via färglexikonet, "×" kunden); dubbelklick i förhandsvisningen fokuserar fältet; og-titel och mejlämne följer rubriken. Fälten överlever ⌘Z. Enhetstest `presentation.test.js`, e2e i try-link + studion. **Inte sett:** mejlknapparna med ett riktigt konto (demot kan inte publicera) och klistringen i Gmail/Outlook: Calle provar vid utskicket till Gustav.
+---
 id: custom-ux-rond-2026-11-12b-smaskav
 status: todo
 priority: P3
