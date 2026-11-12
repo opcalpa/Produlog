@@ -695,7 +695,7 @@ test('AI-bilden tappas inte: klick behåller den, en ändring döljer den med en
   await page.locator('[data-custom-make-real]').click();
   await expect(page.locator('[data-custom-polish-toggle]')).toBeVisible({ timeout: 30_000 });
   expect(polishCalls).toBe(1);
-  await expect(page.locator('[data-custom-polish-stale]')).toHaveCount(0);
+  await expect(page.locator('[data-custom-polish-older]')).toHaveCount(0);
 
   const toScreen = async (x, y) => canvas.evaluate((c, [px, py]) => {
     const r = c.getBoundingClientRect();
@@ -706,11 +706,17 @@ test('AI-bilden tappas inte: klick behåller den, en ändring döljer den med en
   await page.mouse.click(ax, ay);
   await expect(page.locator('[data-custom-layer-row="layer-logo"]')).toHaveClass(/bg-\[var\(--bg-3\)\]/);
   await expect(page.locator('[data-custom-polish-toggle]')).toBeVisible();
-  await expect(page.locator('[data-custom-polish-stale]')).toHaveCount(0);
+  await expect(page.locator('[data-custom-polish-older]')).toHaveCount(0);
 
   // En ändring (piltangent flyttar loggan): AI-bilden döljs, men raden säger att den finns kvar.
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('[data-custom-polish-stale]')).toBeVisible();
+  // Kort custom-stale-ai-picture-says-so: the AI picture is marked older where it is chosen, and Dela says so.
+  await expect(page.locator('[data-custom-polish-pick="1"] [data-custom-polish-older]')).toBeVisible();
+  await page.locator('[data-custom-send-menu]').click();
+  await expect(page.locator('[data-custom-send-pick-id="1"] [data-custom-polish-older]')).toBeVisible();
+  await expect(page.locator('[data-custom-send-older]')).toContainText(/före din senaste ändring|before your latest change/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-custom-send]')).toHaveCount(0);
   await expect(page.locator('[data-custom-polish-pick="mine"]')).toHaveAttribute('aria-pressed', 'true');
 
   // Kort custom-ai-picture-never-replaces-the-design (Calle 2026-11-12): a click on the AI picture
@@ -719,7 +725,7 @@ test('AI-bilden tappas inte: klick behåller den, en ändring döljer den med en
   const moved = await logoX();
   await page.locator('[data-custom-polish-pick="1"]').click();
   await expect(page.locator('[data-custom-polish-pick="1"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-custom-polish-stale]')).toContainText(/tidigare version|earlier version/);
+  await expect(page.locator('[data-custom-polish-pick="1"]')).toHaveAttribute('title', /tidigare version|earlier version/);
   expect(await logoX()).toBe(moved);
   expect(polishCalls).toBe(1);
   await expect(page.locator('[data-custom-polish-restore]')).toHaveCount(0);

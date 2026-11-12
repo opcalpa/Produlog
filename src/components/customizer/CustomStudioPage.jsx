@@ -292,6 +292,11 @@ function MoreMenu({ label, children, text = null, data = null }) {
   );
 }
 
+/** Kort custom-stale-ai-picture-says-so: an AI picture made before the latest change, marked where it is chosen. */
+function OlderBadge({ label }) {
+  return <span className="absolute left-0.5 top-0.5 text-[9px] leading-none px-1 py-0.5 rounded bg-[var(--bg)] text-[var(--fg-2)]" data-custom-polish-older>{label}</span>;
+}
+
 /**
  * Kort custom-selected-object-bar: what you can do to the selected thing, right above
  * it on the picture (Canva's context bar, Photoshop's Color Overlay one click away).
@@ -2652,6 +2657,15 @@ export default function CustomStudioPage() {
     }
     if (linkId) getShareStats(linkId).then((st) => setSend((x) => (x ? { ...x, opens: Number(st?.opens || 0) } : x))).catch(() => {});
   };
+  // Esc closes the share dialog wherever the focus is (it only worked once you had typed in it);
+  // the signup box above it closes first.
+  const sendOpen = !!send;
+  useEffect(() => {
+    if (!sendOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape' && !useGuestModal.getState().open) setSend(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sendOpen]);
   const sendPicture = () => {
     if (!send) return '';
     if (send.pick === 'draft') return send.draftSrc;
@@ -3832,12 +3846,13 @@ export default function CustomStudioPage() {
                     const on = aiVisible && polish?.id === p.id;
                     return (
                       <button key={p.id} type="button" data-custom-polish-pick={p.id} aria-pressed={on}
-                        title={s.polishPick.replace('{0}', p.n)} aria-label={s.polishPick.replace('{0}', p.n)}
+                        title={p.key !== designKey ? s.polishOlder : s.polishPick.replace('{0}', p.n)} aria-label={s.polishPick.replace('{0}', p.n)}
                         className={`relative shrink-0 rounded overflow-hidden border-2 ${on ? 'border-[var(--fg)]' : 'border-transparent opacity-80 hover:opacity-100'}`}
                         onClick={() => { setPickId(p.id); setShowAi(true); setViewOld(p.key !== designKey ? p.id : null); }}>
                         <img src={p.thumb} alt="" className="block h-12 w-auto max-w-none" />
                         <span className="absolute left-0.5 bottom-0.5 text-[10px] leading-none px-1 py-0.5 rounded bg-[var(--bg)] text-[var(--fg)]">{p.n}</span>
                         {p.warn && <span className="absolute right-0.5 top-0.5 text-[10px] leading-none px-0.5 rounded bg-[var(--bg)]" title={s.polishWarnTip} data-custom-polish-warn>⚠</span>}
+                        {p.key !== designKey && <OlderBadge label={s.polishOlderBadge} />}
                       </button>
                     );
                   })}
@@ -3864,9 +3879,8 @@ export default function CustomStudioPage() {
               {polishMsg && !polishBusy && (
                 <p className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug" role="status" data-custom-polish-msg>{polishMsg}</p>
               )}
-              {polish && polish.key !== designKey && !polishBusy && !realBusy && (
-                <p className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug" data-custom-polish-stale>{aiVisible ? s.polishOlder : s.polishStale}</p>
-              )}
+              {/* Kort custom-stale-ai-picture-says-so (ux-rond 2026-11-12b): the line that stood here sat below the
+                  fold; the badge on the picture (tooltip = the same words) says it where the picture is chosen. */}
               {polish && polish.key === designKey && !polishOk && !polish.forced && (
                 <div className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug">
                   <p>{s.polishFrame}</p>
@@ -3927,16 +3941,26 @@ export default function CustomStudioPage() {
                   <div className="flex flex-wrap gap-1.5">
                     {polishes.map((p) => (
                       <button key={p.id} type="button" aria-pressed={send.pick === p.id} data-custom-send-pick-id={p.id}
+                        title={p.key !== designKey ? s.polishOlder : undefined}
                         className={`relative rounded overflow-hidden border-2 ${send.pick === p.id ? 'border-[var(--fg)]' : 'border-transparent opacity-80 hover:opacity-100'}`}
                         onClick={() => setSend((x) => ({ ...x, pick: p.id }))}>
                         <img src={p.thumb} alt="" className="block h-10 w-auto" />
                         <span className="absolute left-0.5 bottom-0.5 text-[10px] leading-none px-1 py-0.5 rounded bg-[var(--bg)] text-[var(--fg)]">{p.n}</span>
+                        {p.key !== designKey && <OlderBadge label={s.polishOlderBadge} />}
                       </button>
                     ))}
                     <button type="button" aria-pressed={send.pick === 'draft'} data-custom-send-pick-id="draft"
                       className={`px-2 rounded border text-[11px] ${send.pick === 'draft' ? 'border-[var(--fg)] text-[var(--fg)]' : 'border-[var(--line)] text-[var(--fg-2)]'}`}
                       onClick={() => setSend((x) => ({ ...x, pick: 'draft' }))}>{s.polishShowMine}</button>
                   </div>
+                  {/* Kort custom-stale-ai-picture-says-so: only when the newest AI picture is older than the design. */}
+                  {polishes[0]?.key !== designKey && (
+                    <p className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug" data-custom-send-older>
+                      {s.sendOlder}{' '}
+                      <button type="button" className="underline hover:text-[var(--fg)]" disabled={polishBusy || realBusy || aiBusy}
+                        onClick={() => { setSend(null); makeReal(); }} data-custom-send-older-redo>{s.sendOlderRedo}</button>
+                    </p>
+                  )}
                 </div>
               )}
               {/* The same customer as in Kunden (one field, two places to type it): closing the

@@ -280,15 +280,12 @@ Testaren (arbetshästen, riktig mus i Calles Chrome) körde uppdraget `2026-11-1
 
 ---
 id: custom-ai-colours-only-what-was-drawn
-status: doing
+status: todo
 priority: P1
 tags: [custom, studio, ai, ux-rond, fabian]
 created: 2026-11-12
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-12 15:20
 ---
 ## AI-bilden färgar bara det som är ritat: ingen påhittad panel, och ett klick tillbaka när den ändå gör det
-Rör: supabase/functions/_shared/recolour.js, tests/unit, tools
 
 **Syntes (ux-rond 2026-11-12b, bild 02, 11, 13, 29, 30):** exempelskon, bara Hälflik satt till lack. AI-bilden gav lack på hälfliken men också en hel marinblå mockapanel runt loggan och en lackrand längs kragen. I skissen är panelen vit; "Hälkappa bak" är en 12 px bred remsa. Klick på panelen markerar "Hela produkten", så den går inte att rätta.
 
@@ -310,6 +307,10 @@ Rör: supabase/functions/_shared/recolour.js, tests/unit, tools
 3. Per del i putsen: efterfrågad färg UTANFÖR alla ritade ytor och märken / delens yta (`overflow`, i `__produlogLastPolish`). Mätt lokalt: bra svar 0,2–0,6, påmålad panel 8,9 (grannen Hälflik 2,9) → `OVERFLOW_LIMIT = 3`. Över gränsen: raden "AI:n färgade mer än du ritade på X." + "Gör om med bara min form (≈25 s)" (Kant = Tryckt på de delarna, ett ångrasteg, sedan putsen). Inget veto.
 4. e2e "AI:n som färgar mer än du ritade…" (stubbat svar med påmålad panel → raden, Gör om → `edge: exact` skickas, raden borta).
 **Kvar:** Calle kör `supabase functions deploy custom-polish` (prompten ligger i `_shared/recolour.js`, delad); sedan done.
+
+### Läge 2026-11-12
+Calle kör supabase functions deploy custom-polish
+
 ---
 id: custom-send-dialog-holds
 status: done
@@ -339,12 +340,15 @@ created: 2026-11-12
 
 ---
 id: custom-stale-ai-picture-says-so
-status: todo
+status: doing
 priority: P2
 tags: [custom, studio, ux-rond, fabian]
 created: 2026-11-12
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-12 15:35
 ---
 ## En AI-bild från före senaste ändringen säger det där du väljer bild
+Rör: CustomStudioPage.jsx, strings.js, tests/e2e/custom-studio.spec.js
 
 **Syntes (bild 32, 33):** färgbyte efter AI-körningen → duken visar skissen, Skicka förväljer "Utkast", AI-bilden "1" (utan ändringen) går fortfarande att välja. Testaren såg ingen förklaring.
 
@@ -358,6 +362,9 @@ created: 2026-11-12
 **Done:** e2e: ändra efter AI → markering på miniatyren på alla tre ställena, raden i dialogen syns, försvinner efter ny körning.
 **End user:** du skickar aldrig av misstag skissen när du trodde att kunden fick fotot, eller ett foto som saknar din senaste ändring.
 
+
+### Läge 2026-11-12 (produlog-e6, Opus): byggt
+`OlderBadge` ("äldre" uppe till vänster, tooltip = `polishOlder`) på miniatyren i remsan och i Dela-dialogen när `p.key !== designKey`. I Dela-dialogen, bara när den nyaste AI-bilden är äldre: "AI-bilden är från före din senaste ändring. Gör om (≈25 s)" (stänger dialogen och kör `makeReal`). Raden `polishStale` i panelen struken, strängen borta. Helskärm fick INGEN markering: den visas för kunden. Fynd under bygget: Esc stängde bara Dela-dialogen när fokus låg i den; nu stänger Esc den var fokus än är (registreringsrutan överst stänger först). e2e uppdaterat (keep-history-testet), sett i Chrome :5003.
 ---
 id: custom-send-or-show-says-which
 status: todo
