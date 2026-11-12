@@ -94,6 +94,124 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 **Done:** en tabell med tre dörrar × två bredder i `specs/lagesanalys-traction-2026-11-11.md`, och noll stoppande fynd öppna.
 **End user:** den som klickar på Calles länk kommer fram till sin katalog eller sin sko utan att fastna.
 
+## ▶ UX-rond custom-studion 2026-11-12 (testare på arbetshästen i riktig Chrome, dom av Fable)
+
+Rapporten och 29 skärmbilder: Drive `CoworkLoops/produlog/outbox/2026-11-12-rapport-kansla-custom-studio.md` (prefix `2026-11-12-kansla-`). Testaren körde som Fabian, utloggad på prod, sju tester plus UI-underlag. Fem kort i rangordning; varje orsak är kontrollerad i koden där det står "mätt", annars är den en hypotes. Rapporten är struken i vaktens lista så att den inte triageras en gång till.
+
+---
+id: custom-drawn-shape-stays-drawn
+status: todo
+priority: P1
+tags: [custom, studio, ai, polish, ux]
+created: 2026-11-12
+---
+## En yta man ritat för hand blir hela delen i AI-bilden: slutbilden visar inte det man lade dit
+
+**Sett 2026-11-12 (UX-rond, två AI-körningar av två):** en liten rundad orange yta mitt på skons sida (cirka 150×60 px) och en randig tåhätta. Efter "Make it a real product" var hela sidan orange från häl till tåhätta, i körning 2 även remsan mellan sidan och tåhättan. Bilder: `t7-fore-ai.jpg` mot `t7-ai2-helvy.jpg`. Fabians dom: han börjar gärna här men skickar inte skissen.
+
+**Mätt i koden:** AI:n gjorde det vi bad om. En yta ritad med "Rita kontur" föds med `edge: 'seam'` (`CustomStudioPage.jsx:2528`, bara klickverktyget får `'print'`). `recolourList` (rad 427) skickar allt som inte är `'print'` som `edge: 'part'`, och prompten säger då att färgen "fills the whole part the map touches" (`supabase/functions/_shared/recolour.js`). Raden i panelen säger bara "Shape · outline, 4 points · Under seam", vilket ingen läser som "AI:n kommer att färga hela delen".
+
+**Dom:**
+1. **Det man ritat för hand är exakt.** En yta som föds ur "Rita kontur" eller penseln får `edge: 'print'`. En yta som AI:n hittat (släpp, klick, "Hitta delarna") är en del och behåller `'seam'`. Befintliga recept rörs inte.
+2. **Valet heter det som händer i AI-bilden.** Kantvalets två lägen får en rad var som säger utfallet: "Bara den här formen" och "Hela delen, fram till sömmen". Dagens ord (Tryck / Egen del / Under seam / Printed) beskriver mekanismen.
+3. **Före körningen syns vad som fylls.** När minst en färgad yta står på "hela delen" visar AI-sektionen en rad: "2 ytor fylls ut till sömmen: Area 5, Sidan" med klick som markerar ytan. Ingen dialog.
+
+**Öppen fråga att mäta, inte gissa:** lagret "Sidan" gick från 6 till 26 punkter under körningen och en blå kontur låg över bilden. Ta reda på vad som skriver om en ytas kontur under en AI-körning och om det ska hända.
+
+**Done:** samma design som i `t7-fore-ai.jpg` ger en AI-bild där bara pillerformen och tåhättan har färg. e2e: en handritad yta skickas som `edge: 'exact'`.
+**End user:** AI-bilden färgar det du ritade, inte mer. Vill du ha hela delen färgad väljer du det, och ser det innan du kör.
+
+---
+id: custom-drop-never-whole-product
+status: todo
+priority: P1
+tags: [custom, studio, ai, dnd, ux]
+created: 2026-11-12
+---
+## Ett släpp eller klick som AI:n inte hittar en del för färgar hela skon
+
+**Sett 2026-11-12:** färgpricken släppt på snörena gav hela skon i orange, och raden "Mindre del · Större del" visades inte alls, så det fanns ingen väg tillbaka utom ångra. Andra försöket gav plösens flik, sedan hela plösen, sedan hela skon; snörena kom aldrig. Sulan gav två tredjedelar av sulan med taggig överkant, och "Större del" hoppade direkt till hela skon (`t2-snoren-hela-skon.png`, `t2-sula-forsta-svar.png`, `t2-sula-larger-hela-skon.jpg`).
+
+**Bakgrund:** `partChoices` (`contour.js`) stegar ned från ett svar över 70 % av produkten bara när ett mindre svar finns. Finns inget blir hela produkten svaret.
+
+**Dom:**
+1. **Hela produkten är aldrig svaret på ett släpp eller klick.** Är det enda svaret över 70 % av produkten läggs ingenting, och raden vid bilden säger: "Hittade ingen del här. Rita den själv med Rita kontur." Ångra behövs inte, eftersom inget hände.
+2. **"Större del" stannar före hela produkten.** Knappen blir grå i stället för att erbjuda hela skon.
+3. **Raden Mindre del · Större del visas alltid efter ett AI-svar**, även med ett enda förslag (båda grå), så att det syns att det inte finns fler.
+4. **Snören är en känd gräns.** Bygg ingen särlösning; meddelandet i punkt 1 är svaret.
+
+**Hypotes, mät först:** sulans taggiga kant kan komma av att masken klipps mot produktmasken. Läs `window.__produlogSegmentAt` för punkten innan något ändras.
+
+**Done:** ett släpp på snörena i exempelskon ändrar inte bilden och ger meddelandet. "Större del" efter sulan ger aldrig hela skon.
+**End user:** hittar AI:n ingen del där du släppte får du veta det, i stället för att hela skon byter färg.
+
+---
+id: custom-kit-address-without-https
+status: todo
+priority: P1
+tags: [custom, studio, kit, ux]
+created: 2026-11-12
+---
+## "dgk.nu" i Kunden-fältet avvisas: adressen måste börja med https://
+
+**Sett 2026-11-12:** "dgk.nu" och "ullnagolf.se" tömde fältet, och felet stod avklippt i raden högst upp, långt från fältet: "That is not a picture address. It should start with https://". Med "https://dgk.nu" fungerade allt. Calle fick dessutom rådet av Claude att skriva just "dgk.nu".
+
+**Mätt i koden:** `addLogoFromUrl` (`CustomStudioPage.jsx:1537`) kräver `^https?://`. Fältets platshållare säger "Paste the customer's web address or a picture".
+
+**Dom:**
+1. Text utan schema som ser ut som en domän (`ord.tld`, valfri sökväg) får `https://` framför sig och går samma väg som i dag.
+2. Texten står kvar i fältet vid fel, och felet visas under fältet, inte i raden högst upp.
+3. Feltexten säger vad man ska göra: "Hittade ingen sajt eller bild på den adressen. Kontrollera stavningen."
+4. Platshållaren kortas så att den inte klipps: "Kundens webbadress eller en bild".
+
+**Done:** `dgk.nu` + Enter ger loggförslag. e2e med mockad `capture-site`.
+**End user:** skriv klubbens adress som du säger den, utan https.
+
+---
+id: custom-messages-where-the-hand-is
+status: todo
+priority: P2
+tags: [custom, studio, ui, ux]
+created: 2026-11-12
+---
+## Raden högst upp bär alla besked, klipps vid 35 tecken och står kvar med gammal text
+
+**Sett 2026-11-12:** tre av rondens allvarliga fynd blev värre av samma rad. Adressfelet stod där i stället för vid fältet. AI-varningen klipptes: "Check the logo and colours: the AI may have changed them. Hold the picture to see the original, or t…". Beskedet att kundens märke lagts tillbaka sågs aldrig. "Drop here: it lands on Hälflik." stod kvar efter ångra, och "Click the same spot again for a larger…" stod kvar efter verktygsbyte. Första AI-svaret doldes med "The AI cropped the picture differently, so we show your version" medan länken "Show the AI version anyway" låg långt ned i panelen.
+
+**Dom (ui-proffs: hjälpen bor där handen är, status är tyst när allt är ok):**
+1. **Raden högst upp är bara verktygets ledtext.** Den byts när verktyget byts och töms vid ångra. Hela texten får plats: raden får bredden fram till knapparna och bryts hellre på två rader än klipps.
+2. **Fel visas vid det som felade:** under fältet, eller på bilden för ett släpp.
+3. **Besked om AI-bilden står i AI-sektionen**, vid versionsrutorna: varningen om logga och färger, raden om kundens märke, och "beskars annorlunda" med knappen "Visa AI-versionen ändå" direkt intill.
+
+**Done:** ingen text i studion klipps med "…" vid 1148 px bredd, och efter verktygsbyte visar raden det nya verktygets text.
+**End user:** besked dyker upp där du just gjorde något, och hela meningen går att läsa.
+
+---
+id: custom-studio-ui-pass-2026-11-12
+status: todo
+priority: P2
+tags: [custom, studio, ui]
+created: 2026-11-12
+---
+## Studions yta: nio skav från UX-ronden, mätta mot Apple/Canva-nivån
+
+Bilder: `ui-morkt-helvy.jpg`, `ui-ljust-formreglage.jpg`, `ui-morkt-lagerlista.png`, `t5-knapp-skymmer-reglage.png`, `t5-storre-plus100.png`.
+
+1. **Lagerkorten saknar ram i mörkt tema**, och reglagens spår syns knappt i ljust tema. Båda är kontrast på en token: ramen och spåret ska synas i båda teman.
+2. **Den runda gröna assistentknappen ligger över reglagens värde** nere till höger. Panelen får bottenmarginal lika hög som knappen, eller knappen flyttas ur panelen i studion.
+3. **Panelen hoppar 35 px** när raden "All › Area 5 › Shape" kommer och går. Två felklick i ronden. Raden får fast plats även när inget är markerat.
+4. **Tre rader färgprickar ser likadana ut men gör olika saker** i Kunden: loggans tre prickar till höger om filnamnet, raden Colours, och prickarna efter "Colour the areas in the logo's colours". Behåll en rad (Colours) med två synliga grupper, "Loggan" och "Sajten". Prickarna vid filnamnet tas bort ur synfältet (finns i ⓘ), och "Colour the areas…" blir en knapp utan egna prickar.
+5. **Kundens färger blandas mellan klubbar:** läser man en ny sajt med förra klubbens logga vald blir raden en blandning. En ny adress byter ut sajtens grupp och frågar inte, loggans grupp följer vald logga.
+6. **Verktygsraden vid bilden är fem ikoner utan namn**, och ikon två (ett snett streck) lästes som "rita" men är "Klicka på ytan". Byt ikonen till en pekare med gnista eller ett sikte, och kontrollera att tooltip visas vid hover (testaren såg ingen; kan bero på verktyget, mät med riktig mus).
+7. **"Hide" som text på underlagret och ögat på lagret** är samma handling i två former, liksom "+ New area" (länk) och "+ Add" (knapp). Underlagret får samma öga; de två lägg till-knapparna får samma form.
+8. **"Större / mindre" gör nästan ingenting åt plus-hållet** (−100 krymper kraftigt, +100 några pixlar). Hypotes: ytan låg inuti lagret "Sidan", och `refineMask` klipper tillväxt mot andra ytor (`mask.js`), så en yta inuti en annan kan inte växa. Mät med samma yta utanför "Sidan" innan något ändras. Reglaget vid bilden är dessutom 60 px långt för −100…+100: gör det lika långt som i panelen.
+9. **Ett andra färgsläpp på samma yta lägger en färg ovanpå** i stället för att byta. Ett släpp betyder "den här färgen här": översta färglagret byts, i ett ångra-steg. "+ Add" finns kvar för den som vill ha två.
+
+**Utanför kortet, noterat:** exempelskons lager heter "Hälflik", "Hälkappa bak", "Sidan" i engelskt gränssnitt (demodata, inte strängar). Knappen "Make it a real product" ser ut som en grå rad och ligger sist i panelen; den frågan hör till `custom-one-primary-action`. Bredden 390 px är fortfarande oprövad (testarens fönster gick inte att ändra).
+
+**Done:** de nio punkterna avbockade var för sig, med skärmbild i mörkt och ljust tema.
+**End user:** studion ser lika tydlig ut i mörkt som i ljust, inget hoppar under musen, och samma sak ser likadan ut överallt.
+
 ---
 id: custom-area-shape-sliders
 status: done
@@ -226,6 +344,12 @@ tags: [custom, studio, ai, polish]
 created: 2026-11-11
 ---
 ## AI-versionen är suddigare än Calles, och klubbmärkets text går inte att läsa
+
+### Läge 2026-11-12 (UX-rond): märket lades tillbaka med synlig skarv, och läsbarheten är inte rättvist prövad
+- Testaren satte märket cirka 35 px brett på duken. I båda AI-körningarna gick ringtexten inte att läsa, och runt märket syntes en grå prickig ring och en mörkare halo, i körning 1 som en rektangulär lapp (`t7-ai1-marke.png`, `t7-ai1-marke-117pct.png`, `t7-ai2-marke.png`). Hypotes: skarven är `relight`-inklistringens kant; läs `window.__produlogLastPolish.restored` och `marks` på en körning innan något ändras.
+- Raden "kundens märke är ditt eget" sågs aldrig: den hamnar i den klippta raden högst upp (kort `custom-messages-where-the-hand-is`).
+- Inget "extra blått" sågs i någon av körningarna.
+- Nästa prov görs med märket 80–120 px brett, efter kortet `custom-drawn-shape-stays-drawn`, annars döljer den orange sidan resultatet.
 
 ### Läge 2026-11-11: byggt (Fable). EDGE-FUNKTIONEN ÄR INTE DRIFTSATT.
 - Studion skickar fotots fulla storlek (2048 i stället för 1536) och `size: '2K'`. Servern (`custom-polish/index.ts`) lägger nu `resolution` i anropet till fal (parametern bekräftad mot fal.ai/models/fal-ai/nano-banana-pro/edit/api: `resolution` 1K · 2K · 4K, förval 1K). **Priset för 2K stod inte på sidan: kontrollera på fal.ai/pricing före driftsättning.** Tills `custom-polish` är driftsatt ignoreras storleken och svaret är 1K som förut.
