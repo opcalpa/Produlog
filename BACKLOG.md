@@ -259,15 +259,12 @@ Raden Material först på delens kort (`data-custom-area-material`, flyttad ur `
 
 ---
 id: ux-rond-2026-11-12-skicka-dom
-status: doing
+status: done
 priority: P1
 tags: [custom, studio, ux-rond, reflektion, fabian]
 created: 2026-11-12
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-12 14:55
 ---
 ## Döm ux-ronden "skicka, material, AI-rutan" (omdömesmodellen, steg 4–6 i skillen ux-rond)
-Rör: BACKLOG.md, .cowork/processed-reports.txt, .cowork/vakt-log.md
 
 Testaren (arbetshästen, riktig mus i Calles Chrome) körde uppdraget `2026-11-12-kansla-custom-studio-skicka-material.md` mot prod 4e1e0e2-ish (säljsidan, materialraden, AI-rutan) och lämnade 12 fynd, 34 bilder. Rapport: `CoworkLoops/produlog/outbox/2026-11-12-rapport-kansla-skicka.md` (kort länk /Users/calpa/PA/l/rapport-kansla-skicka.md), bilder med prefix `2026-11-12-kansla-skicka-` i samma outbox.
 
@@ -367,7 +364,7 @@ created: 2026-11-12
 1. `sendBtn`: "Dela" / "Share". `presentBtn`: "Helskärm" / "Full screen". Tooltipen bär resten ("Gör en sida med bilden och kopiera länken", "Visa bilden på hela skärmen").
 2. Orden följer med in: dialogens rubrik "Dela" (inte "Skicka till kunden"), knappen "Kopiera länk" som i dag, demots knapp "Registrera dig för att dela". Fältet "Kundens namn" står kvar (det är innehåll på sidan, inte en knapp).
 3. Svep över studions övriga knappar efter samma regel: lista varje knapp vars namn nämner kunden eller ett ändamål, med förslag på standardordet. Listan till Calle, ingen ändring utöver 1–2 utan hans ja.
-4. Vilken som är fylld: obesvarat. Domarens förslag är Dela (skickade sidor är det som mäts). Fråga Calle innan bygget.
+4. Dela är den fyllda knappen, Helskärm linjeknapp (Calle 2026-11-12: "vi kör Dela").
 5. e2e-fästena (`data-custom-send-menu` m.fl.) rörs inte; bara strängarna. Antal knappar i raden före och efter ska vara lika.
 
 **Done:** strängarna bytta på svenska och engelska, svepets lista lämnad till Calle, e2e grön.
