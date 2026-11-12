@@ -16,7 +16,7 @@ import {
 } from '../../lib/customizer/compose';
 import { keyOutBackground, trimTransparent, logoPalette } from '../../lib/customizer/logo';
 import { LAYOUTS, GENERIC_TILES, LINE_TILES, genericTileSvg } from '../../lib/customizer/pattern';
-import { EXAMPLE_RECIPE } from './example';
+import { exampleRecipe } from './example';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useDemoMode } from '../demo/DemoContext';
 import useTableStore from '../../store/useTableStore';
@@ -286,7 +286,7 @@ function MoreMenu({ label, children, text = null, data = null }) {
       <button type="button" className={`pl-btn pl-btn-sm pl-btn-line ${text ? '' : 'px-2'}`} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={!!open} {...(data ? { [data]: '' } : {})}
         onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setOpen((v) => (v ? null : { top: r.bottom + 4, right: window.innerWidth - r.right })); }}>{text || '⋯'}</button>
       {open && (
-        <div role="menu" className="fixed z-50 flex flex-col w-[220px] py-1 rounded border border-[var(--line)] bg-[var(--bg)] shadow-lg" style={{ top: open.top, right: open.right }}
+        <div role="menu" className="fixed z-50 flex flex-col min-w-[200px] w-max max-w-[320px] py-1 rounded border border-[var(--line)] bg-[var(--bg)] shadow-lg" style={{ top: open.top, right: open.right }}
           onClick={(e) => { if (e.target.closest('button')) setOpen(null); }}>
           {children}
         </div>
@@ -2581,7 +2581,7 @@ export default function CustomStudioPage() {
     setRealBusy(false);
     await polishNow();
   };
-  const loadExample = () => { logoCanvases.current = {}; patch(() => structuredClone(EXAMPLE_RECIPE)); setSelected(null); setPicking(false); };
+  const loadExample = () => { logoCanvases.current = {}; patch(() => exampleRecipe(lang)); setSelected(null); setPicking(false); };
   const pickRow = (rowId) => { setPicking(false); navigate(`${base}/custom?row=${encodeURIComponent(rowId)}&via=picker`); };
 
   /** A pasted product page → its picture, name and SKU (butiksimportens kaskad, one product). */
@@ -3104,8 +3104,8 @@ export default function CustomStudioPage() {
                           {selLayer.kind === 'color' && (
                             <>
                               <ColorPick label={s.color} value={selLayer.color} onChange={(v) => setLayer(selLayer.id, { color: v })} palette={palette} />
-                              <Slider label={s.shine} value={selLayer.gloss ?? FINISH_GLOSS[zoneById(recipe, selLayer.zone)?.finish] ?? defaultGloss(recipe)} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { gloss: v })} />
-                              <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} />
+                              <Slider label={s.shine} value={selLayer.gloss ?? FINISH_GLOSS[zoneById(recipe, selLayer.zone)?.finish] ?? defaultGloss(recipe)} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { gloss: v })} format={pct} />
+                              <Slider label={s.opacity} value={selLayer.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { opacity: v })} format={pct} />
                               <Slider label={s.texture} title={s.textureTip} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
                             </>
                           )}
@@ -3305,7 +3305,7 @@ export default function CustomStudioPage() {
                 <span className="block h-px my-1 bg-[var(--line)]" />
                 <p className="px-3 pt-1 pb-0.5 text-[10px] uppercase tracking-wide text-[var(--fg-3)]">{s.menuRecipe}</p>
                 <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={saveRecipe}>{s.saveRecipe}</button>
-                <label role="menuitem" className="block w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)] cursor-pointer">{s.openRecipe}<input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && openRecipe(e.target.files[0])} /></label>
+                <label role="menuitem" className="block w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)] cursor-pointer">{s.openRecipe}<input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && openRecipe(e.target.files[0])} /></label>
                 {/* Kort custom-show-and-send-is-the-main-act (Calle 2026-11-12): the catalogue is the
                     rare case for Fabian; it stays one click away here and in its own section. */}
                 <span className="block h-px my-1 bg-[var(--line)]" />
@@ -3558,7 +3558,8 @@ export default function CustomStudioPage() {
           </div>
           {recipe.photo && (
             <div className="mt-2" data-custom-shape>
-              {recipe.surface?.depth && <p className="text-[11px] text-[var(--fg-2)] mb-1">{s.shapeKnown}</p>}
+              {/* ux-rond 2026-11-12b: a status line that appeared here pushed the panel ~20 px mid-run.
+                  "Läs formen igen" already says it was read (husregel 17: the state is in the button). */}
               <div className="flex items-center gap-1">
                 <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={shapeBusy} onClick={readShape}>
                   {shapeBusy ? s.shapeBusy : recipe.surface?.depth ? s.shapeAgain : s.shapeRead}
@@ -3778,10 +3779,20 @@ export default function CustomStudioPage() {
                           area's material first on its card, before the fills. */}
                       {!isProduct && (
                     <div className="mb-1.5 px-2 pt-0.5" data-custom-area-material>
-                      <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)]" title={s.areaMaterialTip}>
+                      <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)]" title={`${s.areaMaterialTip}\n${s.areaMaterialHint}`}>
                         <span className="shrink-0">{s.areaMaterial}</span>
                         <select value={z.finish || ''} className="flex-1 min-w-0 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" data-custom-area-material-select
-                          onChange={(e) => { const v = e.target.value; setZone(z.id, { finish: v || undefined }); if (v) trackActivation(FUNNEL.CUSTOM_AREA_MATERIAL, { material: v }); }}>
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            // ux-rond 2026-11-12b: the colour's own shine (0.6 on the example) hid the material in
+                            // the sketch. Choosing a material lets the material's shine show (one undo step).
+                            patch((r) => {
+                              const zz = editableZone(r, z.id); if (zz) zz.finish = v || undefined;
+                              for (const l of r.layers) if (l.zone === z.id && l.kind === 'color') delete l.gloss;
+                              return r;
+                            });
+                            if (v) trackActivation(FUNNEL.CUSTOM_AREA_MATERIAL, { material: v });
+                          }}>
                           <option value="">{s.finishes['']}</option>
                           {FINISH_GROUPS.map(([g, keys]) => (
                             <optgroup key={g} label={s.finishGroups[g]}>
@@ -3790,7 +3801,6 @@ export default function CustomStudioPage() {
                           ))}
                         </select>
                       </label>
-                      {z.finish && <p className="mt-1 text-[10px] text-[var(--fg-3)] leading-snug" data-custom-area-material-hint>{s.areaMaterialHint}</p>}
                     </div>
                       )}
                         <div className="flex flex-col gap-0.5">

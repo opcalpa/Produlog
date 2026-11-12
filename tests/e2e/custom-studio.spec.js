@@ -645,12 +645,13 @@ test('AI:n som färgar mer än du ritade säger det, och gör om med bara din fo
   await page.locator('[data-custom-make-real]').click();
   const line = page.locator('[data-custom-polish-overflow]');
   await expect(line).toBeVisible({ timeout: 30_000 });
-  await expect(line).toContainText('Hälkappa bak');
-  expect(sent[0].find((r) => r.part === 'Hälkappa bak')?.edge).toBe('part');
+  await expect(line).toContainText(/Hälkappa bak|Heel counter/);
+  const back = (list) => list.find((r) => r.part === 'Hälkappa bak' || r.part === 'Heel counter');
+  expect(back(sent[0])?.edge).toBe('part');
 
   await line.locator('[data-custom-polish-overflow-redo]').click();
   await expect.poll(() => sent.length, { timeout: 30_000 }).toBe(2);
-  expect(sent[1].find((r) => r.part === 'Hälkappa bak')?.edge).toBe('exact');
+  expect(back(sent[1])?.edge).toBe('exact');
   await expect(page.locator('[data-custom-polish-pick="2"]')).toBeVisible({ timeout: 30_000 });
   await expect(line).toHaveCount(0); // the map as answer: nothing past the drawing
 });
@@ -906,7 +907,7 @@ test('AI-förslagen ligger kvar som en remsa: Prova igen skriver inte över, kli
   }
   await expect(page.locator('[data-custom-polish-strip] [data-custom-polish-pick]')).toHaveCount(4);
   await expect(page.locator('[data-custom-polish-pick="1"]')).toHaveCount(1);
-  await expect(page.locator('[data-custom-polish-pick="mine"]')).toHaveText(/Utkast|Draft/);
+  await expect(page.locator('[data-custom-polish-pick="mine"]')).toHaveText(/Skiss|Sketch/);
 
   // Kort custom-present-steps-through-pictures: Visa för kunden steps through the AI pictures.
   await page.locator('[data-custom-present-open]').click();
@@ -1493,7 +1494,7 @@ test('Helskärm visar skissen, Dela ligger bredvid, katalogen under ⋯', async 
   await page.keyboard.press('Escape');
   await expect(dlg).toHaveCount(0);
   await topbar.getByRole('button', { name: /Mer: ladda ner|More: download/ }).click();
-  await expect(page.getByRole('menuitem', { name: /Ladda ned som JPG|Download as JPG/ })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /Ladda ned JPG|Download JPG/ })).toBeVisible();
   await page.keyboard.press('Escape');
 
   // On a phone the two things the work is for stay on screen (390 px pushed them to x=537).
@@ -1646,9 +1647,10 @@ test('material per del: välj Lack på hälfliken, och AI:n får materialet per 
   await heel.locator('> button').click();
   // Kort custom-material-row-on-the-area: the choice is on the part's card, no need to open Formen.
   await expect(page.locator('[data-custom-zone-card]')).toHaveCount(0);
-  await expect(heel.locator('[data-custom-area-material-hint]')).toHaveCount(0);
   await heel.locator('[data-custom-area-material-select]').selectOption('patent');
-  await expect(heel.locator('[data-custom-area-material-hint]')).toBeVisible();
+  // ux-rond 2026-11-12b: the colour's own shine (0.6) hid the material; choosing one lets the material's shine show.
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))).layers.find((l) => l.id === 'layer-heel').gloss)).toBeUndefined();
+  await expect(heel.locator('[data-custom-area-material-hint]')).toHaveCount(0); // the line lives in the tooltip now
   await heel.locator('> button').click(); // fold it: the row says the material
   await expect(heel.locator('[data-custom-area-material-summary]')).toHaveText(/Lack|Patent/);
   const heelName = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))).zones.find((z) => z.id === 'zone-heel'));

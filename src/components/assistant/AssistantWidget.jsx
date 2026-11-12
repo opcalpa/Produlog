@@ -91,6 +91,10 @@ export default function AssistantWidget() {
   const lang = useLang();
   const navigate = useNavigate();
   const location = useLocation();
+  // ux-rond 2026-11-12b: in the custom studio the round button lay over the panel's last row
+  // ("Skiss"). On a wide screen it sits in the canvas's corner instead, left of the 320 px panel.
+  const inStudio = /\/custom\/?$/.test(location.pathname) && typeof window !== 'undefined' && window.innerWidth >= 768;
+  const fabRight = inStudio ? 338 : 18;
   const isDemo = useDemoMode();
   const showSpotlight = useSpotlightStore((s) => s.show);
   const open = useAssistantStore((s) => s.open);
@@ -911,7 +915,7 @@ export default function AssistantWidget() {
         aria-label={t('assistantTooltip')}
         data-tour="assistant"
         style={{
-          position: 'fixed', right: 18, bottom: fabBottom, zIndex: 90,
+          position: 'fixed', right: fabRight, bottom: fabBottom, zIndex: 90,
           width: 42, height: 42, display: 'flex', alignItems: 'center', justifyContent: 'center',
           background: open ? 'var(--bg-2)' : 'var(--accent)', color: open ? 'var(--accent)' : 'var(--bg)',
           border: open ? '1px solid var(--accent)' : 0, borderRadius: 21, cursor: 'pointer',
@@ -942,7 +946,7 @@ export default function AssistantWidget() {
           onDragLeave={() => setDragOver(false)}
           onDrop={handleDrop}
           style={{
-            position: 'fixed', right: 18, bottom: isMobile ? 'calc(56px + env(safe-area-inset-bottom) + 64px)' : 68, zIndex: 91,
+            position: 'fixed', right: fabRight, bottom: isMobile ? 'calc(56px + env(safe-area-inset-bottom) + 64px)' : 68, zIndex: 91,
             width: PANEL_W, maxWidth: 'calc(100vw - 36px)', height: 460, maxHeight: 'calc(100vh - 120px)',
             display: 'flex', flexDirection: 'column', overflow: 'hidden',
             outline: dragOver ? '2px dashed var(--accent)' : 'none', outlineOffset: -4,

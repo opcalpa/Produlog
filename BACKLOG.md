@@ -422,12 +422,15 @@ created: 2026-11-12
 1 `recipe.sendTo` (fältet "Till", förifyllt med Kunden). 2 "Öppna i mejl" + "Kopiera för mejl" efter publicering (`mailtoHref`/`mailHtml`, bilden via `/share-image/<id>`). 3 Loggan centrerad, "Till X" som liten rad ovanför rubriken. 4 `pageLook`: primärfärg som bakgrund när den är mörk (luminans < 0,05), katalogens `headerFontFamily` som rubrikfont (laddas med `useGoogleFonts`). 5 `from.web` under svarsknappen, klick = `product_click` target `web`. 6 Svar till profilens e-post, annars kontots (`auth.getSession`); raden "Svar går till x · ändra" öppnar profilen. 7 `recipe.sendTitle`, förval `customTitle` (färgord bort via färglexikonet, "×" kunden); dubbelklick i förhandsvisningen fokuserar fältet; og-titel och mejlämne följer rubriken. Fälten överlever ⌘Z. Enhetstest `presentation.test.js`, e2e i try-link + studion. **Inte sett:** mejlknapparna med ett riktigt konto (demot kan inte publicera) och klistringen i Gmail/Outlook: Calle provar vid utskicket till Gustav.
 ---
 id: custom-ux-rond-2026-11-12b-smaskav
-status: todo
+status: doing
 priority: P3
 tags: [custom, studio, ui, ux-rond]
 created: 2026-11-12
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-12 22:37
 ---
 ## Småskav ur ux-ronden 2026-11-12b (samlingskort)
+Rör: CustomStudioPage.jsx, strings.js, example.js, AssistantWidget.jsx, tests/e2e
 
 1. **⋯-menyn klipper sina rader** (bild 26, 27, 28). Mätt: `w-[220px]` fast bredd i `MoreMenu` (CustomStudioPage ~286), raderna bryts inte. I mörkt tema hamnar slutet som ljus text på den vita duken. Gör: `min-w-[220px] w-max max-w-[320px]`, parentesen till `title`. "Open recipe" mörk på mörkt: hypotes att raden är en `label` som inte ärver `text-[var(--fg)]`; läs raden först.
 2. **Materialvalet flyttar inte Glans** (bild 04, 04b). Mätt: reglaget läser `selLayer.gloss ?? FINISH_GLOSS[finish]` (~3029); exempellagren har eget `gloss: 0.6`, så lack syns aldrig i skissen. Gör: när material väljs nollställs `gloss` på delens färglager (ångerbart, ett steg), så lack ger blank skiss. Då kan hjälpraden "The sketch only shows the shine…" flytta till ⓘ.
@@ -443,6 +446,9 @@ created: 2026-11-12
 **Done:** 1–5, 8, 9 byggda och sedda i ljust och mörkt; 6 avgjord av Calle; 7 mätt med en AI-körning; 10 mätt eller struket.
 **End user:** menyn går att läsa, lack ser blank ut direkt, och samma reglage visar samma siffra överallt.
 
+
+### Läge 2026-11-12 (produlog-e6, Opus): 1–5, 7–9 byggda; 6 väntar på Calle; 10 mätt
+1 ⋯-menyn: `min-w-[200px] w-max max-w-[320px]`, raderna kortade (parenteserna bort), "Öppna recept …" fick `text-[var(--fg)]` (mätt: labeln saknade den). Sett i Chrome: 0 klippta rader. 2 Materialval tar bort färglagrets eget `gloss` på delen (ett ångrasteg) så `FINISH_GLOSS` syns i skissen; hjälpraden flyttad till väljarens tooltip. 3 `format={pct}` på Glans och Täckning i panelen. 4 Kaisa-knappen och dess panel ligger 338 px från höger i studion på bred skärm (dukens hörn, inte över panelen). 5 "Skiss"/"Sketch". 7 `exampleRecipe(lang)`: engelska delnamn (Heel tab, Heel counter, Side) i engelskt gränssnitt, går även till AI:n. 8 "Kundens märke satt tillbaka skarpt: AI:n ritade det suddigt." 9 Raden "Formen är läst ✓" struken ("Läs formen igen" bär läget), inget hopp. **6 (temaknappen)** väntar på Calles ja. **10** dubbla "Your shop · goatlane" = Calles webbläsardata (ej sett i ren demo), duken bakom dialogen och platshållarens kontrast: inte åtgärdade, ej sedda som fel efter ombyggnaden. 201 e2e gröna.
 ---
 id: custom-mark-patch-keeps-the-ai-leather
 status: todo

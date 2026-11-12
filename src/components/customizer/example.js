@@ -33,3 +33,19 @@ export const EXAMPLE_RECIPE = {
     { id: 'layer-logo', kind: 'logo', zone: 'zone-side', logo: EXAMPLE_LOGO_ID, x: 430, y: 1030, width: 120, rotation: 0, opacity: 1, contrast: 1.8 },
   ],
 };
+
+/**
+ * ux-rond 2026-11-12b: the parts were Swedish in an English studio. Their names also go to the AI
+ * as the part to change, where the English word is the clearer one. Swedish stays as written above.
+ */
+export const EXAMPLE_PART_NAMES = Object.freeze({
+  en: { 'zone-heel': 'Heel tab', 'zone-back': 'Heel counter', 'zone-side': 'Side' },
+});
+
+/** The example in the studio's language. */
+export function exampleRecipe(lang) {
+  const r = structuredClone(EXAMPLE_RECIPE);
+  const names = EXAMPLE_PART_NAMES[lang];
+  if (names) for (const z of r.zones) if (names[z.id]) z.name = names[z.id];
+  return r;
+}
