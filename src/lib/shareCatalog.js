@@ -203,6 +203,45 @@ export async function publishTryLink({ next = '/', title, password, expiresAt, r
   };
 }
 
+/**
+ * Kort custom-send-is-a-presentation-page: a sales page for ONE picture (the customer of the
+ * customer reads it). The snapshot is only { presentation } — no catalog, nothing to edit. The
+ * picture rides in the row (no storage bucket) and /share-image/<id> serves it for link previews.
+ * `id` given = update that link in place, so a sent link never shows an old version.
+ */
+export async function publishPresentation(presentation, { id: existing, title } = {}) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('not-authenticated');
+  const p = { ...presentation, from: { ...(presentation.from || {}), email: presentation.from?.email || user.email || '' } };
+  const ogTitle = [p.product, p.customer].filter(Boolean).join(p.lang === 'sv' ? ' för ' : ' for ') || title || 'Produlog';
+  if (existing) {
+    const { error } = await supabase.rpc('update_shared_catalog', {
+      p_id: existing, p_title: ogTitle, p_password: null, p_clear_password: false, p_expires_at: null,
+      p_recipient_name: p.customer || null, p_show_powered_by: null, p_og_title: ogTitle,
+      p_og_description: p.message ? p.message.slice(0, 160) : null, p_og_image: null,
+      p_snapshot: { presentation: p },
+    });
+    if (error) throw error;
+    return { id: existing, url: `${window.location.origin}/share/${existing}` };
+  }
+  const id = genShareId(p.from?.brand || useProfileStore.getState().brandName);
+  const { error } = await supabase.rpc('publish_shared_catalog', {
+    p_id: id,
+    p_team_id: getActiveWorkspaceId() || null,
+    p_title: ogTitle,
+    p_snapshot: { presentation: p },
+    p_password: null,
+    p_expires_at: null,
+    p_recipient_name: p.customer || null,
+    p_show_powered_by: true,
+    p_og_title: ogTitle,
+    p_og_description: p.message ? p.message.slice(0, 160) : (p.from?.brand || null),
+    p_og_image: `${window.location.origin}/share-image/${id}`,
+  });
+  if (error) throw error;
+  return { id, url: `${window.location.origin}/share/${id}` };
+}
+
 // Update settings (and optionally re-snapshot) for a link the caller owns.
 export async function updateShareSettings(id, settings = {}, reSnapshot = false) {
   const { error } = await supabase.rpc('update_shared_catalog', {

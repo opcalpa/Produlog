@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import CatalogPage from '../catalog/CatalogPage';
+import PresentationView from './PresentationView';
 import useTableStore from '../../store/useTableStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
@@ -246,6 +247,9 @@ export default function ShareViewer() {
   // just den här katalogen i stället för en ny butiksinläsning (kort
   // share-edit-door-to-try). Ingen ny data: samma rad, adressen /try/<id>.
   const [isTryRow, setIsTryRow] = useState(false);
+  // Kort custom-send-is-a-presentation-page: a row with snapshot.presentation is a sales page for
+  // one picture, not a catalog. Nothing is seeded into the editor stores.
+  const [presentation, setPresentation] = useState(null);
   const [password, setPassword] = useState('');
   const [pwError, setPwError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -279,6 +283,7 @@ export default function ShareViewer() {
         const row = await getSharedCatalog(id, null);
         if (cancelled) return;
         if (!row || !row.snapshot) { setPhase('error'); return; }
+        if (row.snapshot.presentation) { setPresentation(row.snapshot.presentation); setPhase('ready'); return; }
         seedStores(row.snapshot);
         seeded.current = true;
         setIsTryRow(!!row.snapshot.try);
@@ -300,6 +305,7 @@ export default function ShareViewer() {
     try {
       const row = await getSharedCatalog(id, password);
       if (!row || !row.snapshot) { setPwError(true); setSubmitting(false); return; }
+      if (row.snapshot.presentation) { setPresentation(row.snapshot.presentation); setPhase('ready'); return; }
       seedStores(row.snapshot);
       seeded.current = true;
       setIsTryRow(!!row.snapshot.try);
@@ -394,6 +400,15 @@ export default function ShareViewer() {
       : pdf.state === 'error'
         ? 'Could not make the PDF, try again'
         : 'Download PDF';
+  if (presentation) {
+    // Reply = product_click with target 'reply' (the event kinds are fixed by a check constraint;
+    // no migration for a first version). "Made with" = badge_click, as on the catalog page.
+    return (
+      <PresentationView p={presentation} id={id}
+        onReply={() => { try { logShareEvent(id, 'product_click', null, shareSessionKey(id), 'reply'); } catch { /* never block */ } }}
+        onMade={() => { try { logShareEvent(id, 'badge_click', null, shareSessionKey(id)); } catch { /* never block */ } }} />
+    );
+  }
   const scaled = fit.scale < 1;
 
   return (

@@ -33,6 +33,7 @@ import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreeme
 import { maskToPolygon, pickParts, smoothContour, simplifyClosed, partPrompts, partChoices } from '../../lib/customizer/contour';
 import { logosInUse, swapLogo, clubColours } from '../../lib/customizer/club';
 import { kitGroups } from '../../lib/customizer/kitColours';
+import useProfileStore from '../../store/useProfileStore';
 import TryLinkQr from './TryLinkQr';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { webAddress } from '../../lib/customizer/address';
@@ -42,7 +43,9 @@ import { nearestAspect, padToAspect, hexToRgb, restoreMark, markSurface } from '
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
 import { trackActivation, FUNNEL } from '../../lib/activation';
-import { publishTryLink } from '../../lib/shareCatalog';
+import { publishTryLink, publishPresentation, getShareStats } from '../../lib/shareCatalog';
+import PresentationView from '../share/PresentationView';
+import useGuestModal from '../../store/useGuestModal';
 import { imageUrlsOf } from '../table/cellDisplay';
 
 /** The row's product photo: first image cell URL, else its library main image. */
@@ -2597,13 +2600,80 @@ export default function CustomStudioPage() {
 
   // Kort plg-try-link: bara DEN HÄR produktens design följer med, aldrig andra
   // klubbars recept från samma konto. Mottagaren landar i studion med den öppen.
-  const [tryLink, setTryLink] = useState({ state: 'idle', url: '', viewUrl: '', copied: false });
+  const [, setTryLink] = useState({ state: 'idle', url: '', viewUrl: '', copied: false });
   const copyTryLink = async (url) => {
     try { await navigator.clipboard.writeText(url); setTryLink((t) => ({ ...t, copied: true })); } catch { setTryLink((t) => ({ ...t, copied: false })); }
   };
+  // ── Kort custom-send-is-a-presentation-page: Skicka = a sales page for the customer ──
+  // The dialog IS the preview: the same PresentationView the customer gets. One link per design;
+  // a change re-publishes the SAME link, so a sent link never shows an old version.
+  const [send, setSend] = useState(null); // { pick: 'draft'|polishId, draftSrc, message, state, id, url, opens, copied }
+  const SEND_LINKS = 'pl-custom-send-links';
+  const sendLinkOf = (designId) => { try { return JSON.parse(localStorage.getItem(SEND_LINKS) || '{}')[designId] || null; } catch { return null; } };
+  const rememberSendLink = (designId, id) => { try { const m = JSON.parse(localStorage.getItem(SEND_LINKS) || '{}'); m[designId] = id; localStorage.setItem(SEND_LINKS, JSON.stringify(m)); } catch { /* per browser only */ } };
+  const openSend = async () => {
+    trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'dialog' });
+    const linkId = draft.id ? sendLinkOf(draft.id) : null;
+    setSend({ pick: aiVisible && polish ? polish.id : 'draft', draftSrc: '', message: '', state: linkId ? 'sent' : 'idle', id: linkId, url: linkId ? `${window.location.origin}/share/${linkId}` : '', opens: null, copied: false });
+    // Utkast = the design as drawn, without the AI picture on top.
+    const cache = cacheRef.current;
+    if (cache) {
+      const out = await renderDesign(cache, recipe, logoCanvases.current, surfaceRef.current);
+      // canvasOf may be an OffscreenCanvas (no toDataURL): draw it onto a plain canvas.
+      const c = document.createElement('canvas'); c.width = out.width; c.height = out.height;
+      const cx = c.getContext('2d'); cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(canvasOf(out), 0, 0);
+      setSend((x) => (x ? { ...x, draftSrc: c.toDataURL('image/jpeg', 0.9) } : x));
+    }
+    if (linkId) getShareStats(linkId).then((st) => setSend((x) => (x ? { ...x, opens: Number(st?.opens || 0) } : x))).catch(() => {});
+  };
+  const sendPicture = () => {
+    if (!send) return '';
+    if (send.pick === 'draft') return send.draftSrc;
+    const p = polishes.find((q) => q.id === send.pick);
+    return p?.src || p?.thumb || '';
+  };
+  const sendPresentation = (src) => {
+    const prof = useProfileStore.getState();
+    const logo = typeof prof.brandLogo === 'string' && prof.brandLogo.length < 400000 ? prof.brandLogo : '';
+    return {
+      v: 1, lang,
+      images: [{ src }],
+      product: recipe.origin?.name || '',
+      customer: customerName.trim(),
+      message: (send?.message || '').trim().slice(0, 400),
+      from: { brand: (prof.brandName || prof.companyName || '').trim(), logo, email: (prof.email || '').trim() },
+    };
+  };
+  /** The chosen picture at most 2000 px on its longest side, as a JPEG (it rides in the row). */
+  const shrink = (src) => new Promise((resolve) => {
+    const im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', 0.85));
+    };
+    im.onerror = () => resolve('');
+    im.src = src;
+  });
+  const publishSend = async () => {
+    if (isDemo) { useGuestModal.getState().show({ reason: 'save' }); return; }
+    const src = sendPicture(); if (!src) return;
+    setSend((x) => ({ ...x, state: 'busy' }));
+    try {
+      const small = await shrink(src);
+      const { id, url } = await publishPresentation(sendPresentation(small), { id: send.id || undefined });
+      if (draft.id) rememberSendLink(draft.id, id);
+      let copied = false;
+      try { await navigator.clipboard.writeText(url); copied = true; } catch { /* the link stays visible */ }
+      setSend((x) => ({ ...x, state: 'sent', id, url, copied }));
+      trackActivation(FUNNEL.CUSTOM_PRESENTATION_PUBLISHED, { picture: send.pick === 'draft' ? 'draft' : 'ai', message: !!(send.message || '').trim(), update: !!send.id });
+    } catch { setSend((x) => ({ ...x, state: 'failed' })); }
+  };
+
   const makeTryLink = async () => {
     const rowId = recipe.origin?.rowId;
-    if (!rowId) { setTryLink({ state: 'needsRow', url: '', copied: false }); return; }
+    if (!rowId) { setTryLink({ state: 'needsRow', url: '', copied: false }); setStatus(s.tryLinkNeedsRow); return; }
     setTryLink({ state: 'busy', url: '', copied: false });
     try {
       const { photo, ...design } = recipe; // eslint-disable-line no-unused-vars
@@ -2618,7 +2688,8 @@ export default function CustomStudioPage() {
       setTryLink({ state: 'done', url, viewUrl, copied: false });
       trackActivation(FUNNEL.CUSTOM_TRY_LINK, { layers: recipe.layers.length });
       copyTryLink(url);
-    } catch { setTryLink({ state: 'failed', url: '', copied: false }); }
+      setStatus(s.tryLinkDone);
+    } catch { setTryLink({ state: 'failed', url: '', copied: false }); setStatus(s.tryLinkFailed); }
   };
 
   const customerInputRef = useRef(null);
@@ -3115,18 +3186,12 @@ export default function CustomStudioPage() {
                     rare case for Fabian; it stays one click away here and in its own section. */}
                 <span className="block h-px my-1 bg-[var(--line)]" />
                 <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={toCatalog} data-custom-to-catalog>{s.toCatalog}</button>
+                {/* The try link is for someone who should DRAW (a colleague, another brand), never the customer. */}
+                {!isDemo && <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={makeTryLink} data-custom-send-link>{s.tryLinkMenu}</button>}
               </MoreMenu>
             )}
             {recipe.photo && (
-              <MoreMenu label={s.sendTip} text={s.sendBtn} data="data-custom-send-menu">
-                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={() => { trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'copy' }); copyImage(); }}>{s.copyImage}</button>
-                {canShare && <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={() => { trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'share' }); shareImage(); }}>{s.shareImage}</button>}
-                <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={() => { trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'jpg' }); downloadJpg(); }}>{s.downloadJpg}</button>
-                {!isDemo && (
-                  <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" data-custom-send-link
-                    onClick={() => { trackActivation(FUNNEL.CUSTOM_SEND_OPEN, { how: 'link' }); setOpenSecs((o) => ({ ...o, send: true })); setTimeout(() => document.querySelector('[data-custom-send]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60); }}>{s.tryLinkBtn}</button>
-                )}
-              </MoreMenu>
+              <button type="button" className="pl-btn pl-btn-sm pl-btn-line" title={s.sendTip} onClick={openSend} data-custom-send-menu>{s.sendBtn}</button>
             )}
             {recipe.photo && <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" onClick={openPresent} data-custom-present-open>{s.presentBtn}</button>}
           </div>
@@ -3747,39 +3812,72 @@ export default function CustomStudioPage() {
           <div className="pb-4" />
         </Section>
 
-        {!isDemo && (
-          <Section {...sec('send')} title={s.secSend}>
-            <div className="pb-4" data-custom-try-link data-custom-send>
-              <div className="flex items-center gap-1">
-                <button type="button" className="pl-btn pl-btn-sm pl-btn-line flex-1" disabled={!recipe.photo || tryLink.state === 'busy'} onClick={makeTryLink}>
-                  {tryLink.state === 'busy' ? s.tryLinkBusy : s.tryLinkBtn}
-                </button>
-                <Info text={s.tryLinkHint} align="right" />
+      </aside>
+      {/* Kort custom-send-is-a-presentation-page: the send dialog. Left = what the customer gets
+          (the same component as the live page); right = the three choices and ONE button. */}
+      {send && (
+        <div className="fixed inset-0 z-[210] bg-black/60 flex items-center justify-center p-3 sm:p-6" role="dialog" aria-label={s.sendTitle}
+          onMouseDown={(e) => { if (e.target === e.currentTarget) setSend(null); }} onKeyDown={(e) => { if (e.key === 'Escape') setSend(null); }} data-custom-send>
+          <div className="w-full max-w-[1100px] max-h-full overflow-auto rounded-lg bg-[var(--bg)] border border-[var(--line)] shadow-2xl flex flex-col md:flex-row">
+            <div className="md:flex-1 min-w-0 h-[52vh] md:h-[78vh] overflow-auto rounded-t-lg md:rounded-l-lg md:rounded-tr-none" data-custom-send-preview>
+              <PresentationView p={sendPresentation(sendPicture())} preview />
+            </div>
+            <div className="md:w-[300px] shrink-0 p-4 flex flex-col gap-3 text-[12px]">
+              <div className="flex items-center">
+                <p className="font-semibold text-[13px] text-[var(--fg)]">{s.sendTitle}</p>
+                <button type="button" className="ml-auto text-[var(--fg-3)] hover:text-[var(--fg)] px-1" aria-label={s.close} onClick={() => setSend(null)}>✕</button>
               </div>
-              {(tryLink.state === 'needsRow' || tryLink.state === 'failed') && <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{tryLink.state === 'needsRow' ? s.tryLinkNeedsRow : s.tryLinkFailed}</p>}
-              {tryLink.url && (
-                <div className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug">
-                  <p className="mb-1">{tryLink.copied ? s.tryLinkDone : s.tryLinkReady}</p>
-                  <div className="flex gap-2 items-center">
-                    <input readOnly value={tryLink.url} onFocus={(e) => e.target.select()} className="flex-1 min-w-0 text-[11px] px-1.5 py-1 rounded border border-[var(--line)] bg-[var(--bg)]" data-custom-try-url />
-                    <button type="button" className="underline" onClick={() => copyTryLink(tryLink.url)}>{s.tryLinkCopy}</button>
+              {polishes.length > 0 && (
+                <div data-custom-send-pick>
+                  <p className="text-[11px] text-[var(--fg-3)] mb-1">{s.sendPicture}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {polishes.map((p) => (
+                      <button key={p.id} type="button" aria-pressed={send.pick === p.id} data-custom-send-pick-id={p.id}
+                        className={`relative rounded overflow-hidden border-2 ${send.pick === p.id ? 'border-[var(--fg)]' : 'border-transparent opacity-80 hover:opacity-100'}`}
+                        onClick={() => setSend((x) => ({ ...x, pick: p.id }))}>
+                        <img src={p.thumb} alt="" className="block h-10 w-auto" />
+                        <span className="absolute left-0.5 bottom-0.5 text-[10px] leading-none px-1 py-0.5 rounded bg-[var(--bg)] text-[var(--fg)]">{p.n}</span>
+                      </button>
+                    ))}
+                    <button type="button" aria-pressed={send.pick === 'draft'} data-custom-send-pick-id="draft"
+                      className={`px-2 rounded border text-[11px] ${send.pick === 'draft' ? 'border-[var(--fg)] text-[var(--fg)]' : 'border-[var(--line)] text-[var(--fg-2)]'}`}
+                      onClick={() => setSend((x) => ({ ...x, pick: 'draft' }))}>{s.polishShowMine}</button>
                   </div>
-                  {tryLink.viewUrl && (
-                    <>
-                      <p className="mt-2 mb-1">{s.tryLinkView}</p>
-                      <div className="flex gap-2 items-center">
-                        <input readOnly value={tryLink.viewUrl} onFocus={(e) => e.target.select()} className="flex-1 min-w-0 text-[11px] px-1.5 py-1 rounded border border-[var(--line)] bg-[var(--bg)]" data-custom-try-view-url />
-                        <button type="button" className="underline" onClick={() => copyTryLink(tryLink.viewUrl)}>{s.tryLinkCopy}</button>
-                      </div>
-                    </>
-                  )}
-                  <TryLinkQr url={tryLink.url} s={s} />
+                </div>
+              )}
+              {/* The same customer as in Kunden (one field, two places to type it): closing the
+                  dialog to write it lost the message (ui-proffs 2026-11-12). */}
+              <label className="block">
+                <span className="block text-[11px] text-[var(--fg-3)] mb-1">{s.customerName}</span>
+                <input value={customerName} onChange={(e) => { setCustomerName(e.target.value); setSaved(null); }} placeholder={s.customerNamePh} data-custom-send-customer
+                  className="w-full text-[12px] px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
+              </label>
+              <label className="block">
+                <span className="block text-[11px] text-[var(--fg-3)] mb-1">{s.sendMessage}</span>
+                <textarea value={send.message} maxLength={400} rows={4} placeholder={s.sendMessagePh} data-custom-send-message
+                  onChange={(e) => { const v = e.target.value; setSend((x) => ({ ...x, message: v })); }}
+                  className="w-full text-[12px] px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)] resize-none" />
+              </label>
+              <button type="button" className="pl-btn pl-btn-acid w-full" disabled={send.state === 'busy' || !sendPicture()} onClick={publishSend} data-custom-send-publish>
+                {send.state === 'busy' ? s.sendBusy : isDemo ? s.sendSignup : send.id ? s.sendUpdate : s.sendCopy}
+              </button>
+              {send.state === 'failed' && <p className="text-[11px] text-red-500" role="status">{s.sendFailed}</p>}
+              {send.url && send.state !== 'busy' && (
+                <div className="text-[11px] text-[var(--fg-2)] leading-snug" data-custom-send-done>
+                  {send.copied && <p className="mb-1">{s.sendCopied}</p>}
+                  <div className="flex gap-2 items-center">
+                    <input readOnly value={send.url} onFocus={(e) => e.target.select()} className="flex-1 min-w-0 text-[11px] px-1.5 py-1 rounded border border-[var(--line)] bg-[var(--bg-2)]" data-custom-send-url />
+                    <a href={send.url} target="_blank" rel="noopener noreferrer" className="underline shrink-0">{s.sendOpen}</a>
+                  </div>
+                  {send.opens != null && <p className="mt-1 text-[var(--fg-3)]" data-custom-send-opens>{s.sendOpens.replace('{0}', send.opens)}</p>}
+                  {/* At the fair: the contact scans the page with their phone. */}
+                  <TryLinkQr url={send.url} s={s} />
                 </div>
               )}
             </div>
-          </Section>
-        )}
-      </aside>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

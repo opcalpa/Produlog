@@ -125,3 +125,29 @@ test('provlänkens läsrum: ägaren får en rad som öppnar en egen kopia, kunde
   await expect(copy).toHaveURL(/\/demo\/custom\?row=row-try-tour&via=try/, { timeout: 30_000 });
   await copy.close();
 });
+
+// Kort custom-send-is-a-presentation-page (Calle 2026-11-12): the customer of the customer gets a
+// page with the chosen picture, the sender's name, the message and ONE thing to do. Nothing to edit.
+test('säljsidan: bilden, meddelandet och en svarsknapp, ingen dörr till editorn', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ } });
+  const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQBcvHMkAAAAAElFTkSuQmCC';
+  const presentation = { v: 1, lang: 'sv', images: [{ src: PIXEL }], product: 'Tour', customer: 'Djursholms Golfklubb', message: 'Här är skon i klubbens färger.', from: { brand: 'Goatlane', email: 'hello@goatlane.example' } };
+  await page.route(/\/rest\/v1\/rpc\/get_shared_catalog_meta/, (route) => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify([{ row_exists: true, expired: false, has_password: false, title: 'Tour för Djursholms Golfklubb' }]),
+  }));
+  await page.route(/\/rest\/v1\/rpc\/get_shared_catalog$/, (route) => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify([{ snapshot: { presentation }, title: 'Tour', recipient_name: 'Djursholms Golfklubb' }]),
+  }));
+  await page.goto('/share/goatlane-sale123');
+  const view = page.locator('[data-presentation]');
+  await expect(view).toBeVisible({ timeout: 30_000 });
+  await expect(view.locator('[data-presentation-image]')).toHaveAttribute('src', PIXEL);
+  await expect(view.locator('[data-presentation-to]')).toHaveText('Till Djursholms Golfklubb');
+  await expect(view.locator('[data-presentation-message]')).toHaveText('Här är skon i klubbens färger.');
+  const reply = view.locator('[data-presentation-reply]');
+  await expect(reply).toHaveText('Svara Goatlane');
+  await expect(reply).toHaveAttribute('href', /^mailto:hello@goatlane\.example\?subject=Tour%20f%C3%B6r%20Djursholms%20Golfklubb$/);
+  await expect(page.locator('[data-share-owner-door], [data-share-bar], [data-custom-studio]')).toHaveCount(0);
+  await expect(view.locator('[data-presentation-made] a')).toHaveAttribute('href', /getprodulog\.com\/\?ref=share&sid=goatlane-sale123/);
+});

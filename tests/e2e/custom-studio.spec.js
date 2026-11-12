@@ -1363,7 +1363,18 @@ test('Visa för kunden visar skissen i helskärm, Skicka ligger bredvid, katalog
   await page.keyboard.press('Escape');
   await expect(shown).toHaveCount(0);
 
+  // Kort custom-send-is-a-presentation-page: Skicka opens the send dialog with the customer's page
+  // as its preview; the picture as a file sits behind ⋯.
   await topbar.locator('[data-custom-send-menu]').click();
+  const dlg = page.locator('[data-custom-send]');
+  await expect(dlg.locator('[data-custom-send-preview] [data-presentation-image]')).toBeVisible({ timeout: 10_000 });
+  await expect(dlg.locator('[data-presentation-made]')).toContainText(/Gjord med|Made with/);
+  await expect(dlg.locator('[data-custom-send-publish]')).toHaveText(/Registrera dig för att skicka|Sign up to send/); // the demo cannot send
+  await dlg.locator('[data-custom-send-message]').fill('Här är skon i klubbens färger.');
+  await expect(dlg.locator('[data-presentation-message]')).toHaveText('Här är skon i klubbens färger.');
+  await page.keyboard.press('Escape');
+  await expect(dlg).toHaveCount(0);
+  await topbar.getByRole('button', { name: /Mer: ladda ner|More: download/ }).click();
   await expect(page.getByRole('menuitem', { name: /Ladda ned som JPG|Download as JPG/ })).toBeVisible();
   await page.keyboard.press('Escape');
 
