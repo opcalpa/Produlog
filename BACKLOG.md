@@ -168,15 +168,12 @@ created: 2026-11-12
 
 ---
 id: custom-mark-patch-stays-on-its-part
-status: doing
+status: done
 priority: P1
 tags: [custom, studio, ai, polish, fabian]
 created: 2026-11-12
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-12 13:08
 ---
 ## Lappen runt loggan får aldrig korsa en söm (övergången läder → mocka på hälen)
-Rör: src/lib/customizer/paint.js, src/components/customizer/CustomStudioPage.jsx, tests/unit/paint*.test.js
 
 **Calle 2026-11-12** (skärmbild, Djursholm-skon bakifrån, allt rött): "tycker liksom inte övergången från lädret till vänster om loggan till yttersta baksidans mocka detalj blir så bra linje … hur kan vi få sådana avgränsningsbyten att bli snyggare? håller du med?"
 
