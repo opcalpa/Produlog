@@ -326,15 +326,12 @@ Calles iPad-prov (svep); punkt 1 (PresentationView i helskärm) inte byggd
 
 ---
 id: custom-send-is-a-presentation-page
-status: doing
+status: todo
 priority: P1
 tags: [custom, studio, share, plg, traction, fabian, wow]
 created: 2026-11-12
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-12 14:01
 ---
 ## "Skicka till kunden" ska vara en säljsida med bilden, inte en dörr in i editorn
-Rör: src/components/share/*, src/lib/shareCatalog.js, functions/share/*, src/components/customizer/CustomStudioPage.jsx, strings.js, tests/e2e/*
 
 **Calle 2026-11-12:** "syftet med Send to customer är ju att sälja proffsigt, till ex. chef eller inköpare på anrik golfklubb, nu länkar den in till redigerbar Produlog Custom editor?! … vad ska den då visa? själva bilden (i framtiden vridbar 3d modell) eller ett mindre bildbibliotek, kanske något sätt att ta action från deras håll … att det blir tydligt vilken version av bild man skickar, måste kunna se en Preview på vad kunden mottar i sin helhet … Nu öppnas grunddesignen av sko, och inte min specifika AI-putsade bild … Utöver detta vill jag kunna ge en länk till Gustav som låter dem gå in och börja redigera, men viktigast är först att de kan börja skicka till kunder, riktiga high end golfklubbar, och att andra typer av brands kan göra detsamma."
 
@@ -382,6 +379,10 @@ Rör: src/components/share/*, src/lib/shareCatalog.js, functions/share/*, src/co
 - **Tillägg till domen (Fable 2026-11-12, efter Calle: "bra ifall Fabian lika enkelt kan välja själv att bifoga sin önskade putsade bild till eget email eller Whatsapp … sådan standard Send via funktion"):** punkt 7 i domen flyttade bild-som-fil till ⋯; det var fel för just detta. Dialogen är stället där man väljer VILKEN bild, så bilden som fil hör hemma där också. Exakt ändring (Opus): under huvudknappen en tyst rad "eller bara bilden: Dela … · Kopiera · JPG" som gäller den VALDA bilden i dialogen (i dag gäller ⋯-raderna det canvasen visar). "Dela …" = systemets delningsruta (`navigator.share` med filen; finns redan som `shareImage`, visas bara där webbläsaren kan), och när länken är gjord delar samma ruta länken i stället. Raderna under ⋯ står kvar. Fungerar i demot utan konto (ingen länk skapas).
 - **Dela bilden, byggt 2026-11-12 (Opus):** raden "eller bara bilden: Dela … · Kopiera · JPG" under huvudknappen gäller den VALDA bilden; Dela = systemets delningsruta (bara där webbläsaren kan dela filer), och när länken finns delar den länken. Fungerar i demot. e2e: JPG laddas ned ur dialogen.
 - Kvar: Calle skickar Djursholm-skon till Gustav (kräver konto), ux-rond `2026-11-12-kansla-custom-studio-skicka-material.md`. Öppen fråga: sidans språk följer avsändarens studio, inte mottagaren (en svensk avsändare till en amerikansk klubb får svensk sida).
+
+### Läge 2026-11-12
+Calle skickar Djursholm-skon till Gustav; ux-rond pågår
+
 
 ---
 id: custom-make-real-box-earns-every-word
