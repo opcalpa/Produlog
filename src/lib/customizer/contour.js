@@ -250,7 +250,11 @@ export function curveThrough(pts, { corner = 60, steps = 8 } = {}) {
  * favourite is most of the product, `productArea` px).
  */
 export function partChoices(candidates = [], best = 0, w, h, seed, { same = 1.15, max = 0.6, productArea = 0, whole = 0.7 } = {}) {
-  const sorted = candidates.map((c, i) => ({ ...c, fav: i === best })).filter((c) => c.area > 0 && c.area < w * h * max).sort((a, b) => a.area - b.area);
+  // Kort custom-drop-never-whole-product (UX-rond 2026-11-12): a drop on the laces turned the
+  // whole shoe orange. Most of the product is never a part: it is not offered at all, and with
+  // nothing smaller the answer is "no part here".
+  const cap = productArea > 0 ? Math.min(w * h * max, productArea * whole) : w * h * max;
+  const sorted = candidates.map((c, i) => ({ ...c, fav: i === best })).filter((c) => c.area > 0 && c.area <= cap).sort((a, b) => a.area - b.area);
   const out = [];
   for (const c of sorted) {
     const prev = out[out.length - 1];
@@ -258,10 +262,8 @@ export function partChoices(candidates = [], best = 0, w, h, seed, { same = 1.15
     const poly = maskToPolygon(c.mask, w, h, seed ? [seed] : []);
     if (poly.length >= 3) out.push({ poly, area: c.area, fav: c.fav });
   }
-  let index = Math.max(0, out.findIndex((c) => c.fav));
-  // Mätt 2026-11-11 on the white Tour shoe: for a click on the sole the AI's favourite was
-  // the WHOLE shoe. A part is a part: when the favourite is most of the product and a
-  // smaller answer exists, start at the largest one that is not.
-  if (productArea > 0) while (index > 0 && out[index].area > productArea * whole) index--;
+  const fav = out.findIndex((c) => c.fav);
+  // The favourite was too large to be a part: start at the largest part that is offered.
+  let index = fav >= 0 ? fav : Math.max(0, out.length - 1);
   return { polys: out.map((c) => c.poly), index };
 }

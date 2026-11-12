@@ -157,7 +157,8 @@ table[data-style-target]::before,
     -webkit-appearance: none;
     appearance: none;
     height: 4px;
-    background: #e5e7eb;
+    /* The track follows the theme (UX-rond 2026-11-12: invisible on the light studio panel). */
+    background: var(--rule-3, #e5e7eb);
     border-radius: 9999px;
     outline: none;
   }

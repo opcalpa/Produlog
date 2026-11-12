@@ -35,6 +35,7 @@ import { logosInUse, swapLogo, clubColours } from '../../lib/customizer/club';
 import { kitGroups } from '../../lib/customizer/kitColours';
 import TryLinkQr from './TryLinkQr';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
+import { webAddress } from '../../lib/customizer/address';
 import { requestPolish, logoDrift, inkAlpha, inventedMarks, recolouredMask, markAgreement, meanColour, requestParts, productBox, registerBoxes, panelColourMatch, instructedSpill } from '../../lib/customizer/polish';
 import { nearestAspect, padToAspect, hexToRgb, relight } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
@@ -203,7 +204,7 @@ function AddMenu({ label, items, onPick, s, bare = false, button = null }) {
   return (
     <div className={`relative flex items-center gap-2 ${bare ? '' : 'mt-1.5'}`} data-custom-area-add={bare ? undefined : ''} data-custom-new-area={bare ? '' : undefined} onPointerDown={(e) => e.stopPropagation()}>
       {!bare && <span className="text-[11px] text-[var(--fg-3)] truncate">{label}</span>}
-      <button type="button" className={bare ? 'text-[11px] underline text-[var(--fg-2)]' : 'pl-btn pl-btn-sm pl-btn-line ml-auto shrink-0'} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-custom-add-menu={bare ? undefined : ''}>{button || s.addMenu}</button>
+      <button type="button" className={bare ? 'pl-btn pl-btn-sm pl-btn-line shrink-0' : 'pl-btn pl-btn-sm pl-btn-line ml-auto shrink-0'} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-custom-add-menu={bare ? undefined : ''}>{button || s.addMenu}</button>
       {open && (
         <div role="menu" ref={(el) => el?.scrollIntoView({ block: 'nearest' })} className={`absolute right-0 top-full mt-1 z-30 flex flex-col ${bare ? 'w-[230px]' : 'min-w-[140px] whitespace-nowrap'} py-1 rounded border border-[var(--line)] bg-[var(--bg)] shadow-lg`}>
           {items.map(([kind, text, tip]) => (
@@ -216,9 +217,20 @@ function AddMenu({ label, items, onPick, s, bare = false, button = null }) {
   );
 }
 
+/** The eye: one look for "hide" on a layer and on what lies on it (UX-rond 2026-11-12). */
+function Eye({ off, size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
+      <path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z" /><circle cx="10" cy="10" r="2.4" />
+      {off && <path d="M3.5 3.5l13 13" />}
+    </svg>
+  );
+}
+
 const TOOL_ICONS = {
   select: <path d="M5 3l11 7-5 1.2L9 17z" fill="currentColor" />,
-  wand: <><path d="M4 16L13 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /><path d="M14 2.5l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z" fill="currentColor" /></>,
+  // "Klicka på ytan": a sight on a spot (UX-rond 2026-11-12: the slanted wand read as "draw").
+  wand: <><circle cx="10" cy="10" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.5" /><circle cx="10" cy="10" r="1.7" fill="currentColor" /><path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></>,
   poly: <><path d="M3.5 15.5L6 7l8-3.5L16.5 12 9 16.5z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" /><circle cx="6" cy="7" r="1.6" fill="currentColor" /><circle cx="14" cy="3.5" r="1.6" fill="currentColor" /><circle cx="16.5" cy="12" r="1.6" fill="currentColor" /></>,
   paint: <><path d="M15.5 2.5l2 2-8 8-2-2z" fill="currentColor" /><path d="M7 11.5c-2 0-3.5 1.5-3.5 3.5 0 .8-.5 1.5-1.5 1.5 3 1.5 7 .5 7-3z" fill="currentColor" /></>,
   parts: <><path d="M10 2l1.6 3.9L15.5 7.5l-3.9 1.6L10 13l-1.6-3.9L4.5 7.5l3.9-1.6z" fill="currentColor" /><path d="M15.5 12.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="currentColor" /></>,
@@ -316,7 +328,7 @@ function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, 
   const mini = (label, value, onChange, id, { min = 0, format = pct, onReset, onCommit, title } = {}) => (
     <label key={id} className="flex items-center gap-1 text-[11px] text-[var(--fg-3)] pl-1" title={title || `${label} ${format(value)}`} data-custom-bar-slider={id}>
       <span>{label}</span>
-      <input type="range" min={min} max={1} step={0.05} value={value} onChange={(e) => onChange(Number(e.target.value))} onDoubleClick={onReset} onPointerUp={onCommit} className="w-16" />
+      <input type="range" min={min} max={1} step={0.05} value={value} onChange={(e) => onChange(Number(e.target.value))} onDoubleClick={onReset} onPointerUp={onCommit} className={min < 0 ? "w-28" : "w-20"} />
       <span className="tabular-nums w-8 text-right text-[var(--fg-2)]">{format(value)}</span>
     </label>
   );
@@ -376,8 +388,8 @@ function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, 
         }}>⠿</span>
       {alt && (
         <span className="flex items-center gap-0.5" title={s.partAltTip} data-custom-part-alt>
-          <button type="button" className={`${seg} text-[var(--fg-2)] hover:bg-[var(--bg-2)] disabled:opacity-35`} disabled={!alt.smaller} onClick={() => alt.step(-1)} data-custom-part-smaller>{s.partSmaller}</button>
-          <button type="button" className={`${seg} text-[var(--fg-2)] hover:bg-[var(--bg-2)] disabled:opacity-35`} disabled={!alt.larger} onClick={() => alt.step(1)} data-custom-part-larger>{s.partLarger}</button>
+          <button type="button" className={`${seg} border border-[var(--line)] text-[var(--fg-2)] hover:bg-[var(--bg-2)] disabled:opacity-35`} disabled={!alt.smaller} onClick={() => alt.step(-1)} data-custom-part-smaller>{s.partSmaller}</button>
+          <button type="button" className={`${seg} border border-[var(--line)] text-[var(--fg-2)] hover:bg-[var(--bg-2)] disabled:opacity-35`} disabled={!alt.larger} onClick={() => alt.step(1)} data-custom-part-larger>{s.partLarger}</button>
           <span className="w-px h-4 bg-[var(--line)]" />
         </span>
       )}
@@ -589,6 +601,18 @@ export default function CustomStudioPage() {
   const wandClickRef = useRef(null);
   const [tuning, setTuning] = useState(false);
   // Kort custom-customer-kit-from-url: what the customer's site gave, until Fabian picks.
+  const [addrError, setAddrError] = useState(''); // kort custom-kit-address-without-https
+  // Kort custom-messages-where-the-hand-is (UX-rond 2026-11-12): what a drop or a drag says is
+  // shown on the picture, and what the AI picture says in its own section; the row at the top
+  // is the tool's hint.
+  const [canvasNote, setCanvasNote] = useState('');
+  const [polishMsg, setPolishMsg] = useState('');
+  const noteTimer = useRef(null);
+  const noteOnPicture = useCallback((text, ms = 5000) => {
+    clearTimeout(noteTimer.current);
+    setCanvasNote(text || '');
+    if (text && ms) noteTimer.current = setTimeout(() => setCanvasNote(''), ms);
+  }, []);
   const [kit, setKit] = useState(null); // { host, state: 'busy'|'done'|'failed', candidates: [{dataUrl, from}], used: [] }
   // Kort custom-bar-dock: where the user dragged the bar (stage px), remembered per browser; null = the corner.
   const [barPos, setBarPos] = useState(() => { try { return JSON.parse(localStorage.getItem(BAR_POS_KEY)) || null; } catch { return null; } });
@@ -642,6 +666,7 @@ export default function CustomStudioPage() {
   const stepHistory = useCallback((dir) => {
     const res = (dir < 0 ? undoStep : redoStep)(historyRef.current, recipeRef.current);
     if (!res) return;
+    setStatus(''); setCanvasNote('');
     historyRef.current = res.history;
     recipeRef.current = res.recipe;
     setRecipeState(res.recipe);
@@ -1084,7 +1109,7 @@ export default function CustomStudioPage() {
     const at = zoneAtPoint(allZones(recipe).map((z) => ({ id: z.id, mask: cache.zone(z).mask })), W, H, x, y);
     if (!at) {
       const d = origin || {};
-      setStatus(s.logoOffProduct);
+      noteOnPicture(s.logoOffProduct);
       patch((r) => { const l = r.layers.find((q) => q.id === layerId); if (l && d.x != null) { l.x = d.x; l.y = d.y; l.zone = d.zone || zoneId; } return r; }, { key: session, windowMs: Infinity });
       return;
     }
@@ -1500,6 +1525,7 @@ export default function CustomStudioPage() {
    * site. The site reader returns up to four logo suggestions and the site's name;
    * nothing lands on the product until one is clicked (Calle: approve each part).
    */
+  const r0Kit = () => recipeRef.current?.kit;
   const readCustomerSite = async (url) => {
     let host = url;
     try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { /* keep the text */ }
@@ -1512,7 +1538,11 @@ export default function CustomStudioPage() {
       const siteName = data?.domStyles?.siteName || '';
       setKit({ host, siteName, state: res.ok ? 'done' : 'failed', candidates, used: [] });
       const siteColours = (res.ok && data?.domStyles?.siteColours) || [];
-      if (siteColours.length) patch((r) => { r.kit = { ...(r.kit || {}), from: host, siteColours }; delete r.kit.siteEdited; return r; });
+      // UX-rond 2026-11-12: a new club's site does not mix with the last one. Its colours replace
+      // the site group, and a logo group edited for the last club goes back to the logo's own.
+      if (siteColours.length || (r0Kit()?.from && r0Kit().from !== host)) {
+        patch((r) => { const was = r.kit?.from; r.kit = { ...(r.kit || {}), from: host, siteColours }; delete r.kit.siteEdited; if (was !== host) delete r.kit.colours; return r; });
+      }
       trackActivation(FUNNEL.CUSTOM_KIT_READ, { host, logos: candidates.length, ok: res.ok });
     } catch {
       setKit({ host, state: 'failed', candidates: [], used: [] });
@@ -1533,8 +1563,11 @@ export default function CustomStudioPage() {
    * /api/fetch-image when that server forbids it (CORS). Then the same road as an upload.
    */
   const addLogoFromUrl = async (raw) => {
-    const url = String(raw || '').trim();
-    if (!/^https?:\/\/\S+$/i.test(url)) { setStatus(s.urlNotImage); return; }
+    // Kort custom-kit-address-without-https: "dgk.nu" is an address too. The answer to text
+    // that is not one stands under the field (addrError), never in the row at the top.
+    const url = webAddress(raw);
+    if (!url) { setAddrError(s.addrInvalid); return false; }
+    setAddrError('');
     setStatus(s.fetchingImage);
     const asImage = async (res) => { if (!res.ok) throw new Error(String(res.status)); const b = await res.blob(); if (!/^image\//.test(b.type)) throw new Error('not-image'); return b; };
     let blob = null;
@@ -1544,6 +1577,7 @@ export default function CustomStudioPage() {
     }
     const name = decodeURIComponent(new URL(url).pathname.split('/').pop() || 'bild') || 'bild';
     await addLogo(new File([blob], name, { type: blob.type }));
+    return true;
   };
 
   // ⌘V (kort custom-paste-image): a picture or a picture address from the web becomes a
@@ -1592,7 +1626,7 @@ export default function CustomStudioPage() {
     // Kort custom-zone-from-product: or start as the whole product and erase what is not in it
     // (Photoshop's Select Subject + Alt-brush; Calle 2026-11-09).
     const whole = from === 'product';
-    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind: 'paint', combine: true, strokes: [], tolerance: 22, feather: 1, edge: 'seam', ...(whole ? { base: 'product' } : {}) };
+    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind: 'paint', combine: true, strokes: [], tolerance: 22, feather: 1, edge: 'print', ...(whole ? { base: 'product' } : {}) };
     patch((r) => { r.zones.push(z); return r; });
     setSelected({ type: 'zone', id: z.id });
     setBrush((b) => ({ ...b, erase: whole }));
@@ -1678,25 +1712,39 @@ export default function CustomStudioPage() {
     const opts = { color: fill.color, tile: fill.tile, colorB: fill.colorB };
     const hit = drawnZoneAt(x, y);
     if (hit) {
+      // UX-rond 2026-11-12: a drop means "this colour here". The area's top colour (or pattern)
+      // takes it, one undo step; "+ Lägg till" is the way to stack a second one.
+      const top = [...recipeRef.current.layers].reverse().find((l) => l.zone === hit.id && !l.hidden && l.kind === (fill.kind === 'color' ? 'color' : 'pattern'));
+      if (top) {
+        const fresh = buildFill(fill.kind, hit, opts);
+        const fields = fill.kind === 'color' ? { color: fresh.color } : { tile: fresh.tile, colorA: fresh.colorA, colorB: fresh.colorB, logo: fresh.logo, whole: fresh.whole, gap: fresh.gap };
+        patch((r) => { Object.assign(r.layers.find((l) => l.id === top.id), fields); return r; });
+        setOpenArea(hit.id); setSelected({ type: 'layer', id: top.id });
+        noteOnPicture('');
+        trackActivation(FUNNEL.CUSTOM_FILL_ADDED, { kind: fill.kind, drop: 'area', replaced: true });
+        return;
+      }
       const layer = buildFill(fill.kind, hit, opts);
       patch((r) => { r.layers.push(layer); return r; });
       setOpenArea(hit.id); setSelected({ type: 'layer', id: layer.id });
+      noteOnPicture('');
       trackActivation(FUNNEL.CUSTOM_FILL_ADDED, { kind: fill.kind, drop: 'area' });
       return;
     }
-    if (!onProduct(x, y)) { setStatus(s.dropOffProduct); return; }
+    if (!onProduct(x, y)) { noteOnPicture(s.dropOffProduct); return; }
     if (aiBusy) return;
     setAiBusy(true); setStatus(s.dropFinding);
     const t0 = performance.now();
     try {
       const { polys, index } = await partsAtPoint([Math.round(x), Math.round(y)]);
-      if (!polys.length) { setStatus(s.aiNothing); trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'drop' }); return; }
+      if (!polys.length) { setStatus(''); noteOnPicture(s.noPartHere); trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'drop', none: true }); return; }
       const zone = { id: newId('zone'), name: `${s.zone} ${recipeRef.current.zones.length + 1}`, kind: 'poly', combine: true, pts: polys[index], strokes: [], seeds: [], tolerance: 22, feather: 1, edge: 'seam', aiFrom: 'drop' };
       const step = { key: `drop:${zone.id}`, windowMs: Infinity };
       patch((r) => { r.zones.push(zone); return r; }, step);
       const layer = buildFill(fill.kind, zone, opts);
       patch((r) => { r.layers.push(layer); return r; }, step);
-      setPartAlt(polys.length > 1 ? { zoneId: zone.id, polys, index } : null);
+      // Always shown after an AI answer, also with one: two grey buttons say there is no other.
+      setPartAlt({ zoneId: zone.id, polys, index });
       setOpenArea(zone.id); setSelected({ type: 'layer', id: layer.id });
       setOpenSecs((o) => ({ ...o, zones: true }));
       setStatus('');
@@ -1729,7 +1777,7 @@ export default function CustomStudioPage() {
     const t0 = performance.now();
     try {
       const { polys, index } = await partsAtPoint(pt);
-      if (!polys.length) { addSeed(); setStatus(''); return; }
+      if (!polys.length) { setStatus(''); noteOnPicture(s.noPartHere); trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'click', none: true }); return; }
       patch((r) => { const q = r.zones.find((t) => t.id === z.id); if (q) { q.pts = polys[index]; q.aiSeeds = [pt]; q.aiFrom = 'click'; } return r; });
       setPartAlt({ zoneId: z.id, polys, index, at: pt });
       setStatus(polys.length > 1 ? s.clickAgain : '');
@@ -1768,7 +1816,7 @@ export default function CustomStudioPage() {
     const [x, y] = toPhoto(e);
     const { width: W, height: H } = cache.base;
     const at = zoneAtPoint(allZones(recipe).map((z) => ({ id: z.id, mask: cache.zone(z).mask })), W, H, x, y);
-    if (!at) { setStatus(s.logoOffProduct); return; }
+    if (!at) { noteOnPicture(s.logoOffProduct); return; }
     addLayer('logo', at, { logoId: id, at: [x, y] });
   };
   // A slider drag sends many changes: one undo step per control (same key).
@@ -2069,7 +2117,7 @@ export default function CustomStudioPage() {
     if (!c || !cache || polishBusy) return;
     // The latest recipe, not this render's: "Gör den till en riktig produkt" changes it just before.
     const recipe = recipeRef.current;
-    setPolishBusy(true); setStatus(s.polishBusy);
+    setPolishBusy(true); setStatus(s.polishBusy); setPolishMsg('');
     const t0 = performance.now();
     const key = designKeyOf(recipe);
     try {
@@ -2119,7 +2167,7 @@ export default function CustomStudioPage() {
       });
       if (res.error) {
         trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'polish', billing: !!res.billing, ms: Math.round(performance.now() - t0) });
-        setStatus(res.error === 'offline' ? s.polishOffline : res.signup ? res.error : res.billing ? s.polishUnavailable : s.polishFailed);
+        setStatus(''); setPolishMsg(res.error === 'offline' ? s.polishOffline : res.signup ? res.error : res.billing ? s.polishUnavailable : s.polishFailed);
         return;
       }
       const answer = await loadImage(res.image);
@@ -2156,7 +2204,7 @@ export default function CustomStudioPage() {
         }
         if (n > 200 && toPhoto < toDesign * 0.6) {
           trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'polish', returnedPhoto: true, model: res.model, ms: Math.round(performance.now() - t0) });
-          setStatus(s.polishReturnedPhoto);
+          setStatus(''); setPolishMsg(s.polishReturnedPhoto);
           return;
         }
       }
@@ -2278,10 +2326,11 @@ export default function CustomStudioPage() {
       setPickId(n);
       setShowAi(true);
       trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', recolour: recolour.length, exact: recolour.filter((r) => r.edge === 'exact').length, marks: marks.length, warn, agree: marks.length ? Math.min(...marks.map((m) => m.agree)) : null, panelsHeld: panels.filter((p) => !p.kept).length, note: !!polishNote.trim(), invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
-      setStatus(frame ? s.polishFrame : warn ? s.polishCheck : restored ? s.polishMarkKept : '');
+      // The frame note stands in the section with its own button; the rest under the versions.
+      setStatus(''); setPolishMsg(frame ? '' : warn ? s.polishCheck : restored ? s.polishMarkKept : '');
     } catch (e) {
       console.warn('[custom] polish failed', e);
-      setStatus(s.polishFailed);
+      setStatus(''); setPolishMsg(s.polishFailed);
     } finally { setPolishBusy(false); }
   };
 
@@ -2299,7 +2348,9 @@ export default function CustomStudioPage() {
     const t0 = performance.now();
     const r0 = recipeRef.current;
     const used = new Set(r0.layers.filter((l) => !l.hidden).map((l) => l.zone));
-    const sketchy = (z) => used.has(z.id) && !z.aiFrom && (z.kind === 'paint' || (z.kind === 'poly' && !z.curve && (z.pts?.length || 0) <= 12));
+    // Kort custom-drawn-shape-stays-drawn: "Just this shape" is never snapped to the seams
+    // (measured 2026-11-12: Sidan, Printed, went 6 → 26 points and the side turned orange).
+    const sketchy = (z) => used.has(z.id) && !z.aiFrom && z.edge !== 'print' && (z.kind === 'paint' || (z.kind === 'poly' && !z.curve && (z.pts?.length || 0) <= 12));
     const snapped = {};
     let failed = 0;
     try {
@@ -2514,6 +2565,7 @@ export default function CustomStudioPage() {
   const toolZoneRef = useRef(null);
   const pickTool = (kind) => {
     setShapeOnly(null);
+    setStatus('');
     if (kind === 'select') { if (selZone) setOpenArea(selZone.id); setSelected(null); return; }
     // Kort custom-whole-product-correctable: the whole product is corrected with the brush
     // only; another tool in hand starts a new area, as with nothing selected.
@@ -2525,7 +2577,9 @@ export default function CustomStudioPage() {
       if (!selZone) setSelected({ type: 'zone', id: target.id });
       return;
     }
-    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind, combine: true, strokes: [], pts: [], seeds: [], tolerance: 22, feather: 1, edge: kind === 'wand' ? 'print' : 'seam' };
+    // Kort custom-drawn-shape-stays-drawn (UX-rond 2026-11-12): what a hand draws is exact; only
+    // an area the AI found is "the whole part, up to the seam".
+    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind, combine: true, strokes: [], pts: [], seeds: [], tolerance: 22, feather: 1, edge: 'print' };
     toolZoneRef.current = z.id;
     patch((r) => { r.zones.push(z); return r; });
     setSelected({ type: 'zone', id: z.id });
@@ -2808,7 +2862,7 @@ export default function CustomStudioPage() {
             att bryta rad → raden växte → ritytan krympte → ny hjälptext → flimmer. */}
         <div className="h-11 shrink-0 flex items-center gap-2 px-4 border-b border-[var(--line)] text-[12px] whitespace-nowrap overflow-hidden" data-custom-topbar>
           <span className="font-semibold text-[var(--fg)] shrink-0">{s.title}</span>
-          <span className="text-[var(--fg-3)] truncate min-w-0 flex-1" title={status || (busy ? s.rendering : canvasHint)}>{status || (busy ? s.rendering : canvasHint)}</span>
+          <span className="text-[var(--fg-3)] min-w-0 flex-1 whitespace-normal leading-[1.2] line-clamp-2 text-[11.5px]" data-custom-status title={status || (busy ? s.rendering : canvasHint)}>{status || (busy ? s.rendering : canvasHint)}</span>
           <div className="ml-auto shrink-0 flex items-center gap-2">
             <div className="flex items-center gap-0.5" data-custom-history>
               <button type="button" className="pl-btn pl-btn-sm pl-btn-line px-2" title={s.undo} aria-label={s.undo} disabled={!canUndo} onClick={() => stepHistory(-1)} data-custom-undo>↶</button>
@@ -2852,6 +2906,10 @@ export default function CustomStudioPage() {
           style={(spaceHeld || aiBusy || polishBusy) ? { cursor: stageCursor } : undefined}
           data-custom-stage
         >
+          {canvasNote && (
+            <div className="absolute left-1/2 -translate-x-1/2 bottom-4 z-20 max-w-[min(90%,520px)] px-3 py-1.5 rounded-md bg-[var(--fg)] text-[var(--bg)] text-[12px] leading-snug shadow pointer-events-none text-center"
+              role="status" data-custom-canvas-note>{canvasNote}</div>
+          )}
           {recipe.photo && !picking && barAt && (selLayer || (selZone && selZone.kind !== 'product')) && (
             <SelectedBar s={s} at={barPos || BAR_DOCK} layer={selLayer} zone={selZone} swatches={barSwatches}
               setLayer={setLayer} setZone={setZone} onMore={() => setBodyOpen(true)} onShapeCommit={shapeCommit} onMove={moveBar}
@@ -2899,10 +2957,10 @@ export default function CustomStudioPage() {
                   const next = z ? z.id : onProduct(x, y) ? 'part' : 'off';
                   if (next !== dropHint) {
                     setDropHint(next);
-                    setStatus(z ? s.dropHere.replace('{0}', z.name) : next === 'part' ? s.dropFindsPart : s.dropOffProduct);
+                    noteOnPicture(z ? s.dropHere.replace('{0}', z.name) : next === 'part' ? s.dropFindsPart : s.dropOffProduct, 0);
                   }
                 }}
-                onDragLeave={() => { if (dropHint) { setDropHint(null); setStatus(''); } }}
+                onDragLeave={() => { if (dropHint) { setDropHint(null); noteOnPicture(''); } }}
                 onDrop={onLibraryDrop}
                 className="max-w-full max-h-[calc(100vh-140px)] w-auto h-auto bg-white shadow"
                 style={{ cursor: stageCursor, touchAction: 'none', ...(stageH ? { maxHeight: stageH } : {}) }}
@@ -2940,12 +2998,22 @@ export default function CustomStudioPage() {
       </div>
 
       {/* Panel */}
-      <aside className="w-full md:w-[320px] shrink-0 border-l border-[var(--line)] overflow-y-auto px-4 bg-[var(--bg)]" data-custom-panel
+      {/* pb-20: the round assistant button sits over the panel's bottom right (UX-rond 2026-11-12). */}
+      <aside className="w-full md:w-[320px] shrink-0 border-l border-[var(--line)] overflow-y-auto px-4 pb-20 bg-[var(--bg)]" data-custom-panel
         onPointerEnter={() => setHandOff(true)} onPointerLeave={() => { setHandOff(false); setTuning(false); }}
         onInput={(e) => { if (e.target?.type === 'range' && e.target.closest('[data-custom-zone-card]')) setTuning(true); }}>
         {/* Kort custom-inspector-follows-selection: the panel says what the hand holds,
             as a path one can walk up (Keynote, Figma). Esc goes one step up. */}
-        {(selLayer || selZone) && (() => {
+        {/* UX-rond 2026-11-12: the row stays when nothing is selected, so the panel never jumps
+            under the mouse (two misclicks in the round). */}
+        {(() => {
+          if (!selLayer && !selZone) {
+            return (
+              <nav className="sticky top-0 z-10 -mx-4 px-4 py-2 flex items-center gap-1 text-[12px] bg-[var(--bg)] border-b border-[var(--line)]" aria-label={s.crumbLabel} data-custom-crumb data-custom-crumb-empty>
+                <span className="text-[var(--fg)] font-medium">{s.crumbAll}</span>
+              </nav>
+            );
+          }
           const area = zoneById(recipe, selZone?.id || selLayer?.zone);
           const areaName = area?.id === PRODUCT_ZONE.id ? s.productArea : area?.name;
           return (
@@ -3024,11 +3092,14 @@ export default function CustomStudioPage() {
               {s.uploadLogo}
               <input ref={logoInputRef} type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" className="hidden" onChange={(e) => { if (e.target.files[0]) addLogo(e.target.files[0]); e.target.value = ''; }} />
             </label>
-            <input type="url" placeholder={s.imageUrlPh} aria-label={s.imageUrlPh} data-custom-image-url data-custom-kit-url disabled={!recipe.photo || kit?.state === 'busy'}
+            <input type="text" inputMode="url" autoCapitalize="off" spellCheck={false} placeholder={s.imageUrlPh} aria-label={s.imageUrlPh} data-custom-image-url data-custom-kit-url disabled={!recipe.photo || kit?.state === 'busy'}
               onPaste={(e) => { const t = e.clipboardData.getData('text/plain').trim(); if (/^https?:\/\//i.test(t)) { e.preventDefault(); e.currentTarget.value = ''; addLogoFromUrl(t); } }}
-              onKeyDown={(e) => { if (e.key === 'Enter') { addLogoFromUrl(e.currentTarget.value); e.currentTarget.value = ''; } }}
-              className="flex-1 min-w-0 text-[12px] px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
+              onChange={() => { if (addrError) setAddrError(''); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { const el = e.currentTarget; if (webAddress(el.value)) { addLogoFromUrl(el.value); el.value = ''; } else addLogoFromUrl(el.value); } }}
+              aria-invalid={addrError ? true : undefined} aria-describedby={addrError ? 'custom-addr-error' : undefined}
+              className={`flex-1 min-w-0 text-[12px] px-2 py-1 rounded border bg-[var(--bg)] text-[var(--fg)] ${addrError ? 'border-[var(--bad)]' : 'border-[var(--line)]'}`} />
           </div>
+          {addrError && <p id="custom-addr-error" role="alert" className="mt-1 text-[11px] leading-snug text-[var(--bad)]" data-custom-addr-error>{addrError}</p>}
           {kit && (
             <div className="mt-2 text-[11px] text-[var(--fg-2)] leading-snug" data-custom-kit data-custom-kit-state={kit.state}>
               {kit.state === 'busy' && <Working label={s.kitReading.replace('{0}', kit.host)} />}
@@ -3079,7 +3150,6 @@ export default function CustomStudioPage() {
                           }) : <span className="text-[10px] text-[var(--fg-3)]">{s.libraryUnused}</span>}
                         </div>
                       </div>
-                      <div className="flex gap-1 shrink-0">{(recipe.logos[id].palette || []).slice(0, 3).map((c) => <span key={c} className="w-3 h-3 rounded-full border border-[var(--line)]" style={{ background: c }} />)}</div>
                       {!uses.length && <button type="button" className="text-[var(--fg-3)] hover:text-red-500 px-1" title={s.libraryRemove} aria-label={s.libraryRemove} onClick={() => patch((r) => { const { [id]: _gone, ...rest } = r.logos; r.logos = rest; return r; })} data-custom-library-remove>×</button>}
                     </div>
                   </div>
@@ -3092,6 +3162,8 @@ export default function CustomStudioPage() {
             <div className="mt-2 flex flex-col gap-1.5 text-[11px] text-[var(--fg-2)]">
               <div className="flex items-center gap-2" data-custom-kit-colours>
                 <span className="w-16 shrink-0">{s.kitColours}</span>
+                {/* UX-rond 2026-11-12: the two groups say where they come from. */}
+                {kitG.logo.length > 0 && <span className="text-[10px] text-[var(--fg-3)] shrink-0" data-custom-kit-group="logo">{s.kitFromLogo}</span>}
                 {kitG.logo.map((c) => (
                   <span key={c} className="relative group">
                     <button type="button" onClick={() => paintWith(c)} title={`${c} · ${s.kitColourTip} ${s.dragTip}`} aria-label={c} data-custom-kit-colour={c}
@@ -3109,6 +3181,7 @@ export default function CustomStudioPage() {
                 {kitG.site.length > 0 && (
                   <span className="flex items-center gap-2" data-custom-kit-site title={s.kitSiteTip.replace('{0}', recipe.kit?.from || '')}>
                     <span className="w-px h-5 bg-[var(--line)]" />
+                    <span className="text-[10px] text-[var(--fg-3)] shrink-0 max-w-[70px] truncate" data-custom-kit-group="site">{recipe.kit?.from || s.kitFromSite}</span>
                     {kitG.site.map((c) => (
                   <span key={c} className="relative group">
                     <button type="button" onClick={() => paintWith(c)} title={`${c} · ${s.kitColourTip} ${s.dragTip}`} aria-label={c} data-custom-kit-colour={c}
@@ -3133,8 +3206,7 @@ export default function CustomStudioPage() {
               )}
                 {recipe.zones.length > 0 && clubPalette(recipe).length > 0 && (
                 <button type="button" className="mt-1 flex items-center gap-2 text-[11px] text-left text-[var(--fg-2)] hover:text-[var(--fg-1)]" onClick={giveClubColours} title={s.clubColoursTip} data-custom-club-colours>
-                  <span>{s.clubColoursBtn}</span>
-                  <span className="flex gap-0.5">{clubPalette(recipe).slice(0, 4).map((c) => <span key={c} className="w-3 h-3 rounded-full border border-[var(--line)]" style={{ background: c }} />)}</span>
+                  <span className="underline decoration-[var(--line)] underline-offset-2">{s.clubColoursBtn}</span>
                 </button>
               )}
             </div>
@@ -3180,10 +3252,7 @@ export default function CustomStudioPage() {
                     <div className={`absolute right-1 top-1 ${areaHidden(fills) ? '' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'}`}>
                       <button type="button" onClick={() => toggleAreaHidden(z.id)} title={areaHidden(fills) ? s.showArea : s.hideArea} aria-label={areaHidden(fills) ? s.showArea : s.hideArea} aria-pressed={areaHidden(fills)}
                         className="w-6 h-6 inline-flex items-center justify-center rounded text-[var(--fg-2)] hover:text-[var(--fg)] hover:bg-[var(--bg-3)]" data-custom-area-eye>
-                        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
-                          <path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z" /><circle cx="10" cy="10" r="2.4" />
-                          {areaHidden(fills) && <path d="M3.5 3.5l13 13" />}
-                        </svg>
+                        <Eye off={areaHidden(fills)} />
                       </button>
                     </div>
                   )}
@@ -3204,7 +3273,7 @@ export default function CustomStudioPage() {
                                 <button type="button" title={s.up} className="text-[11px] px-1 text-[var(--fg-3)]" disabled={i === 0} onClick={() => moveInArea(l.id, 1)}>↑</button>
                                 <button type="button" title={s.down} className="text-[11px] px-1 text-[var(--fg-3)]" disabled={i === arr.length - 1} onClick={() => moveInArea(l.id, -1)}>↓</button>
                                 <button type="button" title={s.copyLayer} aria-label={s.copyLayer} className="text-[11px] px-1 text-[var(--fg-3)]" onClick={() => duplicateLayer(l.id)} data-custom-layer-copy>⧉</button>
-                                <button type="button" title={l.hidden ? s.showLayer : s.hideLayer} className="text-[11px] px-1 text-[var(--fg-3)] w-9 text-right" onClick={() => setLayer(l.id, { hidden: !l.hidden })}>{l.hidden ? s.showWord : s.hideWord}</button>
+                                <button type="button" title={l.hidden ? s.showLayer : s.hideLayer} aria-label={l.hidden ? s.showLayer : s.hideLayer} aria-pressed={!!l.hidden} className="w-6 h-6 inline-flex items-center justify-center rounded text-[var(--fg-3)] hover:text-[var(--fg)] hover:bg-[var(--bg-3)]" onClick={() => setLayer(l.id, { hidden: !l.hidden })} data-custom-fill-eye><Eye off={!!l.hidden} size={14} /></button>
                                 <button type="button" title={s.removeLayer} aria-label={s.removeLayer} className="text-[12px] px-1 text-[var(--fg-3)] hover:text-red-500" onClick={() => removeLayer(l.id)} data-custom-layer-remove>✕</button>
                               </div>
                               {selLayer?.id === l.id && bodyOpen && <div data-custom-inspector>{layerEditor}</div>}
@@ -3262,6 +3331,22 @@ export default function CustomStudioPage() {
                           </select>
                         : <><span className="text-[var(--fg-2)]">{s.materials[material] || s.materials['']}</span><span>·</span><button type="button" className="underline hover:text-[var(--fg)]" onClick={() => setMaterialOpen(true)}>{s.change}</button></>}
                     </div>
+                    {(() => {
+                      // Kort custom-drawn-shape-stays-drawn: before the run, which coloured areas the AI
+                      // fills out to the seam. A click selects the area so its edge is one click away.
+                      const coloured = new Set(recipe.layers.filter((l) => l.kind === 'color' && !l.hidden).map((l) => l.zone));
+                      const fill = recipe.zones.filter((z) => coloured.has(z.id) && z.edge !== 'print');
+                      if (!fill.length) return null;
+                      return (
+                        <div className="mt-1 text-[11px] text-[var(--fg-3)] leading-snug" data-custom-fills-out={fill.length}>
+                          {s.fillsOut}{' '}
+                          {fill.map((z, i) => (
+                            <span key={z.id}>{i ? ', ' : ''}<button type="button" className="underline text-[var(--fg-2)] hover:text-[var(--fg)]" data-custom-fills-out-zone={z.id}
+                              onClick={() => { setSelected({ type: 'zone', id: z.id }); setOpenArea(z.id); }}>{z.name || s.zone}</button></span>
+                          ))}
+                        </div>
+                      );
+                    })()}
                     {noteOpen && (
                       <div className="mt-1.5" data-custom-polish-note>
                         <input value={polishNote} onChange={(e) => setPolishNote(e.target.value)} maxLength={200} autoFocus
@@ -3299,17 +3384,20 @@ export default function CustomStudioPage() {
               )}
               {/* Kort custom-polish-keep-history skiva 1: an edit after the finish hid the AI
                   picture without a word. Say so, and offer the way back as one undoable step. */}
+              {polishMsg && !polishBusy && (
+                <p className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug" role="status" data-custom-polish-msg>{polishMsg}</p>
+              )}
               {polish && polish.key !== designKey && polish.recipe && !polishBusy && !realBusy && (
                 <div className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug" data-custom-polish-stale>
                   <p>{s.polishStale}</p>
                   <button type="button" className="underline text-[var(--fg-3)]" data-custom-polish-restore
-                    onClick={() => { const r = polish.recipe; patch(() => structuredClone(r)); setShowAi(true); setStatus(s.polishRestored); }}>{s.polishRestore}</button>
+                    onClick={() => { const r = polish.recipe; patch(() => structuredClone(r)); setShowAi(true); setPolishMsg(s.polishRestored); }}>{s.polishRestore}</button>
                 </div>
               )}
               {polish && polish.key === designKey && !polishOk && !polish.forced && (
                 <div className="mt-1.5 text-[11px] text-[var(--fg-2)] leading-snug">
                   <p>{s.polishFrame}</p>
-                  <button type="button" className="underline text-[var(--fg-3)]" onClick={() => { const id = polish.id; setPolishes((list) => list.map((p) => (p.id === id ? { ...p, forced: true } : p))); setShowAi(true); }}>{s.polishShowAnyway}</button>
+                  <button type="button" className="pl-btn pl-btn-sm pl-btn-line mt-1" data-custom-polish-show-anyway onClick={() => { const id = polish.id; setPolishes((list) => list.map((p) => (p.id === id ? { ...p, forced: true } : p))); setShowAi(true); }}>{s.polishShowAnyway}</button>
                 </div>
               )}
             </div>

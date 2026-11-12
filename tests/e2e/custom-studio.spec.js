@@ -470,7 +470,8 @@ test('klicka på loggan i bilden och dra: den flyttas utan att raden valts förs
   const [fx, fy] = await toScreen(800, 1700);
   await page.mouse.move(dx, dy); await page.mouse.down(); await page.mouse.move(fx, fy, { steps: 8 }); await page.mouse.up();
   await expect.poll(async () => (await stored()).layers.find((l) => l.id === 'layer-logo').y).toBeLessThan(900);
-  await expect(page.locator('[data-custom-topbar]')).toContainText(/bara på produkten|only shows on the product/);
+  // Kort custom-messages-where-the-hand-is: the answer stands on the picture, where the hand let go.
+  await expect(page.locator('[data-custom-canvas-note]')).toContainText(/bara på produkten|only shows on the product/);
   // Panelen visar den under Hela produkten.
   await expect(page.locator('[data-custom-area="zone-product"]')).toBeVisible();
 
@@ -689,7 +690,7 @@ test('AI-svaret visas rakt: panelerna är AI:ns, en liten logga läggs tillbaka,
   await page.getByRole('button', { name: /^(Gör den riktig|Make it real)/ }).click();
   await page.locator('[data-custom-make-real]').click();
   await expect(page.locator('[data-custom-polish-toggle]')).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText(/Kolla loggan och färgerna|Check the logo and colours/)).toBeVisible();
+  await expect(page.locator('[data-custom-polish-msg]')).toContainText(/Kolla loggan och färgerna|Check the logo and colours/);
 
   // Canvasen = AI:ns (registrerade) svar, pixel för pixel; långt från vår design.
   const diff = await page.evaluate(async () => {
@@ -839,7 +840,8 @@ test('ytans form: Rundare och Större / mindre ändrar bilden, dubbelklick tillb
   await expect(card).toBeVisible();
 
   // Första vyn i kortet: AI · Rundare · Större / mindre · Kanten (hopfälld) · Klar · ⋯.
-  await expect(card.locator('[data-custom-edge-row]')).toContainText(/Under söm|Under seam/);
+  // The example's heel is a part up to its seam (kort custom-drawn-shape-stays-drawn names it so).
+  await expect(card.locator('[data-custom-edge-row] summary')).toContainText(/Hela delen|Whole part/);
   await expect(card.locator('[data-custom-zone-edge]')).toBeHidden();
   await expect(card.locator('[data-custom-smooth-edge]')).toHaveCount(0); // engångsknapparna bor bakom ⋯
 
@@ -926,12 +928,21 @@ test('kundens webbadress: förslag på loggan, klick lägger den på, färger oc
   await name.fill('');
   const before = await page.evaluate(() => document.querySelectorAll('[data-custom-library-item]').length);
   const url = panel.locator('[data-custom-kit-url]');
-  await url.fill('https://www.dgk.example/');
+  // Kort custom-kit-address-without-https (UX-rond 2026-11-12): text that is not an address
+  // keeps its text and says so under the field; an address is written the way it is said.
+  await url.fill('Djursholms GK');
+  await url.press('Enter');
+  await expect(panel.locator('[data-custom-addr-error]')).toBeVisible();
+  await expect(url).toHaveValue('Djursholms GK');
+  await expect(page.locator('[data-custom-status]')).not.toContainText('https://');
+  await url.fill('www.dgk.example');
+  await expect(panel.locator('[data-custom-addr-error]')).toHaveCount(0);
   await url.press('Enter');
 
   const kit = panel.locator('[data-custom-kit]');
   await expect(kit.locator('[data-custom-kit-candidate]')).toHaveCount(2, { timeout: 15_000 });
-  expect(asked).toEqual({ url: 'https://www.dgk.example/', kit: true });
+  expect(asked).toEqual({ url: 'https://www.dgk.example', kit: true });
+  await expect(url).toHaveValue('');
   await expect(kit).toContainText('dgk.example');
   // Nothing lands before a click (Calle: approve each part).
   expect(await page.evaluate(() => document.querySelectorAll('[data-custom-library-item]').length)).toBe(before);
@@ -1053,6 +1064,13 @@ test('dra en färg från Kunden: på en ritad yta hamnar den där, på en oritad
   await dropAt({ kind: 'color', color: '#c8102e' }, 700, 1020);
   await expect.poll(async () => (await rec()).layers.some((l) => l.kind === 'color' && l.zone === 'zone-side' && l.color === '#c8102e')).toBe(true);
   expect((await rec()).zones).toHaveLength(3);
+  // UX-rond 2026-11-12: a second colour on the same area replaces the first, it does not stack.
+  const sideColours = async () => (await rec()).layers.filter((l) => l.kind === 'color' && l.zone === 'zone-side').length;
+  const n0 = await sideColours();
+  await dropAt({ kind: 'color', color: '#2b6cb0' }, 700, 1020);
+  await expect.poll(async () => (await rec()).layers.some((l) => l.zone === 'zone-side' && l.color === '#2b6cb0')).toBe(true);
+  expect(await sideColours()).toBe(n0);
+  expect((await rec()).layers.some((l) => l.color === '#c8102e')).toBe(false);
 
   // 2. On the toe, where nothing is drawn: the AI's part becomes a new area with the colour on it.
   await dropAt({ kind: 'color', color: '#00856f' }, 1300, 1130);
@@ -1082,6 +1100,14 @@ test('dra en färg från Kunden: på en ritad yta hamnar den där, på en oritad
   await undo.click(); // the drop
   await expect.poll(async () => (await rec()).zones.length).toBe(3);
   expect((await rec()).layers.some((l) => l.color === '#00856f')).toBe(false);
+
+  // 6. Kort custom-drop-never-whole-product: no part the AI can offer (only the whole product, or
+  // nothing): nothing changes, and the row says to draw it by hand.
+  await page.evaluate(() => { window.__produlogSegmentAt = async (pt, W, H) => ({ mask: new Uint8Array(W * H), candidates: [], best: 0, width: W, height: H }); });
+  await dropAt({ kind: 'color', color: '#abcdef' }, 1300, 1130);
+  await expect(page.locator('[data-custom-canvas-note]')).toContainText(/Rita den själv|Draw it yourself/);
+  expect((await rec()).zones).toHaveLength(3);
+  expect((await rec()).layers.some((l) => l.color === '#abcdef')).toBe(false);
 });
 
 // Kort custom-click-finds-part: with "Klicka på ytan" in hand, a click on a new area asks the
@@ -1125,4 +1151,61 @@ test('Klicka på ytan: AI:n hittar delen, ett klick till på samma ställe ger n
   const [tx, ty] = await toScreen(900, 1050);
   await page.mouse.click(tx, ty);
   await expect.poll(async () => ((await rec()).zones[3].seeds || []).length).toBe(1);
+});
+
+// Kort custom-drawn-shape-stays-drawn (UX-rond 2026-11-12): a small area drawn by hand turned the
+// whole side orange in the AI picture. A hand-drawn area is exact: the realness pass does not snap
+// it to the seams, and the AI is told to paint only that shape. The panel says before the run
+// which areas the AI fills out to the seam.
+test('en handritad yta förblir exakt i AI-bilden, och raden före körningen säger vilka ytor som fylls ut', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  let sent = null;
+  await page.route(/functions\/v1\/custom-polish/, async (route) => {
+    sent = JSON.parse(route.request().postData() || '{}');
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ image: sent.originalBase64, model: 'mock' }) });
+  });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+
+  // The example's areas are AI-found (no SAM in the test); one small area drawn by hand, coloured.
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.endsWith('pl-custom-studio-v1'));
+    const r = JSON.parse(localStorage.getItem(k));
+    const g = document.createElement('canvas'); g.width = 8; g.height = 8;
+    const ctx = g.getContext('2d'); ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, 8, 8);
+    r.zones.forEach((z) => { z.aiFrom = 'make-real'; });
+    r.surface = { ...(r.surface || {}), depth: g.toDataURL('image/png') };
+    const colour = r.layers.find((l) => l.kind === 'color');
+    r.zones.push({ id: 'zone-hand', name: 'Area 9', kind: 'poly', combine: true, pts: [[600, 900], [760, 900], [760, 960], [600, 960]], strokes: [], seeds: [], tolerance: 22, feather: 1, edge: 'print' });
+    r.layers.push({ ...colour, id: 'layer-hand', zone: 'zone-hand', color: '#e8501e', hidden: false });
+    localStorage.setItem(k, JSON.stringify(r));
+  });
+  await page.reload();
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+
+  await page.getByRole('button', { name: /^(Gör den riktig|Make it real)/ }).click();
+  const fills = page.locator('[data-custom-fills-out]');
+  await expect(page.locator('[data-custom-fills-out-zone="zone-hand"]')).toHaveCount(0);
+  if (await fills.count()) await expect(fills).toContainText(/fram till sömmen|up to the seam/);
+
+  await page.locator('[data-custom-make-real]').click();
+  await expect.poll(() => sent, { timeout: 30_000 }).not.toBeNull();
+  const hand = (sent.recolour || []).find((r) => r.hex === '#e8501e');
+  expect(hand).toMatchObject({ edge: 'exact' });
+  // The realness pass left the drawn shape as it was drawn.
+  const pts = await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.endsWith('pl-custom-studio-v1'));
+    return JSON.parse(localStorage.getItem(k)).zones.find((z) => z.id === 'zone-hand')?.pts?.length;
+  });
+  expect(pts).toBe(4);
 });

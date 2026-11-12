@@ -100,12 +100,19 @@ Rapporten och 29 skärmbilder: Drive `CoworkLoops/produlog/outbox/2026-11-12-rap
 
 ---
 id: custom-drawn-shape-stays-drawn
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ai, polish, ux]
 created: 2026-11-12
 ---
 ## En yta man ritat för hand blir hela delen i AI-bilden: slutbilden visar inte det man lade dit
+
+### Läge 2026-11-12: byggt (Opus). Orsaken var två saker, båda mätta.
+- **Ny orsak, viktigare än prompten:** "Gör den till en riktig produkt" snäppte först varje handritad kontur med högst 12 punkter till sömmarna (`makeReal` → `sketchy` → `snapPolyOf`), oavsett kant. Det är därför "Sidan" (Tryckt) gick från 6 till 26 punkter och den lilla ytan blev hela sidan. Nu snäpps bara ytor som står på "Hela delen".
+- Handritade ytor (Rita konturen, pensel, Börja med hela produkten) föds med kanten `print`. AI-hittade ytor behåller `seam`.
+- Kantvalen heter utfallet: kort "Bara formen" / "Hela delen", långt "Bara den här formen, skarp kant" / "Hela delen, fram till sömmen".
+- AI-sektionen visar före körningen "AI:n fyller ut hela delen, fram till sömmen, för: Hälflik, Hälkappa bak", och ett klick markerar ytan.
+- e2e: en handritad yta skickas som `edge: 'exact'` och behåller sina 4 punkter genom körningen. Inte provat med riktig AI.
 
 **Sett 2026-11-12 (UX-rond, två AI-körningar av två):** en liten rundad orange yta mitt på skons sida (cirka 150×60 px) och en randig tåhätta. Efter "Make it a real product" var hela sidan orange från häl till tåhätta, i körning 2 även remsan mellan sidan och tåhättan. Bilder: `t7-fore-ai.jpg` mot `t7-ai2-helvy.jpg`. Fabians dom: han börjar gärna här men skickar inte skissen.
 
@@ -123,12 +130,18 @@ created: 2026-11-12
 
 ---
 id: custom-drop-never-whole-product
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ai, dnd, ux]
 created: 2026-11-12
 ---
 ## Ett släpp eller klick som AI:n inte hittar en del för färgar hela skon
+
+### Läge 2026-11-12: byggt (Opus).
+- `partChoices` erbjuder aldrig ett svar över 70 % av produkten. Var favoriten för stor börjar valet på den största delen som erbjuds; finns ingen blir svaret tomt.
+- Tomt svar på ett släpp eller klick: inget ändras, och bilden säger "Hittade ingen del här. Rita den själv med Rita konturen." Klickverktyget lägger inte längre en färgklick-punkt i det läget.
+- Mindre del · Större del visas efter varje AI-svar, också med ett enda (båda grå), och har ram som knappar.
+- Sulans taggiga kant är inte undersökt (hypotesen står kvar nedan).
 
 **Sett 2026-11-12:** färgpricken släppt på snörena gav hela skon i orange, och raden "Mindre del · Större del" visades inte alls, så det fanns ingen väg tillbaka utom ångra. Andra försöket gav plösens flik, sedan hela plösen, sedan hela skon; snörena kom aldrig. Sulan gav två tredjedelar av sulan med taggig överkant, och "Större del" hoppade direkt till hela skon (`t2-snoren-hela-skon.png`, `t2-sula-forsta-svar.png`, `t2-sula-larger-hela-skon.jpg`).
 
@@ -147,12 +160,17 @@ created: 2026-11-12
 
 ---
 id: custom-kit-address-without-https
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, kit, ux]
 created: 2026-11-12
 ---
 ## "dgk.nu" i Kunden-fältet avvisas: adressen måste börja med https://
+
+### Läge 2026-11-12: byggt (Opus).
+- `webAddress()` (`src/lib/customizer/address.js`, enhetstestad): "dgk.nu" och "www.x.se/sida" får https:// framför; text som inte är en adress ger "".
+- Fältet töms bara när adressen godtas. Felet står under fältet i rött ("Skriv den som du säger den, till exempel dgk.nu"), inte i raden högst upp. Platshållaren kortad till "Kundens webbadress eller en bild".
+- e2e: "Djursholms GK" + Enter ger felet och texten står kvar; "www.dgk.example" läses som https://www.dgk.example.
 
 **Sett 2026-11-12:** "dgk.nu" och "ullnagolf.se" tömde fältet, och felet stod avklippt i raden högst upp, långt från fältet: "That is not a picture address. It should start with https://". Med "https://dgk.nu" fungerade allt. Calle fick dessutom rådet av Claude att skriva just "dgk.nu".
 
@@ -169,12 +187,17 @@ created: 2026-11-12
 
 ---
 id: custom-messages-where-the-hand-is
-status: todo
+status: done
 priority: P2
 tags: [custom, studio, ui, ux]
 created: 2026-11-12
 ---
 ## Raden högst upp bär alla besked, klipps vid 35 tecken och står kvar med gammal text
+
+### Läge 2026-11-12: byggt (Opus).
+- Det ett släpp eller drag säger ("Släpp här: hamnar på …", "Släpp på produkten", "Hittade ingen del här", loggan utanför produkten) står i en ruta längst ned på bilden och försvinner efter 5 s eller vid nästa drag.
+- Det AI-bilden säger (kolla loggan, kundens märke är ditt eget, fel, AI-bilden tillbaka) står i AI-sektionen under versionerna. "Visa AI-versionen ändå" är en knapp direkt under sin förklaring.
+- Raden högst upp bryts på två rader i stället för att klippas, och töms vid verktygsbyte och ångra.
 
 **Sett 2026-11-12:** tre av rondens allvarliga fynd blev värre av samma rad. Adressfelet stod där i stället för vid fältet. AI-varningen klipptes: "Check the logo and colours: the AI may have changed them. Hold the picture to see the original, or t…". Beskedet att kundens märke lagts tillbaka sågs aldrig. "Drop here: it lands on Hälflik." stod kvar efter ångra, och "Click the same spot again for a larger…" stod kvar efter verktygsbyte. Första AI-svaret doldes med "The AI cropped the picture differently, so we show your version" medan länken "Show the AI version anyway" låg långt ned i panelen.
 
@@ -188,12 +211,24 @@ created: 2026-11-12
 
 ---
 id: custom-studio-ui-pass-2026-11-12
-status: todo
+status: done
 priority: P2
 tags: [custom, studio, ui]
 created: 2026-11-12
 ---
 ## Studions yta: nio skav från UX-ronden, mätta mot Apple/Canva-nivån
+
+### Läge 2026-11-12: byggt (Opus), alla nio.
+1. **Orsaken var större än kortet:** `--line` användes i studion (och på demosidan) men var aldrig definierad, så alla ramar föll tillbaka på textfärgen. Nu `--line: var(--rule-2)` i båda teman. Reglagens spår följer temat (`--rule-3`, gäller alla reglage i appen).
+2. Panelen har 80 px luft i botten under assistentknappen.
+3. Raden "Allt › …" står kvar även när inget är markerat, så panelen hoppar inte.
+4. Färgerna i Kunden: en rad med grupperna märkta "Loggan" och sajtens namn. Prickarna vid filnamnet och efter "Färglägg ytorna i loggans färger" är borta.
+5. En ny klubbsajt ersätter sajtgruppen, och en loggrupp man ändrat för förra klubben går tillbaka till loggans egna färger.
+6. "Klicka på ytan" har ett sikte som ikon i stället för det sneda strecket.
+7. Ett öga per fyllning i stället för texten "Dölj". "+ Ny yta" har samma knappform som "+ Lägg till".
+8. **Mätt:** Större stoppades av varje annan yta, också den man ritat ovanpå. Nu räknas en yta som täcker mer än halva formen inte som granne (enhetstest). Reglagen vid bilden är längre.
+9. Ett släpp på en yta som redan har en färg byter färgen i stället för att lägga en till; mönster likadant.
+- Inte gjort: 390 px bredd är oprövad, och tooltipen på verktygen är inte mätt med riktig mus.
 
 Bilder: `ui-morkt-helvy.jpg`, `ui-ljust-formreglage.jpg`, `ui-morkt-lagerlista.png`, `t5-knapp-skymmer-reglage.png`, `t5-storre-plus100.png`.
 

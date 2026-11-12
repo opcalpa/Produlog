@@ -20,11 +20,15 @@ describe('partChoices', () => {
     expect(polys).toHaveLength(1);
     expect(index).toBe(0);
   });
-  it('a favourite that is most of the product gives way to the next smaller part', () => {
+  it('most of the product is never offered: the favourite gives way to the largest smaller part', () => {
     const cands = [box(15), box(30), box(60)];
     const { polys, index } = partChoices(cands, 2, W, H, [100, 100], { productArea: cands[2].area * 1.1 });
-    expect(polys).toHaveLength(3);
+    expect(polys).toHaveLength(2); // kort custom-drop-never-whole-product: "Större del" stops before the whole shoe
     expect(index).toBe(1);
+  });
+  it('only the whole product found gives nothing (the laces, UX-rond 2026-11-12)', () => {
+    const whole = box(60);
+    expect(partChoices([whole], 0, W, H, [100, 100], { productArea: whole.area * 1.05 }).polys).toEqual([]);
   });
   it('nothing found gives nothing', () => {
     expect(partChoices([{ mask: new Uint8Array(W * H), area: 0, score: 0 }], 0, W, H).polys).toEqual([]);

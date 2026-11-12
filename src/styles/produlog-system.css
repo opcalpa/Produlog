@@ -37,6 +37,10 @@
   --rule:    #26262d;
   --rule-2:  #3a3a45;
   --rule-3:  #4a4a55;
+  /* --line was used by the custom studio and the demo page but never defined, so their borders
+     fell back to the text colour (UX-rond 2026-11-12: layer cards without a frame in dark mode).
+     It follows the rules of whichever theme is on. */
+  --line:    var(--rule-2);
 
   /* Accent */
   --accent:    #d4ed1f;

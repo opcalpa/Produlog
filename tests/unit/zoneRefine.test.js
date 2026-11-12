@@ -50,6 +50,12 @@ describe('refineMask', () => {
     expect(out[75 * W + 200]).toBe(255); // and up to the product's edge
     expect(out[68 * W + 200]).toBe(0); // but not past it
   });
+  it('a patch drawn on another area grows within it (UX-rond 2026-11-12: +100 did nothing)', () => {
+    const patch = polygonMask(W, H, [[170, 130], [230, 130], [230, 170], [170, 170]]);
+    const side = polygonMask(W, H, [[40, 60], [360, 60], [360, 240], [40, 240]]);
+    const out = refineMask(patch, W, H, { grow: 1 }, { others: [side] });
+    expect(maskArea(out)).toBeGreaterThan(area(patch) * 1.2);
+  });
 });
 
 describe('zoneMask with the sliders', () => {

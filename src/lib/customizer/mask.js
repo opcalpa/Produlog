@@ -389,13 +389,25 @@ export function refineMask(mask, w, h, { round = 0, grow = 0 } = {}, { product =
   const cw = x1 - x0; const ch = y1 - y0;
   const at = (x, y) => (y0 + y) * w + x0 + x;
   const crop = new Uint8Array(cw * ch);
+  // An area drawn ON another (a patch on the side panel) is not held back by it: a neighbour is
+  // one that covers less than half of this shape. Mätt 2026-11-12 (UX-rond): a patch inside
+  // "Sidan" could not grow at all, since every pixel around it was Sidan's.
+  let own = 0;
+  const cover = others.map(() => 0);
+  for (let y = 0; y < ch; y++) {
+    for (let x = 0; x < cw; x++) {
+      const p = at(x, y);
+      if (out[p]) { own++; others.forEach((o, k) => { if (o[p] > 127) cover[k]++; }); }
+    }
+  }
+  const nbrs = others.filter((_, k) => cover[k] < own * 0.5);
   // Where the line may go: inside the product, outside the neighbours.
   const open = new Uint8Array(cw * ch);
   for (let y = 0; y < ch; y++) {
     for (let x = 0; x < cw; x++) {
       const p = at(x, y); const q = y * cw + x;
       crop[q] = out[p];
-      open[q] = (!product || product[p] > 127) && !others.some((o) => o[p] > 127) ? 1 : 0;
+      open[q] = (!product || product[p] > 127) && !nbrs.some((o) => o[p] > 127) ? 1 : 0;
     }
   }
   let cur = crop;
