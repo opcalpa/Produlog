@@ -105,6 +105,13 @@ created: 2026-11-12
 ---
 ## Ett klick på ett gammalt AI-förslag skriver över designen man arbetar med
 
+### Förenkling 2026-11-12 (Calle: "är väl ok ifall AI-versionerna sparas endast som icke redigerbar bild? ifall det gör det enklare") — JA, den gäller före domen nedan
+- En AI-version är **en bild och inget mer**: bilden, en liten tumnagel, klockslag och en nyckel som säger om den gjordes av den nuvarande designen. Designen bakom bilden sparas inte längre (`p.recipe` tas bort).
+- **Punkt 3 och 4 nedan utgår.** Det finns ingen knapp "Gå tillbaka till den versionen" och inget byte av design från remsan, alltså ingen väg kvar som kan skriva över arbetet. Raden under en äldre bild säger bara: "Gjord av en tidigare version av designen."
+- Den som vill spara ett läge att gå tillbaka till använder Kopiera (en egen skiss i Mina skisser). `polishRestore` ("Tillbaka till AI-bilden") tas bort av samma skäl.
+- Kvar att bygga: punkt 1, 2 och 6. Sparandet i punkt 6 blir enklare: bara bilder, ingen design.
+
+
 **Calle 2026-11-12 (skärmbild: röd sko, AI-förslag 2 och 1, "My version"):** "jag gjorde massa ändringar på designen nu, la till en custom instruktion för AI, och det låg några AI-förslag sedan tidigare, och då hoppades min design över … jag kommer inte tillbaka till den längre, utan bara från ursprungligt AI-förslag och de layers som fanns då?! … viktigast är att allra senaste modifikationen med layers och dess egenskaper alltid finns kvar, nu tappade jag den."
 
 **Mätt i koden:** klick på en ruta i remsan med AI-förslag kör `patch(() => structuredClone(p.recipe))` när förslaget gjordes av en äldre design (`CustomStudioPage.jsx`, `data-custom-polish-pick`, kort `custom-polish-keep-history` skiva 2: "the design it was made from comes with it"). Hela designen byts alltså mot den gamla, utan fråga och utan besked. "Min version" visar sedan den gamla designen, eftersom den nu ÄR designen. Bytet är ett ångra-steg (⌘Z, högst HISTORY_LIMIT steg, bara tills sidan laddas om), men utkastet sparas över efter 0,8 s, så efter en omladdning är den nya designen borta. Det här är ett fel i den domen, inte ett handhavandefel.
