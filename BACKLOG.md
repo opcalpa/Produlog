@@ -167,6 +167,19 @@ created: 2026-11-12
 **End user:** blev formen fel trycker du Rita om och börjar om. Vill du inte ha lagret alls trycker du på papperskorgen på dess rad.
 
 ---
+id: custom-seam-transition-reflection
+status: todo
+priority: P2
+tags: [custom, studio, ai, polish, reflektion, fabian]
+created: 2026-11-12
+---
+## Reflektion (Fable): övergången mellan två material blir en ful linje
+
+**Calle 2026-11-12** (skärmbild, Djursholm-skon, röd ovandel): "tycker liksom inte övergången från lädret till vänster om loggan till yttersta baksidans mocka detalj blir så bra linje, vet inte hur vi kan få sådana avgränsningsbyten att bli snyggare? håller du med?"
+
+Öppen designfråga, inget bygge förrän omdömesmodellen dömt. Att väga: är det vår ritade ytgräns (polygonkant/fjädring i `paint.js`) eller AI:ns tolkning av sömmen; ska en gräns mot en söm snäppa till sömmen (Kant = Söm), och ska AI:n få "en riktig söm här" som instruktion. Hör ihop med `custom-area-material` (material per del gör sömmarna fler).
+
+---
 id: custom-area-material
 status: todo
 priority: P2
@@ -191,6 +204,9 @@ created: 2026-11-12
 5. **Den gamla inställningen byter namn** till "Produkten är av:" så att de två inte blandas ihop.
 
 **Mät först (eval-grinden):** innan något byggs i gränssnittet, kör Tour-skon tre gånger med tåhättan som lack via fältet "Säg något eget till AI:n" och tre gånger med mocka. Bedöm: byter bara tåhättan material, står färgen kvar, ser lacken ut som lack. Faller det (hela skon blir blank, eller ingenting händer) ska kortet göras om till en prompt-undersökning i stället för ett gränssnitt. Kostnad: sex AI-körningar.
+
+**Mätt 2026-11-12 (Opus, sex körningar, Nano Banana Pro via `evals/custom-real/bakeoff.mjs`, fall `shots/tour-material/`, promptar `prompts/material-toe-{patent,suede}.txt`):** fotot som bild 1 och EN rad som namnger delen och materialet ("toe cap … glossy patent leather: high gloss, sharp crisp reflections, no grain; keep its white colour; the rest keeps its grained matte leather"). Lack 3/3: bara tåhättan blev blank lack, sömmen och resten av lädret kvar. Mocka 3/3: bara tåhättan blev mocka. Grinden är passerad, kortet byggs som gränssnitt (punkt 1–5).
+Varför Calles egen prövning i studion föll (samma dag, "hade svårt att få samma snygga cap toe i glossy … trots benämning i Custom prompt"): studions prompt säger att varje färgad del ska vara "samma material, infärgat", och den egna raden kommer sist och krockar med den. Fixen är punkt 4: materialet per del i `recolourList`, och "samma material" gäller bara delar utan materialbyte.
 
 **Grindar:** PLG (yta: lagerkortet; gest: ett val; mätning: `custom_area_material {material}`).
 **Done:** tåhättan på Tour-skon blir lack i AI-bilden i minst två av tre körningar, resten av skon behåller sitt läder.
