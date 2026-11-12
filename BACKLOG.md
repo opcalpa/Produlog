@@ -287,6 +287,13 @@ created: 2026-11-12
 **Done:** Calle ser ingen kant runt loggan på Djursholm-skon i 2K.
 **End user:** loggan är skarp och läsbar, och lädret runt den är AI-bildens eget hela vägen in till bokstäverna.
 
+### Läge 2026-11-12 (produlog-e6, Opus): byggt, väntar på Calles körning
+Punkt 1–2 byggda i `restoreMark`: räckvidden är rund (`distanceToInk`, chamfer-avstånd), full inom halva räckvidden och tonas över yttre halvan; varje pixel utanför vårt bläck behålls som AI:ns när den liknar AI:ns läder i ringen utanför (Lab: a/b + 0,25·L, `keepBelow` 10, mjukt till 20), annars vårt läder med ringens färg och AI:ns korn. `within` gäller som förut. Punkt 3 fanns redan: `window.__produlogLastPolish.answer` (AI:ns råa svar) och `.ours`. Enhetstest: kornigt AI-läder + större AI-märke → utanför AI-märket exakt AI:ns pixlar (fyrkantens hörn ingår), AI-märket borta, vårt bläck kvar; glipan mellan två ytor kommer inte igenom ens utan `within`. Kvar: Calles nästa körning på Djursholm-skon; ses kanten fortfarande, läs `answer` (hypotesen om AI:ns egen lapp).
+
+### Läge 2026-11-12
+Calles nästa körning på Djursholm-skon avgör; ses kanten, läs __produlogLastPolish.answer
+
+
 ---
 id: custom-present-steps-through-pictures
 status: todo
