@@ -196,7 +196,7 @@ Mätt (syntetiskt, `restoreMark` med en 2 px omålad glipa 26 px från loggans m
 
 ---
 id: custom-polish-default-without-prompt-reflection
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ai, polish, reflektion, fabian, ux]
 created: 2026-11-12
@@ -212,6 +212,76 @@ created: 2026-11-12
 **Hypotes (ej mätt):** standardprompten (`recolourPrompt`) är en RETUSCH-instruktion ("keep EVERYTHING else exactly", "recolour ONLY these parts"), Calles är en FÖRVANDLINGS-instruktion ("make shoe realistic … natural crossings"). Modellen gör det den blir tillsagd.
 
 **Frågor att döma:** (1) Ska standarden själv vara "gör den verklig" med delarna som underlag, i stället för retusch? Vad förlorar vi (märket, utsnittet, färgerna: allt grindarna skyddade)? (2) Guidad fråga vs smart standard: vilka 2–3 frågor fungerar för alla produkter (sko, väska, plagg, mugg), och var i flödet (före AI-knappen, på delen, efter första svaret som "vad ska bli bättre?")? (3) Ska AI:n själv föreslå material per del (custom-parts ser redan material) så användaren bara säger ja? (4) Mätning: samma design, A = dagens standard, B = förvandlingsprompt med samma delar, C = Calles prompt; domaren parvis.
+
+### Dom 2026-11-12 (produlog-e6, Fable): ingen ska behöva skriva en prompt, och ingen behöver det. Felet är att valet är gömt.
+
+**Mätt (fyra riktiga körningar, 0,60 USD, Nano Banana Pro 2K, n=1 per variant):** `evals/custom-real/default-vs-note.mjs` fångar studions ÄKTA anrop (exempelskon, en grovt handritad tåhätta med vinröd färg och Material = Lack, hälfliken Material = Mocka, tom egen prompt) och kör varianter. Bilderna: `evals/custom-real/shots/tour-default/crop-{A,B,C,D}.png`.
+
+| Variant | Tåhättan | Resten |
+|---|---|---|
+| A = exakt det studion skickar i dag, UTAN egen prompt | blank lack, riktig tåhätteform med söm (inte min polygon) | orört, loggan intakt |
+| B = alla delar "hela delen" | som A | som A |
+| C = A + Calles egen rad | som A | **sämre: hela hälkappan blev navy och loggans ring åts upp** |
+| D = A + en regel om "bygg delen som en riktig panel" | som A | som A |
+
+**Slutsatser:**
+1. **Standardvägen fungerar när materialet är valt.** Hypotesen på kortet (retusch mot förvandling) föll: A är lika bra som C på tåhättan och bättre på resten. Standardprompten ska INTE skrivas om till "gör skon verklig"; den fria raden kostade en omfärgad hälkappa och en skadad logga i enda körningen.
+2. **Calles "värdelösa" körning 13.31 saknade med största sannolikhet materialvalet** (obekräftat: han svarade inte på frågan, och körningen gick i hans webbläsare). Bilden visar exakt det studion gör för färg utan material: platt mörkröd yta. Skälet är att raden Material ligger inne i "Formen" (ytans formkort, hopfällt, tre klick ner). Originaldomen sa "en rad i lagerkortet, över fyllningarna"; bygget (d08ef3a) lade den på fel ställe. En förmåga utan upptäckt finns inte (PLG-grinden).
+3. **Ingen guide med frågor.** Den guidade processen ÄR delarna: varje del säger sin färg och sitt material, och AI:n får det som en rad per del. Det är universellt (sko, väska, plagg, mugg) eftersom delarna är produktens egna. Det som saknas är att användaren SER vad AI:n kommer att få veta, före klicket.
+4. **Den egna raden står kvar** som den är (sist, bakom ⋯), för det verktyget inte kan uttrycka. Den är inte vägen till ett bra resultat.
+
+**Två byggkort (Opus), i ordning:** `custom-material-row-on-the-area` (P1) och `custom-ai-brief-before-the-click` (P1). Senare, inget kort än: AI:n föreslår material per del (edge `custom-parts` returnerar redan `material` per del) så raden säger "Som fotot (läder)" och ett byte är ett val.
+
+---
+id: custom-material-row-on-the-area
+status: todo
+priority: P1
+tags: [custom, studio, ai, material, plg, fabian]
+created: 2026-11-12
+---
+## Material syns på delen, bredvid färgen (inte inne i Formen)
+
+**Mätt i koden:** raden `data-custom-area-material` ligger i `zoneEditor` (`CustomStudioPage.jsx`, formkortet), som bara visas när man öppnat delen OCH klickat "Formen". Calle hittade den inte i sin egen körning 2026-11-12 (se domen på `custom-polish-default-without-prompt-reflection`).
+
+**Exakt fix:**
+1. Flytta raden (flytta, kopiera inte: en mekanism per betydelse) till delens kort, FÖRST i `data-custom-area-fills`, före fyllningarna: "Material · Som fotot ▾" (samma `select`, samma `data-custom-area-material-select`, samma händelse). Synlig så fort delen är öppen. Ta bort den ur `zoneEditor`.
+2. Delens hopfällda rad visar materialet när det är valt: "Tåhätta · Lack" (samma plats som dagens sammanfattning), så det syns utan att öppna.
+3. Raden under valet står kvar ("Skissen visar bara glansen …") men bara när ett material är valt.
+4. Hela produkten får INTE raden (där finns "Produkten är av" under AI-knappen); `recolourList` slutar läsa `productZone.finish`.
+5. Material betyder alltid hela delen: en del med `finish` skickas som `edge: 'part'` även när Kant = Bara formen (ett materialbyte är en panel, inte ett tryck). Mätt: modellen löste krocken själv i A, men prompten ska inte säga två saker.
+6. e2e: uppdatera `material per del` (valet görs på delens kort utan att öppna Formen); enhetstest för punkt 5 i `recolourList`.
+
+**Grindar:** PLG (yta: delens kort; gest: ett val; tillstånd: delen öppen; mätning: `produlog_custom_area_material`, finns). Mät före done: antal klick från öppen studio till valt material (i dag 4: Lager → delen → Formen → välj; mål 3).
+**End user:** öppna en del, välj material direkt under namnet. Du behöver inte leta.
+
+---
+id: custom-ai-brief-before-the-click
+status: todo
+priority: P1
+tags: [custom, studio, ai, polish, ux, fabian]
+created: 2026-11-12
+---
+## Före AI-klicket: en rad per del som säger vad AI:n får veta
+
+**Calle 2026-11-12:** "vill liksom inte kräva av användarna att de ska vara promptmasters … då måste väl verktyget känna till vad jag menar för material osv på cap toe?" Dom: verktyget vet det redan (delarna), men visar det inte. Se `custom-polish-default-without-prompt-reflection`.
+
+**Exakt fix:** i sektionen Gör den riktig, direkt över knappen, ERSÄTTER raden `data-custom-fills-out` ("AI:n fyller ut hela delen, fram till sömmen, för: …") med en lista, en rad per del som går till AI:n (samma källa som anropet: `recolourList(recipe, colours)`, så listan kan aldrig säga något annat än det som skickas):
+
+    Det här gör AI:n:
+    ● Tåhätta · vinröd · Lack
+    ● Hälflik · navy · Mocka
+    ● Sidan · röd · som fotot
+
+- Färgpricken är delens färg; "som fotot" när inget material är valt, och det ordet är klickbart: klick = öppnar delens materialval (kortet ovan). Klick på namnet = öppnar delen.
+- En del med numrerat namn ("Yta 3") visas som "Yta 3 · döp den" (klick = byt namn), eftersom namnet är det AI:n får veta.
+- Kant = Bara formen visas som "· bara formen"; annars inget (hela delen är standard).
+- Ingen del med färg eller material: raden säger "Lägg en färg eller välj ett material på en del först" och knappen står kvar som i dag.
+- Högst sex rader, sedan "+ N till" (anropet tar åtta).
+- Händelse: `produlog_custom_ai_brief_click {what: 'material'|'name'|'area'}`.
+
+**Grindar:** WOW-grinden rör inte (inte en förstavy). ui-proffs: raderna säger vad som händer, inga interna ord ("recolour", "edge"). Mät före done: reglage och ord i sektionen före och efter (spec `custom-studio-verktygs-ux-2026-11-09.md`); listan ersätter en rad, lägger inte till en.
+**Done:** e2e: en del med färg + Lack och en med bara färg ger två rader med rätt ord, och klick på "som fotot" öppnar delens materialval.
+**End user:** innan du trycker på AI-knappen ser du i klartext vad den kommer att göra med varje del, och kan rätta det med ett klick. Du skriver aldrig en prompt.
 
 ---
 id: custom-area-material
