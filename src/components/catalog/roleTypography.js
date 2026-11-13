@@ -29,6 +29,16 @@ import { vectorShadow } from '../../utils/vectorShadow';
 // samma kod-väg, ingen avrundning, ingen calc(). Det är avsiktligt: 26
 // anropsställen och tre testsviter asserterar px-strängar.
 const clampScale = (v) => Math.min(2, Math.max(0.5, Number(v) || 1));
+// Kort catalog-text-size-global: the same scale reaches the texts OUTSIDE the product card
+// too (column headers, category headers, ToC/About/Collection). Only the scale, never
+// `cardTextUniform` ("one size" is a product-text idea). 1 = untouched.
+export function docTextScale(ds = {}) {
+  return ds.cardTextScale == null ? 1 : clampScale(ds.cardTextScale);
+}
+export function scaledPx(ds, base) {
+  const k = docTextScale(ds);
+  return k === 1 ? `${base}px` : `${Math.round(base * k)}px`;
+}
 
 export function cardTextSizePx(ds, base) {
   const scale = ds.cardTextScale == null ? 1 : clampScale(ds.cardTextScale);
@@ -162,7 +172,7 @@ export function eyebrowStyle(ds) {
 export function columnHeaderStyle(ds) {
   return {
     fontFamily: ds.columnHeaderFontFamily || ds.headerFontFamily || ds.fontFamily,
-    fontSize: `${ds.columnHeaderFontSize || ds.headerFontSize || ds.fontSize}px`,
+    fontSize: scaledPx(ds, ds.columnHeaderFontSize || ds.headerFontSize || ds.fontSize),
     fontWeight: ds.columnHeaderFontWeight || (ds.headerBold === false ? 'normal' : 'bold'),
     color: ds.columnHeaderColor || undefined,
   };

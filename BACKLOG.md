@@ -96,12 +96,20 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 
 ---
 id: catalog-text-size-global
-status: todo
+status: doing
 priority: P1
 tags: [inspector, typography, ui-proffs, disconnected-control]
 created: 2026-11-13
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-13 11:37
 ---
 ## Textstorlek för hela katalogen: en skala som når alla texter, och kontrollen som fanns men doldes i tabellen
+Rör: src/components/catalog/inspector/elementBodies.jsx, src/components/catalog/EditorInspector.jsx, src/components/catalog/DocumentStylePanel.jsx, src/lib/pageTextStyle.js, src/components/catalog/roleTypography.js, src/components/catalog/CategoryHeader.jsx
+
+### Läge 2026-11-13 (Opus): (a) och (b) byggda lokalt, ej pushade; (c) väntar.
+- (a) Villkoret som dolde gruppen i tabellen borta; gruppen (nu "Produkttexter") ligger överst på Produktsidor · alla.
+- (b) `Textstorlek` överst i Format på Hela katalogen (`TextScaleRow.jsx`, samma nyckel `cardTextScale`); skalan når sidtexter (`pageTextStyle`), kategorirubriker, kolumnrubriker och tabellens bas. Mätt i Chrome på Maja: 120 % → produktnamn 10→12, sidtitel 44→53, kolumnrubrik 22→26. Den gamla "Text size" i Format (sidhuvud/sidfot/sidnummer) heter nu "Sidhuvud & nr".
+- (c) Px-fälten Brödtext/Rubriker → Typografi-listan är inte byggt: listan är en hoppa-lista, och att göra den redigerbar är ett eget beslut efter Calles provning.
 
 **Calle 2026-11-13 (skärmbilder: Goatlane i tabelläget, Produktsidor · alla):** "ifall jag vill ändra katalog text storlek för alla kolumner som är aktiva i katalogen, hur gör jag? … i inspectorn kan jag ju välja Whole catalog nivå, men där ändrar jag bara header footer etc font size … klickar jag mig in till Product page nivå … hittar där inte ngn text size inställning? … snabbt ställa in en för global text, och sedan klicka markera enskilda och ändra dom enskilt"
 

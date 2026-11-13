@@ -4,7 +4,7 @@ import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { pickTextColor, luminance, ensureReadable } from '../../utils/contrast';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, cellElementId, cardElementId, nameElementId, columnHeaderElementId, categoryElementId, ROLE } from '../../lib/catalogOverrides';
-import { nameStyle, metaStyle, priceStyle, columnHeaderStyle } from './roleTypography';
+import { nameStyle, metaStyle, priceStyle, columnHeaderStyle, scaledPx } from './roleTypography';
 import ColorChips, { parseColors } from './ColorChips';
 import { resolveImageRoleColumns, resolveImageRoleColumnPositions } from '../../lib/imageRoleColumns';
 import useFieldDrag from './useFieldDrag';
@@ -207,7 +207,7 @@ const PreviewTable = forwardRef(function PreviewTable(
   const groupBg = ds.groupHeaderBg || pageBg;
   const tableStyle = {
     fontFamily: ds.fontFamily,
-    fontSize: ds.fontSize ? `${ds.fontSize}px` : undefined,
+    fontSize: ds.fontSize ? scaledPx(ds, ds.fontSize) : undefined,
     borderColor: ds.borderColor,
     backgroundColor: pageBg,
   };
@@ -217,7 +217,7 @@ const PreviewTable = forwardRef(function PreviewTable(
   // illegible — the guard falls back to a readable pick instead.
   const thStyle = {
     fontFamily: ds.headerFontFamily,
-    fontSize: ds.headerFontSize ? `${ds.headerFontSize}px` : undefined,
+    fontSize: ds.headerFontSize ? scaledPx(ds, ds.headerFontSize) : undefined,
     fontWeight: ds.headerBold === false ? 'normal' : 'bold',
     backgroundColor: headerBg,
     color: ensureReadable(ds.headerColor, headerBg),

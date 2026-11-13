@@ -1,10 +1,12 @@
 import { ChromeToggle, ChromeSlider } from './panelControls';
+import { useT } from '../../i18n/useI18n';
 
 /* Page-chrome on/off toggles only. The DETAIL styling (position, format,
    offset, layout, height, colour, rule) lives in the right Inspector — select
    the header, footer or page number on the page to edit it there. This keeps
    the left menu to "what's on the page", per the WHAT-vs-HOW split. */
 export default function MasterElementsPanel({ documentStyles, onDocumentStyleChange }) {
+  const t = useT();
   const ds = documentStyles || {};
   const anyOn = ds.showHeader || ds.showFooter || ds.showPageNumbers;
 
@@ -18,7 +20,7 @@ export default function MasterElementsPanel({ documentStyles, onDocumentStyleCha
         onChange={(v) => onDocumentStyleChange({ showFooter: v })} />
 
       {anyOn && (
-        <ChromeSlider label="Text size" value={ds.pageElementFontSize ?? 9} min={6} max={16}
+        <ChromeSlider label={t('chromeTextSize')} value={ds.pageElementFontSize ?? 9} min={6} max={16}
           onChange={(v) => onDocumentStyleChange({ pageElementFontSize: v })} />
       )}
 

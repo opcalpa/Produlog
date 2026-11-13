@@ -10,6 +10,7 @@ import LayoutModeToggle from '../LayoutModeToggle';
 import BrandColorsPanel from '../BrandColorsPanel';
 import BrandLogoPanel from '../BrandLogoPanel';
 import DesignInspector from '../DesignInspector';
+import TextScaleRow from './TextScaleRow';
 import { useT } from '../../../i18n/useI18n';
 
 /* Inspektorns ROT: det man ser när inget är markerat (kort `insp-root-design`,
@@ -117,6 +118,7 @@ export default function CatalogRoot({
           Keeps id="style-section-page-elements" so the canvas page-chrome
           pills still scroll here. */}
       <CollapsibleSection id="collapsible-typography" title={t('designSecFormat')} icon="M4 7V4h16v3M9 20h6M12 4v16">
+        <TextScaleRow />
         <DocumentStylePanel
           scope="page"
           documentStyles={documentStyles}

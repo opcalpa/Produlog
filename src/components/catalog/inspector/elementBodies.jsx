@@ -1106,10 +1106,11 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
             CardFeaturedControl redan tar: kortets sak nås genom kortets text.
             Scope-växeln ovanför styr vart det skrivs — Alla = katalogen,
             Bara detta = det här kortet. */}
-        {/* Tabellen läser varken cardTextScale eller cardTextUniform (mätt
-            2026-11-05: noll träffar i PreviewTable) — gruppen hade varit en
-            kontroll som ljuger. Tomt = hoppa tyst över. */}
-        {CARD_TEXT_ROLES.includes(role) && pickRenderer(documentStyles) !== 'table' && (
+        {/* Tabellen läser skalan sedan tbl-meta-font-not-read (cellerna får
+            rollstilarna, som går via cardTextSizePx; mätt 2026-11-13: 10 → 15 px
+            vid 150 %). Villkoret `!== 'table'` dolde alltså en fungerande
+            kontroll just där Calle letade (kort catalog-text-size-global). */}
+        {CARD_TEXT_ROLES.includes(role) && (
           <CardTextGroup
             scope={scope}
             ds={documentStyles}
@@ -1577,7 +1578,7 @@ export function LogoBody({ single, hasOverride, onSnapshot, onReplaceImage }) {
 // TILLSTÅND, inte en engångsknapp: slår man av det kommer skillnaderna tillbaka.
 // Raden längst ned visar de EFFEKTIVA storlekarna, LÄSTA ur resolvern — aldrig
 // härledda här (reference_measure_dont_derive).
-function CardTextGroup({ scope, ds, ov, setDs, setOv, onSnapshot, clearBoth }) {
+export function CardTextGroup({ scope, ds, ov, setDs, setOv, onSnapshot, clearBoth }) {
   const t = useT();
   const openMap = useUiPrefsStore((st) => st.inspectorOpenSections);
   const setOpenPref = useUiPrefsStore((st) => st.setPref);

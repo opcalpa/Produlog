@@ -12,6 +12,7 @@ import {
   ChromeSlider, ChromeToggle, ChromeSeg, ChromeColor, ChromeText, HintMark,
 } from '../panelControls';
 import { headerRuleInk } from '../CategoryHeader';
+import { CardTextGroup } from './elementBodies';
 
 // "Page" object — clicking empty page area. One home for every page-wide
 // spacing field: edge margin + the gaps between products + category spacing.
@@ -23,6 +24,18 @@ export function PageBody({ onSnapshot, layoutProps }) {
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
+        {/* Kort catalog-text-size-global: all product texts larger or smaller at once, the
+            same group (and keys) as a product text's "Alla", reachable without first
+            selecting a card. Works in cards AND table. */}
+        <CardTextGroup
+          scope="global"
+          ds={ds}
+          ov={{}}
+          setDs={(patch) => setDocumentStyle(patch)}
+          setOv={() => {}}
+          onSnapshot={onSnapshot}
+          clearBoth={() => { onSnapshot?.(); setDocumentStyle({ cardTextScale: null, cardTextUniform: null }); }}
+        />
         {/* Layout — moved here from the old left "Layout" panel. Clicking a
             product page is now the one place to set catalog-wide product
             presentation: grid mode, lifestyle image, colour swatches, grouping.

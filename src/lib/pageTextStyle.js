@@ -110,9 +110,13 @@ export function pageTextStyle(role, ds = {}, override = {}, opts = {}) {
   const baseSize = ds[k.size] ?? base.fontSize;
   const variant = o.sizeVariant ?? defaultVariant ?? 'M';
   const scale = SIZE_SCALE[variant] ?? 1;
-  const fontSize = o.fontSize != null
+  const own = o.fontSize != null
     ? (typeof o.fontSize === 'number' ? o.fontSize : parseFloat(o.fontSize) || baseSize)
     : Math.round(baseSize * scale);
+  // Kort catalog-text-size-global: the catalog's Textstorlek (`cardTextScale`) scales every
+  // page text too, after S/M/L and a precise px. Absent = byte-identical to before.
+  const docScale = ds.cardTextScale == null ? 1 : Math.min(2, Math.max(0.5, Number(ds.cardTextScale) || 1));
+  const fontSize = docScale === 1 ? own : Math.round(own * docScale);
 
   const style = {
     fontFamily: o.fontFamily || ds[k.family] || familyFallback(role, ds),

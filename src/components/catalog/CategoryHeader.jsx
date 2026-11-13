@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { docTextScale } from './roleTypography';
 import { chapterHeaderStyle, chapterHeaderThinned } from '../../lib/chapters';
 import { categoryElementId, ROLE } from '../../lib/catalogOverrides';
 import { furnitureColor, ensureReadable } from '../../utils/contrast';
@@ -147,7 +148,8 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   const headerColor = grpColor;
   const headerBg = grpBg;
   const borderColor = ds.borderColor || '#e5e7eb';
-  const baseFontSize = grpFontSize;
+  // Kort catalog-text-size-global: the catalog's Textstorlek reaches category headers too.
+  const baseFontSize = grpFontSize * docTextScale(ds);
 
   // Description typography — same per-level fallback chain as title.
   // sub*Desc* → group*Desc* → bodyFont / headerColor + opacity. Null
