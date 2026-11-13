@@ -136,7 +136,13 @@ created: 2026-11-13
 6. **Lådans form:** överst vem som är inloggad (initial, namn, e-post) + aktivt varumärke + Logga ut. Under det två grupper med rubrik: **Varumärket** (logga, färger, berättelse, adress, kanaler; det importen fyller) och **Kontot** (personligt, team, radera). Raderna i appens egna tokens (`pl-`-klasser som inspektorn), inte Tailwind-grå plattor.
 7. **En ingång överallt:** initialknappen med menyn (`ProfileMenu`, `EditorAppBar.jsx:67`) flyttas till en delad komponent och ersätter gubbikonen + den lösa utloggningsikonen i `Navigation.jsx` (dator och mobilens toppbalk). I demoläget: samma knapp, menyn säger "Logga in".
 
-**Skivor för arbetshästen, i ordning:** (a) punkt 7, (b) punkt 2 med test, (c) punkt 6, (d) punkt 5 (typsnitt), (e) punkt 3 + 4. Punkt 6 passerar ui-proffs och copywriter före done.
+8. **Kontakt är en egen del av Varumärket** (Calle 2026-11-13: "Är Contacts också en egen sektion … en given Support contact, Sales, sådana standard typer"). Mätt: varumärket har i dag EN `email`, inget telefonnummer och ingen namngiven person. Säljsidans svarsknapp och katalogens baksida läser den enda adressen.
+   - Delen "Kontakt" i gruppen Varumärket: **Allmänt** (e-post som i dag + telefon, nytt fält `phone`) och **Säljkontakt** (namn, e-post, telefon). Sparas som lista `contacts: [{ role, name, email, phone }]` så fler roller kan läggas till utan ny modell; i dag finns bara rollen `sales`.
+   - **Säljkontakten har läsare från dag ett:** säljsidans svarsknapp och studions Svara till-fält (`CustomStudioPage.jsx:4280`) använder den före den allmänna adressen, och katalogens baksida kan visa den. Tom säljkontakt → allt som i dag.
+   - **Support byggs inte nu.** Ingen yta visar den (en grossistkatalog och en säljsida vänder sig till en inköpare), och ett fält utan läsare är en kontroll som ljuger (`reference_disconnected_control`). Den läggs till som roll samma dag en yta ska visa den.
+   - Importen fyller Allmänt (e-post, telefon från sajten) via källboken. Namngivna personer läses inte in; de skrivs för hand.
+
+**Skivor för arbetshästen, i ordning:** (a) punkt 7, (b) punkt 2 med test, (c) punkt 6, (d) punkt 5 (typsnitt), (e) punkt 8 (kontakt), (f) punkt 3 + 4. Punkt 6 passerar ui-proffs och copywriter före done.
 
 ## ▶ Calles andra provkörning 2026-11-12 (Fable-dom, två kort)
 
