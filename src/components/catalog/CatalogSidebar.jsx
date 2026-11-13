@@ -8,6 +8,7 @@ import CatalogAssetsPanel from './CatalogAssetsPanel';
 import { useT } from '../../i18n/useI18n';
 import { categoryRoleLabel } from '../../lib/categoryLevels';
 import { isCollectionRole, parseCollections } from '../../lib/collectionColumns';
+import { isCustomRole } from '../../lib/customColumn';
 import { categoryColumnsOf } from '../../lib/categoryColumns';
 import {
   hasActiveImageLibrary,
@@ -44,6 +45,8 @@ export default function CatalogSidebar({
   filteredByCategory,
   excludedProductIds,
   onExcludedProductsChange,
+  presentFilter = [],
+  onPresentFilterRemove,
   nameColumnIndex,
   productImageType,
   categoryImageType,
@@ -191,6 +194,8 @@ export default function CatalogSidebar({
               nameColumnIndex={nameColumnIndex}
               excludedProductIds={excludedProductIds}
               onExcludedProductsChange={onExcludedProductsChange}
+              presentFilter={presentFilter}
+              onPresentFilterRemove={onPresentFilterRemove}
             />
 
             <CollapsibleSection openNonce={reveal?.target?.columnIndex != null ? reveal.nonce : 0} title={t('editorSecInfo')} icon="M9 4v16M15 4v16M3 8h18M3 16h18">
@@ -261,6 +266,7 @@ function ConsolidatedFilters({
   headers, rows, categoryFilters, onCategoryToggle,
   collectionValues = [], collectionFilter = [], onCollectionToggle,
   filteredByCategory, nameColumnIndex, excludedProductIds, onExcludedProductsChange,
+  presentFilter = [], onPresentFilterRemove,
 }) {
   const t = useT();
   const [colsOpen, setColsOpen] = useState(false);
@@ -389,6 +395,21 @@ function ConsolidatedFilters({
       title={t('editorSecProducts')}
       icon="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
     >
+      {/* Kort custom-save-points-to-catalog: ett filter "kolumnen har ett värde" (Custom-linjen)
+          syns här, med vad det gör och hur många det släpper igenom, och tas bort med ett klick. */}
+      {presentFilter.map((id) => {
+        const header = headers.find((h) => h.id === id);
+        if (!header) return null;
+        const index = headers.indexOf(header);
+        const n = rows.filter((r) => String(r.cells[index] ?? '').trim() !== '').length;
+        const label = isCustomRole(header.role) ? t('filterPresentCustom', n) : t('filterPresent', header.name, n);
+        return (
+          <div key={id} className="flex flex-col items-start gap-1 mb-2 px-2 py-1.5 rounded border border-[var(--line)] text-[12px]" data-present-filter={id}>
+            <span>{label}</span>
+            <button type="button" className="underline shrink-0" onClick={() => onPresentFilterRemove?.(id)} data-present-filter-remove>{t('filterPresentRemove')}</button>
+          </div>
+        );
+      })}
       {hasCollections && (
         <FilterDropdown
           label={t('filterCollections')}

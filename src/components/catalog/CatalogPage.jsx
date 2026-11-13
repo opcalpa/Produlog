@@ -2,6 +2,7 @@ import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useTableStore from '../../store/useTableStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { rowsWithValue } from '../../lib/customizer/customLine';
 import useZoom from '../../hooks/useZoom';
 import useResizable from '../../hooks/useResizable';
 import useGoogleFonts from '../../hooks/useGoogleFonts';
@@ -282,6 +283,8 @@ export default function CatalogPage({ forceBare = false } = {}) {
   const categoryFilters = useMemo(() => productFilter?.categories || {}, [productFilter]);
   const collectionFilter = productFilter?.collections ?? null;
   const excludedProductIds = useMemo(() => new Set(productFilter?.excluded || []), [productFilter]);
+  // Kort custom-save-points-to-catalog: kolumner som måste ha ett värde (Custom-linjen = "Custom har ett värde").
+  const presentFilter = useMemo(() => productFilter?.present || [], [productFilter]);
   const writeProductFilter = useCallback((patch) => {
     const cur = useCatalogPageStore.getState().documentStyles?.productFilter || {};
     setDocumentStyle({ productFilter: { categories: {}, collections: null, excluded: [], ...cur, ...patch } });
@@ -295,6 +298,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
   }, [writeProductFilter]);
   const setExcludedProductIds = useCallback((next) => {
     writeProductFilter({ excluded: [...(next || [])] });
+  }, [writeProductFilter]);
+  const removePresentFilter = useCallback((headerId) => {
+    const cur = useCatalogPageStore.getState().documentStyles?.productFilter?.present || [];
+    writeProductFilter({ present: cur.filter((id) => id !== headerId) });
   }, [writeProductFilter]);
 
   const [size, setSize] = useState({
@@ -1354,6 +1361,11 @@ export default function CatalogPage({ forceBare = false } = {}) {
   //
   // Set i stället för includes: kolumnväljaren kan ge många fler värden än de
   // handfull en kategori har, och filtret körs på varje rad.
+  const presentFilteredRows = useMemo(
+    () => rowsWithValue(collectionFilteredRows, headers, presentFilter),
+    [collectionFilteredRows, headers, presentFilter],
+  );
+
   const categoryFilteredRows = useMemo(() => {
     const active = [];
     for (const [headerId, allowed] of Object.entries(categoryFilters || {})) {
@@ -1365,14 +1377,14 @@ export default function CatalogPage({ forceBare = false } = {}) {
       const allow = new Set(allowed);
       // Samma vakt som kollektionen: inga av filtrets värden finns kvar i
       // kolumnen = ett filter från en tidigare import. Hoppa över det.
-      if (allow.size > 0 && !collectionFilteredRows.some((row) => allow.has(row.cells[index]))) continue;
+      if (allow.size > 0 && !presentFilteredRows.some((row) => allow.has(row.cells[index]))) continue;
       active.push({ index, allow });
     }
-    if (!active.length) return collectionFilteredRows;
-    return collectionFilteredRows.filter((row) =>
+    if (!active.length) return presentFilteredRows;
+    return presentFilteredRows.filter((row) =>
       active.every(({ index, allow }) => allow.has(row.cells[index]))
     );
-  }, [collectionFilteredRows, headers, categoryFilters]);
+  }, [presentFilteredRows, headers, categoryFilters]);
 
   const filteredRows = useMemo(() => {
     if (excludedProductIds.size === 0) return categoryFilteredRows;
@@ -1791,6 +1803,8 @@ export default function CatalogPage({ forceBare = false } = {}) {
         filteredByCategory={categoryFilteredRows}
         excludedProductIds={excludedProductIds}
         onExcludedProductsChange={setExcludedProductIds}
+        presentFilter={presentFilter}
+        onPresentFilterRemove={removePresentFilter}
         nameColumnIndex={nameColumnIndex}
         productImageType={productImageType}
         categoryImageType={categoryImageType}

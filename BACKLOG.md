@@ -58,12 +58,15 @@ created: 2026-11-13
 
 ---
 id: custom-save-points-to-catalog
-status: todo
+status: doing
 priority: P2
 tags: [custom, catalog, plg, goatlane]
 created: 2026-11-13
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-13 16:57
 ---
 ## "Till katalogen" säger vart raden hamnade och öppnar Custom-linjen: katalogen med filtret "Custom har ett värde"
+Rör: src/store/useCatalogsStore.js, src/components/catalog/CatalogPage.jsx, src/components/customizer/CustomStudioPage.jsx, src/components/customizer/strings.js, src/lib/customizer/customLine.js
 
 **Calle 2026-11-13:** "hur Catalog för sådana Custom inslag pekas på från Custom delen när man är färdig därinne." Och: en tabell för allt, kolumnen Custom skiljer.
 **Mätt 2026-11-13 (Fable, kod):** "Till katalogen" lägger raden i master-tabellen med kolumnen Custom = kundens namn (`edition.js`, roll `custom-edition`) och säger "Sparad: … ligger nu i tabellen och katalogen" (`strings.js:294`) utan länk. Dörren tillbaka finns (högerklick på raden → studion, `TableRow.jsx:185`). Filter per katalog finns (`documentStyles.productFilter`, överlever mallbyte, `useCatalogPageStore.js:467`). Flera kataloger per varumärke finns (`useCatalogsStore`).
@@ -75,6 +78,9 @@ created: 2026-11-13
 **PLG:** ytan är kvittot som redan finns, gesten ett klick, tillståndet syns som katalogen i katalogväljaren, mätning `produlog_custom_catalog_opened`.
 **End user:** när skon är sparad trycker du på länken i kvittot och ser alla klubbskor som en egen katalog, färdig att dela med säljarna.
 **CTO:** en katalogpost + en filterrad + ett ord i kvittot. Förutsätter att filtret håller i PDF.
+
+### Läge 2026-11-13 (Opus): byggt lokalt, ej pushat, väntar Calles localhost-test
+**Mätt först:** filtret är dokumentdata sedan 2026-11-05 (`catalog-exclude-product-is-document-data`), så PDF och delningslänk läser samma filter: håller. Men det tog bara värdelistor, så "Custom har ett värde" gick inte att uttrycka (en ny klubb hade fallit bort). **Byggt:** `productFilter.present: [headerId]` (rad med värde i kolumnen; borttagen kolumn hoppas över), ren modul `src/lib/customizer/customLine.js` + 6 enhetstester; `createCatalog(name, { kind, document, path })` + `openCatalog(id, path)` i `useCatalogsStore`; kvittots knapp heter "Öppna katalogen med alla custom-produkter →" och skapar Custom-linjen första gången (inloggad, `kind: 'custom-line'`), öppnar den sedan. **Demot har bara en katalog** (`getActiveCatalogId` = null i demo), så där sätts filtret på den. Filtret syns överst i Design → Produkter: "Visar bara custom-produkterna (n)" + "Visa alla produkter". Mätning `produlog_custom_line_opened`. **Verifierat i Chrome (demo, Goatlane):** spara Pine Hollow → dörren → katalogen 3 sidor med bara den raden → Visa alla → 16 sidor. e2e utökat, studiosviten + filtertesterna 28/28. **Inte verifierat:** inloggat (egen katalog skapas, landar på /catalog), debug-Chrome saknar inloggning; det provar Calle.
 
 ---
 id: custom-default-design-per-product

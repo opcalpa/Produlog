@@ -96,6 +96,7 @@ export const FUNNEL = {
   CUSTOM_EXPORT: 'produlog_custom_export', // bilden ut ur studion: {how: copy|jpg|share}
   CUSTOM_FILL_ADDED: 'produlog_custom_fill_added', // färg/logga/mönster lagd på en yta {kind}
   CUSTOM_TRY_LINK: 'produlog_custom_try_link', // provlänk skapad ur studion {layers}
+  CUSTOM_LINE_OPENED: 'produlog_custom_line_opened', // kvittots dörr till Custom-linjen {demo, filtered} (kort custom-save-points-to-catalog)
 };
 
 export function trackActivation(event, props = {}) {

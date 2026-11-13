@@ -186,6 +186,18 @@ test('högerklick på en produkt → custom edition → ny produkt i tabellen oc
   await expect(card).toHaveCount(1, { timeout: 30_000 });
   await expect(card).toContainText(new RegExp(originName.split(' ')[0], 'i'));
   await expect.poll(() => card.locator('img').first().getAttribute('src')).toMatch(/^data:image\/jpeg/);
+
+  // Kort custom-save-points-to-catalog: dörren öppnar Custom-linjen. I demot (en katalog) sätts
+  // filtret "Custom har ett värde" på den: bara custom-raden är med, raden i Produkter säger det,
+  // och "Visa alla produkter" tar tillbaka resten.
+  const cards = page.locator('[data-page] [data-role="productCard"]');
+  await expect(cards).toHaveCount(1);
+  const chip = page.locator('[data-present-filter]');
+  await page.getByRole('button', { name: /^(Produkter|Products)$/ }).first().click();
+  await expect(chip).toContainText(/custom/i);
+  await chip.locator('[data-present-filter-remove]').click();
+  await expect(chip).toHaveCount(0);
+  await expect.poll(() => cards.count(), { timeout: 30_000 }).toBeGreaterThan(1);
 });
 
 // Kort custom-many-designs-per-product: två klubbar på samma produkt samtidigt,

@@ -125,21 +125,46 @@ const useCatalogsStore = create((set, get) => ({
     window.location.reload();
   },
 
-  async createCatalog(name) {
+  /**
+   * `opts` (kort custom-save-points-to-catalog), all optional:
+   *  - kind: a marker the entry keeps through renames ('custom-line')
+   *  - document: the catalog's first document (else NO document, see below)
+   *  - path: where to land after the switch (else the current url reloads)
+   */
+  async createCatalog(name, opts = {}) {
     const id = newId();
-    // Intentionally write NO document for the new catalog key: on the post-switch
-    // reload, useCatalogPageStore.loadFromStorage() finds nothing and the store
-    // hydrates its DEFAULTS (default special pages + the shared data-pages entry),
-    // so a new catalog opens as a clean default catalog showing the brand's
-    // products — not a blank canvas. The table/images (per-brand) are unchanged.
-    const entry = { id, name: (name || '').trim(), updatedAt: Date.now() };
+    // Without `opts.document` we intentionally write NO document for the new catalog
+    // key: on the post-switch reload, useCatalogPageStore.loadFromStorage() finds
+    // nothing and the store hydrates its DEFAULTS (default special pages + the shared
+    // data-pages entry), so a new catalog opens as a clean default catalog showing
+    // the brand's products — not a blank canvas. The table/images (per-brand) are
+    // unchanged. A seeded document is that same zero state plus what the caller adds
+    // (the Custom line's filter), written where the store reads it at boot.
+    if (opts.document) {
+      const key = catalogKeyForTeam(getActiveWorkspaceId(), id);
+      try { localStorage.setItem(key, JSON.stringify(opts.document)); } catch { /* ignore */ }
+      saveStore(key, opts.document);
+    }
+    const entry = { id, name: (name || '').trim(), updatedAt: Date.now(), ...(opts.kind ? { kind: opts.kind } : {}) };
     await flushPendingSaves();
     writePointer(id);
     set({ catalogs: [...get().catalogs, entry], activeId: id });
     get().persist();
     await flushPendingSaves(); // drain the registry save so beforeunload doesn't block the reload
-    window.location.reload();
+    if (opts.path) window.location.assign(opts.path);
+    else window.location.reload();
     return id;
+  },
+
+  /** Make `id` the active catalog and land on `path` (a full load, like switchCatalog). */
+  async openCatalog(id, path) {
+    if (!get().catalogs.some((c) => c.id === id)) return;
+    await flushPendingSaves();
+    writePointer(id);
+    set({ activeId: id });
+    get().persist();
+    await flushPendingSaves();
+    window.location.assign(path);
   },
 
   async duplicateCatalog(sourceId, name) {

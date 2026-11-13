@@ -49,6 +49,8 @@ import { publishTryLink, publishPresentation, getShareStats } from '../../lib/sh
 import PresentationView from '../share/PresentationView';
 import useGuestModal from '../../store/useGuestModal';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useCatalogsStore from '../../store/useCatalogsStore';
+import { findCustomLine, customHeaderId, customLineDocument, CUSTOM_LINE_KIND } from '../../lib/customizer/customLine';
 import { supabase } from '../../lib/supabase';
 import { customTitle, pageLook, mailtoHref, parseDetails, swatchChoices, pageSwatches } from '../../lib/customizer/presentation';
 import { replyAddress, contactOf, withContact } from '../../lib/brandContacts';
@@ -2952,6 +2954,30 @@ export default function CustomStudioPage() {
     } catch { setTryLink({ state: 'failed', url: '', copied: false }); setStatus(s.tryLinkFailed); }
   };
 
+  // Kort custom-save-points-to-catalog: the receipt's door opens the Custom line, the catalog of
+  // every row whose Custom column has a value. Signed in: its own catalog on the brand, made the
+  // first time and opened after that (a full load, like the catalog switcher). The demo has one
+  // catalog, so there the same filter goes on it, and the Products panel shows it with an ×.
+  const openCustomLine = async () => {
+    const headerId = customHeaderId(useTableStore.getState().headers);
+    trackActivation(FUNNEL.CUSTOM_LINE_OPENED, { demo: !!isDemo, filtered: !!headerId });
+    const path = `${base}/catalog`;
+    if (isDemo || !headerId) {
+      if (headerId) {
+        const cur = useCatalogPageStore.getState().documentStyles?.productFilter || {};
+        const present = [...new Set([...(cur.present || []), headerId])];
+        useCatalogPageStore.getState().setDocumentStyle({ productFilter: { categories: {}, collections: null, excluded: [], ...cur, present } });
+      }
+      navigate(path);
+      return;
+    }
+    const cats = useCatalogsStore.getState();
+    const line = findCustomLine(cats.catalogs);
+    if (!line) { await cats.createCatalog(s.customLineName, { kind: CUSTOM_LINE_KIND, document: customLineDocument(headerId), path }); return; }
+    if (line.id === cats.activeId) { navigate(path); return; }
+    await cats.openCatalog(line.id, path);
+  };
+
   const customerInputRef = useRef(null);
   const saveAsProduct = async () => {
     const c = viewRef.current;
@@ -4181,7 +4207,7 @@ export default function CustomStudioPage() {
                 <p className="mb-1">{(saved.updated ? s.updatedAs : s.savedAs).replace('{0}', saved.name).replace('{1}', saved.sku)}</p>
                 <div className="flex gap-3">
                   <button type="button" className="underline" onClick={() => navigate(`${base}/`)}>{s.showInTable}</button>
-                  <button type="button" className="underline" onClick={() => navigate(`${base}/catalog`)}>{s.showInCatalog}</button>
+                  <button type="button" className="underline" onClick={openCustomLine} data-custom-open-line>{s.showInCatalog}</button>
                 </div>
               </div>
             )}
