@@ -909,6 +909,28 @@ export default function CustomStudioPage() {
     trackActivation(FUNNEL.CUSTOM_CUSTOMER_PICKED, { how: 'apply', swapped });
     setStatus(s.customerApplied.replace('{0}', c.name));
   };
+  // Kort custom-sketch-delete (Calle 2026-11-13: "måste vara enklare att radera skapade skisser"):
+  // one way to delete, reached from Mina skisser, the ⋯ menu and the design chips. Ångra in the
+  // toast, as for layers and customers (ui-proffs: undo instead of "are you sure?"). Deleting the
+  // open sketch moves to the next one, or to an empty studio.
+  const deleteSketch = (d) => {
+    const store = useCustomStore.getState();
+    const entry = store.drafts[d.id];
+    if (!entry) return;
+    const wasOpen = d.id === draft.id;
+    store.removeDraft(d.id);
+    if (wasOpen) {
+      const next = allDesigns(useCustomStore.getState().drafts, liveRows)[0];
+      if (next) goToDraft(next.originRowId, next.id);
+      else navigate(`${base}/custom?via=${encodeURIComponent(viaParam)}`, { replace: true });
+    }
+    const name = d.name || d.customerName || s.designUntitled;
+    showToast({
+      text: (d.inCatalog ? s.sketchDeletedKept : s.sketchDeleted).replace('{0}', `"${name}"`),
+      label: s.undoWord,
+      run: () => { useCustomStore.getState().restoreDraft(entry); if (wasOpen) goToDraft(d.originRowId || entry.originRowId, entry.id); },
+    });
+  };
   const removeCustomer = (c) => {
     const gone = useCustomStore.getState().removeCustomer(c.id);
     if (!gone) return;
@@ -3475,6 +3497,14 @@ export default function CustomStudioPage() {
                 <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={toCatalog} data-custom-to-catalog>{s.toCatalog}</button>
                 {/* The try link is for someone who should DRAW (a colleague, another brand), never the customer. */}
                 {!isDemo && <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-[var(--fg)] hover:bg-[var(--bg-2)]" onClick={makeTryLink} data-custom-send-link>{s.tryLinkMenu}</button>}
+                {/* Kort custom-sketch-delete: last, away from the main act (farligt = längst bort). */}
+                {draft.id && drafts[draft.id] && (
+                  <>
+                    <span className="block h-px my-1 bg-[var(--line)]" />
+                    <button type="button" role="menuitem" className="w-full text-left text-[12px] px-3 py-1.5 text-red-500 hover:bg-[var(--bg-2)]"
+                      onClick={() => { const d = everyDesign.find((x) => x.id === draft.id) || { id: draft.id, originRowId: recipe.origin?.rowId }; deleteSketch(d); }} data-custom-delete-sketch>{s.sketchDelete}</button>
+                  </>
+                )}
               </MoreMenu>
             )}
             {/* Kort custom-send-or-show-says-which (Calle 2026-11-12): the universal words, Share filled. */}
@@ -3669,11 +3699,17 @@ export default function CustomStudioPage() {
               {everyDesign.length > 0 && (
                 <MoreMenu label={s.mySketchesTip} text={`${s.mySketches} (${everyDesign.length}) ▾`} data="data-custom-my-sketches">
                   {everyDesign.map((d) => (
-                    <button key={d.id} type="button" role="menuitem" className={`w-full text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)] ${d.id === draft.id ? 'text-[var(--fg)] font-medium' : 'text-[var(--fg-2)]'}`}
-                      onClick={() => { if (d.id !== draft.id) goToDraft(d.originRowId, d.id); }} data-custom-my-sketch={d.id}>
-                      <span className="block truncate">{d.name || d.customerName || s.designUntitled}{d.inCatalog ? ' ✓' : ''}</span>
-                      <span className="block text-[10px] text-[var(--fg-3)] truncate">{d.product}{d.at ? ` · ${new Date(d.at).toLocaleDateString()}` : ''}</span>
-                    </button>
+                    <div key={d.id} className="group flex items-center hover:bg-[var(--bg-2)]" data-custom-my-sketch-row={d.id}>
+                      <button type="button" role="menuitem" className={`flex-1 min-w-0 text-left text-[12px] pl-3 pr-1 py-1.5 ${d.id === draft.id ? 'text-[var(--fg)] font-medium' : 'text-[var(--fg-2)]'}`}
+                        onClick={() => { if (d.id !== draft.id) goToDraft(d.originRowId, d.id); }} data-custom-my-sketch={d.id}>
+                        <span className="block truncate">{d.name || d.customerName || s.designUntitled}{d.inCatalog ? ' ✓' : ''}</span>
+                        <span className="block text-[10px] text-[var(--fg-3)] truncate">{d.product}{d.at ? ` · ${new Date(d.at).toLocaleDateString()}` : ''}</span>
+                      </button>
+                      <button type="button" className="shrink-0 w-8 h-8 mr-1 flex items-center justify-center text-[var(--fg-3)] opacity-60 group-hover:opacity-100 hover:text-red-500"
+                        title={s.sketchDelete} aria-label={`${s.sketchDelete}: ${d.name || d.customerName || s.designUntitled}`} onClick={() => deleteSketch(d)} data-custom-my-sketch-delete={d.id}>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
+                      </button>
+                    </div>
                   ))}
                 </MoreMenu>
               )}
@@ -3698,9 +3734,9 @@ export default function CustomStudioPage() {
                       onClick={() => { if (!on) goToDraft(recipe.origin.rowId, d.id); else if (!d.unsaved) setRenamingDesign(true); }}>
                       {title || s.designUntitled}{d.inCatalog ? ' ✓' : ''}
                     </button>
-                    {!on && !d.inCatalog && !d.unsaved && (
-                      <button type="button" className="pr-1.5 text-[var(--fg-3)] hover:text-red-500" title={s.designRemove} aria-label={s.designRemove}
-                        onClick={() => useCustomStore.getState().removeDraft(d.id)} data-custom-design-remove>×</button>
+                    {!on && !d.unsaved && (
+                      <button type="button" className="pr-1.5 text-[var(--fg-3)] hover:text-red-500" title={s.sketchDelete} aria-label={s.sketchDelete}
+                        onClick={() => deleteSketch(d)} data-custom-design-remove>×</button>
                     )}
                   </span>
                 );

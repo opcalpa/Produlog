@@ -7,6 +7,7 @@ import useProfileStore from '../../store/useProfileStore';
 import useCustomStore from '../../store/useCustomStore';
 import { allDesigns } from '../../lib/customizer/drafts';
 import ConfirmDialog from '../table/ConfirmDialog';
+import { askConfirm } from '../../lib/ask';
 
 /* SectionRail — the left-hand primary nav shared by BOTH top bars (Navigation
    on the Data surface, EditorAppBar on the Design surface). IA redesign
@@ -194,13 +195,41 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
   const sketchRows = recentSketches.length > 0 && (
     <div data-rail-sketches>
       <div className="pl-caps" style={{ padding: '4px 14px 2px 46px', fontSize: 9, color: 'var(--fg-3)', letterSpacing: '0.18em' }}>{t('railMySketches')}</div>
-      {recentSketches.map((d) => (
-        <button key={d.id} onClick={() => openSketch(d)} data-rail-sketch={d.id} style={{ ...rowBase, paddingLeft: 46, fontSize: 12 }} {...hover}>
-          <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--fg-2)' }}>
-            {d.name || d.customerName || d.product}{d.product && (d.name || d.customerName) ? <span style={{ color: 'var(--fg-3)' }}> · {d.product}</span> : null}
-          </span>
-        </button>
-      ))}
+      {recentSketches.map((d) => {
+        const label = d.name || d.customerName || d.product;
+        return (
+          <div key={d.id} style={{ display: 'flex', alignItems: 'center' }} data-rail-sketch-row={d.id}>
+            <button onClick={() => openSketch(d)} data-rail-sketch={d.id} style={{ ...rowBase, paddingLeft: 46, fontSize: 12, flex: 1, minWidth: 0 }} {...hover}>
+              <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--fg-2)' }}>
+                {label}{d.product && (d.name || d.customerName) ? <span style={{ color: 'var(--fg-3)' }}> · {d.product}</span> : null}
+              </span>
+            </button>
+            {/* Kort custom-sketch-delete: same confirm as "Radera katalogen" in this menu; in the
+                studio the same delete has Ångra instead. */}
+            <button
+              type="button"
+              data-rail-sketch-delete={d.id}
+              title={t('railSketchDelete')}
+              aria-label={`${t('railSketchDelete')}: ${label}`}
+              onClick={async (e) => {
+                e.stopPropagation();
+                const ok = await askConfirm({
+                  title: t('railSketchDeleteConfirm', label),
+                  message: d.editionRowId ? t('railSketchDeleteKept') : undefined,
+                  confirmLabel: t('railSketchDelete'),
+                  danger: true,
+                });
+                if (ok) useCustomStore.getState().removeDraft(d.id);
+              }}
+              style={{ width: 30, height: 28, marginRight: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--fg-3)', flexShrink: 0 }}
+              onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--bad)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--fg-3)'; }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
+            </button>
+          </div>
+        );
+      })}
       <button onClick={() => { setOpen(null); navigate(`${base}/custom?via=menu`); }} style={{ ...rowBase, paddingLeft: 46, fontSize: 11, color: 'var(--fg-3)' }} {...hover}>{t('railAllSketches')}</button>
     </div>
   );

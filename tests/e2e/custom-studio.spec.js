@@ -1730,3 +1730,64 @@ test('säljsidans färgrutor: odöpt del syns inte, döps i Dela, och krysset ta
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
   expect((await stored()).sendHide).toEqual(['zone-heel']);
 });
+
+// Kort custom-sketch-delete (Calle 2026-11-13): delete a sketch from Mina skisser and from ⋯, with
+// Ångra in the toast; the open sketch moves to the next one.
+test('radera en skiss: papperskorgen i Mina skisser och Radera i ⋯, och Ångra tar tillbaka', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1') || k.includes('produlog-custom-editions')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
+  });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  const rows = page.locator('tbody tr:has(td[data-row-handle])');
+  await expect(rows.first()).toBeVisible({ timeout: 20_000 });
+  await rows.first().locator('td').nth(2).click({ button: 'right' });
+  await page.locator('[data-row-custom-edition]').click();
+  await expect(page).toHaveURL(/\/demo\/custom\?row=/);
+  const panel = page.locator('[data-custom-panel]');
+  const designs = panel.locator('[data-custom-designs]');
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBeGreaterThan(100);
+  const addColour = async () => {
+    await panel.getByRole('button', { name: /^\+ (Ny yta|New area)$/ }).click();
+    await page.locator('[data-custom-menu-item="brush"]').click();
+    const box = await canvas.boundingBox();
+    await canvas.click({ position: { x: box.width / 2, y: box.height * 0.75 } });
+    await panel.locator('[data-custom-area-add]').last().getByRole('button', { name: /^\+ (Lägg till|Add)$/ }).click();
+    await panel.getByRole('menuitem', { name: /^\+ (Färg|Colour)$/ }).click();
+  };
+  const name = await customerField(page);
+  await addColour();
+  await name.fill('Klubb Ett');
+  await page.locator('[data-custom-save-product] button[data-custom-save-mode="new"]').click();
+  await expect(page.locator('[data-custom-saved]')).toContainText('Klubb Ett');
+  await designs.locator('[data-custom-design-new]').click();
+  await expect(name).toHaveValue('');
+  await addColour();
+  await name.fill('Klubb Två');
+  const count = () => page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.includes('produlog-custom-editions'));
+    return k ? Object.keys(JSON.parse(localStorage.getItem(k)).drafts || {}).length : 0;
+  });
+  await expect.poll(count, { timeout: 5_000 }).toBe(2);
+
+  // From Mina skisser: the trash on Klubb Ett's row, then Ångra.
+  await designs.locator('[data-custom-my-sketches]').click();
+  const row = page.locator('[data-custom-my-sketch-row]').filter({ hasText: 'Klubb Ett' });
+  await row.hover();
+  await page.screenshot({ path: 'test-results/my-sketches-delete.png', clip: { x: 700, y: 60, width: 580, height: 300 } });
+  await row.locator('[data-custom-my-sketch-delete]').click();
+  await expect.poll(count).toBe(1);
+  // Klubb Ett is in the catalogue: the toast says the product stays.
+  await expect(page.locator('[data-custom-toast-action]')).toBeVisible();
+  await expect(page.getByText(/ligger kvar|stays/)).toBeVisible();
+  await page.locator('[data-custom-toast-action]').click();
+  await expect.poll(count).toBe(2);
+
+  // From ⋯: delete the open sketch (Klubb Två); the studio moves to Klubb Ett.
+  await page.getByRole('button', { name: /^(Mer: ladda ner|More: download)/ }).first().click();
+  await page.locator('[data-custom-delete-sketch]').click();
+  await expect.poll(count).toBe(1);
+  await expect(name).toHaveValue('Klubb Ett');
+});

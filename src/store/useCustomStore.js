@@ -65,6 +65,13 @@ const useCustomStore = create((set, get) => ({
     persist(get);
   },
 
+  // Kort custom-sketch-delete: Ångra after a deleted sketch puts the same entry back.
+  restoreDraft(entry) {
+    if (!entry?.id) return;
+    set({ drafts: { ...get().drafts, [entry.id]: entry } });
+    persist(get);
+  },
+
   removeDraft(id) {
     if (!get().drafts[id]) return;
     const { [id]: _gone, ...rest } = get().drafts;  

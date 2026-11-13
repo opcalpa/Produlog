@@ -95,6 +95,24 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 **End user:** den som klickar på Calles länk kommer fram till sin katalog eller sin sko utan att fastna.
 
 ---
+id: custom-sketch-delete
+status: doing
+priority: P2
+tags: [custom, studio, ux]
+created: 2026-11-13
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-13 11:47
+---
+## Radera en skiss: från Mina skisser, ⋯-menyn och huvudmenyn
+Rör: src/components/customizer/CustomStudioPage.jsx, src/components/customizer/strings.js, src/store/useCustomStore.js, src/components/layout/SectionRail.jsx
+
+**Calle 2026-11-13 (tre skärmbilder: Mina skisser, huvudmenyns Custom editions, ⋯-menyn):** "Det måste vara enklare tror jag att radera skapade Custom skisser, inte så lätt att förstå hur man gör det nu … kanske både från huvudmenyn och inne … en radera med bekräftelse ruta?"
+
+**Mätt:** enda vägen var ett litet × på en INAKTIV designchip under Mina skisser, och bara för utkast som inte lagts i katalogen (`data-custom-design-remove`).
+
+**Byggt (Opus 2026-11-13):** `deleteSketch` i studion med Ångra i rutan (som lager och kunder; husregel "Ångra i stället för bekräfta"), nås från papperskorgen på varje rad i Mina skisser, "Radera skissen" längst ned i ⋯-menyn och × på chipsen (nu också för skisser i katalogen). Den öppna skissen raderad → nästa skiss öppnas, annars tom studio. Huvudmenyns skisslista (`SectionRail.jsx`) får papperskorg med bekräftelseruta, samma som "Radera katalogen" i samma meny. En skiss som ligger i katalogen: produkten i katalogen ligger kvar, och texten säger det.
+
+---
 id: catalog-text-size-global
 status: doing
 priority: P1
