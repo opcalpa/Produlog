@@ -95,6 +95,33 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 **End user:** den som klickar på Calles länk kommer fram till sin katalog eller sin sko utan att fastna.
 
 ---
+id: ref-koska-quiet-editorial
+status: todo
+priority: P3
+tags: [reference, template, share, custom, design, reflektion]
+created: 2026-11-13
+---
+## Referens: jacquikoska.com (lugn redaktionell ton) för en mall och för säljsidan
+
+**Calle 2026-11-13:** "Denna sida gillar jag och kanske kan inspirera både katalog templates, och hur custom designs kan presenteras? https://www.jacquikoska.com/" + "About också".
+
+**Mätt i Chrome 2026-11-13 (start, /projects, /about):**
+- **Två färger bär allt:** benvitt papper `#efe8e0` (varianter `#eae1d7`, `#e1ddd5`) och mörk olivbrun `#4d4533`, som är både textfärg och mörk sektionsbakgrund. Ingen accentfärg alls; färgen kommer från bilderna.
+- **Två typsnitt, tydliga roller:** serif (Cactus Classical Serif, ca 24–26 px, normal vikt) för allt som är en mening: påståendet på hjältebilden, ingressen, citatet, listan med tjänster. Grotesk (Instrument Sans) för brödtext i 13–15 px och för etiketter i versaler med spärrning, 12–13 px. Inga feta rubriker någonstans.
+- **Rubriken är en mening i liten grad, inte ett stort ord:** "Selected projects.", "Spaces for living. Designed with intention." Storleken kommer från bilden, inte från texten.
+- **Stående bilder, ungefär 3:4, med mycket luft:** 3 kolumner i /projects, annars en stor och en liten förskjutna mot varandra. Bilderna har ingen ram, skugga eller rundning.
+- **Bildtext = understruket namn + ort i spärrade versaler** ("WEST MELBOURNE HOUSE MELBOURNE"). Länkar är alltid understruken text, aldrig knappar.
+- **Rytm:** ljus sektion, mörk sektion, ljus. En tunn linje under sidhuvudet. Sektionsetikett i versaler uppe till vänster ("WHAT WE DO", "OUR SERVICES").
+- **About:** bild och text sida vid sida, växlande sida per sektion; ingress i serif, sedan två korta stycken i grotesk; tjänster som rader med tunn linje och + (utfällbara); ett kundcitat i serif.
+
+**Vad som går att föra över (Fable):**
+1. **Säljsidan för custom-designer (`PresentationView.jsx`)**, närmast till hands: produktbilden stor och orörd på varumärkets papper; titeln som en lugn mening i varumärkets rubriktypsnitt i stället för en stor rubrik; delarna (färgrutorna) som rader med tunn linje, namn i spärrade versaler och material i brödtext; avsändarens rad som ingress i serif; svarsvägen som understruken text ("Svara Gustav"), inte en färgad knapp. Det mesta är storlek, vikt och linjer, ingen ny data.
+2. **En katalogmall "lugn redaktionell":** papper + en mörk ton, ingen accent, serif för kapitelrubrik och ingress, grotesk för namn/pris/meta i liten grad, stående produktbilder 3:4 i tre kolumner med luft, bildtext som namn + rad i versaler, kapitelstart som mörk helsida med en mening. Ligger nära `warm-sand` och `aesop-clean`; först mäta vad som skiljer, annars blir det en tredje variant av samma mall.
+3. **Varumärkesberättelsen i katalogen (About-mönstret):** bild + ingress + två korta stycken, växlande sida. Motsvarar sidtypen Brand story.
+
+**Före bygge:** mallen går genom Handarbetsgrinden (`mallparitet`): varje nyckel måste gå att sätta för hand (spärrade versaler på bildtext, 3:4-beskärning, mörk kapitelsida). Säljsidan är en mottagaryta: mobil först, helsidesbild i 390 px. Lägesdomen gäller (`specs/lagesanalys-traction-2026-11-11.md`): utskick före nya ytor, så det här är en referens att bygga efter när Gustav eller en annan mottagare har svarat på säljsidan, inte nu.
+
+---
 id: brand-fetch-preview-and-template-fonts
 status: todo
 priority: P2
