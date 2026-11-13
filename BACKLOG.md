@@ -104,6 +104,15 @@ Rör: BACKLOG.md, specs/intervjuer/2026-11-13-goatlane.md, Outreach/2026-11/goat
 2. **Steg 2: ett kort per lucka som faktiskt mättes**, inte per gissning. Troligast: "kundens logga på kortet" som ett kortfält (image-roll `customer-logo`, läser `customers[].logos`), och "Partnervägg" som sidtyp ur sparade kunder (ett rutnät av loggor, samma objekt som kontaktblocket använder). Svart sida 1 är troligen bara mallens papper.
 3. **Inte nu:** en "sida som pekar ut delarna" (Gustavs sida 3). Den är `custom-default-design-per-product` i bildform; vänta tills förvalet finns.
 
+### Form (Fable 2026-11-13 kväll, Calles fråga "mall, specialsida eller båda?")
+**En one-pager är en liten katalog, inte en mall och inte en specialsida.** Dess delar går i tre fack som redan finns, och inget nytt verktyg byggs:
+- **Specialsida: en ny, "Partners"** (vapenväggen). Singleton som ToC/Brand story, slås på i SIDOR-rälsen, läser `useCustomStore.customers[].logos` (och varumärkets egna partnerloggor när de finns). Goatlanes linesheet har samma sida (s. 39), så den är allmän, inte Goatlanes.
+- **Mall: bara formen.** En mall "Custom-linje" får sätta 3 per rad, mörkt omslag och "Kundens logga på kortet" FÖRST när den kontrollen finns i Produktkort (Handarbetsgrinden). Innehåll sätter mallen aldrig.
+- **Exempel att börja från: det Calle egentligen frågar efter.** "Ny katalog: Custom-linje" = en katalog till på varumärket (`useCatalogsStore`) som startar med filter "Custom-kolumnen har ett värde", Brand story + Partners på, kapitlets beskrivning = villkoren, mallen Custom. Dörren: där "Börja från ett exempel" bor, och i studions "Till katalogen". Klubbdäcket per klubb är SAMMA katalog med filtret Custom = "Pebble Beach"; linesheeten är samma utan filter. Det är hela "unified sales design tool": studion gör rader, en katalog är en vy över rader med sidor runt och en form över.
+- **Radfältet "Kundens logga":** studion skriver det vid "Till katalogen" (bildkolumn med roll `custom-logo`), kortet visar det som litet märke ovanför bilden när kontrollen "Kundens logga på kortet" är på. Ingen ny renderare.
+**Beroenden som gör det flexibelt på riktigt:** sidtyper N gånger mellan kapitel (`ur-goatlane-lookbook-interstitials`, kapitelöppnare), katalogfiltret i PDF:en (P1-buggen 2026-11-05). **Avråds:** en fri sidritare; skyddsräcke 1 och vallgraven (smak i det genererade) står över det.
+**Ordning:** steg 1 ovan (för hand, skicka) → Partners-sidan + radfältet (det Gustavs PDF kräver) → exemplet "Custom-linje" → mallen sist.
+
 **Done:** länken skickad till Gustav, luckorna listade med fil:rad, hans svar loggat i intervjuloggen.
 **End user:** Goatlane får sin one-pager färdig med en länk per sko som säljaren kan skicka vidare, och nästa klubb läggs till utan att någon öppnar Illustrator.
 **CTO:** det här är utskicket lägesdomen efterfrågar (`specs/lagesanalys-traction-2026-11-11.md`), förklätt till ett bygge. Kostnad: en eftermiddag + sex AI-putsar (≈1 USD). Risk: att vi bygger luckorna innan han svarat; därför steg 1 först.
