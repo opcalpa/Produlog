@@ -105,6 +105,13 @@ created: 2026-11-13
 ---
 ## Profilen nås från varje sida och visar vem som är inloggad
 
+### Läge 2026-11-13: byggt (Opus), allt utom tre saker.
+- **Byggt:** initialknappen (`ProfileButton.jsx`) på Tabeller, Bilder, Custom, katalogen och mobilens toppbalk; i demot "Logga in". Lådan ritad efter ritningen (`ProfilePage.jsx`, `.pl-pd-*` i `produlog-system.css`): huvud med vem + ⋯ (Språk, Logga ut), varumärkeskortet (logga, namn = `BrandSwitcher` som öppnar lådan igen efter bytet, färgprickar, typsnitt), "Hämta från <sajt>" med Ångra, fyra rader som visar innehållet stängda, Kontot, Radera kontot sist. Ingen Spara-knapp. Handändring låser fältet (`setFieldByUser`, `setBrandLogoByUser`, test `profileHandEdits.test.js`). Typsnitt och kontakter i varumärket (`headingFont`, `bodyFont`, `phone`, `contacts`); importen fyller typsnitten; säljsidan läser varumärkets rubriktypsnitt och säljkontaktens adress först (`brandContacts.js`).
+- **Kvar 1:** katalogens egna paneler (`BrandLogoPanel`, `BrandColorsPanel`) är inte utbytta mot varumärkeskortet; de skriver till samma store och låser nu fältet, men ser annorlunda ut.
+- **Kvar 2:** "katalogen följer varumärket tills du byter i den" är förenklat: ett byte i lådan skriver till varumärket OCH den öppna katalogen. Andra kataloger rörs inte, och inspektorn har ingen "Följ varumärket".
+- **Kvar 3:** inloggat läge är inte provat i webbläsare (debug-Chrome har ingen session, e2e har ingen inloggad användare). Calle provar: initialen, namnet i huvudet, Logga ut, byt varumärke i lådan.
+- Mätt: synligt utan klick = huvud + kort + hämtaraden + 7 rader; knappar utan klick 5 (⋯, ✕, logga, väljare, hämta) plus färgprickarna och typsnitten. Skärmbilder mörkt, ljust och 390 px (e2e).
+
 **Calle 2026-11-13:** "verkar inte så lätt att öppna upp profil menyn när man är inne i Custom verktyget? vill ju att den drawern ska kunna öppnas vart somhelst i produlog så man kan kontrollera sina profile settings och vilken profil som är inloggad? Skulle vilja ta vår uppdaterade UI skills och se över hela drawer menyn också se den känns proffsig och enhetlig med resten av appen"
 
 **Mätt 2026-11-13 (Opus, localhost :5003, bara demoläget, ingen inloggning i debug-Chrome):**
@@ -181,6 +188,10 @@ created: 2026-11-13
 **Skivor för arbetshästen, i ordning:** (a) punkt 7, (b) punkt 2 med test, (c) punkt 6, (d) punkt 5 (typsnitt), (e) punkt 8 (kontakt), (f) punkt 3 + 4. Punkt 6 byggs efter ritningen ovan och passerar copywriter + ux-rond före done.
 
 ## ▶ Calles andra provkörning 2026-11-12 (Fable-dom, två kort)
+
+### Läge 2026-11-13
+katalogpanelerna → varumärkeskortet; Följ varumärket per katalog; Calle provar inloggat
+
 
 ---
 id: custom-ai-picture-never-replaces-the-design
