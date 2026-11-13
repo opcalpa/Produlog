@@ -5,6 +5,8 @@
 // for localStorage, so IndexedDB, one entry per design. Calle 2026-11-12: "jag hittar inte min
 // första ai bild längre, får bara 3 bilder plats" → keep them all (a cap only against runaway).
 
+import { wsKey } from '../workspaceKey.js';
+
 const DB = 'produlog-custom';
 const STORE = 'polishes';
 export const KEEP_POLISHES = 24;
@@ -61,3 +63,18 @@ export async function loadPolishes(designId) {
   });
   return (await Promise.all(rows.map(load))).filter(Boolean);
 }
+
+/**
+ * Kort custom-ai-pictures-belong-to-the-brand: whose drawer the pictures are in. A brand (signed in,
+ * or a guest's own brand) has its workspace prefix; the unprefixed demo is split per demo brand, and a
+ * guest without one gets its own drawer, so a picture never shows up under another brand or account.
+ */
+export function polishScope(isDemo, { prefix = wsKey(''), demoBrand } = {}) {
+  if (prefix) return prefix;
+  if (!isDemo) return 'base';
+  let brand = demoBrand;
+  if (brand === undefined) { try { brand = sessionStorage.getItem('produlog-demo-brand') || ''; } catch { brand = ''; } }
+  return `demo-${brand || 'guest'}`;
+}
+
+export const polishOwnerKey = (scope, local) => `${scope}|${local}`;

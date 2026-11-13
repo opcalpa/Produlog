@@ -38,7 +38,7 @@ import useProfileStore from '../../store/useProfileStore';
 import TryLinkQr from './TryLinkQr';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { webAddress } from '../../lib/customizer/address';
-import { savePolishes, loadPolishes, KEEP_POLISHES } from '../../lib/customizer/polishStore';
+import { savePolishes, loadPolishes, KEEP_POLISHES, polishOwnerKey, polishScope } from '../../lib/customizer/polishStore';
 import { requestPolish, logoDrift, inkAlpha, inventedMarks, recolouredMask, markAgreement, meanColour, requestParts, productBox, registerBoxes, panelColourMatch, instructedSpill } from '../../lib/customizer/polish';
 import { nearestAspect, padToAspect, hexToRgb, restoreMark, markSurface } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
@@ -949,7 +949,10 @@ export default function CustomStudioPage() {
   const lastKeyRef = useRef(designKey);
   useEffect(() => { if (lastKeyRef.current !== designKey) { lastKeyRef.current = designKey; setViewOld(null); } }, [designKey]);
   // The AI pictures belong to the open design and survive a reload (IndexedDB).
-  const polishOwner = draft.id || (recipe.origin?.rowId ? `row:${recipe.origin.rowId}` : 'studio');
+  // Kort custom-ai-pictures-belong-to-the-brand (Calle 2026-11-13: a guest saw a picture made while
+  // signed in): the pictures are kept per brand like the designs, never in one shared drawer.
+  const polishLocal = draft.id || (recipe.origin?.rowId ? `row:${recipe.origin.rowId}` : 'studio');
+  const polishOwner = polishOwnerKey(polishScope(isDemo), polishLocal);
   const polishLoadedFor = useRef(null);
   const polishesRef = useRef(polishes);
   polishesRef.current = polishes;
@@ -957,18 +960,27 @@ export default function CustomStudioPage() {
     let alive = true;
     const prev = polishLoadedFor.current;
     polishLoadedFor.current = null;
-    loadPolishes(polishOwner).then((list) => {
+    const local = polishLocal;
+    loadPolishes(polishOwner).then(async (found) => {
+      let list = found;
+      // Pictures saved before they were kept per brand: a signed-in user's move over once (a guest
+      // never reads the old shared drawer).
+      if (!list.length && !isDemo) {
+        const old = await loadPolishes(local);
+        if (old.length) { list = old; savePolishes(polishOwner, old); savePolishes(local, []); }
+      }
       if (!alive) return;
       polishLoadedFor.current = polishOwner;
       // A design that just got its id (first edit) keeps the pictures made before it had one.
-      const provisional = !prev || prev === 'studio' || prev.startsWith('row:');
+      const prevLocal = prev ? prev.slice(prev.lastIndexOf('|') + 1) : '';
+      const provisional = !prev || prevLocal === 'studio' || prevLocal.startsWith('row:');
       if (!list.length && provisional && polishesRef.current.length) { savePolishes(polishOwner, polishesRef.current); return; }
       setPolishes(list);
       setPickId(list[0]?.id ?? null);
       polishSeq.current = Math.max(0, ...list.map((p) => p.n || 0));
     });
     return () => { alive = false; };
-  }, [polishOwner]);
+  }, [polishOwner]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (polishLoadedFor.current !== polishOwner) return;
     savePolishes(polishOwner, polishes);

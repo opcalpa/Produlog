@@ -49,3 +49,28 @@ test('en sida som inte går att läsa ger exempelskon och en rad', async ({ page
   await expect.poll(() => canvasWidth(page), { timeout: 20_000 }).toBe(1638);
   await expect(page.getByText(/Kunde inte läsa sidan|Could not read that page/)).toBeVisible();
 });
+
+test('en gäst ser aldrig AI-bilder från den gamla delade lådan', async ({ page }) => {
+  await fresh(page);
+  await page.goto('/demo/custom');
+  await expect.poll(() => canvasWidth(page), { timeout: 20_000 }).toBe(1638);
+  // A picture left in the old shared drawer (as a signed-in user's was, before the drawers were per brand).
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const req = indexedDB.open('produlog-custom', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('polishes');
+    req.onsuccess = () => {
+      const tx = req.result.transaction('polishes', 'readwrite');
+      const px = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+      tx.objectStore('polishes').put([{ id: 1, n: 1, thumb: px, key: 'x', src: px, at: 1 }], 'studio');
+      tx.oncomplete = () => { req.result.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+  }));
+  await page.reload();
+  await expect.poll(() => canvasWidth(page), { timeout: 20_000 }).toBe(1638);
+  const sec = page.locator('[data-custom-section="polish"]');
+  if ((await sec.getAttribute('data-open')) === 'false') await sec.locator('button').first().click();
+  await expect(sec).toHaveAttribute('data-open', 'true');
+  await page.waitForTimeout(800);
+  await expect(page.locator('[data-custom-polish-pick]')).toHaveCount(0);
+});

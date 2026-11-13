@@ -13,3 +13,18 @@ describe('toStored', () => {
     expect(toStored(null)).toBeNull();
   });
 });
+
+// Kort custom-ai-pictures-belong-to-the-brand (Calle 2026-11-13): a guest saw a picture made while signed in.
+import { polishScope, polishOwnerKey } from '../../src/lib/customizer/polishStore.js';
+describe('whose drawer the AI pictures are in', () => {
+  it('a brand keeps its own, a demo brand its own, a bare guest its own', () => {
+    expect(polishScope(false, { prefix: 'ws-team1-' })).toBe('ws-team1-');
+    expect(polishScope(true, { prefix: 'ws-guestabc-' })).toBe('ws-guestabc-');
+    expect(polishScope(true, { prefix: '', demoBrand: 'maja' })).toBe('demo-maja');
+    expect(polishScope(true, { prefix: '', demoBrand: 'nordbrenn' })).toBe('demo-nordbrenn');
+    expect(polishScope(true, { prefix: '', demoBrand: '' })).toBe('demo-guest');
+  });
+  it('never the old shared key', () => {
+    for (const scope of ['ws-team1-', 'demo-maja', 'demo-guest']) expect(polishOwnerKey(scope, 'studio')).not.toBe('studio');
+  });
+});
