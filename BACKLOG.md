@@ -144,6 +144,8 @@ created: 2026-11-13
 
 9. **Nivån är redan rätt, lådan ska säga det** (Calle 2026-11-13: "dessa settings skulle behöva ligga på Brand nivå snarare än konto nivå"). Mätt: `useProfileStore` sparas under varumärkets nyckel (`wsKey(BASE_KEYS.profile)`), så logga, färger, adress, kanaler och kommande typsnitt och kontakter är redan per varumärke. Namn, e-post och lösenord ligger på inloggningen (`supabase.auth`), alltså per konto. Inget att flytta. Det enda att bygga: gruppen Varumärket bär varumärkets namn i rubriken ("Varumärket · Goatlane"), och gruppen Kontot säger "gäller alla dina varumärken". Flera varumärken per konto byggs inte ut vidare före läsdatumet 2026-12-27.
 
+10. **Byt varumärke från lådan** (Calle 2026-11-13). Raden "aktivt varumärke" överst i lådan (punkt 6) ÄR väljaren: befintliga `BrandSwitcher` återanvänds, ingen ny. Mätt: ett byte laddar om sidan (`BrandSwitcher.jsx:106`), så lådan stängs. Efter omladdningen öppnas lådan igen (en flagga i sessionStorage som `ProfileDrawer` läser en gång), så att man ser det nya varumärkets uppgifter direkt. I toppbalken står `BrandSwitcher` kvar som i dag.
+
 **Skivor för arbetshästen, i ordning:** (a) punkt 7, (b) punkt 2 med test, (c) punkt 6, (d) punkt 5 (typsnitt), (e) punkt 8 (kontakt), (f) punkt 3 + 4. Punkt 6 passerar ui-proffs och copywriter före done.
 
 ## ▶ Calles andra provkörning 2026-11-12 (Fable-dom, två kort)
