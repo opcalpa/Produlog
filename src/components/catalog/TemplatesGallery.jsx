@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { HomeLogo } from '../common/Logo';
 import { CATALOG_TEMPLATES } from '../../data/catalogTemplates';
-import { templateApplyPatch } from '../../lib/applyTemplate';
+import { templateApplyPatch, brandOf } from '../../lib/applyTemplate';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import useTableStore from '../../store/useTableStore';
@@ -83,7 +83,7 @@ export default function TemplatesGallery({ workspaceName, onUseTemplate, onBlank
     // importerat sin butik tappade avläsningen i samma stund hon bläddrade.
     const profile = useProfileStore.getState();
     const { patch } = templateApplyPatch(t, {
-      brand: { colors: profile.brandColors, fieldSources: profile.brandFieldSources },
+      brand: brandOf(profile),
       current: useCatalogPageStore.getState().documentStyles,
     });
     setDocumentStyle(patch);

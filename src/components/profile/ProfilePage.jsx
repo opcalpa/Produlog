@@ -190,8 +190,10 @@ function BrandCard() {
   }
   function setFont(key, catalogKey, value) {
     useProfileStore.getState().setFieldByUser(key, value);
-    // The open catalog follows the brand's font.
-    useCatalogPageStore.getState().setDocumentStyle?.({ [catalogKey]: value });
+    // The open catalog follows the brand's font unless it is set to the template's
+    // (Typsnitt: Mallens, kort brand-fetch-preview-and-template-fonts).
+    const cps = useCatalogPageStore.getState();
+    if (cps.documentStyles?.brandFonts !== false) cps.setDocumentStyle?.({ [catalogKey]: value, brandFonts: true });
   }
 
   return (

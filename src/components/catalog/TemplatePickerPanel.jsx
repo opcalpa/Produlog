@@ -1,10 +1,11 @@
 import { useEffect, useState, useMemo } from 'react';
 import { CATALOG_TEMPLATES } from '../../data/catalogTemplates';
-import { templateApplyPatch } from '../../lib/applyTemplate';
+import { templateApplyPatch, brandOf } from '../../lib/applyTemplate';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import useUserTemplatesStore from '../../store/useUserTemplatesStore';
 import SaveAsTemplateModal from './SaveAsTemplateModal';
+import TemplateLookToggle from './TemplateLookToggle';
 import TemplateDetailModal from './TemplateDetailModal';
 import { MiniCatalogPreview, dsToPreviewStyles, templatePreviewStyles, sampleProductsFromTable } from './templatePreview';
 import useTableStore from '../../store/useTableStore';
@@ -133,7 +134,7 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
     // identitet (källboken vet vilka fält som ägs). Tom källbok = som förut.
     const profile = useProfileStore.getState();
     const { patch } = templateApplyPatch(t, {
-      brand: { colors: profile.brandColors, fieldSources: profile.brandFieldSources },
+      brand: brandOf(profile),
       current: useCatalogPageStore.getState().documentStyles,
     });
     onApply({ ...patch, templateId: t.id });
@@ -158,6 +159,7 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <TemplateLookToggle />
       {fullTemplates.length > 0 && (
         <div>
           <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Custom templates</div>

@@ -56,20 +56,25 @@ function swapFontFamilies(mapped, templateStyles, brandHeading, brandBody) {
  * @param current   katalogens nuvarande documentStyles (bär varumärkets typsnitt)
  * @returns { patch, decisions } — decisions är läsbara rader för kvittot
  */
-export function templateApplyPatch(template, { brand = {}, current = {} } = {}) {
+export function templateApplyPatch(template, { brand = {}, current = {}, useBrandColours, useBrandFonts } = {}) {
   const mapped = mapTemplateToDocumentStyles(template);
   const fieldSources = brand.fieldSources || {};
-  const owned = Object.keys(fieldSources);
-  if (!owned.length) return { patch: mapped, decisions: [] };
+  const colors = brand.colors || [];
 
-  let patch = mapped;
+  // Kort brand-fetch-preview-and-template-fonts, del A (Fable-dom 2026-11-13): two choices
+  // per catalog, Färger and Typsnitt, each "Mallens" or "Varumärkets". An explicit choice
+  // wins; else the catalog's last choice; else the default: colours = the brand's when it
+  // has its own, fonts = the brand's only when she picked them herself (a font a read
+  // guessed must not silently flatten a template's typography).
+  const ownsColour = COLOUR_FIELDS.some((f) => fieldSources[f]);
+  const userFonts = fieldSources.headingFont === 'user' || fieldSources.bodyFont === 'user';
+  const wantColours = useBrandColours ?? current.brandColours ?? ownsColour;
+  const wantFonts = useBrandFonts ?? current.brandFonts ?? userFonts;
+
+  let patch = { ...mapped, brandColours: !!wantColours, brandFonts: !!wantFonts };
   const decisions = [];
 
-  // Färgerna: ägs någon av papper/text/rubrik/accent → tolka varumärkets
-  // palett genom mallens egen strategi i stället för att ta mallens hexar.
-  const ownsColour = COLOUR_FIELDS.some((f) => fieldSources[f]);
-  const colors = brand.colors || [];
-  if (ownsColour && colors.length) {
+  if (wantColours && colors.length) {
     const { patch: palette, decisions: paletteDecisions } = mapPaletteToTemplate(colors, template.styles);
     if (palette && Object.keys(palette).length) {
       patch = { ...patch, ...palette };
@@ -77,9 +82,10 @@ export function templateApplyPatch(template, { brand = {}, current = {} } = {}) 
     }
   }
 
-  // Typsnitten: ägs de, behåll varumärkets faces på mallens platser.
-  const brandHeading = fieldSources.headingFont ? current.headerFontFamily : null;
-  const brandBody = fieldSources.bodyFont ? current.fontFamily : null;
+  // The brand's own faces (profile) first; a catalog read before the brand had fonts
+  // still carries them in its style when the source book says they are the brand's.
+  const brandHeading = wantFonts ? (brand.headingFont || (fieldSources.headingFont ? current.headerFontFamily : null)) : null;
+  const brandBody = wantFonts ? (brand.bodyFont || (fieldSources.bodyFont ? current.fontFamily : null)) : null;
   if (brandHeading || brandBody) {
     patch = swapFontFamilies(patch, template.styles, brandHeading, brandBody);
     decisions.push({
@@ -91,6 +97,24 @@ export function templateApplyPatch(template, { brand = {}, current = {} } = {}) 
   }
 
   return { patch, decisions };
+}
+
+/** What the brand offers to a template: does it have its own colours / fonts at all? */
+export function brandLookAvailable(profile = {}) {
+  const fs = profile.brandFieldSources || {};
+  const colours = COLOUR_FIELDS.some((f) => fs[f]) && (profile.brandColors || []).length > 0;
+  const fonts = !!(String(profile.headingFont || '').trim() || String(profile.bodyFont || '').trim() || fs.headingFont || fs.bodyFont);
+  return { colours, fonts };
+}
+
+/** The brand as templateApplyPatch reads it, from the profile store's state. */
+export function brandOf(profile = {}) {
+  return {
+    colors: profile.brandColors || [],
+    fieldSources: profile.brandFieldSources || {},
+    headingFont: String(profile.headingFont || '').trim() || null,
+    bodyFont: String(profile.bodyFont || '').trim() || null,
+  };
 }
 
 /**
@@ -106,3 +130,22 @@ export function identityKeptSummary(decisions = []) {
   if (hasFonts) return 'fonts';
   return 'colors';
 }
+
+/** The style keys one axis changes, and their values for `on`. Pure, so it is testable. */
+export function lookPatch(template, { brand, current, axis, on }) {
+  const other = axis === 'colours'
+    ? { useBrandFonts: !!current.brandFonts }
+    : { useBrandColours: !!current.brandColours };
+  const opt = (v) => (axis === 'colours' ? { useBrandColours: v } : { useBrandFonts: v });
+  const pOn = templateApplyPatch(template, { brand, current, ...other, ...opt(true) }).patch;
+  const pOff = templateApplyPatch(template, { brand, current, ...other, ...opt(false) }).patch;
+  const pick = on ? pOn : pOff;
+  const out = {};
+  for (const k of new Set([...Object.keys(pOn), ...Object.keys(pOff)])) {
+    if (k === 'brandColours' || k === 'brandFonts') continue;
+    if (JSON.stringify(pOn[k]) !== JSON.stringify(pOff[k])) out[k] = pick[k];
+  }
+  out[axis === 'colours' ? 'brandColours' : 'brandFonts'] = on;
+  return out;
+}
+

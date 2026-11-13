@@ -20,7 +20,7 @@ const BRAND = {
 describe('templateApplyPatch', () => {
   it('utan källbok appliceras mallen exakt som förut', () => {
     const { patch, decisions } = templateApplyPatch(nordic, {});
-    expect(patch).toEqual(mapTemplateToDocumentStyles(nordic));
+    expect(patch).toEqual({ ...mapTemplateToDocumentStyles(nordic), brandColours: false, brandFonts: false });
     expect(decisions).toEqual([]);
   });
 
@@ -36,9 +36,9 @@ describe('templateApplyPatch', () => {
     expect(patch.templateId).toBe('luxury-noir');
   });
 
-  it('ägda typsnitt behålls på mallens platser utan att platta ut parformen', () => {
+  it('typsnitt valda för hand behålls på mallens platser utan att platta ut parformen', () => {
     const { patch } = templateApplyPatch(nordic, {
-      brand: { ...BRAND, fieldSources: { headingFont: 'src_1', bodyFont: 'src_1' } },
+      brand: { ...BRAND, fieldSources: { headingFont: 'user', bodyFont: 'user' } },
       current: { headerFontFamily: 'Playfair Display', fontFamily: 'Karla' },
     });
     expect(patch.headerFontFamily).toBe('Playfair Display');
@@ -57,6 +57,28 @@ describe('templateApplyPatch', () => {
     });
     expect(patch.headerFontFamily).toBe('Playfair Display');
     expect(patch.fontFamily).toBe(plain.fontFamily);
+  });
+
+  it('typsnitt en inläsning gissat: mallens typsnitt som förval, varumärkets bara när man väljer det', () => {
+    const plain = mapTemplateToDocumentStyles(nordic);
+    const brand = { ...BRAND, fieldSources: { headingFont: 'src_1' }, headingFont: 'Playfair Display' };
+    const first = templateApplyPatch(nordic, { brand }).patch;
+    expect(first.headerFontFamily).toBe(plain.headerFontFamily);
+    expect(first.brandFonts).toBe(false);
+    const chosen = templateApplyPatch(nordic, { brand, useBrandFonts: true }).patch;
+    expect(chosen.headerFontFamily).toBe('Playfair Display');
+    // The catalog remembers: the next template keeps the choice.
+    expect(templateApplyPatch(luxury, { brand, current: chosen }).patch.brandFonts).toBe(true);
+  });
+
+  it('växla Varumärkets → Mallens → Varumärkets ger samma stil som första läget', () => {
+    const brand = { ...BRAND, fieldSources: { accent: 'src_1', headingFont: 'user' }, headingFont: 'Playfair Display' };
+    const a = templateApplyPatch(luxury, { brand, useBrandColours: true, useBrandFonts: true }).patch;
+    const b = templateApplyPatch(luxury, { brand, current: a, useBrandColours: false, useBrandFonts: false }).patch;
+    const c = templateApplyPatch(luxury, { brand, current: b, useBrandColours: true, useBrandFonts: true }).patch;
+    expect(b.accentColor).toBe(mapTemplateToDocumentStyles(luxury).accentColor);
+    expect(b.headerFontFamily).toBe(mapTemplateToDocumentStyles(luxury).headerFontFamily);
+    expect(c).toEqual(a);
   });
 
   it('källbok utan färgfält rör inte paletten', () => {
