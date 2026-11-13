@@ -127,11 +127,16 @@ created: 2026-11-13
 2. **Varje handändring låser fältet**, oavsett yta: lägg låsningen i storen (`setBrandLogo`, `clearBrandLogo`, `setField` för fält i `BRAND_FIELDS`), inte i varje komponent. Importens egna skrivningar går redan via `recordBrandSource` och rörs inte. Enhetstest: handändrad e-post + ny import → e-posten står kvar.
 3. **Lådan visar varifrån värdet kom**, en grå rad per fält: "Från goatlane.com" eller "Ändrat av dig". Källboken har redan uppgiften.
 4. **En knapp överst i Varumärke: "Hämta från min sajt"** + adressfält (förifyllt med `websiteUrl`). Den fyller bara fält som är tomma eller kom från en tidigare inläsning, och visar efteråt vad som ändrades med Ångra. Återanvänder `brandIngest`, ingen ny läsare.
-5. **Typsnitten flyttar inte nu.** Först mäts vilka ytor som läser dem (säljsidan, läsrummet); eget kort om någon läser en egen kopia.
+5. **Typsnitten bor i varumärket** (ändrad 2026-11-13, Calle: "Typsnitt ska väl ligga i lådan också? kunna fångas in via importer men också sparas manuellt"). Mätt: varumärket har i dag inget eget typsnitt. `headingFont`/`bodyFont` skrivs av importen rakt in i katalogens stil (`brandIngest.js:93–111` → `documentStyles.headerFontFamily`), säljsidan läser katalogens (`presentation.js:58`, `brandConsumers.js`), och profilen har bara listan `customFonts` (vilka typsnitt som går att välja). Med flera kataloger per varumärke finns alltså flera svar på "vårt typsnitt".
+   - Två nya fält i `useProfileStore`: `headingFont`, `bodyFont` (finns redan i `BRAND_FIELDS`). Importen skriver dit via källboken, med samma regler som färgerna. En handändring låser fältet (punkt 2).
+   - Lådan, gruppen Varumärket: två rader "Rubriker" och "Brödtext" med befintliga `FontPicker`, och källraden under (punkt 3).
+   - **Identitet kontra form:** en katalog följer varumärkets typsnitt tills någon byter typsnitt i just den katalogen. Då är det katalogens eget, och ett byte i lådan rör det inte. Inspektorns typsnittsrad får då "Följ varumärket" som återställning.
+   - Säljsidan, läsrummet och en ny katalog läser varumärkets fält. Uppdatera `brandConsumers.js` och dess vakttest.
+   - Befintliga konton: saknar varumärket typsnitt tas det en gång ur den aktiva katalogens `headerFontFamily`/brödtext, om det inte är ett systemtypsnitt. Inget i katalogerna ändras.
 6. **Lådans form:** överst vem som är inloggad (initial, namn, e-post) + aktivt varumärke + Logga ut. Under det två grupper med rubrik: **Varumärket** (logga, färger, berättelse, adress, kanaler; det importen fyller) och **Kontot** (personligt, team, radera). Raderna i appens egna tokens (`pl-`-klasser som inspektorn), inte Tailwind-grå plattor.
 7. **En ingång överallt:** initialknappen med menyn (`ProfileMenu`, `EditorAppBar.jsx:67`) flyttas till en delad komponent och ersätter gubbikonen + den lösa utloggningsikonen i `Navigation.jsx` (dator och mobilens toppbalk). I demoläget: samma knapp, menyn säger "Logga in".
 
-**Skivor för arbetshästen, i ordning:** (a) punkt 7, (b) punkt 2 med test, (c) punkt 6, (d) punkt 3 + 4. Punkt 6 passerar ui-proffs och copywriter före done.
+**Skivor för arbetshästen, i ordning:** (a) punkt 7, (b) punkt 2 med test, (c) punkt 6, (d) punkt 5 (typsnitt), (e) punkt 3 + 4. Punkt 6 passerar ui-proffs och copywriter före done.
 
 ## ▶ Calles andra provkörning 2026-11-12 (Fable-dom, två kort)
 
