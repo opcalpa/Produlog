@@ -146,7 +146,39 @@ created: 2026-11-13
 
 10. **Byt varumärke från lådan** (Calle 2026-11-13). Raden "aktivt varumärke" överst i lådan (punkt 6) ÄR väljaren: befintliga `BrandSwitcher` återanvänds, ingen ny. Mätt: ett byte laddar om sidan (`BrandSwitcher.jsx:106`), så lådan stängs. Efter omladdningen öppnas lådan igen (en flagga i sessionStorage som `ProfileDrawer` läser en gång), så att man ser det nya varumärkets uppgifter direkt. I toppbalken står `BrandSwitcher` kvar som i dag.
 
-**Skivor för arbetshästen, i ordning:** (a) punkt 7, (b) punkt 2 med test, (c) punkt 6, (d) punkt 5 (typsnitt), (e) punkt 8 (kontakt), (f) punkt 3 + 4. Punkt 6 passerar ui-proffs och copywriter före done.
+### Lådans form, ritad mot ui-proffs (Fable 2026-11-13). Ersätter punkt 6 där de skiljer sig.
+
+**Varför en egen ritning:** punkt 1–10 lades till en i taget. Summan är 14 saker i en 460 px bred låda (vem, varumärkesväljare, hämta från sajt, logga, färger, typsnitt, bild, berättelse, företag + adress, kontakt allmänt, säljkontakt, kanaler, team, konto). Byggs de rakt av blir det ett långt formulär: samma fel som Dela-dialogen (husregel 17, WOW-grinden). Mätt i dag: 6 hopfällda rader vars rubrik inte säger något om innehållet, ljusa Tailwind-fält (`text-gray-700`, `border-gray-300`) i en mörk låda, utkast + Spara-knapp.
+
+**Ögonblicket:** man öppnar lådan för en av tre saker. (1) Vem är jag inloggad som, och i vilket varumärke? (2) Stämmer varumärket (logga, färger, typsnitt)? (3) Ändra en uppgift. Hjälten är alltså **varumärkets identitet som en bild**, inte en lista med rubriker.
+
+**Uppifrån och ned:**
+1. **Huvudet (alltid synligt, 56 px).** Initialcirkel · namn · e-post i grått. Till höger ⋯ med Logga ut och Språk. Stäng-krysset som i dag. Ingen rubrik "PROFIL".
+2. **Varumärkeskortet (hjälten).** Loggan (klick = byt, ⋯ = ta bort), varumärkets namn som väljare med ▾ (punkt 10), under den en rad färgprickar (klick på en prick = ändra färgen på plats, + sist) och typsnitten visade som sig själva: "Aa Rubriker" i rubriktypsnittet och "Aa Brödtext" i brödtypsnittet (klick = `FontPicker`). Kortet svarar på fråga 2 utan ett klick och utan en etikett.
+3. **En tyst rad under kortet:** ↻ "Hämta från goatlane.com" (punkt 4). Saknas adress: "Hämta från din sajt" som öppnar ett adressfält. Efter hämtning byter raden till "3 uppgifter uppdaterade · Ångra" i sex sekunder.
+4. **Fyra hopfällda rader, varje summary bär sitt innehåll:**
+   - **Kontakt** · `sales@goatlane.com · Gustav` (säljkontaktens namn om den finns, annars allmänna adressen; tom: "Lägg till")
+   - **Företag och adress** · `Goatlane AB · Stockholm`
+   - **Kanaler** · ikonerna för de kanaler som är ifyllda, annars "Lägg till"
+   - **Berättelse och bild** · berättelsens första ord, en liten tumnagel
+5. **Avdelare med texten "Kontot · gäller alla dina varumärken"** och under den två hopfällda rader: **Du** (namn, e-post, lösenord) och **Team** · `2 personer`. Sist, ensam och grå: "Radera kontot" (farligt = längst från hjälten).
+
+**Regler för raderna:**
+- **Ingen Spara-knapp.** Ett fält sparas när man lämnar det, med en ✓ i fältet i två sekunder. Ångra = ⌘Z i fältet. (Lösenordsbytet behåller sin egen knapp.)
+- **Varifrån värdet kom (punkt 3) är en prick, inte en rad:** en liten grå punkt efter etiketten på fält som kom från en inläsning, med tooltip "Från goatlane.com". Ändrat för hand: ingen punkt. Aldrig en textrad per fält.
+- **Etiketten är fältets placeholder** där fältet är självförklarande (Gatuadress, Postnummer, Ort, @handle). Egen etikett bara där två fält annars förväxlas (Allmänt / Säljkontakt).
+- **Öppet läge minns** per rad (uiPrefs).
+- **Komponenter:** `pl-`-klasserna och inspektorns rad (`inspector/controls.jsx`), `ColorField`, `FontPicker`, `BrandSwitcher`. Inga Tailwind-gråa. Katalogens `BrandLogoPanel`/`BrandColorsPanel` ersätts av samma varumärkeskort (en mekanism per betydelse), inte en andra variant.
+- **Mobil:** lådan är hela bredden, huvudet klistrat överst, tumhöjd 44 px på raderna.
+
+**Mått före done (arbetshästen mäter, omdömesmodellen dömer bilderna):**
+- Synligt utan klick: huvud + kort + hämtaraden + 6 rader. Knappar utan klick ≤ 5 (kryss, ⋯, väljare, hämta, logga).
+- Hjälpord utanför tooltip: 0 utom avdelarens rad.
+- Skärmbilder: mörkt, ljust, 390 px, med Goatlane inläst och med ett tomt varumärke (tom-vyn: kortet visar "Lägg till logga" och hämtaraden är primär).
+- Fem-sekunders-testet: man ska minnas loggan, färgerna och vem man är.
+- Sedan en ux-rond (`ux-rond`) på flödet "byt en färg, byt varumärke, lägg till säljkontakt".
+
+**Skivor för arbetshästen, i ordning:** (a) punkt 7, (b) punkt 2 med test, (c) punkt 6, (d) punkt 5 (typsnitt), (e) punkt 8 (kontakt), (f) punkt 3 + 4. Punkt 6 byggs efter ritningen ovan och passerar copywriter + ux-rond före done.
 
 ## ▶ Calles andra provkörning 2026-11-12 (Fable-dom, två kort)
 
