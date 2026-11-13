@@ -1,0 +1,51 @@
+import { test, expect } from './fixtures';
+
+// Kort custom-guest-lands-in-the-studio (Calle 2026-11-13): a fresh guest who opens a link to the
+// studio lands IN the studio with a shoe, never in the catalog's brand picker. `?url=` brings the
+// product from that page; a page that cannot be read gives the example shoe and a line.
+
+const FAKE_PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" width="1638" height="2048"><rect width="1638" height="2048" fill="#f7f7f7"/><rect x="240" y="780" width="1160" height="360" fill="#ececec"/></svg>`;
+const OTHER_PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="1200" height="900" fill="#efe9e1"/><rect x="200" y="300" width="800" height="300" fill="#c8a27a"/></svg>`;
+
+async function fresh(page) {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ } });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+}
+const canvasWidth = (page) => page.locator('[data-custom-canvas]').evaluate((c) => c.width);
+
+test('en färsk gäst på /demo/custom hamnar i studion med en sko, utan väljaren', async ({ page }) => {
+  await fresh(page);
+  await page.goto('/demo/custom');
+  await expect.poll(() => canvasWidth(page), { timeout: 20_000 }).toBe(1638);
+  await expect(page.getByText(/See it with|Se den med/)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/demo\/custom/);
+});
+
+test('?url= öppnar studion med produkten från sidan, och en omladdning läser inte butiken igen', async ({ page }) => {
+  await fresh(page);
+  await page.route('**/api/fetch-image**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: OTHER_PHOTO }));
+  await page.route(/teststore\.example\/contour\.(jpg|svg)/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: OTHER_PHOTO,
+  }));
+  await page.route('**/functions/v1/ingest-store', (route) => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({
+      platform: 'shopify', origin: 'https://teststore.example', host: 'teststore.example', shopName: 'Teststore', count: 1, total: 1,
+      items: [{ title: 'The Contour Sand', handle: 'the-contour-sand', body_html: '<p>Sko</p>', vendor: 'Teststore',
+        variants: [{ sku: 'CS-1', price: '1990.00', available: true }], images: [{ src: 'https://teststore.example/contour.svg' }] }],
+    }),
+  }));
+  await page.goto('/demo/custom?url=' + encodeURIComponent('https://teststore.example/products/the-contour-sand'));
+  await expect.poll(() => canvasWidth(page), { timeout: 20_000 }).toBe(1200);
+  await expect(page.locator('[data-custom-panel]')).toContainText('The Contour Sand');
+  await expect(page).not.toHaveURL(/url=/);
+});
+
+test('en sida som inte går att läsa ger exempelskon och en rad', async ({ page }) => {
+  await fresh(page);
+  await page.route('**/functions/v1/ingest-store', (route) => route.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"nope"}' }));
+  await page.goto('/demo/custom?url=' + encodeURIComponent('https://broken.example/products/x'));
+  await expect.poll(() => canvasWidth(page), { timeout: 20_000 }).toBe(1638);
+  await expect(page.getByText(/Kunde inte läsa sidan|Could not read that page/)).toBeVisible();
+});

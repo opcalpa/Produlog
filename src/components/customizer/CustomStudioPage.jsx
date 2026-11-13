@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLang } from '../../i18n/useI18n';
 import { STRINGS } from './strings';
+import { getGuestWorkspaceId } from '../../lib/workspaceKey';
 import {
   loadImage, imageDataOf, canvasOf, createPhotoCache, renderDesign,
   layersInDrawOrder, PRODUCT_ZONE, allZones, zoneById, productZoneOf, editableZone, defaultGloss, FINISH_GLOSS, FINISH_GROUPS,
@@ -880,6 +881,7 @@ export default function CustomStudioPage() {
 
   // ── Photo → cache ──
   const [photoReady, setPhotoReady] = useState(0);
+  const noteAfterPhotoRef = useRef('');
   useEffect(() => {
     let alive = true;
     cacheRef.current = null;
@@ -892,7 +894,8 @@ export default function CustomStudioPage() {
       const base = imageDataOf(img, Math.round(img.naturalWidth * k), Math.round(img.naturalHeight * k));
       photoImgRef.current = img;
       cacheRef.current = createPhotoCache(base);
-      setStatus('');
+      setStatus(noteAfterPhotoRef.current || '');
+      noteAfterPhotoRef.current = '';
       setPhotoReady((n) => n + 1);
     }).catch((e) => { if (alive) setStatus(e.message + ' ' + s.photoCorsHint); });
     return () => { alive = false; };
@@ -2613,19 +2616,19 @@ export default function CustomStudioPage() {
   const pickRow = (rowId) => { setPicking(false); navigate(`${base}/custom?row=${encodeURIComponent(rowId)}&via=picker`); };
 
   /** A pasted product page → its picture, name and SKU (butiksimportens kaskad, one product). */
-  const fetchProductPage = async () => {
-    const clean = url.trim(); if (!clean) return;
+  const fetchProductPage = async (input = url) => {
+    const clean = String(input || '').trim(); if (!clean) return false;
     setStatus(s.urlBusy); setBusy(true);
     try {
       const res = await importStoreAsTable(clean);
-      if (res.error || !res.rows?.length) { setStatus(res.error || s.urlNoPhoto); return; }
+      if (res.error || !res.rows?.length) { setStatus(res.error || s.urlNoPhoto); return false; }
       // The import reads the whole shop (a product page is "this shop" there,
       // scope:product-page is only noted), so the pasted product is picked out
       // by its product link: the last path segment is the product's handle.
       const row = res.rows.length === 1 ? res.rows[0] : rowForProductPage(res.headers, res.rows, clean);
-      if (!row) { setStatus(s.urlNotOne); return; }
+      if (!row) { setStatus(s.urlNotOne); return false; }
       const photo = rowPhoto(res.headers, row, []);
-      if (!photo) { setStatus(s.urlNoPhoto); return; }
+      if (!photo) { setStatus(s.urlNoPhoto); return false; }
       const ni = nameIndexOf(res.headers); const si = skuIndexOf(res.headers);
       logoCanvases.current = {};
       setRecipe((r) => ({
@@ -2635,8 +2638,35 @@ export default function CustomStudioPage() {
       setSelected(null); setSaved(null); setUrlOpen(false); setPicking(false);
       if (rowParam) navigate(`${base}/custom?via=url`, { replace: true });
       setStatus('');
-    } catch (e) { setStatus(e.message || s.urlNoPhoto); } finally { setBusy(false); }
+      return true;
+    } catch (e) { setStatus(e.message || s.urlNoPhoto); return false; } finally { setBusy(false); }
   };
+  // Kort custom-guest-lands-in-the-studio (Calle 2026-11-13): a guest who opens the studio sees a
+  // shoe at once. `?url=<product page>` brings that product in; without it, or when the page
+  // cannot be read, the example shoe (never an empty canvas).
+  const urlParam = searchParams.get('url');
+  const guestStartRef = useRef(false);
+  useEffect(() => {
+    if (guestStartRef.current || !isDemo || rowParam || draftParam) return;
+    guestStartRef.current = true;
+    if (urlParam) {
+      setUrl(urlParam);
+      fetchProductPage(urlParam).then((ok) => {
+        // The address is used once: a reload must never read the shop again over the guest's work.
+        navigate(`${base}/custom?via=link`, { replace: true });
+        if (ok) return;
+        if (recipeRef.current.photo) { setStatus(s.urlStartFailed); return; }
+        noteAfterPhotoRef.current = s.urlStartFailed; // the photo's own loading line would clear it
+        loadExample();
+      });
+      return;
+    }
+    // A brand with products (a picked demo brand, an imported shop) starts from its own products, as
+    // before. Only a guest with neither gets the example (the blank sandbox's table is a hidden sample).
+    let hasBrand = !!getGuestWorkspaceId();
+    try { hasBrand = hasBrand || !!sessionStorage.getItem('produlog-demo-brand'); } catch { /* blocked */ }
+    if (!recipeRef.current.photo && !hasBrand) loadExample();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const removeZone = (id) => { patch((r) => { r.zones = r.zones.filter((z) => z.id !== id); r.layers = r.layers.filter((l) => l.zone !== id); return r; }); setSelected(null); };
   // Kort custom-layer-delete-and-redraw (Calle 2026-11-12): one click from the layer's row,
   // with Ångra instead of a question.

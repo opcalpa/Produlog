@@ -189,6 +189,12 @@ export default function DemoPage() {
           // sandbox instead of stamping the sample back over it.
           await useWorkspaceStore.getState().enterGuestMode(saved, { keepExistingWork: true });
           setBrand(saved);
+        } else if (path === '/custom') {
+          // Kort custom-guest-lands-in-the-studio (Calle 2026-11-13): a link to the studio is a
+          // stated intent. A fresh guest lands IN the studio (blank sandbox, the studio loads a
+          // shoe itself), never in the catalog's brand picker.
+          await useWorkspaceStore.getState().enterGuestMode('__onboarding_blank__');
+          setBrand('__onboarding__');
         }
         setLoading(false);
         try { window.__produlog_data_synced = true; } catch { /* ignore */ }

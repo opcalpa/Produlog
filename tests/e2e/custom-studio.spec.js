@@ -12,6 +12,15 @@ const FAKE_PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" width="1638" height=
 <rect x="262" y="800" width="130" height="140" fill="#d2ceca"/>
 </svg>`;
 
+// Kort custom-guest-lands-in-the-studio: the studio now opens with the example shoe already in,
+// so Produkten is folded. Open it (if needed) and click Exempelsko, which starts from a clean shoe.
+async function exampleShoe(page) {
+  const sec = page.locator('[data-custom-section="photo"]');
+  await expect(sec).toBeVisible({ timeout: 20_000 });
+  if ((await sec.getAttribute('data-open')) === 'false') await sec.locator('button').first().click();
+  await sec.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+}
+
 // Kort custom-customer-kit-from-url: the customer's name lives under Kunden, which may be folded.
 async function customerField(page) {
   const sec = page.locator('[data-custom-section="logo"]');
@@ -31,7 +40,7 @@ test('exempelskon: hälfliken blir klubbens färg och loggan hamnar på sidan', 
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
 
   const canvas = page.locator('[data-custom-canvas]');
   await expect(canvas).toBeVisible();
@@ -72,7 +81,7 @@ test('ytmenyn markerar på bilden, också Hela produkten', async ({ page }) => {
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   await expect(page.locator('[data-custom-canvas]')).toBeVisible();
 
   const overlay = page.locator('[data-custom-overlay]');
@@ -107,7 +116,7 @@ test('loggans färg ett klick från loggan, och Bilder lägger ut bilden', async
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
   const rec = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))));
@@ -356,7 +365,7 @@ test('loggan följer draget, panelen fälls ihop, ⌘D kopierar', async ({ page 
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
   const panel = page.locator('[data-custom-panel]');
-  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
 
@@ -417,7 +426,7 @@ test('designen hör till varumärket: Majas sko syns inte i Nordbrenn', async ({
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => k.endsWith('pl-custom-studio-v1')))).toEqual(['demo-maja-pl-custom-studio-v1']);
 
   // Byt demovarumärke (bannerns väljare laddar om sidan).
@@ -443,7 +452,7 @@ test('klicka på loggan i bilden och dra: den flyttas utan att raden valts förs
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
   await expect(page.locator('[data-custom-layer-editor]')).toHaveCount(0); // inget valt
@@ -534,7 +543,7 @@ test('Spara som ny produkt ger raden och kolumnen Custom med kundens namn', asyn
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   await expect.poll(() => page.locator('[data-custom-canvas]').evaluate((c) => c.width)).toBe(1638);
 
   // Kort custom-show-and-send-is-the-main-act: the catalogue sits under ⋯ in the top bar.
@@ -626,7 +635,7 @@ test('AI:n som färgar mer än du ritade säger det, och gör om med bara din fo
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
   await page.evaluate(() => {
@@ -676,7 +685,7 @@ test('AI-bilden tappas inte: klick behåller den, en ändring döljer den med en
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
   // Kanterna och formen redan gjorda (ingen SAM, ingen djupmodell i testet): knappen går direkt till putsen.
@@ -770,7 +779,7 @@ test('AI-svaret visas rakt: panelerna är AI:ns, en liten logga läggs tillbaka,
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
   await page.evaluate(() => {
@@ -853,7 +862,7 @@ test('AI-förslagen ligger kvar som en remsa: Prova igen skriver inte över, kli
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
   await page.evaluate(() => {
@@ -937,7 +946,7 @@ test('ytans form: Rundare och Större / mindre ändrar bilden, dubbelklick tillb
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
   const panel = page.locator('[data-custom-panel]');
-  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
 
@@ -1046,7 +1055,7 @@ test('kundens webbadress: förslag på loggan, klick lägger den på, färger oc
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
   const panel = page.locator('[data-custom-panel]');
-  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   await expect.poll(() => page.locator('[data-custom-canvas]').evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
 
   const name = await customerField(page);
@@ -1140,7 +1149,7 @@ test('+ Lägg till på ett lager visar tre rader som syns och går att läsa', a
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
   const panel = page.locator('[data-custom-panel]');
-  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   await expect.poll(() => page.locator('[data-custom-canvas]').evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
   await panel.locator('[data-custom-section="zones"]').getByRole('button', { name: /^(Lager|Layers)/ }).click();
   const side = panel.locator('[data-custom-area="zone-side"]');
@@ -1193,7 +1202,7 @@ test('dra en färg från Kunden: på en ritad yta hamnar den där, på en oritad
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
   const panel = page.locator('[data-custom-panel]');
-  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
   const rec = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))));
@@ -1279,7 +1288,7 @@ test('Klicka på ytan: AI:n hittar delen, ett klick till på samma ställe ger n
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
   const rec = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))));
@@ -1324,7 +1333,7 @@ test('en handritad yta förblir exakt i AI-bilden, och raden före körningen s�
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
 
@@ -1376,7 +1385,7 @@ test('ränder är hela linjer vid varje avstånd, och motivet väljs med bilder'
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
 
@@ -1425,7 +1434,7 @@ test('Helskärm visar skissen, Dela ligger bredvid, katalogen under ⋯', async 
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   await expect.poll(() => page.locator('[data-custom-canvas]').evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
 
   const topbar = page.locator('[data-custom-topbar]');
@@ -1522,7 +1531,7 @@ test('dra en fyllning från ett lager till ett annat flyttar den, ⌥ kopierar',
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
   const panel = page.locator('[data-custom-panel]');
-  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
   await page.evaluate(() => {
@@ -1573,7 +1582,7 @@ test('papperskorgen på lagerraden tar bort lagret med Ångra, och Rita om tömm
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
   const panel = page.locator('[data-custom-panel]');
-  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
   const rec = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))));
@@ -1625,7 +1634,7 @@ test('material per del: välj Lack på hälfliken, och AI:n får materialet per 
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
   const panel = page.locator('[data-custom-panel]');
-  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
   // An unnamed area with a new material and no colour of its own.
@@ -1681,7 +1690,7 @@ test('säljsidans färgrutor: odöpt del syns inte, döps i Dela, och krysset ta
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/custom');
-  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  await exampleShoe(page);
   const canvas = page.locator('[data-custom-canvas]');
   await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))));
