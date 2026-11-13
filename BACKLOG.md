@@ -38,6 +38,58 @@ Claude loggar utfallet i `outreach-intro-ask.md` och Outreach/README.md när Cal
 **End user:** ingen märker något ännu. Det är så här de första användarna får veta att Produlog finns.
 **CTO:** läsdatumet 27 dec kräver 30 riktiga användare eller en ärlig nolla; i dag är talet 0 och ingen ny kod ändrar det.
 
+### Läge 2026-11-13 (Fable)
+Steg 1 gjort 13 nov 00:05: Djursholm-sidan + provlänken till Gustav via WhatsApp. Svar kom samma natt och vid lunch (logg: `specs/intervjuer/2026-11-13-goatlane.md`), **men ingen av länkarna öppnades** (0 visningar utanför Sverige, mätt i PostHog 15:50; säljsidan är instrumenterad). Hans önskan "ladda upp en logga och placera den på skon" finns redan. Nästa meddelande är EN handling på datorn (öppna provlänken, ⌘V ett vapen på skon) plus tidsfrågan "hur lång tid tar en skiss i dag?". Nya kort ur svaret: `custom-default-design-per-product`, `ur-goatlane-collab-one-pager`.
+
+---
+id: custom-default-design-per-product
+status: todo
+priority: P1
+tags: [custom, goatlane, studio, ux, fabian]
+created: 2026-11-13
+---
+## Förvalet per produkt: en ny kund börjar med 95 %-skissen (vit Tour, vapnet på sidan, hälkappan i klubbens färg), inte med en tom sko
+
+**Gustav 2026-11-13 (WhatsApp, `specs/intervjuer/2026-11-13-goatlane.md`):** *"Typ 95 % av alla kunder kör en vit tour edition med logon på sidan så det kan nästan vara default."* Contour: *"vit också med logo på tungan eller typ beige, grå, navy."* Delarna, ritade av honom på goatlane.com-foton: **Tour** hälkappan i mocka (klubbens färg), loggan på sidan "pyttelite längre bak än krysset", ev. logga på tungan. **Contour** hälpanelen, remsan vid tån, pricken högst upp på tungan.
+
+**Mätt i koden 2026-11-13 (Fable, inte i webbläsaren):**
+- "+ Ny skiss" = `blankFromDesign` (`drafts.js:47`): ytorna och formen följer med, loggor och färger stryks. Varje klubb börjar alltså med en tom vit sko och gör samma tre gester igen.
+- Att byta kund på en befintlig skiss gör nästan rätt redan: `applyCustomer` (`customers.js:73`) byter loggan på plats när exakt en är i bruk (`swapLogo`, samma plats och storlek) och lägger kundens kit i receptet; "Klubbens färger" (`custom-fair-colours-from-logo`, klart) lägger loggans palett på ytornas färger med ett klick.
+- Ytorna minns per produkt (`byOrigin[rowId]`), men inget säger vilken skiss som är produktens utgångspunkt.
+
+**Dom (Fable): ingen ny panel, ingen ny datamodell. Förvalet är en skiss man pekar ut.**
+1. **Skissmenyn får raden "Använd som förval för produkten"** (⋯ på skissen, samma meny som Byt namn/Radera). Produkten får `byOrigin[rowId].defaultDraftId`. Skissen visar chipet "Förval" i menyn. Ett förval per produkt; en ny pekning ersätter den gamla.
+2. **En ny kund startar från förvalet.** Finns ett förval och man läser in en kund (Kunden-URL, ⌘V, uppladdning) utan en öppen skiss för produkten, eller trycker "+ Ny skiss": skissen är en kopia av förvalet med `applyCustomer` körd: loggan bytt på plats, kundens kit inne. Färglagret på hälkappan följer "Klubbens färger" automatiskt när förvalet gjordes med den (lagret bär redan `fromKit`; mät att flaggan finns, annars sätts den när Klubbens färger används). Namnet blir kundens (`designTitle` gör det redan).
+3. **Första öppningen av en produkt utan förval ändras inte.** Dagens tomma start står kvar; förvalet är något Fabian gör en gång per modell före mässan, med Gustavs ritningar som facit (Tour: hälkappa + sidan; Contour: hälpanel + tunga).
+4. **PLG:** ytan är skissmenyn (raden finns bland syskonen), gesten är ett val, tillståndet syns som chipet "Förval", mätning `produlog_custom_default_set` och `produlog_custom_design_from_default`.
+
+**Mät före första kodraden (arbetshästen, i Chrome på Tour-demon):** läs in en skiss med exakt en logga + hälfärg från Klubbens färger, välj en annan kund, och se vad som faktiskt byts (logga ja; färgen?). Blir båda rätt är kortet bara punkt 1 + "+ Ny skiss kopierar förvalet".
+**Done:** förval satt på Tour → Kunden-URL för en ny klubb → skissen öppnar med klubbens vapen på sidan och hälkappan i klubbens färg utan ett klick till; e2e på det flödet; ⌘Z tar tillbaka.
+**End user:** du väljer klubben, och skon är redan som 95 % vill ha den. Resten är finlir.
+**CTO:** mässflödet går från ≈12 klick (mätt i `custom-fair-pitch-flow`) till 2 för de 95 %. Byggs av arbetshästen; väntar inte på att Gustav öppnar länken, för formen är hans egna ord.
+
+---
+id: ur-goatlane-collab-one-pager
+status: todo
+priority: P1
+tags: [user-research, custom, catalog, goatlane, outreach]
+created: 2026-11-13
+---
+## Goatlanes one-pager ur Produlog: ett kapitel av custom editions med klubbens vapen, en vapenvägg och villkoren, skickad som länk innan deras egen är klar
+
+**Gustav 2026-11-13 (röst + PDF, `specs/intervjuer/2026-11-13-goatlane.md`):** de gör en one-pager som säljarna i tio delstater skickar till klubbarna; "inte klar än, vi tänkte göra en sida också där vi pekar ut vilka delar". **Calle:** "fint om verktyget kan generera denna one pager åt dom, vilket vi är väldigt nära."
+
+**Mätt (PDF:en, 2 sidor):** sida 1 varumärkestexten på svart. Sida 2 "Exclusive Collaboration": sex klubbskor i 3×2 med klubbens vapen ovanför varje och "GOATLANE X PEBBLE BEACH" under; en vägg med tolv partnervapen; villkor: MOQ 36 par (delbart 18/18), ledtid 8–10 veckor, wholesale Tour 150 USD, Contour 159 USD. Fem av sex är "default"-skon (vit, hälkappa i klubbfärg, vapen på sidan/hälen); Pebble Beach är grön Contour med vapnet upprepat som mönster på sidopanelen. **Det är en katalog, inte en studiofunktion:** editioner som rader finns (`custom-into-catalog`), kunderna med logga sparas (`custom-customers-are-saved`), varumärkesintrot och kapitel finns, mönstret "Loggan upprepad" finns.
+
+**Dom (Fable): gör den, skicka den, mät luckorna på riktigt. Inget byggs före det.**
+1. **Steg 1 är ett utskick (arbetshästen, en eftermiddag):** gör de sex skorna i studion på Goatlanes Tour-/Contour-foton (vapnen ur PDF:en), spara som editioner, kapitel "Exclusive Collaboration" 3 per rad, varumärkesintrot som sida 1, villkoren som text på kapitelsidan. Dela som länk + PDF. Skriv ner varje ställe där Produlog inte når PDF:en: hypoteser i dag (a) kortet saknar plats för kundens vapen (editionsraden bär `customerName`, inte loggan; den ligger i `customers`), (b) vapenväggen saknar sidtyp, (c) sida 1 på svart. Jämförelsen sida vid sida går till Gustav med EN mening: "er one-pager ur Produlog; lägger ni till en klubb uppdateras den, och varje sko har en länk säljaren kan skicka."
+2. **Steg 2: ett kort per lucka som faktiskt mättes**, inte per gissning. Troligast: "kundens logga på kortet" som ett kortfält (image-roll `customer-logo`, läser `customers[].logos`), och "Partnervägg" som sidtyp ur sparade kunder (ett rutnät av loggor, samma objekt som kontaktblocket använder). Svart sida 1 är troligen bara mallens papper.
+3. **Inte nu:** en "sida som pekar ut delarna" (Gustavs sida 3). Den är `custom-default-design-per-product` i bildform; vänta tills förvalet finns.
+
+**Done:** länken skickad till Gustav, luckorna listade med fil:rad, hans svar loggat i intervjuloggen.
+**End user:** Goatlane får sin one-pager färdig med en länk per sko som säljaren kan skicka vidare, och nästa klubb läggs till utan att någon öppnar Illustrator.
+**CTO:** det här är utskicket lägesdomen efterfrågar (`specs/lagesanalys-traction-2026-11-11.md`), förklätt till ett bygge. Kostnad: en eftermiddag + sex AI-putsar (≈1 USD). Risk: att vi bygger luckorna innan han svarat; därför steg 1 först.
+
 ---
 id: share-edit-door-to-try
 status: done
@@ -2445,6 +2497,9 @@ created: 2026-11-10
 ### Dom 2026-11-12 (produlog-e6, Fable): står kvar, med en ändring
 Calle tog upp att vrida produkten igen. Sedan förra domen har två saker ändrats: en AI-bild är nu bara en bild (ingen design bakom, a50d796) och remsan rymmer alla bilder (9bd969d). En vinkel är alltså inget nytt begrepp, det är en AI-bild till i remsan, och bygget krymper till en meny på knappen ("Samma sko från: snett framifrån · snett bakifrån · ovanifrån", 0,15 USD styck, bakom konto) plus domaren. Men ordningen står kvar: lägesdomen (`specs/lagesanalys-traction-2026-11-11.md`) säger att flaskhalsen är utskick, inte funktioner. Byggs när Gustav har sett Djursholm-skon och antingen frågar efter fler vinklar eller svarar ja på EN fråga i samma mejl: "vill klubben se den från fler håll?". Fritt vridbar sko (dra med musen) är fortfarande `custom-3d-turntable`, inte detta.
 
+### Läge 2026-11-13 (Fable): kvar P2, och frågan är besvarad åt ett annat håll
+Gustav bad om fler bilder 2026-11-13, men pekade på sina EGNA foton (tungan nära, paret ovanifrån). Det är `custom-recipe-per-angle` (nu P1), inte detta. AI-vinklar byggs om en sko saknar foto i den vinkel en klubb vill se.
+
 ---
 id: custom-recolour-edge-to-prompt
 status: done
@@ -3983,6 +4038,9 @@ Bygg ett riktigt bra custom-verktyg: behaga Goatlane FÖRST (vår första ICP-v�
 ### Läge 2026-11-06
 Studion + custom edition live (f2d362b, 4116a83). Nästa: korten custom-pick-product-first, custom-undo-redo-keys, custom-canvas-zoom, custom-zone-node-edit, custom-zone-brush, custom-ai-select, custom-surface-maps. Jämförelsen till Gustav ej skickad (Calle).
 
+### Läge 2026-11-13 (Fable): Gustav svarade, utan att ha öppnat
+Djursholm-skon skickad 00:05. Svaret (`specs/intervjuer/2026-11-13-goatlane.md`): defaulten är känd (95 % vit Tour, vapen på sidan, hälkappa i klubbfärg; Contour vit med vapen på tungan), delarna per modell ritade av honom, one-pagern är säljarnas allmänna säljare (sex klubbskor + vapenvägg + MOQ/ledtid/wholesale), ytan är mässmötet i Orlando. Mätt i PostHog: han öppnade varken säljsidan eller provlänken. Kort ur svaret: `custom-default-design-per-product` (P1), `ur-goatlane-collab-one-pager` (P1), `custom-recipe-per-angle` → P1. Tidsfrågan ("hur lång tid tar en skiss i dag") är fortfarande obesvarad, så etiketten är kvar på vitamin.
+
 
 ---
 id: custom-auto-zones
@@ -4284,7 +4342,7 @@ created: 2026-11-06
 ---
 id: custom-recipe-per-angle
 status: todo
-priority: P2
+priority: P1
 tags: [custom, goatlane, 3d, recipe]
 created: 2026-11-06
 ---
@@ -4308,6 +4366,9 @@ created: 2026-11-06
 
 **Ordning:** före `custom-angle-views` (riktiga foton håller designen sann, genererade vinklar gissar). Men efter att Gustav sett Djursholm-skon på ett foto: lägg frågan "vill klubben se den från fler håll?" i samma mejl (lägesdomen, flaskhalsen är utskick).
 **End user:** du klickar på nästa foto av skon, färgerna och loggan är redan där, och kunden sveper mellan tre bilder av sin sko i stället för att se en.
+
+### Dom 2026-11-13 (produlog-e6, Fable): blockeringen är löst, P2 → P1
+Gustav bad om det själv, med bilder (`specs/intervjuer/2026-11-13-goatlane.md`): närbilden på tungan "är bra för att visa ev logo på tungan", och paret ovanifrån "typ denna". Det är riktiga foton ur hans egen produktsida (12 per produkt), inte AI-vinklar. Ordning per sko: sidan (huvudbild) · tungan nära · hälen; ovanifrån när fotot finns. Formen från 2026-11-12 (syskon-designer, fotorad vid canvasen, delar med samma namn delar färg) står. Mätningen före skiva 1 kvarstår: följer galleriets foton med in i raden vid butiksimport? Byggs av arbetshästen EFTER att Gustav öppnat provlänken (han hade inte gjort det 2026-11-13, mätt i PostHog), så första intrycket mäts på dagens enda foto.
 
 
 ---
@@ -16833,6 +16894,9 @@ Stegen räknade som klick och maskintid (en riktig stoppur med Calles hand åter
 5. **Länk i partnerns telefon:** provlänken finns bara inloggad (`!isDemo`), kräver produkt ur sortimentet, kopieras till urklipp. **Ingen QR** → klubbchefen kan inte ta den med telefonen → `custom-try-link-qr`.
 Summa i dag: ≈12 klick + ≈17 s väntan + en flikväxling, plus att ta bort förra loggan och skicka länken manuellt. Under 60 s är rimligt först med de två P1-korten nedan. **Mobil:** sidan rullar inte i sidled, men verktygsraden klipps ("Ladda ner bilden" går inte att nå) och bilden rullar bort när man väljer färg → `custom-mobile-studio-sticky`.
 Kvar: fråga Fabian vilka av frågorna ovan som faktiskt ställs (smärtstillare kräver ett känt svar).
+
+### Läge 2026-11-13 (Fable): två av frågorna besvarade av Gustav, oombedda
+"Loggan på tungan?" ja: Contour säljs oftast vit med loggan på tungan, Tour med loggan på sidan (95 %). "Från andra håll?" ja: hans egna foton (tungan nära, ovanifrån) → `custom-recipe-per-angle`. Och ytan bekräftad med hans ord: "göra lite coolt på mässan, i mässmötena i januari i Orlando". Kvar: tidsfrågan (hur lång tid tar en skiss i dag) och att han öppnar länken (0 visningar från USA 2026-11-13).
 
 ---
 id: custom-fair-next-club-swap

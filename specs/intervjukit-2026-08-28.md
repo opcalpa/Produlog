@@ -155,6 +155,9 @@ vitamin_eller_smartstillande: <v / s> — skäl:
 
 Samtal 1: Goatlane 2026-09-11 (`specs/intervjuer/2026-09-11-goatlane.md`, brief i
 `specs/anvandarfeedback-gustav-goatlane-2026-09-11.md`).
+Samtal 2: Goatlane 2026-11-13 (`specs/intervjuer/2026-11-13-goatlane.md`, samma bolag, n oförändrat).
+H4 stärkt emot (Gustav köper, säljarna och Fabian använder); H2 stärkt (mässan i Orlando är ytan,
+med hans egna ord). Mätt: han hade inte öppnat någon av länkarna; feedbacken gällde idén.
 
 Regel: en hypotes byter status till **bekräftad** vid 6/10 för, **fälld** vid 6/10 emot. Allt
 däremellan är fortfarande en hypotes, i varje pitch och varje deck.
