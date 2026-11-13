@@ -142,6 +142,8 @@ created: 2026-11-13
    - **Support byggs inte nu.** Ingen yta visar den (en grossistkatalog och en säljsida vänder sig till en inköpare), och ett fält utan läsare är en kontroll som ljuger (`reference_disconnected_control`). Den läggs till som roll samma dag en yta ska visa den.
    - Importen fyller Allmänt (e-post, telefon från sajten) via källboken. Namngivna personer läses inte in; de skrivs för hand.
 
+9. **Nivån är redan rätt, lådan ska säga det** (Calle 2026-11-13: "dessa settings skulle behöva ligga på Brand nivå snarare än konto nivå"). Mätt: `useProfileStore` sparas under varumärkets nyckel (`wsKey(BASE_KEYS.profile)`), så logga, färger, adress, kanaler och kommande typsnitt och kontakter är redan per varumärke. Namn, e-post och lösenord ligger på inloggningen (`supabase.auth`), alltså per konto. Inget att flytta. Det enda att bygga: gruppen Varumärket bär varumärkets namn i rubriken ("Varumärket · Goatlane"), och gruppen Kontot säger "gäller alla dina varumärken". Flera varumärken per konto byggs inte ut vidare före läsdatumet 2026-12-27.
+
 **Skivor för arbetshästen, i ordning:** (a) punkt 7, (b) punkt 2 med test, (c) punkt 6, (d) punkt 5 (typsnitt), (e) punkt 8 (kontakt), (f) punkt 3 + 4. Punkt 6 passerar ui-proffs och copywriter före done.
 
 ## ▶ Calles andra provkörning 2026-11-12 (Fable-dom, två kort)
