@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { create } from 'zustand';
-import { draftsForOrigin, draftToContinue, draftForEdition, blankFromDesign, newDraftId } from '../../src/lib/customizer/drafts.js';
+import { draftsForOrigin, draftToContinue, draftForEdition, blankFromDesign, newDraftId, allDesigns } from '../../src/lib/customizer/drafts.js';
 import { applyCustomEdition, updateCustomEdition } from '../../src/lib/customizer/edition.js';
 
 describe('custom drafts (kort custom-many-designs-per-product)', () => {
@@ -88,5 +88,27 @@ describe('updateCustomEdition', () => {
 
   it('returns null when the row is gone, so the caller saves a new one', () => {
     expect(updateCustomEdition(stores, { rowId: 'nope', customerName: 'X', imageDataUrl: 'data:1', recipe: {} })).toBeNull();
+  });
+});
+
+// Calle 2026-11-13: "varför har dom döpts till No customer yet?" — a sketch without a name or
+// customer is called after its product, and twins get a number in the order they were made.
+describe('allDesigns titles', () => {
+  const at = (t) => `draft-${t.toString(36)}-abcd`;
+  const d = (t, extra = {}) => ({ id: at(t), originRowId: 'r1', at: 5000 - t, recipe: { origin: { name: 'Tour Classic' } }, ...extra });
+  it('falls back to the product and numbers twins by creation order', () => {
+    const list = allDesigns({ [at(1000)]: d(1000), [at(2000)]: d(2000), [at(3000)]: d(3000, { customerName: 'Klubb Ett' }) });
+    const byId = Object.fromEntries(list.map((x) => [x.id, x.title]));
+    expect(byId[at(1000)]).toBe('Tour Classic');
+    expect(byId[at(2000)]).toBe('Tour Classic 2');
+    expect(byId[at(3000)]).toBe('Klubb Ett');
+  });
+  it('keeps numbers stable when a later save changes the order in the list', () => {
+    const list = allDesigns({ [at(1000)]: d(1000, { at: 1 }), [at(2000)]: d(2000, { at: 9999 }) });
+    expect(list[0].title).toBe('Tour Classic 2');
+    expect(list[1].title).toBe('Tour Classic');
+  });
+  it('a given name wins over customer and product', () => {
+    expect(allDesigns({ x: { id: 'x', originRowId: 'r', name: 'Mässan', customerName: 'K', recipe: { origin: { name: 'P' } } } })[0].title).toBe('Mässan');
   });
 });

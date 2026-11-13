@@ -59,17 +59,45 @@ export function designTitle(d = {}, untitled = '') {
   return String(d.name || '').trim() || String(d.customerName || '').trim() || String(d.recipe?.origin?.name || '').trim() || untitled;
 }
 
+// When a design was made: newDraftId carries it in base 36; `at` moves on every save.
+function madeAt(d) {
+  const m = /^draft-([0-9a-z]+)-/.exec(String(d.id || ''));
+  const t = m ? parseInt(m[1], 36) : NaN;
+  return Number.isFinite(t) ? t : (d.at || 0);
+}
+
+/**
+ * Every design that can be opened, newest first. `title` is what the lists show (Calle
+ * 2026-11-13: "varför har dom döpts till No customer yet?"): its own name, else the
+ * customer's, else the product's. Two with the same title are told apart by a number in the
+ * order they were made ("Tour Classic", "Tour Classic 2"), so a list never shows twins.
+ */
 export function allDesigns(drafts = {}, liveRowIds = null) {
-  return Object.values(drafts)
+  const list = Object.values(drafts)
     .filter((d) => d && d.originRowId)
-    .sort((a, b) => (b.at || 0) - (a.at || 0))
-    .map((d) => ({
-      id: d.id,
-      originRowId: d.originRowId,
-      name: String(d.name || '').trim(),
-      customerName: String(d.customerName || '').trim(),
-      product: String(d.recipe?.origin?.name || '').trim(),
-      inCatalog: !!d.editionRowId && (!liveRowIds || liveRowIds.has(d.editionRowId)),
-      at: d.at || 0,
-    }));
+    .map((d) => {
+      const name = String(d.name || '').trim();
+      const customerName = String(d.customerName || '').trim();
+      const product = String(d.recipe?.origin?.name || '').trim();
+      return {
+        id: d.id,
+        originRowId: d.originRowId,
+        name,
+        customerName,
+        product,
+        title: name || customerName || product,
+        inCatalog: !!d.editionRowId && (!liveRowIds || liveRowIds.has(d.editionRowId)),
+        at: d.at || 0,
+        made: madeAt(d),
+      };
+    });
+  const seen = new Map();
+  for (const d of [...list].sort((a, b) => a.made - b.made || String(a.id).localeCompare(String(b.id)))) {
+    if (!d.title) continue;
+    const k = d.title.toLowerCase();
+    const n = (seen.get(k) || 0) + 1;
+    seen.set(k, n);
+    if (n > 1) d.title = `${d.title} ${n}`;
+  }
+  return list.sort((a, b) => b.at - a.at).map(({ made, ...d }) => d); // eslint-disable-line no-unused-vars
 }

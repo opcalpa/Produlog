@@ -28,7 +28,7 @@ import useCustomStore from '../../store/useCustomStore';
 import useWorkspaceStore from '../../store/useWorkspaceStore';
 import { getActiveWorkspaceId } from '../../lib/workspaceKey';
 import { applyCustomEdition, updateCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
-import { newDraftId, draftsForOrigin, draftToContinue, draftForEdition, blankFromDesign, allDesigns, designTitle } from '../../lib/customizer/drafts';
+import { newDraftId, draftToContinue, draftForEdition, blankFromDesign, allDesigns } from '../../lib/customizer/drafts';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
 import { handlesOf, handleAt, scaleFromCorner, rotateFromKnob, cursorFor } from '../../lib/transformGesture';
 import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement, chooseTool, zoneParts, maskArea, fitToNeighbours, outlineOf, gridOutline } from '../../lib/customizer/mask';
@@ -857,15 +857,12 @@ export default function CustomStudioPage() {
     return () => clearTimeout(tm);
   }, [recipe, customerName]);
 
-  // The designs on this product, for the row at the top of the panel.
   const liveRows = useMemo(() => new Set(tableRows.map((r) => r.id)), [tableRows]);
-  const designs = useMemo(() => {
-    const list = draftsForOrigin(drafts, recipe.origin?.rowId);
-    if (draft.id && draft.originRowId === recipe.origin?.rowId && !list.some((d) => d.id === draft.id)) list.unshift({ id: draft.id, customerName: customerName.trim(), unsaved: true });
-    return list.map((d) => ({ ...d, inCatalog: !!d.editionRowId && liveRows.has(d.editionRowId) }));
-  }, [drafts, draft, recipe.origin?.rowId, customerName, liveRows]);
   // Kort custom-designs-named-and-findable: every design, for "Mina skisser".
   const everyDesign = useMemo(() => allDesigns(drafts, liveRows), [drafts, liveRows]);
+  // The open sketch's name on the menu button: the list's (numbered) title once saved, else
+  // the customer or product being worked on.
+  const currentTitle = everyDesign.find((d) => d.id === draft.id)?.title || customerName.trim() || recipe.origin?.name || s.designUntitled;
   const [renamingDesign, setRenamingDesign] = useState(false);
   const renameDesign = (name) => {
     setRenamingDesign(false);
@@ -3693,57 +3690,41 @@ export default function CustomStudioPage() {
         {/* Kort custom-many-designs-per-product: every design on this product, one click to switch. */}
         {(recipe.origin?.rowId || everyDesign.length > 0) && (
           <div className="py-2.5 border-b border-[var(--line)]" data-custom-designs>
-            {/* Kort custom-designs-named-and-findable (Calle 2026-11-12): every saved design in one
-                list, a name one gives it, and a word that it is saved. */}
-            <div className="flex items-center gap-2 mb-1.5">
-              {everyDesign.length > 0 && (
-                <MoreMenu label={s.mySketchesTip} text={`${s.mySketches} (${everyDesign.length}) ▾`} data="data-custom-my-sketches">
+            {/* Calle 2026-11-13: the chips under "Mina skisser" showed the same sketches twice.
+                ONE menu: its button is the open sketch's name (like a document title), the list
+                switches, and new, copy, rename and delete live in it. */}
+            <div className="flex items-center gap-2">
+              {renamingDesign ? (
+                <input autoFocus defaultValue={currentTitle} aria-label={s.designRename} data-custom-design-rename
+                  onBlur={(e) => renameDesign(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); setRenamingDesign(false); } }}
+                  className="text-[12px] px-2 py-1 rounded border border-[var(--fg)] bg-[var(--bg)] text-[var(--fg)] w-[200px]" />
+              ) : (
+                <MoreMenu label={s.mySketchesTip} text={<span className="inline-flex items-center gap-1 max-w-[220px]"><span className="truncate">{currentTitle}</span><span className="shrink-0">▾</span></span>} data="data-custom-my-sketches">
+                  {everyDesign.length > 0 && <p className="px-3 pt-1 pb-0.5 text-[10px] uppercase tracking-wide text-[var(--fg-3)]">{s.mySketches} ({everyDesign.length})</p>}
                   {everyDesign.map((d) => (
                     <div key={d.id} className="group flex items-center hover:bg-[var(--bg-2)]" data-custom-my-sketch-row={d.id}>
                       <button type="button" role="menuitem" className={`flex-1 min-w-0 text-left text-[12px] pl-3 pr-1 py-1.5 ${d.id === draft.id ? 'text-[var(--fg)] font-medium' : 'text-[var(--fg-2)]'}`}
-                        onClick={() => { if (d.id !== draft.id) goToDraft(d.originRowId, d.id); }} data-custom-my-sketch={d.id}>
-                        <span className="block truncate">{d.name || d.customerName || s.designUntitled}{d.inCatalog ? ' ✓' : ''}</span>
-                        <span className="block text-[10px] text-[var(--fg-3)] truncate">{d.product}{d.at ? ` · ${new Date(d.at).toLocaleDateString()}` : ''}</span>
+                        onClick={() => { if (d.id !== draft.id) goToDraft(d.originRowId, d.id); }} data-custom-my-sketch={d.id} data-custom-design={d.id} data-custom-design-saved={d.inCatalog ? 'yes' : 'no'}>
+                        <span className="block truncate">{d.title || s.designUntitled}{d.inCatalog ? ' ✓' : ''}</span>
+                        <span className="block text-[10px] text-[var(--fg-3)] truncate">{[d.title !== d.product && !d.title.startsWith(`${d.product} `) ? d.product : '', d.at ? new Date(d.at).toLocaleDateString() : ''].filter(Boolean).join(' · ')}</span>
                       </button>
                       <button type="button" className="shrink-0 w-8 h-8 mr-1 flex items-center justify-center text-[var(--fg-3)] opacity-60 group-hover:opacity-100 hover:text-red-500"
-                        title={s.sketchDelete} aria-label={`${s.sketchDelete}: ${d.name || d.customerName || s.designUntitled}`} onClick={() => deleteSketch(d)} data-custom-my-sketch-delete={d.id}>
+                        title={s.sketchDelete} aria-label={`${s.sketchDelete}: ${d.title || s.designUntitled}`} onClick={() => deleteSketch(d)} data-custom-my-sketch-delete={d.id}>
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
                       </button>
                     </div>
                   ))}
+                  {recipe.origin?.rowId && <>
+                    {everyDesign.length > 0 && <div className="my-1 border-t border-[var(--line)]" />}
+                    <button type="button" role="menuitem" className="text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)] truncate" title={s.designNewHint} onClick={() => newDesign(false)} data-custom-design-new>{s.designNew.replace('{0}', recipe.origin.name || s.thisProduct)}</button>
+                    <button type="button" role="menuitem" className="text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" title={s.designCopyHint} onClick={() => newDesign(true)} data-custom-design-copy>{s.designCopy}</button>
+                    {draft.id && everyDesign.some((d) => d.id === draft.id) && <button type="button" role="menuitem" className="text-left text-[12px] px-3 py-1.5 hover:bg-[var(--bg-2)]" onClick={() => setRenamingDesign(true)} data-custom-design-rename-item>{s.designRenameItem}</button>}
+                  </>}
                 </MoreMenu>
               )}
               {draft.id && recipe.origin?.rowId && <span className="ml-auto text-[10px] text-[var(--fg-3)]" title={s.designDraft} data-custom-design-saved-note>{s.designSaved}</span>}
             </div>
-            {recipe.origin?.rowId && <p className="text-[10px] uppercase tracking-wide text-[var(--fg-3)] mb-1.5">{s.designsOn.replace('{0}', recipe.origin.name || s.thisProduct)}</p>}
-            {recipe.origin?.rowId && <div className="flex flex-wrap gap-1.5 items-center">
-              {designs.map((d) => {
-                const on = d.id === draft.id;
-                const title = on ? (String(drafts[d.id]?.name || '').trim() || customerName.trim()) : designTitle({ ...d, recipe: null });
-                if (on && renamingDesign) {
-                  return (
-                    <input key={d.id} autoFocus defaultValue={title} aria-label={s.designRename} data-custom-design-rename
-                      onBlur={(e) => renameDesign(e.target.value)}
-                      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); setRenamingDesign(false); } }}
-                      className="text-[11px] px-2 py-0.5 rounded border border-[var(--fg)] bg-[var(--bg)] text-[var(--fg)] w-[150px]" />
-                  );
-                }
-                return (
-                  <span key={d.id} className={`inline-flex items-center rounded border text-[11px] ${on ? 'border-[var(--fg)] text-[var(--fg)]' : 'border-[var(--line)] text-[var(--fg-2)]'}`} data-custom-design={d.id} data-custom-design-saved={d.inCatalog ? 'yes' : 'no'}>
-                    <button type="button" aria-pressed={on} className="px-2 py-0.5 max-w-[150px] truncate" title={on ? s.designRenameTip : d.inCatalog ? s.designInCatalog : s.designDraft}
-                      onClick={() => { if (!on) goToDraft(recipe.origin.rowId, d.id); else if (!d.unsaved) setRenamingDesign(true); }}>
-                      {title || s.designUntitled}{d.inCatalog ? ' ✓' : ''}
-                    </button>
-                    {!on && !d.unsaved && (
-                      <button type="button" className="pr-1.5 text-[var(--fg-3)] hover:text-red-500" title={s.sketchDelete} aria-label={s.sketchDelete}
-                        onClick={() => deleteSketch(d)} data-custom-design-remove>×</button>
-                    )}
-                  </span>
-                );
-              })}
-              <button type="button" className="text-[11px] px-1.5 text-[var(--fg-2)] hover:text-[var(--fg)] underline" title={s.designNewHint} onClick={() => newDesign(false)} data-custom-design-new>{s.designNew}</button>
-              <button type="button" className="text-[11px] px-1.5 text-[var(--fg-2)] hover:text-[var(--fg)] underline" title={s.designCopyHint} onClick={() => newDesign(true)} data-custom-design-copy>{s.designCopy}</button>
-            </div>}
           </div>
         )}
         <Section {...sec('photo')} summary={recipe.photo ? (recipe.origin?.name || '✓') : null} title={s.secPhoto} note={recipe.origin?.name || null}>

@@ -196,12 +196,12 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
     <div data-rail-sketches>
       <div className="pl-caps" style={{ padding: '4px 14px 2px 46px', fontSize: 9, color: 'var(--fg-3)', letterSpacing: '0.18em' }}>{t('railMySketches')}</div>
       {recentSketches.map((d) => {
-        const label = d.name || d.customerName || d.product;
+        const label = d.title || d.product;
         return (
           <div key={d.id} style={{ display: 'flex', alignItems: 'center' }} data-rail-sketch-row={d.id}>
             <button onClick={() => openSketch(d)} data-rail-sketch={d.id} style={{ ...rowBase, paddingLeft: 46, fontSize: 12, flex: 1, minWidth: 0 }} {...hover}>
               <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--fg-2)' }}>
-                {label}{d.product && (d.name || d.customerName) ? <span style={{ color: 'var(--fg-3)' }}> · {d.product}</span> : null}
+                {label}{d.product && d.title !== d.product && !d.title.startsWith(`${d.product} `) ? <span style={{ color: 'var(--fg-3)' }}> · {d.product}</span> : null}
               </span>
             </button>
             {/* Kort custom-sketch-delete: same confirm as "Radera katalogen" in this menu; in the
@@ -215,7 +215,7 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
                 e.stopPropagation();
                 const ok = await askConfirm({
                   title: t('railSketchDeleteConfirm', label),
-                  message: d.editionRowId ? t('railSketchDeleteKept') : undefined,
+                  message: d.inCatalog ? t('railSketchDeleteKept') : undefined,
                   confirmLabel: t('railSketchDelete'),
                   danger: true,
                 });

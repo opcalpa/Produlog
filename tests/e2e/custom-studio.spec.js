@@ -225,6 +225,9 @@ test('flera designer på en produkt: utkast sparas, byts med ett klick, och en s
   await name.fill('Klubb Ett');
   await page.locator('[data-custom-save-product] button[data-custom-save-mode="new"]').click();
   await expect(page.locator('[data-custom-saved]')).toContainText('Klubb Ett');
+  // Calle 2026-11-13: ONE menu, its button says the open sketch's name.
+  await expect(designs.locator('[data-custom-my-sketches]')).toContainText('Klubb Ett');
+  await designs.locator('[data-custom-my-sketches]').click();
   await expect(designs.locator('[data-custom-design-saved="yes"]')).toHaveCount(1);
 
   // Klubb 2: en ny design på samma produkt, lämnas som utkast.
@@ -238,23 +241,22 @@ test('flera designer på en produkt: utkast sparas, byts med ett klick, och en s
     const d = k ? JSON.parse(localStorage.getItem(k)).drafts || {} : {};
     return Object.values(d).map((x) => x.customerName).sort().join('|');
   }), { timeout: 5_000 }).toBe('Klubb Ett|Klubb Två');
-  await expect(designs.locator('[data-custom-design]')).toHaveCount(2);
 
-  // Kort custom-designs-named-and-findable (Calle 2026-11-12): it says it is saved, a click on
-  // its name renames it, and every design is in "Mina skisser".
+  // Kort custom-designs-named-and-findable (Calle 2026-11-12): it says it is saved, Byt namn in
+  // the menu renames it, and every design is in the menu.
   await expect(designs.locator('[data-custom-design-saved-note]')).toBeVisible();
-  await designs.locator('[data-custom-design] button[aria-pressed="true"]').click();
+  await designs.locator('[data-custom-my-sketches]').click();
+  await expect(page.locator('[data-custom-my-sketch]')).toHaveCount(2);
+  await designs.locator('[data-custom-design-rename-item]').click();
   const rename = designs.locator('[data-custom-design-rename]');
   await rename.fill('Mässan, förslag 2');
   await rename.press('Enter');
-  await expect(designs.locator('[data-custom-design] button[aria-pressed="true"]')).toContainText('Mässan, förslag 2');
+  await expect(designs.locator('[data-custom-my-sketches]')).toContainText('Mässan, förslag 2');
   await designs.locator('[data-custom-my-sketches]').click();
-  await expect(page.locator('[data-custom-my-sketch]')).toHaveCount(2);
   await expect(page.getByRole('menuitem', { name: /Mässan, förslag 2/ })).toBeVisible();
-  await page.keyboard.press('Escape');
 
   // Tillbaka till klubb 1: namnet och lagren kommer med, och sparandet uppdaterar raden.
-  await designs.locator('[data-custom-design-saved="yes"] button').first().click();
+  await designs.locator('[data-custom-design-saved="yes"]').first().click();
   await expect(name).toHaveValue('Klubb Ett');
   await expect(page.locator('[data-custom-editing-edition]')).toBeVisible();
   await expect(panel.locator('[data-custom-area]')).not.toHaveCount(0);
@@ -1762,6 +1764,7 @@ test('radera en skiss: papperskorgen i Mina skisser och Radera i ⋯, och Ångra
   await name.fill('Klubb Ett');
   await page.locator('[data-custom-save-product] button[data-custom-save-mode="new"]').click();
   await expect(page.locator('[data-custom-saved]')).toContainText('Klubb Ett');
+  await designs.locator('[data-custom-my-sketches]').click();
   await designs.locator('[data-custom-design-new]').click();
   await expect(name).toHaveValue('');
   await addColour();
