@@ -80,13 +80,16 @@ test('ett kapitel som börjar sidan står ÖVER kolumnrubrikerna, utan luft ovan
   if (mid) expect(mid.prevIsRow).toBe(true);
 });
 
-test('i tabellmallen visas inte "Kortets texter" (tabellen läser den inte)', async ({ page }) => {
+// Vänt 2026-11-13 (kort catalog-text-size-global (a)): tabellcellerna läser numera skalan
+// (tbl-meta-font-not-read), så gruppen ska synas i tabellmallen. Calle: "klickar jag mig in …
+// hittar där inte ngn text size inställning".
+test('i tabellmallen nås produkttexternas storlek från ett produktnamn', async ({ page }) => {
   await openTableCatalog(page);
   const name = page.locator('[data-page] [data-role="productName"]').first();
   await name.scrollIntoViewIfNeeded();
   await name.click({ force: true });
   await expect(page.locator('[data-panel-title="selection"]')).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator('[data-insp-card-text]')).toHaveCount(0);
+  await expect(page.locator('[data-insp-card-text]')).toHaveCount(1);
 });
 
 // Kort `insp-table-surface-is-a-wall`: tabellpanelen (13 chips + 5 färger) låg
