@@ -39,7 +39,22 @@ Claude loggar utfallet i `outreach-intro-ask.md` och Outreach/README.md när Cal
 **CTO:** läsdatumet 27 dec kräver 30 riktiga användare eller en ärlig nolla; i dag är talet 0 och ingen ny kod ändrar det.
 
 ### Läge 2026-11-13 (Fable)
-Steg 1 gjort 13 nov 00:05: Djursholm-sidan + provlänken till Gustav via WhatsApp. Svar kom samma natt och vid lunch (logg: `specs/intervjuer/2026-11-13-goatlane.md`), **men ingen av länkarna öppnades** (0 visningar utanför Sverige, mätt i PostHog 15:50; säljsidan är instrumenterad). Hans önskan "ladda upp en logga och placera den på skon" finns redan. Nästa meddelande är EN handling på datorn (öppna provlänken, ⌘V ett vapen på skon) plus tidsfrågan "hur lång tid tar en skiss i dag?". Nya kort ur svaret: `custom-default-design-per-product`, `ur-goatlane-collab-one-pager`.
+Steg 1 gjort 13 nov 00:05: Djursholm-sidan + provlänken till Gustav via WhatsApp. Svar kom samma natt och vid lunch (logg: `specs/intervjuer/2026-11-13-goatlane.md`), **han såg säljsidan på telefonen** (share_events: ny session öppnar 00:24, trycker Svara 00:25), **inte studion**, och studiolänken han fick (`/demo/custom?row=13&via=try`, adressen efter omdirigeringen) visar handtvålar utan bilder i en ren webbläsare → `try-link-redirect-not-shareable`. ⚠️ PostHog räknar bara efter Godkänn; använd share_events. Hans önskan "ladda upp en logga och placera den på skon" finns redan. Nästa meddelande: rätt länk `/try/goatlane-oqx67auoqp6h` + EN handling på datorn (en klubbs logga på skon) + tidsfrågan "hur lång tid tar en skiss i dag?". Nya kort ur svaret: `custom-default-design-per-product`, `ur-goatlane-collab-one-pager`.
+
+---
+id: try-link-redirect-not-shareable
+status: todo
+priority: P1
+tags: [custom, share, outreach, bug, goatlane]
+created: 2026-11-13
+---
+## Adressen provlänken landar på går inte att skicka vidare: i en annan webbläsare visar den fel produkt
+
+**Mätt 2026-11-13 (Opus, Chrome i isolerat läge = en ny besökare):** `/try/goatlane-oqx67auoqp6h` läser in Goatlane och skickar vidare till `/demo/custom?row=13&via=try`, där Tour-skon visas. Calle kopierade adressfältet och skickade DEN adressen till Gustav (WhatsApp 13 nov 00:28). Öppnad i en ren webbläsare visar den studion med en lista handtvålar "ingen bild" och ingen sko: `row=13` betyder rad 13 i det demovarumärke webbläsaren råkar ha. I Calles egen webbläsare (Maja Linen vald) visade samma adress ett lakan.
+**Fix (hypotes, mät först):** adressfältet ska efter omdirigeringen bära något som fungerar i en annan webbläsare. Antingen behåller `/try/` sin egen adress (ingen `replace` till `/demo/custom?row=…`), eller så får studioadressen `try=<id>` så att en ny besökare läser in samma varumärke först. Och `row=N` utan inläst varumärke ska aldrig visa ett annat varumärkes rad: tom väljare med "Länken gäller en produkt som inte finns här" är bättre än en annan produkt.
+**Done:** öppna adressen efter omdirigeringen i ett isolerat fönster → samma sko. e2e: två kontexter, kopiera `location.href` från den första, öppna i den andra.
+**End user:** länken du kopierar ur adressfältet och skickar till en kund visar samma sko för kunden som för dig.
+**CTO:** det här är dörren till varje utskick från studion; en trasig länk kostar det enda intryck en kund ger oss.
 
 ---
 id: custom-default-design-per-product
@@ -70,12 +85,15 @@ created: 2026-11-13
 
 ---
 id: ur-goatlane-collab-one-pager
-status: todo
+status: doing
 priority: P1
 tags: [user-research, custom, catalog, goatlane, outreach]
 created: 2026-11-13
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-13 16:16
 ---
 ## Goatlanes one-pager ur Produlog: ett kapitel av custom editions med klubbens vapen, en vapenvägg och villkoren, skickad som länk innan deras egen är klar
+Rör: BACKLOG.md, specs/intervjuer/2026-11-13-goatlane.md, Outreach/2026-11/goatlane/
 
 **Gustav 2026-11-13 (röst + PDF, `specs/intervjuer/2026-11-13-goatlane.md`):** de gör en one-pager som säljarna i tio delstater skickar till klubbarna; "inte klar än, vi tänkte göra en sida också där vi pekar ut vilka delar". **Calle:** "fint om verktyget kan generera denna one pager åt dom, vilket vi är väldigt nära."
 
@@ -4039,7 +4057,7 @@ Bygg ett riktigt bra custom-verktyg: behaga Goatlane FÖRST (vår första ICP-v�
 Studion + custom edition live (f2d362b, 4116a83). Nästa: korten custom-pick-product-first, custom-undo-redo-keys, custom-canvas-zoom, custom-zone-node-edit, custom-zone-brush, custom-ai-select, custom-surface-maps. Jämförelsen till Gustav ej skickad (Calle).
 
 ### Läge 2026-11-13 (Fable): Gustav svarade, utan att ha öppnat
-Djursholm-skon skickad 00:05. Svaret (`specs/intervjuer/2026-11-13-goatlane.md`): defaulten är känd (95 % vit Tour, vapen på sidan, hälkappa i klubbfärg; Contour vit med vapen på tungan), delarna per modell ritade av honom, one-pagern är säljarnas allmänna säljare (sex klubbskor + vapenvägg + MOQ/ledtid/wholesale), ytan är mässmötet i Orlando. Mätt i PostHog: han öppnade varken säljsidan eller provlänken. Kort ur svaret: `custom-default-design-per-product` (P1), `ur-goatlane-collab-one-pager` (P1), `custom-recipe-per-angle` → P1. Tidsfrågan ("hur lång tid tar en skiss i dag") är fortfarande obesvarad, så etiketten är kvar på vitamin.
+Djursholm-skon skickad 00:05. Svaret (`specs/intervjuer/2026-11-13-goatlane.md`): defaulten är känd (95 % vit Tour, vapen på sidan, hälkappa i klubbfärg; Contour vit med vapen på tungan), delarna per modell ritade av honom, one-pagern är säljarnas allmänna säljare (sex klubbskor + vapenvägg + MOQ/ledtid/wholesale), ytan är mässmötet i Orlando. Mätt i share_events: säljsidan sedd på mobil 00:24, studion inte (och studiolänken visade fel produkt för en ny besökare). Kort ur svaret: `custom-default-design-per-product` (P1), `ur-goatlane-collab-one-pager` (P1), `custom-recipe-per-angle` → P1. Tidsfrågan ("hur lång tid tar en skiss i dag") är fortfarande obesvarad, så etiketten är kvar på vitamin.
 
 
 ---
@@ -4368,7 +4386,7 @@ created: 2026-11-06
 **End user:** du klickar på nästa foto av skon, färgerna och loggan är redan där, och kunden sveper mellan tre bilder av sin sko i stället för att se en.
 
 ### Dom 2026-11-13 (produlog-e6, Fable): blockeringen är löst, P2 → P1
-Gustav bad om det själv, med bilder (`specs/intervjuer/2026-11-13-goatlane.md`): närbilden på tungan "är bra för att visa ev logo på tungan", och paret ovanifrån "typ denna". Det är riktiga foton ur hans egen produktsida (12 per produkt), inte AI-vinklar. Ordning per sko: sidan (huvudbild) · tungan nära · hälen; ovanifrån när fotot finns. Formen från 2026-11-12 (syskon-designer, fotorad vid canvasen, delar med samma namn delar färg) står. Mätningen före skiva 1 kvarstår: följer galleriets foton med in i raden vid butiksimport? Byggs av arbetshästen EFTER att Gustav öppnat provlänken (han hade inte gjort det 2026-11-13, mätt i PostHog), så första intrycket mäts på dagens enda foto.
+Gustav bad om det själv, med bilder (`specs/intervjuer/2026-11-13-goatlane.md`): närbilden på tungan "är bra för att visa ev logo på tungan", och paret ovanifrån "typ denna". Det är riktiga foton ur hans egen produktsida (12 per produkt), inte AI-vinklar. Ordning per sko: sidan (huvudbild) · tungan nära · hälen; ovanifrån när fotot finns. Formen från 2026-11-12 (syskon-designer, fotorad vid canvasen, delar med samma namn delar färg) står. Mätningen före skiva 1 kvarstår: följer galleriets foton med in i raden vid butiksimport? Byggs av arbetshästen EFTER att Gustav provat studion via rätt länk (`/try/goatlane-oqx67auoqp6h`; den han fick 2026-11-13 visade fel produkt), så första intrycket mäts på dagens enda foto.
 
 
 ---
@@ -16896,7 +16914,7 @@ Summa i dag: ≈12 klick + ≈17 s väntan + en flikväxling, plus att ta bort f
 Kvar: fråga Fabian vilka av frågorna ovan som faktiskt ställs (smärtstillare kräver ett känt svar).
 
 ### Läge 2026-11-13 (Fable): två av frågorna besvarade av Gustav, oombedda
-"Loggan på tungan?" ja: Contour säljs oftast vit med loggan på tungan, Tour med loggan på sidan (95 %). "Från andra håll?" ja: hans egna foton (tungan nära, ovanifrån) → `custom-recipe-per-angle`. Och ytan bekräftad med hans ord: "göra lite coolt på mässan, i mässmötena i januari i Orlando". Kvar: tidsfrågan (hur lång tid tar en skiss i dag) och att han öppnar länken (0 visningar från USA 2026-11-13).
+"Loggan på tungan?" ja: Contour säljs oftast vit med loggan på tungan, Tour med loggan på sidan (95 %). "Från andra håll?" ja: hans egna foton (tungan nära, ovanifrån) → `custom-recipe-per-angle`. Och ytan bekräftad med hans ord: "göra lite coolt på mässan, i mässmötena i januari i Orlando". Kvar: tidsfrågan (hur lång tid tar en skiss i dag) och att han provar studion (säljsidan sedd på mobil 2026-11-13; studiolänken han fick visade fel produkt, rätt är `/try/goatlane-oqx67auoqp6h`).
 
 ---
 id: custom-fair-next-club-swap
