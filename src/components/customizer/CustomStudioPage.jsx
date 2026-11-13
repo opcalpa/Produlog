@@ -51,6 +51,7 @@ import useGuestModal from '../../store/useGuestModal';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { supabase } from '../../lib/supabase';
 import { customTitle, pageLook, mailtoHref, parseDetails, swatchChoices, pageSwatches } from '../../lib/customizer/presentation';
+import { replyAddress, contactOf, withContact } from '../../lib/brandContacts';
 import { imageUrlsOf } from '../table/cellDisplay';
 
 /** The row's product photo: first image cell URL, else its library main image. */
@@ -2806,7 +2807,9 @@ export default function CustomStudioPage() {
   const sendTo = recipe.sendTo ?? customerName;
   const sendTitle = recipe.sendTitle ?? customTitle(recipe.origin?.name || '', customerName);
   const profileEmail = useProfileStore((st) => st.email);
-  const replyTo = (profileEmail || '').trim() || send?.account || '';
+  const profileContacts = useProfileStore((st) => st.contacts);
+  // Kort profile-drawer-everywhere-and-polished: the brand's sales contact answers first.
+  const replyTo = replyAddress({ contacts: profileContacts, email: profileEmail }) || send?.account || '';
   const titleRef = useRef(null);
   const [editReply, setEditReply] = useState(false);
   const sendUrlNow = send?.url || '';
@@ -4277,7 +4280,7 @@ export default function CustomStudioPage() {
                 {editReply ? (
                   <input autoFocus type="email" defaultValue={replyTo} placeholder="namn@foretag.se" data-custom-send-reply-input
                     onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); setEditReply(false); } }}
-                    onBlur={(e) => { const v = e.target.value.trim(); if (v !== replyTo) useProfileStore.getState().setFieldByUser('email', v); setEditReply(false); }}
+                    onBlur={(e) => { const v = e.target.value.trim(); if (v !== replyTo) { const ps = useProfileStore.getState(); if (contactOf(ps.contacts, 'sales')) ps.setFieldByUser('contacts', withContact(ps.contacts, 'sales', { email: v })); else ps.setFieldByUser('email', v); } setEditReply(false); }}
                     className="flex-1 min-w-0 text-[11px] px-1.5 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
                 ) : (
                   <button type="button" className="min-w-0 truncate underline decoration-dotted underline-offset-2 text-[var(--fg-2)] hover:text-[var(--fg)]" title={s.sendReplyEdit}

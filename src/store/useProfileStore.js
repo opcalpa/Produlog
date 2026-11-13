@@ -234,6 +234,12 @@ const useProfileStore = create((set, get) => ({
     persist(get);
   },
 
+  // Ångra efter "Hämta från sajten" i profillådan: källboken som den var före.
+  restoreSourceBook({ brandSources = [], brandFieldSources = {} } = {}) {
+    set({ brandSources, brandFieldSources });
+    persist(get);
+  },
+
   forgetBrandSource(sourceId) {
     set(forgetSource(get(), sourceId));
     persist(get);

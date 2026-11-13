@@ -123,6 +123,8 @@ export function applyDesignSpec(spec, origin = {}) {
     documentStyles: JSON.parse(JSON.stringify(page.documentStyles || {})),
     brandColors: JSON.parse(JSON.stringify(profile.brandColors || [])),
     brandLogo: profile.brandLogo || '',
+    headingFont: profile.headingFont || '',
+    bodyFont: profile.bodyFont || '',
   };
 
   page.snapshot?.();
@@ -185,6 +187,10 @@ export function applyDesignSpec(spec, origin = {}) {
   [resolved.headingFont, resolved.bodyFont].filter(Boolean).forEach((name) => {
     try { profile.addCustomFont?.({ name }); } catch { /* best-effort */ }
   });
+  // Kort profile-drawer-everywhere-and-polished: the fonts are the BRAND's too, not only this
+  // catalog's. `resolved` already lost every field she set herself (filterBySources above).
+  if (resolved.headingFont) profile.setField?.('headingFont', resolved.headingFont);
+  if (resolved.bodyFont) profile.setField?.('bodyFont', resolved.bodyFont);
   // Vad vi FAKTISKT läste av, i den form panelen visar den. Tolkningen har
   // hittills bara funnits som en effekt (färger bytte, typsnitt bytte) och
   // aldrig som något användaren kan granska — en fel accent (en CTA-knapp i
@@ -241,6 +247,8 @@ export function restoreDesignSnapshot(undo) {
     // ingen" — och då ska Ångra ta bort den vi la dit. `undefined` (en äldre
     // ögonblicksbild utan fältet) lämnar den däremot orörd.
     if (undo.brandLogo !== undefined) useProfileStore.getState().setBrandLogo(undo.brandLogo);
+    if (undo.headingFont !== undefined) useProfileStore.getState().setField?.('headingFont', undo.headingFont);
+    if (undo.bodyFont !== undefined) useProfileStore.getState().setField?.('bodyFont', undo.bodyFont);
     return true;
   } catch {
     return false;

@@ -1,268 +1,253 @@
 import { useEffect, useRef, useState } from 'react';
-import { readOneImage } from '../../lib/imageUpload';
 import { useShallow } from 'zustand/react/shallow';
 import useProfileStore from '../../store/useProfileStore';
-import { fieldOfPaletteName } from '../../lib/brandSources';
-import { socialIcons, socialFieldLabels } from '../icons/SocialIcons';
-import { supabase } from '../../lib/supabase';
-import DeleteAccountSection from './DeleteAccountSection';
-import { useT } from '../../i18n/useI18n';
+import useWorkspaceStore from '../../store/useWorkspaceStore';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { fieldOfPaletteName, USER, SEED, brandFieldOfProfileKey } from '../../lib/brandSources';
+import { contactOf, withContact } from '../../lib/brandContacts';
+import { readOneImage } from '../../lib/imageUpload';
 import { resizeImage } from '../../lib/resizeImage';
+import { supabase } from '../../lib/supabase';
+import useCurrentUser from '../../lib/useCurrentUser';
+import { socialIcons, socialFieldLabels } from '../icons/SocialIcons';
+import BrandSwitcher from '../workspace/BrandSwitcher';
+import FontPicker from '../catalog/FontPicker';
+import DeleteAccountSection from './DeleteAccountSection';
+import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 
-const socialFields = [
-  'websiteUrl', 'email', 'instagram', 'facebook', 'twitter',
-  'linkedin', 'youtube', 'tiktok', 'pinterest',
-];
+/* Profillådan (kort profile-drawer-everywhere-and-polished, ritningen 2026-11-13).
+   Uppifrån: vem du är · varumärkeskortet (logga, namn = väljare, färger, typsnitt) ·
+   "Hämta från sajten" · fyra hopfällda rader som visar sitt innehåll stängda · Kontot.
+   Inga Spara-knappar: ett fält sparas när man lämnar det. Allt som är varumärkets
+   skrivs med setFieldByUser / setBrandLogoByUser så nästa import lämnar det. */
 
-/* ── Collapsible Section ── */
-function CollapsibleProfileSection({ title, defaultOpen = false, children }) {
-  const [open, setOpen] = useState(defaultOpen);
+const SOCIALS = ['instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest'];
+const OPEN_KEY = 'pl-profile-open-rows';
 
+function readOpen() {
+  try { return JSON.parse(localStorage.getItem(OPEN_KEY) || '{}') || {}; } catch { return {}; }
+}
+function writeOpen(v) {
+  try { localStorage.setItem(OPEN_KEY, JSON.stringify(v)); } catch { /* per-viewer convenience */ }
+}
+
+function hostOf(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  try { return new URL(/^https?:/i.test(raw) ? raw : `https://${raw}`).hostname.replace(/^www\./i, ''); } catch { return raw; }
+}
+
+/** Where a field's value came from: '' (hers, or nobody's) or a host name. */
+function sourceLabel(field, fieldSources, sources) {
+  const word = brandFieldOfProfileKey(field) || field;
+  const owner = fieldSources?.[word];
+  if (!owner || owner === USER || owner === SEED) return '';
+  const src = (sources || []).find((s) => s.id === owner);
+  return hostOf(src?.ref) || src?.kind || '';
+}
+
+/* ── A text field that saves when you leave it ── */
+function Field({ field, placeholder, type = 'text', multiline = false, value: forced, onCommit, label }) {
+  const t = useT();
+  const stored = useProfileStore((s) => s[field]);
+  const fieldSources = useProfileStore((s) => s.brandFieldSources);
+  const sources = useProfileStore((s) => s.brandSources);
+  const value = forced !== undefined ? forced : (stored ?? '');
+  const [draft, setDraft] = useState(value);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => { setDraft(value); }, [value]);
+  const from = forced === undefined ? sourceLabel(field, fieldSources, sources) : '';
+
+  function commit() {
+    const v = typeof draft === 'string' ? draft.trim() : draft;
+    if (v === (value ?? '')) return;
+    if (onCommit) onCommit(v); else useProfileStore.getState().setFieldByUser(field, v);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1600);
+  }
+  const Tag = multiline ? 'textarea' : 'input';
   return (
-    <div className="bg-white rounded-lg shadow">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-6 py-4 text-left focus:outline-none"
-      >
-        <h2 className="text-lg font-semibold text-gray-800">{title}</h2>
-        <svg
-          className={`w-5 h-5 text-gray-500 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+    <label className="pl-pd-field" data-profile-field={field}>
+      {label && <span className="pl-pd-label">{label}</span>}
+      <span style={{ position: 'relative', display: 'block' }}>
+        <Tag
+          type={multiline ? undefined : type}
+          value={draft ?? ''}
+          rows={multiline ? 4 : undefined}
+          placeholder={placeholder}
+          aria-label={label || placeholder}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => { if (!multiline && e.key === 'Enter') e.currentTarget.blur(); }}
+          className="pl-pd-input"
+        />
+        {saved ? (
+          <span className="pl-pd-saved" aria-label={t('pdSaved')}>✓</span>
+        ) : from ? (
+          <span className="pl-pd-src pl-tt" data-tt={t('pdFromSource', from)} aria-label={t('pdFromSource', from)} />
+        ) : null}
+      </span>
+    </label>
+  );
+}
+
+/* ── A folded row whose closed face says what is inside ── */
+function Row({ id, title, summary, open, onToggle, children }) {
+  return (
+    <div className="pl-pd-row" data-profile-row={id}>
+      <button type="button" className="pl-pd-row-head" onClick={onToggle} aria-expanded={open}>
+        <span className="pl-pd-row-title">{title}</span>
+        <span className="pl-pd-row-sum">{summary}</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s', flexShrink: 0 }}>
+          <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
-      <div
-        className="overflow-hidden transition-all duration-200"
-        style={{ maxHeight: open ? '2000px' : '0px', opacity: open ? 1 : 0 }}
-      >
-        <div className="px-6 pb-6">
-          {children}
-        </div>
+      {open && <div className="pl-pd-row-body">{children}</div>}
+    </div>
+  );
+}
+
+/* ── Who is signed in ── */
+function ProfileHead({ onClose }) {
+  const t = useT();
+  const lang = useLang();
+  const setLang = useSetLang();
+  const user = useCurrentUser();
+  const [menu, setMenu] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!menu) return undefined;
+    const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setMenu(false); };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [menu]);
+  return (
+    <div className="pl-pd-head" data-profile-head>
+      <span className="pl-avatar" style={{ width: 32, height: 32, fontSize: 14 }}>{user?.initial || '·'}</span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="pl-pd-who" data-profile-name>{user?.name || user?.email || ''}</div>
+        {user?.name && <div className="pl-pd-email">{user.email}</div>}
       </div>
-    </div>
-  );
-}
-
-/* ── Personal Account Section (stateless — draft values come from parent) ── */
-function PersonalAccount({ displayName, onDisplayNameChange, email }) {
-  const t = useT();
-
-  return (
-    <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">{t('displayName')}</label>
-      <input
-        type="text"
-        value={displayName}
-        onChange={(e) => onDisplayNameChange(e.target.value)}
-        className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-gray-400"
-        placeholder="Jane Doe"
-      />
-
-      <label className="block text-sm font-medium text-gray-700 mb-1">{t('email')}</label>
-      <input
-        type="email"
-        value={email}
-        readOnly
-        className="w-full border border-gray-200 bg-gray-50 rounded px-3 py-2 text-sm mb-4 text-gray-500 cursor-not-allowed"
-      />
-
-      <ChangePassword />
-    </div>
-  );
-}
-
-/* ── Change Password ── */
-function ChangePassword() {
-  const t = useT();
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showForm, setShowForm] = useState(false);
-  const [status, setStatus] = useState('');
-  const [message, setMessage] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  async function handleChangePassword(e) {
-    e.preventDefault();
-    if (newPassword !== confirmPassword) {
-      setStatus('error');
-      setMessage(t('passwordMismatch'));
-      return;
-    }
-    if (newPassword.length < 6) {
-      setStatus('error');
-      setMessage('Password must be at least 6 characters');
-      return;
-    }
-    setLoading(true);
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    setLoading(false);
-    if (error) {
-      setStatus('error');
-      setMessage(error.message);
-    } else {
-      setStatus('success');
-      setMessage(t('passwordChanged'));
-      setNewPassword('');
-      setConfirmPassword('');
-      setTimeout(() => setShowForm(false), 2000);
-    }
-  }
-
-  if (!showForm) {
-    return (
-      <button
-        onClick={() => setShowForm(true)}
-        className="text-sm text-gray-900 hover:text-gray-600 font-medium"
-      >
-        {t('changePassword')}
-      </button>
-    );
-  }
-
-  return (
-    <div>
-      <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('changePassword')}</h3>
-      <form onSubmit={handleChangePassword} className="space-y-2">
-        <input
-          type="password"
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-          placeholder={t('newPassword')}
-          className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          required
-          minLength={6}
-        />
-        <input
-          type="password"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          placeholder={t('confirmPassword')}
-          className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          required
-          minLength={6}
-        />
-        <div className="flex gap-2">
-          <button
-            type="submit"
-            disabled={loading}
-            className="pl-btn pl-btn-acid pl-btn-caps disabled:opacity-50"
-            style={{ fontSize: 11 }}
-          >
-            {loading ? '...' : t('save')}
-          </button>
-          <button
-            type="button"
-            onClick={() => { setShowForm(false); setMessage(''); }}
-            className="px-4 py-2 text-sm rounded border border-gray-300 hover:bg-gray-50"
-          >
-            {t('cancel')}
-          </button>
-        </div>
-      </form>
-      {message && (
-        <p className={`text-xs mt-2 ${status === 'success' ? 'text-green-600' : 'text-red-500'}`}>
-          {message}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/* ── Brand Color Palette ── */
-function BrandColorPalette() {
-  const t = useT();
-  const brandColors = useProfileStore((s) => s.brandColors);
-  const setBrandColors = useProfileStore((s) => s.setBrandColors);
-
-  const colorLabels = {
-    Primary: t('primaryColor'),
-    Secondary: t('secondaryColor'),
-    Accent: t('accentColor'),
-  };
-
-  function updateColor(index, hex) {
-    const next = brandColors.map((c, i) => (i === index ? { ...c, hex } : c));
-    setBrandColors(next);
-    // Kort brand-identity-from-store-url: a colour she sets is hers; the next store import leaves it.
-    const field = fieldOfPaletteName(brandColors[index]?.name);
-    if (field) useProfileStore.getState().claimBrandField(field);
-  }
-
-  function removeColor(index) {
-    if (brandColors.length <= 1) return;
-    setBrandColors(brandColors.filter((_, i) => i !== index));
-  }
-
-  function addColor() {
-    if (brandColors.length >= 6) return;
-    setBrandColors([...brandColors, { name: `Color ${brandColors.length + 1}`, hex: '#888888' }]);
-  }
-
-  return (
-    <div>
-      <label className="block text-sm font-medium text-gray-700 mb-2">{t('brandColors')}</label>
-      <div className="space-y-2 mb-3">
-        {brandColors.map((color, i) => (
-          <div key={i} className="flex items-center gap-3">
-            <input
-              type="color"
-              value={color.hex}
-              onChange={(e) => updateColor(i, e.target.value)}
-              className="w-9 h-9 rounded border border-gray-300 cursor-pointer p-0.5"
-            />
-            <span className="text-sm text-gray-700 flex-1">
-              {colorLabels[color.name] || color.name}
-            </span>
-            <span className="text-xs text-gray-400 font-mono">{color.hex}</span>
-            {brandColors.length > 1 && (
-              <button
-                onClick={() => removeColor(i)}
-                className="text-gray-400 hover:text-red-500 text-sm leading-none px-1"
-                title="Remove"
-              >
-                &times;
-              </button>
-            )}
+      <div ref={ref} style={{ position: 'relative' }}>
+        <button type="button" className="pl-iconbtn pl-tt" data-tt={t('pdMore')} aria-label={t('pdMore')} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)} data-profile-more>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
+        </button>
+        {menu && (
+          <div role="menu" className="pl-pd-menu">
+            <button role="menuitem" type="button" onClick={() => { setMenu(false); setLang(lang === 'en' ? 'sv' : 'en'); }}>{t('pdLanguage')}</button>
+            <div className="pl-pd-menu-rule" />
+            <button role="menuitem" type="button" data-profile-signout onClick={() => { setMenu(false); supabase.auth.signOut(); }}>{t('pdSignOut')}</button>
           </div>
-        ))}
+        )}
       </div>
-      {brandColors.length < 6 && (
-        <button
-          onClick={addColor}
-          className="text-sm text-gray-900 hover:text-gray-600 font-medium"
-        >
-          + {t('addColor')}
+      {onClose && (
+        <button type="button" onClick={onClose} className="pl-iconbtn pl-tt" data-tt={t('pdClose')} aria-label={t('pdClose')}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 18 18 6M6 6l12 12" /></svg>
         </button>
       )}
     </div>
   );
 }
 
-/* ── Team Placeholder Section ── */
-function TeamSection() {
+/* ── The brand at a glance: logo, name (= switcher), colours, fonts ── */
+function BrandCard() {
   const t = useT();
-  const roles = [
-    { key: 'admin', color: 'bg-purple-100 text-purple-700', desc: t('roleAdminDesc') },
-    { key: 'tableEditor', color: 'bg-blue-100 text-blue-700', desc: t('roleTableEditorDesc') },
-    { key: 'catalogAccess', color: 'bg-green-100 text-green-700', desc: t('roleCatalogAccessDesc') },
-  ];
+  const brandLogo = useProfileStore((s) => s.brandLogo);
+  const brandName = useProfileStore((s) => s.brandName);
+  const brandColors = useProfileStore((s) => s.brandColors) || [];
+  const headingFont = useProfileStore((s) => s.headingFont);
+  const bodyFont = useProfileStore((s) => s.bodyFont);
+  const docStyles = useCatalogPageStore((s) => s.documentStyles) || {};
+  const hasTeams = useWorkspaceStore((s) => (s.teams || []).length > 0);
+  const fileRef = useRef(null);
+  // A brand without its own fonts shows (and starts from) what its catalog renders.
+  const shownHeading = headingFont || docStyles.headerFontFamily || '';
+  const shownBody = bodyFont || docStyles.fontFamily || '';
+
+  async function onLogo(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const dataUrl = await resizeImage(file);
+    useProfileStore.getState().setBrandLogoByUser(dataUrl);
+    if (fileRef.current) fileRef.current.value = '';
+  }
+  function setColor(i, hex) {
+    const next = brandColors.map((c, j) => (j === i ? { ...c, hex } : c));
+    const ps = useProfileStore.getState();
+    ps.setBrandColors(next);
+    const field = fieldOfPaletteName(brandColors[i]?.name);
+    if (field) ps.claimBrandField(field);
+  }
+  function removeColor(i) {
+    if (brandColors.length <= 1) return;
+    useProfileStore.getState().setBrandColors(brandColors.filter((_, j) => j !== i));
+  }
+  function addColor() {
+    if (brandColors.length >= 6) return;
+    useProfileStore.getState().setBrandColors([...brandColors, { name: `Color ${brandColors.length + 1}`, hex: '#888888' }]);
+  }
+  function setFont(key, catalogKey, value) {
+    useProfileStore.getState().setFieldByUser(key, value);
+    // The open catalog follows the brand's font.
+    useCatalogPageStore.getState().setDocumentStyle?.({ [catalogKey]: value });
+  }
 
   return (
-    <div>
-      <p className="text-sm text-gray-500 mb-4">{t('teamComingSoon')}</p>
+    <div className="pl-pd-card" data-profile-brand>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ position: 'relative' }}>
+          <button
+            type="button"
+            className="pl-pd-logo pl-tt"
+            data-tt={brandLogo ? t('pdLogoChange') : t('pdLogoAdd')}
+            aria-label={brandLogo ? t('pdLogoChange') : t('pdLogoAdd')}
+            onClick={() => fileRef.current?.click()}
+            data-profile-logo
+          >
+            {brandLogo ? <img src={brandLogo} alt="" /> : <span style={{ fontSize: 22, color: 'var(--fg-3)' }}>+</span>}
+          </button>
+          {brandLogo && (
+            <button type="button" className="pl-pd-x pl-tt" data-tt={t('pdLogoRemove')} aria-label={t('pdLogoRemove')}
+              onClick={() => useProfileStore.getState().setBrandLogoByUser('')} data-profile-logo-remove>×</button>
+          )}
+          <input ref={fileRef} type="file" accept="image/*" onChange={onLogo} hidden />
+        </div>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          {hasTeams ? <BrandSwitcher reopenProfile /> : <div className="pl-pd-who" style={{ fontSize: 15 }}>{brandName}</div>}
+        </div>
+      </div>
 
-      <div className="space-y-2">
-        {roles.map((r) => (
-          <div key={r.key} className="flex items-start gap-3">
-            <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${r.color}`}>
-              {t('role_' + r.key)}
-            </span>
-            <span className="text-sm text-gray-600">{r.desc}</span>
+      <div className="pl-pd-dots" data-profile-colors>
+        {brandColors.map((c, i) => (
+          <span key={i} className="pl-pd-dot-wrap">
+            <label className="pl-pd-dot pl-tt" data-tt={`${c.name} · ${c.hex}`} style={{ background: c.hex }}>
+              <input type="color" value={c.hex} onChange={(e) => setColor(i, e.target.value)} aria-label={`${c.name} ${c.hex}`} />
+            </label>
+            {brandColors.length > 1 && (
+              <button type="button" className="pl-pd-dot-x" aria-label={t('pdColorRemove')} onClick={() => removeColor(i)}>×</button>
+            )}
+          </span>
+        ))}
+        {brandColors.length < 6 && (
+          <button type="button" className="pl-pd-dot pl-pd-dot-add pl-tt" data-tt={t('pdColorAdd')} aria-label={t('pdColorAdd')} onClick={addColor}>+</button>
+        )}
+      </div>
+
+      <div className="pl-pd-fonts" data-profile-fonts>
+        {[
+          { key: 'headingFont', cKey: 'headerFontFamily', val: shownHeading, label: t('pdHeadings'), aa: 22, id: 'heading' },
+          { key: 'bodyFont', cKey: 'fontFamily', val: shownBody, label: t('pdBody'), aa: 16, id: 'body' },
+        ].map((f) => (
+          <div key={f.key} className="pl-pd-font-wrap" data-profile-font={f.id}>
+            <span className="pl-pd-font-aa" style={{ fontFamily: f.val || undefined, fontSize: f.aa }}>Aa</span>
+            <span className="pl-pd-label" style={{ margin: 0 }}>{f.label}</span>
+            <FontPicker
+              value={f.val}
+              onChange={(v) => setFont(f.key, f.cKey, v)}
+              triggerClassName="pl-pd-font"
+              triggerStyle={{ fontFamily: f.val || undefined }}
+              previewText={f.label}
+            />
           </div>
         ))}
       </div>
@@ -270,296 +255,245 @@ function TeamSection() {
   );
 }
 
-/* ── Profile field keys that map to useProfileStore ── */
-const profileFieldKeys = [
-  'companyName', 'brandName', 'companyAddress', 'addressLine2',
-  'postalCode', 'city', 'country', 'brandImage', 'brandStory', ...socialFields,
-];
+/* ── "Fetch from my site": fills what is empty or came from an earlier read ── */
+const FETCH_KEYS = ['brandLogo', 'brandColors', 'headingFont', 'bodyFont', 'brandStory', 'tagline', 'brandImage',
+  'websiteUrl', 'email', 'phone', 'companyAddress', 'postalCode', 'city', 'country', ...SOCIALS];
 
-/* ── Main Profile Page ── */
-export default function ProfilePage() {
+function FetchRow() {
   const t = useT();
+  const site = useProfileStore((s) => s.websiteUrl);
+  const [state, setState] = useState({ phase: 'idle' });
+  const [asking, setAsking] = useState(false);
+  const [url, setUrl] = useState('');
+  const host = hostOf(site);
 
-  // Read stored values
-  const storedValues = useProfileStore(useShallow((s) =>
-    Object.fromEntries(profileFieldKeys.map((k) => [k, s[k]]))
-  ));
-  const brandLogo = useProfileStore((s) => s.brandLogo);
-  const setField = useProfileStore((s) => s.setField);
-  const setBrandLogo = useProfileStore((s) => s.setBrandLogo);
-  const clearBrandLogo = useProfileStore((s) => s.clearBrandLogo);
-
-  // Draft state for all fields
-  const [draft, setDraft] = useState({ ...storedValues });
-  const [displayName, setDisplayName] = useState('');
-  const [email, setEmail] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [saveMsg, setSaveMsg] = useState('');
-  const fileInputRef = useRef(null);
-
-  // Load Supabase user data
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data?.user) {
-        setEmail(data.user.email ?? '');
-        setDisplayName(data.user.user_metadata?.display_name ?? '');
+  async function run(target) {
+    const h = hostOf(target);
+    if (!h) return;
+    const ps = useProfileStore.getState();
+    const before = Object.fromEntries(FETCH_KEYS.map((k) => [k, JSON.parse(JSON.stringify(ps[k] ?? ''))]));
+    const beforeSources = { brandSources: ps.brandSources, brandFieldSources: ps.brandFieldSources };
+    setState({ phase: 'busy', host: h });
+    try {
+      const { adoptSiteIdentity } = await import('../../lib/afterImport');
+      const out = await adoptSiteIdentity(target);
+      const after = useProfileStore.getState();
+      if (!String(after.websiteUrl || '').trim()) after.setField('websiteUrl', /^https?:/i.test(target) ? target : `https://${h}`);
+      const changed = FETCH_KEYS.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(useProfileStore.getState()[k]));
+      if (out?.reason && /capture-failed|threw|busy|no-url/.test(out.reason) && !changed.length) {
+        setState({ phase: 'failed', host: h });
+      } else {
+        setState({ phase: 'done', host: h, n: changed.length, before, beforeSources, changed });
       }
-    });
-  }, []);
-
-  // Sync draft when store changes externally
-  useEffect(() => {
-    setDraft((prev) => {
-      const next = { ...prev };
-      let changed = false;
-      for (const k of profileFieldKeys) {
-        if (prev[k] === undefined && storedValues[k] !== undefined) {
-          next[k] = storedValues[k];
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [storedValues]);
-
-  function updateDraft(key, value) {
-    setDraft((prev) => ({ ...prev, [key]: value }));
-  }
-
-  // Detect unsaved changes
-  const hasChanges = profileFieldKeys.some((k) => (draft[k] ?? '') !== (storedValues[k] ?? ''));
-  const [initialDisplayName, setInitialDisplayName] = useState('');
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      const name = data?.user?.user_metadata?.display_name ?? '';
-      setInitialDisplayName(name);
-      setDisplayName(name);
-    });
-  }, []);
-  const nameChanged = displayName !== initialDisplayName;
-  const isDirty = hasChanges || nameChanged;
-
-  async function handleSaveAll() {
-    setSaving(true);
-    setSaveMsg('');
-
-    // Save profile fields
-    for (const key of profileFieldKeys) {
-      if ((draft[key] ?? '') !== (storedValues[key] ?? '')) {
-        setField(key, draft[key] ?? '');
-      }
+    } catch {
+      setState({ phase: 'failed', host: h });
     }
-
-    // Save display name to Supabase
-    if (nameChanged) {
-      const { error } = await supabase.auth.updateUser({
-        data: { display_name: displayName },
-      });
-      if (error) {
-        setSaving(false);
-        setSaveMsg(error.message);
-        return;
-      }
-      setInitialDisplayName(displayName);
+    setAsking(false);
+  }
+  function undo() {
+    const { before, beforeSources, changed } = state;
+    const ps = useProfileStore.getState();
+    for (const k of changed || []) {
+      if (k === 'brandColors') ps.setBrandColors(before[k]);
+      else if (k === 'brandLogo') ps.setBrandLogo(before[k]);
+      else ps.setField(k, before[k]);
     }
-
-    setSaving(false);
-    setSaveMsg(t('save') + ' OK');
-    setTimeout(() => setSaveMsg(''), 2000);
+    ps.restoreSourceBook(beforeSources);
+    setState({ phase: 'idle' });
   }
+  useEffect(() => {
+    if (state.phase !== 'done' && state.phase !== 'failed') return undefined;
+    const id = setTimeout(() => setState({ phase: 'idle' }), 8000);
+    return () => clearTimeout(id);
+  }, [state.phase]);
 
-  async function handleLogoUpload(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const dataUrl = await resizeImage(file);
-    setBrandLogo(dataUrl);
-    if (fileInputRef.current) fileInputRef.current.value = '';
+  if (state.phase === 'busy') return <div className="pl-pd-fetch" data-profile-fetch="busy">{t('pdFetching', state.host)}</div>;
+  if (state.phase === 'done') {
+    return (
+      <div className="pl-pd-fetch" data-profile-fetch="done">
+        <span>{state.n ? t('pdFetched', state.n) : t('pdFetchedNone', state.host)}</span>
+        {state.n > 0 && <button type="button" className="pl-pd-link" onClick={undo} data-profile-fetch-undo>{t('pdUndo')}</button>}
+      </div>
+    );
   }
+  if (state.phase === 'failed') return <div className="pl-pd-fetch" data-profile-fetch="failed" style={{ color: 'var(--warn)' }}>{t('pdFetchFailed', state.host)}</div>;
+  if (asking || !host) {
+    if (!asking) {
+      return <button type="button" className="pl-pd-fetch pl-pd-link" onClick={() => setAsking(true)} data-profile-fetch="ask">↻ {t('pdFetchOwn')}</button>;
+    }
+    return (
+      <form className="pl-pd-fetch" onSubmit={(e) => { e.preventDefault(); run(url); }} data-profile-fetch="form">
+        <input autoFocus className="pl-pd-input" placeholder="dittvarumarke.se" value={url} onChange={(e) => setUrl(e.target.value)} style={{ flex: 1 }} />
+        <button type="submit" className="pl-btn pl-btn-line pl-btn-sm">{t('pdFetchGo')}</button>
+      </form>
+    );
+  }
+  return (
+    <button type="button" className="pl-pd-fetch pl-pd-link" onClick={() => run(site)} data-profile-fetch="site">
+      ↻ {t('pdFetchFrom', host)}
+    </button>
+  );
+}
 
-  const inputCls = 'w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400';
+/* ── Change password (kept as it was, in the drawer's look) ── */
+function ChangePassword() {
+  const t = useT();
+  const [show, setShow] = useState(false);
+  const [a, setA] = useState('');
+  const [b, setB] = useState('');
+  const [msg, setMsg] = useState({ ok: false, text: '' });
+  const [busy, setBusy] = useState(false);
+  async function submit(e) {
+    e.preventDefault();
+    if (a !== b) { setMsg({ ok: false, text: t('passwordMismatch') }); return; }
+    if (a.length < 6) { setMsg({ ok: false, text: 'Password must be at least 6 characters' }); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: a });
+    setBusy(false);
+    if (error) setMsg({ ok: false, text: error.message });
+    else { setMsg({ ok: true, text: t('passwordChanged') }); setA(''); setB(''); setTimeout(() => setShow(false), 2000); }
+  }
+  if (!show) return <button type="button" className="pl-pd-link" onClick={() => setShow(true)}>{t('changePassword')}</button>;
+  return (
+    <form onSubmit={submit} style={{ display: 'grid', gap: 8 }}>
+      <input type="password" className="pl-pd-input" placeholder={t('newPassword')} value={a} onChange={(e) => setA(e.target.value)} required minLength={6} />
+      <input type="password" className="pl-pd-input" placeholder={t('confirmPassword')} value={b} onChange={(e) => setB(e.target.value)} required minLength={6} />
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="submit" disabled={busy} className="pl-btn pl-btn-acid pl-btn-sm">{busy ? '…' : t('save')}</button>
+        <button type="button" className="pl-btn pl-btn-line pl-btn-sm" onClick={() => { setShow(false); setMsg({ ok: false, text: '' }); }}>{t('cancel')}</button>
+      </div>
+      {msg.text && <div style={{ fontSize: 12, color: msg.ok ? 'var(--good)' : 'var(--warn)' }}>{msg.text}</div>}
+    </form>
+  );
+}
+
+function DisplayName() {
+  const t = useT();
+  const user = useCurrentUser();
+  return (
+    <Field
+      field="__displayName"
+      label={t('pdName')}
+      placeholder="Jane Doe"
+      value={user?.name || ''}
+      onCommit={(v) => { supabase.auth.updateUser({ data: { display_name: v } }); }}
+    />
+  );
+}
+
+/* ── The drawer's content ── */
+export default function ProfilePage({ onClose }) {
+  const t = useT();
+  const p = useProfileStore(useShallow((s) => ({
+    email: s.email, phone: s.phone, contacts: s.contacts, companyName: s.companyName, city: s.city,
+    brandStory: s.brandStory, brandImage: s.brandImage,
+    ...Object.fromEntries(SOCIALS.map((k) => [k, s[k]])),
+  })));
+  const teams = useWorkspaceStore((s) => s.teams) || [];
+  const activeId = useWorkspaceStore((s) => s.activeId);
+  const user = useCurrentUser();
+  const [open, setOpen] = useState(readOpen);
+  const toggle = (id) => setOpen((o) => { const n = { ...o, [id]: !o[id] }; writeOpen(n); return n; });
+
+  const sales = contactOf(p.contacts, 'sales');
+  const setSales = (k, v) => {
+    const ps = useProfileStore.getState();
+    ps.setFieldByUser('contacts', withContact(ps.contacts, 'sales', { [k]: v }));
+  };
+  const add = <span style={{ color: 'var(--fg-4)' }}>{t('pdAdd')}</span>;
+  const contactSum = [sales?.email || p.email, sales?.name].filter(Boolean).join(' · ') || add;
+  const companySum = [p.companyName, p.city].filter(Boolean).join(' · ') || add;
+  const filledSocials = SOCIALS.filter((k) => String(p[k] || '').trim());
+  const channelSum = filledSocials.length
+    ? <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>{filledSocials.map((k) => <span key={k} style={{ display: 'inline-flex', width: 14, height: 14 }}>{socialIcons[k]}</span>)}</span>
+    : add;
+  const storySum = p.brandStory || p.brandImage
+    ? (
+      <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', minWidth: 0 }}>
+        {p.brandImage && <img src={p.brandImage} alt="" style={{ width: 18, height: 18, objectFit: 'cover', borderRadius: 3, flexShrink: 0 }} />}
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{String(p.brandStory || '').slice(0, 40)}</span>
+      </span>
+    )
+    : add;
+  const teamCount = teams.find((x) => x.id === activeId)?.memberCount;
 
   return (
-    <div className="pl-panel-dark h-full overflow-auto p-8 pb-24" style={{ background: 'var(--bg)' }}>
-      <div className="max-w-md mx-auto space-y-4">
+    <div className="pl-pd" data-profile-drawer-body>
+      <ProfileHead onClose={onClose} />
+      <div className="pl-pd-scroll">
+        <BrandCard />
+        <FetchRow />
 
-        {/* ── A. Personal Account ── */}
-        <CollapsibleProfileSection title={t('personalAccount')}>
-          <PersonalAccount
-            displayName={displayName}
-            onDisplayNameChange={setDisplayName}
-            email={email}
-          />
-        </CollapsibleProfileSection>
-
-        {/* ── B. Company Details ── */}
-        <CollapsibleProfileSection title={t('companyDetails')}>
-          <label className="block text-sm font-medium text-gray-700 mb-1">{t('companyName')}</label>
-          <input type="text" value={draft.companyName ?? ''} onChange={(e) => updateDraft('companyName', e.target.value)} className={`${inputCls} mb-4`} placeholder="Acme Corp" />
-
-          <label className="block text-sm font-medium text-gray-700 mb-1">{t('brandName')}</label>
-          <input type="text" value={draft.brandName ?? ''} onChange={(e) => updateDraft('brandName', e.target.value)} className={`${inputCls} mb-4`} placeholder="Acme" />
-
-          <label className="block text-sm font-medium text-gray-700 mb-1">{t('streetAddress')}</label>
-          <input type="text" value={draft.companyAddress ?? ''} onChange={(e) => updateDraft('companyAddress', e.target.value)} className={`${inputCls} mb-4`} placeholder="123 Main St" />
-
-          <label className="block text-sm font-medium text-gray-700 mb-1">{t('addressLine2')}</label>
-          <input type="text" value={draft.addressLine2 ?? ''} onChange={(e) => updateDraft('addressLine2', e.target.value)} className={`${inputCls} mb-4`} />
-
-          <div className="flex gap-3 mb-4">
-            <div className="w-1/3">
-              <label className="block text-sm font-medium text-gray-700 mb-1">{t('postalCode')}</label>
-              <input type="text" value={draft.postalCode ?? ''} onChange={(e) => updateDraft('postalCode', e.target.value)} className={inputCls} placeholder="12345" />
+        <div className="pl-pd-rows">
+          <Row id="contact" title={t('pdContact')} summary={contactSum} open={!!open.contact} onToggle={() => toggle('contact')}>
+            <div className="pl-pd-label">{t('pdGeneral')}</div>
+            <Field field="email" type="email" placeholder={t('pdEmail')} />
+            <Field field="phone" type="tel" placeholder={t('pdPhone')} />
+            <div className="pl-pd-label" style={{ marginTop: 12 }}>{t('pdSales')}</div>
+            <Field field="__salesName" placeholder={t('pdName')} value={sales?.name || ''} onCommit={(v) => setSales('name', v)} />
+            <Field field="__salesEmail" type="email" placeholder={t('pdEmail')} value={sales?.email || ''} onCommit={(v) => setSales('email', v)} />
+            <Field field="__salesPhone" type="tel" placeholder={t('pdPhone')} value={sales?.phone || ''} onCommit={(v) => setSales('phone', v)} />
+          </Row>
+          <Row id="company" title={t('pdCompany')} summary={companySum} open={!!open.company} onToggle={() => toggle('company')}>
+            <Field field="brandName" placeholder={t('pdBrandName')} label={t('pdBrandName')} />
+            <Field field="companyName" placeholder={t('pdCompanyName')} label={t('pdCompanyName')} />
+            <Field field="companyAddress" placeholder={t('pdStreet')} />
+            <Field field="addressLine2" placeholder={t('pdAddress2')} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 8 }}>
+              <Field field="postalCode" placeholder={t('pdPostal')} />
+              <Field field="city" placeholder={t('pdCity')} />
             </div>
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-1">{t('city')}</label>
-              <input type="text" value={draft.city ?? ''} onChange={(e) => updateDraft('city', e.target.value)} className={inputCls} placeholder="Stockholm" />
-            </div>
-          </div>
-
-          <label className="block text-sm font-medium text-gray-700 mb-1">{t('country')}</label>
-          <input type="text" value={draft.country ?? ''} onChange={(e) => updateDraft('country', e.target.value)} className={inputCls} placeholder="Sweden" />
-        </CollapsibleProfileSection>
-
-        {/* ── C. Brand Assets ── */}
-        <CollapsibleProfileSection title={t('brandAssets')}>
-          {/* Logo */}
-          <label className="block text-sm font-medium text-gray-700 mb-2">{t('brandLogo')}</label>
-          {brandLogo ? (
-            <div className="mb-4">
-              <img src={brandLogo} alt="Brand logo" className="max-h-32 rounded border border-gray-200 mb-2" />
-              <div className="flex gap-2">
-                <button onClick={() => fileInputRef.current?.click()} className="text-xs px-3 py-1.5 rounded border border-gray-300 hover:bg-gray-50">
-                  {t('replace')}
-                </button>
-                <button onClick={clearBrandLogo} className="text-xs px-3 py-1.5 rounded border border-red-300 text-red-600 hover:bg-red-50">
-                  {t('remove')}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button onClick={() => fileInputRef.current?.click()} className="mb-4 text-sm px-4 py-2 rounded border border-dashed border-gray-300 text-gray-500 hover:bg-gray-50 w-full">
-              {t('uploadLogo')}
-            </button>
-          )}
-          <input ref={fileInputRef} type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
-
-          <hr className="my-4 border-gray-200" />
-
-          {/* Brand Image (founder / team / storefront) */}
-          <label className="block text-sm font-medium text-gray-700 mb-2">{t('brandImage')}</label>
-          {draft.brandImage ? (
-            <div className="mb-4">
-              <img src={draft.brandImage} alt="Brand" className="max-h-40 w-full object-cover rounded border border-gray-200 mb-2" />
-              <div className="flex gap-2">
-                <button
-                  onClick={() => {
-                    const input = document.createElement('input');
-                    input.type = 'file'; input.accept = 'image/*';
-                    input.onchange = (e) => {
-                      const file = e.target.files?.[0]; if (!file) return;
-                      readOneImage(file, 2400).then((src) => { if (src) updateDraft('brandImage', src); });
-                    };
-                    input.click();
-                  }}
-                  className="text-xs px-3 py-1.5 rounded border border-gray-300 hover:bg-gray-50"
-                >
-                  {t('replace')}
-                </button>
-                <button onClick={() => updateDraft('brandImage', '')} className="text-xs px-3 py-1.5 rounded border border-red-300 text-red-600 hover:bg-red-50">
-                  {t('remove')}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              onClick={() => {
-                const input = document.createElement('input');
-                input.type = 'file'; input.accept = 'image/*';
-                input.onchange = (e) => {
-                  const file = e.target.files?.[0]; if (!file) return;
-                  readOneImage(file, 2400).then((src) => { if (src) updateDraft('brandImage', src); });
-                };
-                input.click();
-              }}
-              className="mb-4 text-sm px-4 py-2 rounded border border-dashed border-gray-300 text-gray-500 hover:bg-gray-50 w-full"
-            >
-              {t('uploadBrandImage')}
-            </button>
-          )}
-
-          <hr className="my-4 border-gray-200" />
-
-          {/* Brand Story */}
-          <label className="block text-sm font-medium text-gray-700 mb-2">{t('brandStory')}</label>
-          <textarea
-            value={draft.brandStory ?? ''}
-            onChange={(e) => updateDraft('brandStory', e.target.value)}
-            placeholder={t('brandStoryPlaceholder')}
-            rows={5}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-gray-300 focus:border-gray-400 resize-none mb-4"
-          />
-
-          <hr className="my-4 border-gray-200" />
-          <BrandColorPalette />
-        </CollapsibleProfileSection>
-
-        {/* ── D. Team ── */}
-        <CollapsibleProfileSection title={t('teamManagement')}>
-          <TeamSection />
-        </CollapsibleProfileSection>
-
-        {/* ── E. Channels ── */}
-        <CollapsibleProfileSection title={t('channels')}>
-          {socialFields.map((key) => {
-            const Icon = socialIcons[key];
-            return (
-              <div key={key} className="flex items-center gap-2 mb-3">
-                <span className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 shrink-0">
-                  <Icon className="w-4 h-4" />
-                </span>
-                <div className="flex-1">
-                  <label className="block text-xs font-medium text-gray-600 mb-0.5">{socialFieldLabels[key]}</label>
-                  <input
-                    type="text"
-                    value={draft[key] ?? ''}
-                    onChange={(e) => updateDraft(key, e.target.value)}
-                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400"
-                    placeholder={key === 'websiteUrl' ? 'https://example.com' : key === 'email' ? 'hello@example.com' : '@handle'}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </CollapsibleProfileSection>
-
-        {/* ── F. Konto & data (GDPR art. 17) — sist, som ett eget farligt hörn ── */}
-        <CollapsibleProfileSection title={t('accountAndData')}>
-          <DeleteAccountSection />
-        </CollapsibleProfileSection>
-
-      </div>
-
-      {/* ── Sticky save bar ── */}
-      {isDirty && (
-        <div
-          className="fixed bottom-0 left-0 right-0 z-[60]"
-          style={{ background: 'var(--bg-2)', borderTop: '1px solid var(--rule)' }}
-        >
-          <div className="max-w-md mx-auto flex items-center justify-between px-6 py-3">
-            <span className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
-              {saveMsg || t('unsavedChanges')}
-            </span>
-            <button
-              onClick={handleSaveAll}
-              disabled={saving}
-              className="pl-btn pl-btn-acid pl-btn-caps disabled:opacity-50"
-              style={{ fontSize: 11 }}
-            >
-              {saving ? '...' : t('save')}
-            </button>
-          </div>
+            <Field field="country" placeholder={t('pdCountry')} />
+          </Row>
+          <Row id="channels" title={t('pdChannels')} summary={channelSum} open={!!open.channels} onToggle={() => toggle('channels')}>
+            <Field field="websiteUrl" placeholder="https://" label={socialFieldLabels.websiteUrl} />
+            {SOCIALS.map((k) => <Field key={k} field={k} placeholder="@" label={socialFieldLabels[k]} />)}
+          </Row>
+          <Row id="story" title={t('pdStory')} summary={storySum} open={!!open.story} onToggle={() => toggle('story')}>
+            <Field field="brandStory" multiline placeholder={t('pdStoryText')} />
+            <StoryImage />
+          </Row>
         </div>
-      )}
+
+        <div className="pl-pd-divider" data-profile-account>{t('pdAccount')}</div>
+        <div className="pl-pd-rows">
+          <Row id="you" title={t('pdYou')} summary={user?.email || ''} open={!!open.you} onToggle={() => toggle('you')}>
+            <DisplayName />
+            <ChangePassword />
+          </Row>
+          <Row id="team" title={t('pdTeam')} summary={teamCount ? String(teamCount) : t('teamComingSoon')} open={!!open.team} onToggle={() => toggle('team')}>
+            <div style={{ fontSize: 12, color: 'var(--fg-3)' }}>{t('teamComingSoon')}</div>
+          </Row>
+        </div>
+        <div style={{ padding: '16px 0 32px' }}>
+          <Row id="delete" title={<span style={{ color: 'var(--fg-3)', fontWeight: 400 }}>{t('pdDelete')}</span>} summary="" open={!!open.delete} onToggle={() => toggle('delete')}>
+            <DeleteAccountSection />
+          </Row>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StoryImage() {
+  const t = useT();
+  const img = useProfileStore((s) => s.brandImage);
+  function pick() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (file) readOneImage(file, 2400).then((src) => { if (src) useProfileStore.getState().setFieldByUser('brandImage', src); });
+    };
+    input.click();
+  }
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
+      <button type="button" className="pl-pd-logo pl-tt" data-tt={t('pdImage')} aria-label={t('pdImage')} onClick={pick} style={{ width: 72, height: 54 }}>
+        {img ? <img src={img} alt="" style={{ objectFit: 'cover', width: '100%', height: '100%' }} /> : <span style={{ fontSize: 20, color: 'var(--fg-3)' }}>+</span>}
+      </button>
+      {img && <button type="button" className="pl-pd-link" onClick={() => useProfileStore.getState().setFieldByUser('brandImage', '')}>{t('remove')}</button>}
     </div>
   );
 }

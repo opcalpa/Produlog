@@ -47,7 +47,7 @@ function BrandAvatar({ teamId, name, logo, size = 24 }) {
   );
 }
 
-export default function BrandSwitcher({ compact = false }) {
+export default function BrandSwitcher({ compact = false, reopenProfile = false }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [showManage, setShowManage] = useState(false);
@@ -103,6 +103,8 @@ export default function BrandSwitcher({ compact = false }) {
     // new brand loads stale data from cloud.
     await flushPendingSaves();
     setActive(id);
+    // Picked from the profile drawer: open it again after the reload, on the new brand.
+    if (reopenProfile) { try { sessionStorage.setItem('pl-reopen-profile', '1'); } catch { /* fine */ } }
     window.location.reload();
   }
 

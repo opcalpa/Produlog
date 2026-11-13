@@ -12,7 +12,9 @@ export const BRAND_CONSUMERS = Object.freeze({
   paper: ['catalog: catalogBgColor', 'share: sales page paper (pageLook)'],
   text: ['catalog: cellColor', 'share: sales page ink (pageLook)'],
   accent: ['catalog: templates via mapPaletteToTemplate'],
-  headingFont: ['catalog: headerFontFamily', 'share: sales page title (pageLook)'],
+  headingFont: ['brand: profile.headingFont (drawer)', 'catalog: headerFontFamily', 'share: sales page title (pageLook, brand font first)'],
+  bodyFont: ['brand: profile.bodyFont (drawer)', 'catalog: fontFamily'],
+  contacts: ['share: sales page reply (sales contact first)'],
   website: ['catalog: page header', 'share: sales page link'],
   email: ['share: sales page reply'],
 });

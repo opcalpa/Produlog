@@ -48,14 +48,15 @@ export function readableInk(paper, ink) {
  * never the palette list. A brand nobody styled renders white paper and black text, so the
  * fallback is white (Calle: "Vit får bli default fallback").
  */
-export function pageLook({ catalogBgColor, cellColor, headerFontFamily } = {}, { brandColors = [], brandFieldSources = {} } = {}) {
+export function pageLook({ catalogBgColor, cellColor, headerFontFamily } = {}, { brandColors = [], brandFieldSources = {}, headingFont = '' } = {}) {
   // Kort brand-identity-from-store-url: a paper or text colour a source gave (the store import, a brand
   // read) or the user set is the brand's own and wins; otherwise what the catalog renders.
   const named = (n) => brandColors.find((c) => String(c?.name || '').toLowerCase() === n)?.hex || '';
   if (brandFieldSources.paper && named('background')) catalogBgColor = named('background');
   if (brandFieldSources.text && named('text')) cellColor = named('text');
   const paper = /^#[0-9a-f]{6}$/i.test(String(catalogBgColor || '')) ? catalogBgColor.toLowerCase() : '#ffffff';
-  const font = String(headerFontFamily || '').trim();
+  // Kort profile-drawer-everywhere-and-polished: the brand's own heading font wins over a catalog's.
+  const font = String(headingFont || headerFontFamily || '').trim();
   return {
     paper,
     ink: readableInk(paper, /^#[0-9a-f]{6}$/i.test(String(cellColor || '')) ? cellColor : ''),

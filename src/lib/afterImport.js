@@ -737,6 +737,20 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = 
   // sitt om dem (kortet `mood-image-chooser`).
   rememberSiteImages(spec.images, target);
 
+  // Kort profile-drawer-everywhere-and-polished: the site's fonts are the brand's too, when she
+  // has not chosen her own. Only loadable fonts (resolveDesignFont), same gate as the catalog's.
+  try {
+    const { resolveDesignFont } = await import('./brandIngest');
+    for (const [key, word] of [['headingFont', 'headingFont'], ['bodyFont', 'bodyFont']]) {
+      const f = resolveDesignFont(spec[key]);
+      const cur = useProfileStore.getState();
+      if (f && !String(cur[key] || '').trim() && canWrite(word, cur.brandFieldSources, f)) {
+        cur.setField(key, f);
+        out.fonts = [...(out.fonts || []), key];
+      }
+    }
+  } catch { /* typsnitten är en förbättring, aldrig ett villkor */ }
+
   // Kort brand-identity-from-store-url (Calle 2026-11-12, "Varumärket är minnet"): the store's colours
   // go into the BRAND when nobody chose any (the palette was only filled when EMPTY, and it never is:
   // every profile is born with three placeholders). Still BrandKit material, never a restyle of the
