@@ -94,6 +94,45 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 **Done:** en tabell med tre dörrar × två bredder i `specs/lagesanalys-traction-2026-11-11.md`, och noll stoppande fynd öppna.
 **End user:** den som klickar på Calles länk kommer fram till sin katalog eller sin sko utan att fastna.
 
+## ▶ Profilen nås från varje sida och känns som resten av appen (Calle 2026-11-13)
+
+---
+id: profile-drawer-everywhere-and-polished
+status: todo
+priority: P2
+tags: [ui, profile, nav, reflektion]
+created: 2026-11-13
+---
+## Profilen nås från varje sida och visar vem som är inloggad
+
+**Calle 2026-11-13:** "verkar inte så lätt att öppna upp profil menyn när man är inne i Custom verktyget? vill ju att den drawern ska kunna öppnas vart somhelst i produlog så man kan kontrollera sina profile settings och vilken profil som är inloggad? Skulle vilja ta vår uppdaterade UI skills och se över hela drawer menyn också se den känns proffsig och enhetlig med resten av appen"
+
+**Mätt 2026-11-13 (Opus, localhost :5003, bara demoläget, ingen inloggning i debug-Chrome):**
+- Själva lådan (`ProfileDrawer.jsx`, z 120) är monterad i både App och DemoPage och öppnas ovanpå studion när den öppnas. Felet ligger i vägen dit, inte i lådan.
+- **Två olika ingångar för samma sak.** Katalogredigeraren (`EditorAppBar.jsx:67` `ProfileMenu`) har en rund knapp med initialen och en meny med Profil och Logga ut. Övriga sidor (`Navigation.jsx:342`: Tabeller, Bilder, Custom) har en anonym 15 px personikon, bara med `title`, och en separat utloggningsikon längre ut. Ingen av dem säger vem som är inloggad.
+- I demoläget leder personikonen till startsidan (`navigate('/')`) i stället för till lådan.
+- På mobil (`Navigation.jsx` mobilgrenen) finns profilen bara i bottenmenyn.
+- **Lådan:** rubriken "PROFIL" + sex hopfällda rader (Personligt konto, Företagsuppgifter, Varumärkesmaterial, Team, Kanaler, Konto & data) på grå plattor (`CollapsibleProfileSection`, `ProfilePage.jsx:18`). Överst saknas vem som är inloggad (namn, e-post) och vilket varumärke som är aktivt. Utloggning finns inte i lådan. Varumärkesmaterialet ligger dubbelt med sidan Varumärke.
+
+**Calle 2026-11-13, tillägg:** "vi har ju brand assets i den, channels osv, detta måste vara synkat med sådant som tolkas in i våra olika URL importer … one shared source of truth av Logo, brand colors osv. Kunder är ju en separat källa … vi har ju i Katalogen Brand assets också … bara så dessa inte är olika? och att dessa kan sparas manuellt från alla olika kanaler, eller via URL importer från den egna sidan"
+
+**Mätt i koden 2026-11-13 (Fable): en källa finns redan, två hål i låsningen.**
+- Logga, färger, adress, e-post, kanaler ligger i EN store (`useProfileStore`). Profillådan (`ProfilePage.jsx`), katalogens paneler (`BrandLogoPanel.jsx`, `BrandColorsPanel.jsx`) och inspektorn (`elementBodies.jsx:142–149`) skriver alla dit. Importen skriver dit via källboken (`brandSources.js`, `afterImport.js`). Kunder ligger skilt (`useCustomStore.customers`). Det finns alltså ingen andra kopia att synka.
+- **Hål 1:** en färg som ändras för hand låses som användarens (`claimBrandField`, `ProfilePage.jsx:193`, `BrandColorsPanel.jsx:23`). En logga som laddas upp för hand (`setBrandLogo` på tre ställen) och ett textfält som skrivs för hand (`setField`: adress, e-post, kanaler, berättelse) låses INTE. Källbokens regel 2 ("senaste källan vinner för fält den gav") kan då skriva över en handändring vid nästa import. Loggan räddas i dag av att `adoptSiteLogo` vägrar när en logga finns; textfälten är inte kontrollerade fält för fält.
+- **Hål 2:** typsnitten (`headingFont`, `bodyFont`) skrivs till katalogens stil, inte till varumärket (`brandIngest.js:93–111`). Profillådan har ingen kontroll för dem. Inte mätt vilka ytor utanför katalogen som läser dem.
+- **Inte byggt:** "läs in från min egen sajt" som knapp i profillådan. I dag fylls varumärket som bieffekt av en butiksimport.
+
+**Dom (Fable 2026-11-13):**
+1. **Varumärket är en sak, lådan är dess hem.** Ingen ny datamodell. Katalogens paneler och inspektorn fortsätter skriva till samma store; de är genvägar, lådan är helheten.
+2. **Varje handändring låser fältet**, oavsett yta: lägg låsningen i storen (`setBrandLogo`, `clearBrandLogo`, `setField` för fält i `BRAND_FIELDS`), inte i varje komponent. Importens egna skrivningar går redan via `recordBrandSource` och rörs inte. Enhetstest: handändrad e-post + ny import → e-posten står kvar.
+3. **Lådan visar varifrån värdet kom**, en grå rad per fält: "Från goatlane.com" eller "Ändrat av dig". Källboken har redan uppgiften.
+4. **En knapp överst i Varumärke: "Hämta från min sajt"** + adressfält (förifyllt med `websiteUrl`). Den fyller bara fält som är tomma eller kom från en tidigare inläsning, och visar efteråt vad som ändrades med Ångra. Återanvänder `brandIngest`, ingen ny läsare.
+5. **Typsnitten flyttar inte nu.** Först mäts vilka ytor som läser dem (säljsidan, läsrummet); eget kort om någon läser en egen kopia.
+6. **Lådans form:** överst vem som är inloggad (initial, namn, e-post) + aktivt varumärke + Logga ut. Under det två grupper med rubrik: **Varumärket** (logga, färger, berättelse, adress, kanaler; det importen fyller) och **Kontot** (personligt, team, radera). Raderna i appens egna tokens (`pl-`-klasser som inspektorn), inte Tailwind-grå plattor.
+7. **En ingång överallt:** initialknappen med menyn (`ProfileMenu`, `EditorAppBar.jsx:67`) flyttas till en delad komponent och ersätter gubbikonen + den lösa utloggningsikonen i `Navigation.jsx` (dator och mobilens toppbalk). I demoläget: samma knapp, menyn säger "Logga in".
+
+**Skivor för arbetshästen, i ordning:** (a) punkt 7, (b) punkt 2 med test, (c) punkt 6, (d) punkt 3 + 4. Punkt 6 passerar ui-proffs och copywriter före done.
+
 ## ▶ Calles andra provkörning 2026-11-12 (Fable-dom, två kort)
 
 ---
