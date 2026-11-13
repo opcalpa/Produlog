@@ -94,6 +94,26 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 **Done:** en tabell med tre dörrar × två bredder i `specs/lagesanalys-traction-2026-11-11.md`, och noll stoppande fynd öppna.
 **End user:** den som klickar på Calles länk kommer fram till sin katalog eller sin sko utan att fastna.
 
+---
+id: brand-fetch-preview-and-template-fonts
+status: todo
+priority: P2
+tags: [profile, ingest, templates, fonts, reflektion]
+created: 2026-11-13
+---
+## Hämta från sajten visar vad som kommer in innan det skrivs, och en mall frågar om varumärkets typsnitt
+
+**Calle 2026-11-13 (provade "Hämta från goatlane.com" i profillådan):** "tyckte det inte var så tydligt vad som kom in, ifall något skulle skrivas över, så kanske en bekräftelse dialog på vad som accepteras via intolkning? sen vart jag lite besviken att jag inte fick ngn logga, inga socials, contact details" · "stor fråga ifall dessa typsnitt alltid ska overridea våra templates, som ju bygger på att typsnitt och annat är förinställt på olika typiska och snygga sätt, kanske en bekräftelsedialog när man väljer template, och har sparade brand fonts"
+
+**Mätt 2026-11-13 (Opus):**
+- **Varför inget kom:** Calle provade på localhost, där `/api/site-story` och `/api/capture-site` gav 404 (Vite har inga Pages-funktioner). Rättat samma dag: dev-servern lånar produktionens `/api` (`vite.config.js`), e2e stänger av det. I produktion svarar `/api/site-story` för goatlane.com: e-post `begoat@goatlane.com`, instagram, facebook, tiktok, linkedin, berättelsen och en bild; ingen adress.
+- **Tyst överhoppning:** `adoptSiteStoryAndContact` skriver bara tomma fält och `adoptSiteLogo` svarar `already-set` när en logga finns. Ett fält som redan har ett värde hoppas över utan att det syns. Knappen räknar bara det som ändrades ("3 uppdaterade"), aldrig det som hittades men inte skrevs.
+- **Typsnitt kontra mall:** i dag skriver ett typsnittsbyte i lådan till varumärket och den öppna katalogen. `applyTemplate.js` sätter mallens typsnitt i katalogen och läser inte varumärkets. Mallen vinner alltså vid mallbyte, lådan vinner vid lådbyte; ingen frågar.
+
+**Att döma (omdömesmodellen, ui-proffs):**
+1. Förhandsvisning före skrivning: vad visas (hittat · nytt · skulle ersätta ditt · hoppas över för att du ändrat det själv), per fält eller grupperat, och vilken handling är primär. Ångra efteråt finns redan; behövs båda?
+2. Varumärkets typsnitt mot mallens: fråga vid mallval, en växel "Använd varumärkets typsnitt" på katalogen, eller mallen alltid och varumärket bara i nya kataloger.
+
 ## ▶ Profilen nås från varje sida och känns som resten av appen (Calle 2026-11-13)
 
 ---
