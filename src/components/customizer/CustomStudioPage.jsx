@@ -4277,7 +4277,7 @@ export default function CustomStudioPage() {
                 {editReply ? (
                   <input autoFocus type="email" defaultValue={replyTo} placeholder="namn@foretag.se" data-custom-send-reply-input
                     onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); setEditReply(false); } }}
-                    onBlur={(e) => { const v = e.target.value.trim(); if (v !== replyTo) useProfileStore.getState().setField('email', v); setEditReply(false); }}
+                    onBlur={(e) => { const v = e.target.value.trim(); if (v !== replyTo) useProfileStore.getState().setFieldByUser('email', v); setEditReply(false); }}
                     className="flex-1 min-w-0 text-[11px] px-1.5 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
                 ) : (
                   <button type="button" className="min-w-0 truncate underline decoration-dotted underline-offset-2 text-[var(--fg-2)] hover:text-[var(--fg)]" title={s.sendReplyEdit}

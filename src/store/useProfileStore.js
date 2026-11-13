@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
-import { applySource, claimForUser, forgetSource, withSeedSources } from '../lib/brandSources';
+import { applySource, claimForUser, forgetSource, withSeedSources, brandFieldOfProfileKey } from '../lib/brandSources';
 
 function loadFromStorage() {
   try {
@@ -20,6 +20,7 @@ function persist(get) {
     websiteUrl, email, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
     brandStory, brandImage,
     seasonTitle, seasonSubtitle, seasonImage, seasonDescription, seasonBgColor,
+    phone, contacts, headingFont, bodyFont,
   } = get();
   const data = {
     companyName, companyAddress, addressLine2, postalCode, city, country, brandName, brandLogo, customFonts, brandColors,
@@ -27,6 +28,7 @@ function persist(get) {
     websiteUrl, email, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
     brandStory, brandImage,
     seasonTitle, seasonSubtitle, seasonImage, seasonDescription, seasonBgColor,
+    phone, contacts, headingFont, bodyFont,
   };
   const key = wsKey(BASE_KEYS.profile);
   // 🔑 KVOTEN FÅR INTE VARA EN TYST DÖD (kortet `ur-cover-logo-missing-goatlane`).
@@ -73,6 +75,12 @@ const useProfileStore = create((set, get) => ({
   brandFieldSources: stored?.brandFieldSources ?? {},
   websiteUrl: stored?.websiteUrl ?? '',
   email: stored?.email ?? '',
+  // Kort profile-drawer-everywhere-and-polished: telefon, säljkontakt och typsnitt
+  // är varumärkets egna (per varumärke, som allt annat här).
+  phone: stored?.phone ?? '',
+  contacts: Array.isArray(stored?.contacts) ? stored.contacts : [],
+  headingFont: stored?.headingFont ?? '',
+  bodyFont: stored?.bodyFont ?? '',
   instagram: stored?.instagram ?? '',
   facebook: stored?.facebook ?? '',
   twitter: stored?.twitter ?? '',
@@ -95,6 +103,21 @@ const useProfileStore = create((set, get) => ({
     persist(get);
   },
 
+  // A HAND edit (drawer, catalog panel, inspector, studio). Same write as setField,
+  // plus the source book marks the field as hers so the next import leaves it
+  // (kort profile-drawer-everywhere-and-polished, punkt 2). Imports keep calling
+  // setField/setBrandLogo; only people call these.
+  setFieldByUser(field, value) {
+    const word = brandFieldOfProfileKey(field);
+    set({ [field]: value, ...(word ? claimForUser(get(), word) : {}) });
+    return persist(get);
+  },
+
+  setBrandLogoByUser(dataUrl) {
+    set({ brandLogo: dataUrl || '', ...claimForUser(get(), 'logo') });
+    return persist(get);
+  },
+
   // Wipe a previous demo brand's identity + content back to a blank profile,
   // KEEPING brandName (the caller sets the new one). Symmetric with the catalog
   // store's resetPagesForGuest — used by the demo onboarding generate flow so a
@@ -109,6 +132,7 @@ const useProfileStore = create((set, get) => ({
       brandLogo: '', brandImage: '', brandStory: '', tagline: '',
       websiteUrl: '', email: '', instagram: '', facebook: '', twitter: '', linkedin: '', youtube: '', tiktok: '', pinterest: '',
       seasonTitle: '', seasonSubtitle: '', seasonImage: '', seasonDescription: '', seasonBgColor: '',
+      phone: '', contacts: [], headingFont: '', bodyFont: '',
       brandColors: [
         { name: 'Primary', hex: '#1a1a2e' },
         { name: 'Secondary', hex: '#c9a96e' },
@@ -131,7 +155,7 @@ const useProfileStore = create((set, get) => ({
     const IDENTITY_FIELDS = [
       'brandName', 'companyName', 'brandLogo', 'brandStory', 'brandImage',
       'websiteUrl', 'email', 'instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest',
-      'companyAddress', 'addressLine2', 'postalCode', 'city', 'country',
+      'companyAddress', 'addressLine2', 'postalCode', 'city', 'country', 'phone', 'contacts',
     ];
     const cur = get();
     const patch = { ...profileSeed };

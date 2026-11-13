@@ -20,8 +20,8 @@ import { useT } from '../../i18n/useI18n';
 export default function BrandLogoPanel() {
   const t = useT();
   const brandLogo = useProfileStore((s) => s.brandLogo);
-  const setBrandLogo = useProfileStore((s) => s.setBrandLogo);
-  const clearBrandLogo = useProfileStore((s) => s.clearBrandLogo);
+  const setBrandLogo = useProfileStore((s) => s.setBrandLogoByUser);
+  const clearBrandLogo = () => useProfileStore.getState().setBrandLogoByUser('');
   const inputRef = useRef(null);
 
   const [fetchOpen, setFetchOpen] = useState(false);

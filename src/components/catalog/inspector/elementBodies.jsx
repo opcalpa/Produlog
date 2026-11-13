@@ -138,9 +138,9 @@ export function CoverBody({ single, onSnapshot }) {
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
   const brandLogo = useProfileStore((s) => s.brandLogo);
   const profile = useProfileStore();
-  const setField = useProfileStore((s) => s.setField);
-  const setBrandLogo = useProfileStore((s) => s.setBrandLogo);
-  const clearBrandLogo = useProfileStore((s) => s.clearBrandLogo);
+  const setField = useProfileStore((s) => s.setFieldByUser);
+  const setBrandLogo = useProfileStore((s) => s.setBrandLogoByUser);
+  const clearBrandLogo = () => useProfileStore.getState().setBrandLogoByUser('');
 
   const pageId = single.id.replace(/::cover$/, '');
   const page = specialPages?.[pageId] || {};

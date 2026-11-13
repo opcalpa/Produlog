@@ -8,16 +8,14 @@
 
 import { CAPS } from '../../lib/chromeMetrics';
 import { HomeLogo } from '../common/Logo';
-import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../../lib/supabase';
 import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import SaveStatusIndicator from './SaveStatusIndicator';
 import { COLOR_MODE_CYCLE, COLOR_MODE_NEXT_LABEL, COLOR_MODE_ICONS } from '../layout/Navigation';
 import FeedbackButton from '../layout/FeedbackButton';
-import useProfileDrawer from '../../store/useProfileDrawer';
+import ProfileButton from '../profile/ProfileButton';
 import BrandSwitcher from '../workspace/BrandSwitcher';
 import IngestUndoBar from '../ingest/IngestUndoBar';
 import SectionRail from '../layout/SectionRail';
@@ -61,73 +59,6 @@ const I = {
   ),
 };
 
-// The avatar IS the profile button: clicking it opens a small menu with
-// "Profile settings" (opens the profile drawer) and "Sign out". This folds
-// the former standalone profile + sign-out icon buttons into one control.
-function ProfileMenu({ initial, label, onProfile, onSignOut, onSignIn, isDemo, t }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => {
-    if (!open) return undefined;
-    function onDocClick(e) {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    }
-    function onKey(e) {
-      if (e.key === 'Escape') setOpen(false);
-    }
-    document.addEventListener('mousedown', onDocClick);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDocClick);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-  const item = {
-    display: 'flex', alignItems: 'center', gap: 8, width: '100%',
-    padding: '7px 12px', background: 'transparent', border: 0,
-    fontSize: 12, color: 'var(--fg)', cursor: 'pointer', textAlign: 'left',
-  };
-  return (
-    <div ref={ref} style={{ position: 'relative' }}>
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="pl-tt"
-        data-tt={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', display: 'flex', borderRadius: '50%', outline: open ? '2px solid var(--accent)' : 'none', outlineOffset: 2 }}
-      >
-        <span className="pl-avatar sm">{initial}</span>
-      </button>
-      {open && (
-        <div
-          className="pl-grid-menu"
-          role="menu"
-          style={{ position: 'absolute', right: 0, top: '100%', marginTop: 8, minWidth: 200, border: '1px solid var(--rule)', borderRadius: 8, padding: '4px 0', zIndex: 60, boxShadow: '0 8px 28px rgba(0,0,0,0.28)' }}
-        >
-          {isDemo ? (
-            /* Guests exploring the demo aren't authenticated — a "Profil / Logga ut"
-               menu falsely implies they're signed in. Offer the single real action. */
-            <button role="menuitem" style={item} onClick={() => { setOpen(false); onSignIn(); }}>
-              {NI.signout} {t('navSignIn') || 'Log in'}
-            </button>
-          ) : (
-            <>
-              <button role="menuitem" style={item} onClick={() => { setOpen(false); onProfile(); }}>
-                {NI.profile} {t('navProfile') || 'Profile settings'}
-              </button>
-              <div style={{ height: 1, background: 'var(--rule)', margin: '4px 0' }} />
-              <button role="menuitem" style={item} onClick={() => { setOpen(false); onSignOut(); }}>
-                {NI.signout} {t('signOut') || 'Sign out'}
-              </button>
-            </>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function EditorAppBar({
   docName,
   onDocNameChange,
@@ -136,7 +67,6 @@ export default function EditorAppBar({
   onPresent,
   onExport,
   onSaveTemplate,
-  userInitial,
 }) {
   const navigate = useNavigate();
   const isDemo = useDemoMode();
@@ -150,9 +80,6 @@ export default function EditorAppBar({
   const toggleColorMode = () => setPref('appColorMode', COLOR_MODE_CYCLE[colorMode]);
   const base = isDemo ? '/demo' : '';
   const go = (path) => navigate(`${base}${path}`);
-  function signOut() {
-    if (isDemo) navigate('/'); else supabase.auth.signOut();
-  }
   return (
     <div
       className="pl-root"
@@ -242,15 +169,7 @@ export default function EditorAppBar({
           {COLOR_MODE_ICONS[colorMode]}
         </button>
         <button onClick={() => setLang(lang === 'en' ? 'sv' : 'en')} className="pl-tt" data-tt={lang === 'en' ? 'Byt till svenska' : 'Switch to English'} style={{ fontSize: 11, fontWeight: 400, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 6px' }}>{lang === 'en' ? 'SV' : 'EN'}</button>
-        <ProfileMenu
-          initial={userInitial}
-          label={isDemo ? (t('navSignIn') || 'Log in') : (t('navProfile') || 'Profile')}
-          isDemo={isDemo}
-          onProfile={() => useProfileDrawer.getState().openProfile()}
-          onSignOut={signOut}
-          onSignIn={() => navigate('/')}
-          t={t}
-        />
+        <ProfileButton size={22} />
       </div>
     </div>
   );

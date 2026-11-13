@@ -1733,7 +1733,6 @@ export default function CatalogPage({ forceBare = false } = {}) {
         onPresent={() => { if (pageInfo.total > 0) setPresentationMode(true); }}
         onExport={() => window.dispatchEvent(new CustomEvent('produlog:open-export'))}
         onSaveTemplate={() => setShowSaveTemplate(true)}
-        userInitial={(brandName || 'U').charAt(0).toUpperCase()}
       />
       {mode === 'review' ? (
         <ReviewMode

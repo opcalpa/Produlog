@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { supabase } from '../../lib/supabase';
 import useIsMobile from '../../hooks/useIsMobile';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useProfileDrawer from '../../store/useProfileDrawer';
+import ProfileButton from '../profile/ProfileButton';
 import { getAppThemes } from '../../hooks/useAppTheme';
 import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
@@ -215,13 +215,6 @@ export default function Navigation() {
   const base = isDemo ? '/demo' : '';
   const p = (path) => `${base}${path}`;
 
-  function handleSignOut() {
-    if (isDemo) {
-      navigate('/');
-    } else {
-      supabase.auth.signOut();
-    }
-  }
   // ── MOBILE: Bottom nav ──
   if (isMobile) {
     return (
@@ -233,18 +226,7 @@ export default function Navigation() {
           ) : (
             <BrandSwitcher />
           )}
-          <button
-            onClick={handleSignOut}
-            className="p-1 transition-colors"
-            style={{ color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' }}
-            title="Sign out"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-          </button>
+          <ProfileButton size={28} />
         </nav>
 
         {/* Bottom nav */}
@@ -339,9 +321,6 @@ export default function Navigation() {
         <button onClick={() => navigate(p('/images'))} data-tour="images" style={{ ...iconBtn, color: isImages ? 'var(--accent)' : 'var(--fg-3)' }} title={t('navImages')}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
         </button>
-        <button onClick={isDemo ? () => navigate('/') : () => useProfileDrawer.getState().openProfile()} style={{ ...iconBtn, color: isProfile ? 'var(--accent)' : 'var(--fg-3)' }} title={isDemo ? t('navSignIn') : t('navProfile')}>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
-        </button>
         <FeedbackButton />
         <span style={{ width: 1, height: 22, background: 'var(--rule)', margin: '0 4px' }} />
         <ColorModeToggle />
@@ -353,9 +332,7 @@ export default function Navigation() {
             bring the toggle back once the system holds up against the
             Direction-B + light/dark surfaces. */}
         <LangToggle />
-        <button onClick={handleSignOut} style={iconBtn} title="Sign out">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
-        </button>
+        <span style={{ marginLeft: 4 }}><ProfileButton /></span>
       </div>
     </nav>
   );

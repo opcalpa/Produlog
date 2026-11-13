@@ -35,6 +35,8 @@ export const BRAND_FIELDS = [
   // Collection-sidan ur butikens egen kollektion (`collection-page-from-shop-collection`).
   'collection', 'collectionText', 'collectionImage',
   'instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest',
+  // Kort profile-drawer-everywhere-and-polished: telefon + säljkontakt bor i varumärket.
+  'phone', 'contacts',
 ];
 
 export const SOURCE_KINDS = ['url', 'folder', 'drive', 'dropbox', 'csv', 'pdf', 'image', 'user'];
@@ -246,4 +248,20 @@ export function storeMayWriteColours(colors, fieldSources = {}) {
   if (fields.some((f) => fieldSources[f] === USER)) return false;
   if (isPlaceholderPalette(colors)) return true;
   return fields.every((f) => fieldSources[f] && fieldSources[f] !== SEED);
+}
+
+// Kort profile-drawer-everywhere-and-polished, punkt 2: the profile store's key for a
+// field → the source book's readable word. A hand edit on ANY surface (drawer,
+// catalog panel, inspector) locks that word, so the next import leaves it.
+const PROFILE_KEY_TO_FIELD = {
+  brandLogo: 'logo', brandStory: 'story', tagline: 'tagline', brandImage: 'storyImage',
+  websiteUrl: 'website', email: 'email', phone: 'phone', contacts: 'contacts',
+  companyAddress: 'address', addressLine2: 'address', postalCode: 'address', city: 'address', country: 'address',
+  seasonTitle: 'collection', seasonDescription: 'collectionText', seasonImage: 'collectionImage',
+  headingFont: 'headingFont', bodyFont: 'bodyFont',
+  instagram: 'instagram', facebook: 'facebook', twitter: 'twitter', linkedin: 'linkedin',
+  youtube: 'youtube', tiktok: 'tiktok', pinterest: 'pinterest',
+};
+export function brandFieldOfProfileKey(key) {
+  return PROFILE_KEY_TO_FIELD[key] || null;
 }
