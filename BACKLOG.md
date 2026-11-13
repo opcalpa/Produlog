@@ -110,9 +110,32 @@ created: 2026-11-13
 - **Tyst överhoppning:** `adoptSiteStoryAndContact` skriver bara tomma fält och `adoptSiteLogo` svarar `already-set` när en logga finns. Ett fält som redan har ett värde hoppas över utan att det syns. Knappen räknar bara det som ändrades ("3 uppdaterade"), aldrig det som hittades men inte skrevs.
 - **Typsnitt kontra mall (rättat efter mätning):** `applyTemplate.js:81–90` behåller redan varumärkets typsnitt på mallens platser (rubrikplatserna får varumärkets rubriktypsnitt, brödplatserna brödtypsnittet) när källboken säger att typsnitten är varumärkets, och skriver beslutet "Dina typsnitt behölls på mallens platser" i `decisions`. Ingen frågar, och det syns bara om man läser besluten. Två avvikelser: mallen läser katalogens nuvarande typsnitt, inte `profile.headingFont`; och ett typsnitt valt i profillådan låser fältet (USER), så varje mall behåller det därefter.
 
-**Att döma (omdömesmodellen, ui-proffs):**
-1. Förhandsvisning före skrivning: vad visas (hittat · nytt · skulle ersätta ditt · hoppas över för att du ändrat det själv), per fält eller grupperat, och vilken handling är primär. Ångra efteråt finns redan; behövs båda?
-2. Varumärkets typsnitt mot mallens: fråga vid mallval, en växel "Använd varumärkets typsnitt" på katalogen, eller mallen alltid och varumärket bara i nya kataloger.
+**Calle 2026-11-13, tillägg:** "gäller att kunna overrida template colors och typsnitt, men samtidigt växla tillbaka om man vill det"
+
+**Dom (Fable 2026-11-13)**
+
+**A. Mallens eller varumärkets utseende: två växlar på katalogen, ingen dialog.**
+1. Katalogen får två val som sparas i dess stil: `brandColours` och `brandFonts` (sant/falskt). I gränssnittet en rad med två små segment: **Färger: Mallens · Varumärkets** och **Typsnitt: Mallens · Varumärkets**. Två, inte en, för att det vanligaste önskemålet är varumärkets färger med mallens typsnitt (parformen är halva mallens röst, `swapFontFamilies`).
+2. **Var:** överst i mallpanelen (`TemplatePickerPanel`, `TemplatesGallery`) och i inspektorns rot "Hela katalogen". Raden syns bara när varumärket har egna färger respektive typsnitt; annars finns inget att välja.
+3. **Växla = lägg på mallen igen med valet.** `documentStyles.templateId` finns redan, och varumärkets värden bor i profilen, så båda hållen går att återskapa: `templateApplyPatch(template, { brand, useBrandColours, useBrandFonts })`. Ett byte är ett ångra-steg (⌘Z). Ingen fråga före: växeln ÄR vägen tillbaka.
+4. **Förval när en mall väljs:** färger = Varumärkets när varumärket har egna (som i dag). Typsnitt = Mallens, utom när typsnitten är valda för hand i profillådan (`fieldSources.headingFont === 'user'`); då Varumärkets. Skäl: ett typsnitt som en inläsning gissat ska inte tyst platta till en malls typografi (Calles oro), men ett typsnitt hon själv valt är hennes. Katalogens senaste val står kvar vid nästa mallbyte.
+5. **Två rättningar som följer med:** mallen läser varumärkets typsnitt ur `profile.headingFont`/`bodyFont`, inte ur katalogens nuvarande stil (`applyTemplate.js:81`). Och ett typsnittsbyte i profillådan skrivs till den öppna katalogen bara när dess `brandFonts` är sant (ersätter "Kvar 2" på kortet `profile-drawer-everywhere-and-polished`).
+6. Handändrade färger i katalogen efter mallvalet skrivs över av en växling på de nycklar mallen sätter; ⌘Z tar tillbaka dem. Ingen varning.
+7. Enhetstest: växla Varumärkets → Mallens → Varumärkets ger samma stil som första läget, för färger och typsnitt var för sig.
+
+**B. Hämta från sajten: visa fyndet, skriv först vid "Använd".**
+1. Dela `adoptSiteIdentity` i **läs** (`readSiteIdentity(url)` → kandidater: logga, färger, typsnitt, e-post, telefon, adress, kanaler, berättelse, bild; inget skrivs) och **använd** (`applySiteIdentity(valda)` via samma skrivvägar och källbok som i dag). Butiksimportens väg anropar läs + använd rakt av och ändras inte.
+2. Efter läsningen fälls raden ut på plats i lådan (ingen modal) till en lista, en rad per fynd, med värdet synligt: loggan som bild, färgerna som prickar, typsnitten satta i sig själva, kanalerna som ikoner, berättelsens första rad.
+3. **Tre lägen per rad, en kryssruta:**
+   - Fältet är tomt → ikryssat. 
+   - Fältet har ett värde → inte ikryssat, och raden visar båda: "Ersätter: <ditt nuvarande>". Gäller också det hon ändrat för hand; hon får välja, vi väljer inte åt henne.
+   - Samma värde som redan finns → visas inte.
+4. Under listan en grå rad: "Hittade inte: adress, telefon". Den raden är svaret på "varför fick jag ingen logga".
+5. **En primär knapp: "Använd 6"** (antalet ikryssade) och en textlänk "Avbryt". Efteråt "6 uppdaterade · Ångra" som i dag.
+6. Loggan: en logga som finns ersätts aldrig tyst (`already-set`), men raden finns med i listan, okryssad, med båda bilderna.
+7. e2e med låtsassvar från `/api/capture-site` och `/api/site-story`: tomt varumärke → allt ikryssat; ifyllt varumärke → "Ersätter" okryssat och värdet står kvar efter Använd.
+
+**Ordning för arbetshästen:** B först (det Calle fastnade på), sedan A. Båda stannar för Calles provning på localhost före full svit och push.
 
 ## ▶ Profilen nås från varje sida och känns som resten av appen (Calle 2026-11-13)
 
