@@ -96,15 +96,12 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 
 ---
 id: custom-sketch-delete
-status: doing
+status: todo
 priority: P2
 tags: [custom, studio, ux]
 created: 2026-11-13
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-13 11:47
 ---
 ## Radera en skiss: från Mina skisser, ⋯-menyn och huvudmenyn
-Rör: src/components/customizer/CustomStudioPage.jsx, src/components/customizer/strings.js, src/store/useCustomStore.js, src/components/layout/SectionRail.jsx
 
 **Calle 2026-11-13 (tre skärmbilder: Mina skisser, huvudmenyns Custom editions, ⋯-menyn):** "Det måste vara enklare tror jag att radera skapade Custom skisser, inte så lätt att förstå hur man gör det nu … kanske både från huvudmenyn och inne … en radera med bekräftelse ruta?"
 
@@ -112,17 +109,18 @@ Rör: src/components/customizer/CustomStudioPage.jsx, src/components/customizer/
 
 **Byggt (Opus 2026-11-13):** `deleteSketch` i studion med Ångra i rutan (som lager och kunder; husregel "Ångra i stället för bekräfta"), nås från papperskorgen på varje rad i Mina skisser, "Radera skissen" längst ned i ⋯-menyn och × på chipsen (nu också för skisser i katalogen). Den öppna skissen raderad → nästa skiss öppnas, annars tom studio. Huvudmenyns skisslista (`SectionRail.jsx`) får papperskorg med bekräftelseruta, samma som "Radera katalogen" i samma meny. En skiss som ligger i katalogen: produkten i katalogen ligger kvar, och texten säger det.
 
+### Läge 2026-11-13
+Byggt och committat LOKALT 2026-11-13 (6ac89df..905e6ca, sex commits), INTE pushat. Väntar Calles test på localhost:5003 (inloggad). Efter hans ok: hela e2e-sviten, push, deployverifiering (version.json + gh run list). Testa: skissmenyn i studion (knappen = skissens namn; byt, + Ny skiss, kopia, Byt namn, papperskorg med Ångra), ⋯ > Radera skissen, papperskorg + bekräftelse i huvudmenyn. Chip-raden borttagen och 'No customer yet' ersatt av produktens namn (numreras: Tour Classic 2).
+
+
 ---
 id: catalog-text-size-global
-status: doing
+status: todo
 priority: P1
 tags: [inspector, typography, ui-proffs, disconnected-control]
 created: 2026-11-13
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-13 11:37
 ---
 ## Textstorlek för hela katalogen: en skala som når alla texter, och kontrollen som fanns men doldes i tabellen
-Rör: src/components/catalog/inspector/elementBodies.jsx, src/components/catalog/EditorInspector.jsx, src/components/catalog/DocumentStylePanel.jsx, src/lib/pageTextStyle.js, src/components/catalog/roleTypography.js, src/components/catalog/CategoryHeader.jsx
 
 ### Läge 2026-11-13 (Opus): (a) och (b) byggda lokalt, ej pushade; (c) väntar.
 - (a) Villkoret som dolde gruppen i tabellen borta; gruppen (nu "Produkttexter") ligger överst på Produktsidor · alla.
@@ -149,6 +147,10 @@ Rör: src/components/catalog/inspector/elementBodies.jsx, src/components/catalog
 **Mätning före done (arbetshästen, hela sviten):** skala 120 % på warm-sand → produktnamn, pris, meta i kort OCH tabell, ToC-titel, About-ingress, kategorirubrik, kolumnrubrik mäts alla 1,2× i DOM:en (`getComputedStyle`), PDF-läget (`?bare=1`) samma; mallbyte behåller skalan; ⌘Z tar tillbaka; enhetstest på `pageTextStyle` med skala; e2e i tabelläget att raden Text syns på Produktsidor · alla och ändrar en cell. Inspektorns 20-radersgräns: Format får +1 rad (skalan), Typografi-listan +2, kortkroppen ±0.
 
 **Ordning:** (a) villkoret bort + raden Text på Produktsidor · alla (minst kod, Calles fall) · (b) Textstorlek i Format + sidroller + kategorirubrik + kolumnrubrik · (c) px-fälten till Typografi-listan. Stopp för Calles provning på localhost före full svit och push (global regel 2026-11-13).
+
+### Läge 2026-11-13
+Byggt och committat LOKALT 2026-11-13 (6ac89df..905e6ca, sex commits), INTE pushat. Väntar Calles test på localhost:5003 (inloggad). Efter hans ok: hela e2e-sviten, push, deployverifiering (version.json + gh run list). Testa: Hela katalogen > Format > Textstorlek, och Produktsidor > Produkttexter i tabelläget. Kvar efter det: skiva (c), Format-px in i typografilistan (Calle avgör).
+
 
 ---
 id: ref-koska-quiet-editorial
@@ -179,15 +181,12 @@ created: 2026-11-13
 
 ---
 id: brand-fetch-preview-and-template-fonts
-status: doing
+status: todo
 priority: P2
 tags: [profile, ingest, templates, fonts, reflektion]
 created: 2026-11-13
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-13 11:14
 ---
 ## Hämta från sajten visar vad som kommer in innan det skrivs, och en mall frågar om varumärkets typsnitt
-Rör: src/components/profile/ProfilePage.jsx, src/lib/siteIdentity.js, src/lib/applyTemplate.js, src/components/catalog/TemplatePickerPanel.jsx, src/components/catalog/TemplatesGallery.jsx, src/components/catalog/inspector/CatalogRoot.jsx
 
 **Calle 2026-11-13 (provade "Hämta från goatlane.com" i profillådan):** "tyckte det inte var så tydligt vad som kom in, ifall något skulle skrivas över, så kanske en bekräftelse dialog på vad som accepteras via intolkning? sen vart jag lite besviken att jag inte fick ngn logga, inga socials, contact details" · "stor fråga ifall dessa typsnitt alltid ska overridea våra templates, som ju bygger på att typsnitt och annat är förinställt på olika typiska och snygga sätt, kanske en bekräftelsedialog när man väljer template, och har sparade brand fonts"
 
@@ -224,6 +223,10 @@ Rör: src/components/profile/ProfilePage.jsx, src/lib/siteIdentity.js, src/lib/a
 **Ordning för arbetshästen:** B först (det Calle fastnade på), sedan A. Båda stannar för Calles provning på localhost före full svit och push.
 
 ## ▶ Profilen nås från varje sida och känns som resten av appen (Calle 2026-11-13)
+
+### Läge 2026-11-13
+Byggt och committat LOKALT 2026-11-13 (6ac89df..905e6ca, sex commits), INTE pushat. Väntar Calles test på localhost:5003 (inloggad). Efter hans ok: hela e2e-sviten, push, deployverifiering (version.json + gh run list). Testa: Hämta från sajten i profillådan (lista, kryssa, Använd, Ångra) och Färger/Typsnitt: Mallens · Varumärkets under Mall.
+
 
 ---
 id: profile-drawer-everywhere-and-polished
