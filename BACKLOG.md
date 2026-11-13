@@ -549,6 +549,71 @@ created: 2026-11-12
 ### Läge 2026-11-12 (produlog-e6, Opus): byggt
 `ScaledPreview`: sidan i 1100 px bredd, skalad till rutan (0,55–1), rutan i sidans papper. Dialogen `min(1400px,96vw)` × `min(92vh,980px)`. Sedd i Chrome vid 1200 px (skala 0,77).
 ---
+id: custom-guest-lands-in-the-studio
+status: done
+priority: P1
+tags: [custom-studio, growth, onboarding, outreach, wow, fable-dom]
+created: 2026-11-13
+---
+## En gäst som öppnar länken till studion hamnar i studion, med en sko redan inne (inte i katalogens väljare)
+
+**Calle 2026-11-13:** provade hela flödet utloggad via `/demo/custom` och hamnade i den vanliga butiksimporten som bygger en katalog först. "Skulle vi kunna skjutsa in direkt i Custom editor, med förvald produkt?"
+
+**Mätt (färsk webbläsare, lokalt):** `/demo/custom` visar demoväljaren ("See it with your catalog", fältet yourbrand.com, tre demovarumärken). Studion syns inte, och adressen man kom för är tappad. Studion har redan en egen dörr som INTE bygger en katalog: `fetchProductPage` (src/components/customizer/CustomStudioPage.jsx, klistra in en produktsida → foto, namn, SKU rakt in i studion). Den nås bara inifrån studion.
+
+**Dom (Fable):** inte avsett. En länk till studion är en uttalad avsikt, och väljaren är katalogens förstavy, inte studions. Det här ligger på tractionspåret (dörren för Fabian-ICP:n i utskick), inte en ny funktion.
+1. **Färsk gäst på `/demo/custom` öppnar studion direkt** med exempelskon laddad, i ett eget gästvarumärke (samma väg som provlänken skapar ett, `startTryBrand` i src/lib/tryLink.js, eller det förvalda demot om det är enklare: mät vad som krävs för att studion ska bära utan valt demo). Ingen väljare, ingen katalog.
+2. **Förvald produkt i länken:** `/demo/custom?url=<produktsida>` kör `fetchProductPage` vid start, så `getprodulog.com/demo/custom?url=goatlane.com/products/the-contour-sand` öppnar studion med den skon. Medan den läser: exempelskon syns inte, en rad säger "Hämtar skon från goatlane.com…"; faller läsningen: exempelskon + raden "Kunde inte läsa sidan, klistra in en annan" (golvgarantin, aldrig tom yta). Gästkvoten för butiksläsning gäller (5 per dygn och IP): slut kvot = samma golv.
+3. Katalogen finns kvar en klick bort (studions "Till katalogen"), orörd.
+
+**Grindar:** WOW-grinden (studions förstavy för en gäst: EN promotad handling = färga skon / lägg på loggan; ange vad som ersätts = väljaren), PLG (yta = länken i utskick, mätning = `via=link` i `CUSTOM_OPENED` + om `url` fanns).
+**Klart när:** e2e i färsk kontext: `/demo/custom` → canvasen har en sko utan ett klick; `?url=` med stubbad butik → den produktens foto och namn; trasig url → exempelskon + raden. Mobil 390 px.
+**End user:** den som får en länk till verktyget ser en sko att färga på en gång, helst sin egen, i stället för en fråga om webbadress.
+
+---
+id: custom-ai-pictures-belong-to-the-brand
+status: done
+priority: P2
+tags: [custom-studio, bugfix, privacy]
+created: 2026-11-13
+---
+## AI-bilderna i remsan följer webbläsaren, inte varumärket: en gäst såg en bild gjord som inloggad
+
+**Calle 2026-11-13:** utloggad i `/demo/custom` låg en tidigare AI-genererad sko kvar i remsan under Make it real ("1 · older").
+
+**Läst i koden (inte återskapat):** bilderna sparas i webbläsarens IndexedDB `produlog-custom` under `polishOwner` = designens id, annars `row:<radId>`, annars den fasta nyckeln `'studio'` (CustomStudioPage.jsx, `polishOwner`; src/lib/customizer/polishStore.js). Nyckeln har inget varumärkes-/kontoprefix, till skillnad från designerna (`wsKey` i src/store/useCustomStore.js). En design utan eget id (exempelskon, en inklistrad produktsida) delar alltså fack `'studio'` mellan konto, gäst och alla varumärken i samma webbläsare.
+
+**Vad det betyder:** inget läcker mellan datorer (Gustav ser aldrig Calles bilder). Men på en delad dator, efter utloggning, eller mellan två av dina egna varumärken dyker fel bilder upp. Bryter mot samma regel som testet "designen hör till varumärket: Majas sko syns inte i Nordbrenn".
+
+**Fix (hypotes, återskapa först):** `polishOwner` får samma prefix som designerna (`wsKey`). Gamla bilder: en inloggad som saknar bilder under den nya nyckeln läser den gamla en gång och flyttar dem (tappa inga bilder); en gäst läser aldrig gamla nycklar. e2e: gör en AI-bild i Maja utan design-id, byt till Nordbrenn → remsan tom; tillbaka → bilden kvar.
+**End user:** dina AI-bilder syns bara i det varumärke där du gjorde dem.
+
+---
+id: custom-customers-are-saved
+status: done
+priority: P2
+tags: [custom-studio, brand, fabian, fable-dom]
+created: 2026-11-13
+---
+## Kunderna sparas: varje klubb du läser in finns kvar i en lista under Kunden, går att välja igen och ta bort
+
+**Calle 2026-11-13:** "vore bra om kontot kunde spara olika Customers, som kan väljas och ha sina egna egenskaper … flippa mellan dessa, så en dropdown behövs där och att det faktiskt går att spara alla man importerar och radera från samma dropdown med x-ikon och bekräftelse, kanske får dessa Customers något värde när man skapar kataloger också."
+
+**Mätt:** en kund finns i dag bara inuti en design: `recipe.kit` ({ from, siteColours, colours }), `recipe.logos` och utkastets `customerName` (CustomStudioPage.jsx, `readCustomerSite`; src/lib/customizer/drafts.js). Läser du pebblebeach.com och sedan dgk.nu i samma design ersätts den första (rätt, per ux-ronden 12 nov) och finns ingen annanstans. Varje ny design på en ny sko börjar med att läsa klubben igen (5–20 s, och en läsning av gästkvoten).
+
+**Dom (Fable): ja, och det är samma princip som "Varumärket är minnet": det en läsning hittar sparas, syns som sparat och återanvänds.** För Fabian (≈100 däck efter mässan) är kundlistan arbetsminnet.
+1. **En kund = { id, namn, sajt, valda loggor + förslag, färger (sajtens och loggans, med hans ändringar), senast använd }.** Sparas per varumärke bredvid designerna (`useCustomStore`, samma `wsKey`, följer kontot som designerna gör; gästen har listan i sin webbläsare). Mät först hur stora loggorna blir i lagringen (data-URL:er): håll dem under samma tak som i dag.
+2. **Sparas av sig själv.** Varje lyckad läsning av en kunds sajt, och varje logga som släpps in under ett kundnamn, skapar eller uppdaterar kunden. Ingen Spara-knapp. Ändrar han en färg i kundens kit är det kundens färg från och med då.
+3. **Namnfältet under Kunden blir en lista man skriver i:** de sparade kunderna, senast använda först, skriv för att hitta. Ny adress eller nytt namn = ny kund, som i dag. Raden visar märket litet + namnet.
+4. **Välja en annan kund på en design som redan har arbete = en kopia för den kunden** (dagens "kopiera design" + `swapLogo` + `clubColours` i ETT steg): loggan tar den gamlas plats, färgerna följer, och den förra kundens design finns kvar som sin egen flik. Att bläddra mellan kunder är alltså att bläddra mellan deras designer, som redan finns. På en tom design: kunden läggs bara in.
+5. **Ta bort: × på raden, ett klick, med Ångra i en rad** (studions mönster sedan `custom-layer-delete-and-redraw`, inte en fråga; Calle bad om bekräftelse, Ångra ger samma skydd utan ett stopp). Designer som redan gjorts för kunden rörs inte, de bär sin egen kopia. Tooltip: "Ta bort kunden ur listan (designerna finns kvar)".
+6. **Inte i kortet, parkerat som nästa skiva:** kundens värde i katalogen. Raden har redan kolumnen Custom med kundens namn; en sparad kund kan ge "en katalog per kund" (kundens märke på omslaget, Prepared for, bara hennes rader). Det är Goatlanes custom-däck per klubb, den enda mätta smärtstillaren (specs/anvandarfeedback-gustav-goatlane-2026-09-11.md). Väcks när Gustav eller Fabian har provat studion.
+
+**Grindar:** PLG (yta = namnfältet under Kunden, gest = välj i listan, tillstånd = listan syns först när en kund finns, mätning = `CUSTOM_CUSTOMER_PICKED` saved/new). Handarbete: inget nytt fält utan kontroll.
+**Klart när:** e2e: läs två stubbade klubbsajter → båda i listan efter omladdning; välj den första på en design med den andra → ny flik för den kunden med dess logga och färger, den gamla kvar; × → borta, Ångra → tillbaka; byt varumärke → listan tom.
+**End user:** en klubb du läst in en gång finns kvar. Nästa sko till samma klubb börjar med hennes logga och färger på ett klick.
+
+---
 id: share-page-swatches-you-choose
 status: done
 priority: P2
