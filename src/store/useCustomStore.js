@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
+import { upsertCustomer } from '../lib/customizer/customers';
 
 // Custom-studions minne (kort custom-into-catalog). Två saker per varumärke:
 //  - byOrigin[rowId]: senaste receptet för en ursprungsprodukt. Zonerna är
@@ -15,14 +16,14 @@ function load() {
   try {
     const raw = localStorage.getItem(wsKey(BASE_KEYS.customEditions));
     const parsed = raw ? JSON.parse(raw) : null;
-    if (parsed && typeof parsed === 'object') return { byOrigin: parsed.byOrigin || {}, editions: parsed.editions || {}, drafts: parsed.drafts || {} };
+    if (parsed && typeof parsed === 'object') return { byOrigin: parsed.byOrigin || {}, editions: parsed.editions || {}, drafts: parsed.drafts || {}, customers: Array.isArray(parsed.customers) ? parsed.customers : [] };
   } catch { /* ignore */ }
-  return { byOrigin: {}, editions: {}, drafts: {} };
+  return { byOrigin: {}, editions: {}, drafts: {}, customers: [] };
 }
 
 function persist(get) {
-  const { byOrigin, editions, drafts } = get();
-  const data = { byOrigin, editions, drafts };
+  const { byOrigin, editions, drafts, customers } = get();
+  const data = { byOrigin, editions, drafts, customers };
   const key = wsKey(BASE_KEYS.customEditions);
   try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* full: cloud still gets it */ }
   saveStore(key, data);
@@ -68,6 +69,29 @@ const useCustomStore = create((set, get) => ({
     if (!get().drafts[id]) return;
     const { [id]: _gone, ...rest } = get().drafts;  
     set({ drafts: rest });
+    persist(get);
+  },
+
+  // Kort custom-customers-are-saved: the customers read in, per brand (src/lib/customizer/customers.js).
+  saveCustomer(entry) {
+    const { list, id } = upsertCustomer(get().customers, entry);
+    if (!id) return null;
+    set({ customers: list });
+    persist(get);
+    return id;
+  },
+
+  removeCustomer(id) {
+    const gone = get().customers.find((c) => c.id === id);
+    if (!gone) return null;
+    set({ customers: get().customers.filter((c) => c.id !== id) });
+    persist(get);
+    return gone;
+  },
+
+  restoreCustomer(customer) {
+    if (!customer || get().customers.some((c) => c.id === customer.id)) return;
+    set({ customers: [customer, ...get().customers] });
     persist(get);
   },
 

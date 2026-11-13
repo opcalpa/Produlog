@@ -91,6 +91,7 @@ export const FUNNEL = {
   CUSTOM_KIT_READ: 'produlog_custom_kit_read', // kundens adress läst i studion {host, logos, ok} (kort custom-customer-kit-from-url)
   CUSTOM_PRESENT_OPEN: 'produlog_custom_present_open', // Visa för kunden {ai}
   CUSTOM_SEND_OPEN: 'produlog_custom_send_open', // ett val i Skicka {how: copy|share|jpg|link}
+  CUSTOM_CUSTOMER_PICKED: 'produlog_custom_customer_picked', // en sparad kund vald {how: apply|copy, swapped}
   CUSTOM_KIT_CHOICE: 'produlog_custom_kit_choice', // ett förslag valt {host, part: logo|colour|pattern, from, index}
   CUSTOM_EXPORT: 'produlog_custom_export', // bilden ut ur studion: {how: copy|jpg|share}
   CUSTOM_FILL_ADDED: 'produlog_custom_fill_added', // färg/logga/mönster lagd på en yta {kind}

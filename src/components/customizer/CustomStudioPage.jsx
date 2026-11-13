@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLang } from '../../i18n/useI18n';
 import { STRINGS } from './strings';
 import { getGuestWorkspaceId } from '../../lib/workspaceKey';
+import { customerFromDesign, matchCustomers, applyCustomer, hasWork } from '../../lib/customizer/customers';
 import {
   loadImage, imageDataOf, canvasOf, createPhotoCache, renderDesign,
   layersInDrawOrder, PRODUCT_ZONE, allZones, zoneById, productZoneOf, editableZone, defaultGloss, FINISH_GLOSS, FINISH_GROUPS,
@@ -871,6 +872,49 @@ export default function CustomStudioPage() {
     useCustomStore.getState().saveDraft(draft.id, { name: String(name || '').trim(), originRowId: draft.originRowId || recipe.origin?.rowId || null });
   };
   const editingEdition = !!draft.editionRowId && liveRows.has(draft.editionRowId) && (recipe.origin?.rowId || null) === draft.originRowId;
+  // Kort custom-customers-are-saved (Calle 2026-11-13): every customer read in is kept per brand,
+  // by itself (no Save button), and comes back from the list under the name field.
+  const customers = useCustomStore((st) => st.customers);
+  const [custOpen, setCustOpen] = useState(false);
+  const removedCustRef = useRef(new Set());
+  const custKey = (c) => String(c?.site || c?.name || '').toLowerCase();
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const entry = customerFromDesign(customerName, recipeRef.current);
+      if (!entry || removedCustRef.current.has(custKey(entry))) return;
+      useCustomStore.getState().saveCustomer(entry);
+    }, 800);
+    return () => clearTimeout(t);
+  }, [customerName, recipe.logos, recipe.kit]);
+  const pickCustomer = (c) => {
+    setCustOpen(false);
+    removedCustRef.current.delete(custKey(c));
+    const cur = recipeRef.current;
+    const other = customerName.trim() && customerName.trim().toLowerCase() !== c.name.toLowerCase();
+    // A design with work for ANOTHER customer is that customer's: the new one gets a copy, the old stays.
+    if (hasWork(cur) && other && cur.origin?.rowId) {
+      const id = newDraftId();
+      const { recipe: rec, swapped } = applyCustomer(cur, c);
+      useCustomStore.getState().saveDraft(id, { originRowId: cur.origin.rowId, customerName: c.name, recipe: rec, editionRowId: null });
+      trackActivation(FUNNEL.CUSTOM_CUSTOMER_PICKED, { how: 'copy', swapped });
+      goToDraft(cur.origin.rowId, id);
+      showToast({ text: s.customerCopied.replace('{0}', c.name) });
+      return;
+    }
+    let swapped = 0;
+    patch((r) => { const res = applyCustomer(r, c); swapped = res.swapped; return res.recipe; });
+    setCustomerName(c.name);
+    setSaved(null);
+    trackActivation(FUNNEL.CUSTOM_CUSTOMER_PICKED, { how: 'apply', swapped });
+    setStatus(s.customerApplied.replace('{0}', c.name));
+  };
+  const removeCustomer = (c) => {
+    const gone = useCustomStore.getState().removeCustomer(c.id);
+    if (!gone) return;
+    removedCustRef.current.add(custKey(gone));
+    showToast({ text: s.customerRemoved.replace('{0}', gone.name), label: s.undoWord, run: () => { removedCustRef.current.delete(custKey(gone)); useCustomStore.getState().restoreCustomer(gone); setToast(null); } });
+  };
+
   const newDesign = (copy) => {
     const originRowId = recipe.origin?.rowId; if (!originRowId) return;
     const id = newDraftId();
@@ -3689,15 +3733,51 @@ export default function CustomStudioPage() {
         <Section {...sec('logo')} summary={customerName.trim() || (logoIds.length ? String(logoIds.length) : null)} title={s.secLogo} info={s.logoHint}>
           {/* Kort custom-customer-kit-from-url: a design is a product times a customer, so the
               customer's name, logo, colours and patterns live together, in decision order. */}
-          <div data-custom-customer>
+          <div data-custom-customer className="relative">
             <input
               ref={customerInputRef}
               value={customerName}
-              onChange={(e) => { setCustomerName(e.target.value); setSaved(null); }}
+              onChange={(e) => { setCustomerName(e.target.value); setSaved(null); setCustOpen(true); }}
+              onFocus={() => setCustOpen(true)}
+              onClick={() => setCustOpen(true)}
+              onBlur={() => setTimeout(() => setCustOpen(false), 150)}
+              onKeyDown={(e) => { if (e.key === 'Escape' && custOpen) { e.stopPropagation(); setCustOpen(false); } }}
               placeholder={s.customerNamePh}
               aria-label={s.customerName}
+              aria-expanded={custOpen && customers.length > 0}
               className="w-full text-[12px] mb-2 px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]"
             />
+            {(() => {
+              const exact = customers.find((c) => c.name.toLowerCase() === customerName.trim().toLowerCase());
+              const list = matchCustomers(customers, exact ? '' : customerName).slice(0, 8);
+              if (!custOpen || !list.length) return null;
+              return (
+                <div className="absolute left-0 right-0 top-full -mt-1.5 z-30 rounded-md border border-[var(--line)] bg-[var(--bg)] shadow-lg py-1 max-h-72 overflow-auto" role="listbox" aria-label={s.customersSaved} data-custom-customer-list
+                  onMouseDown={(e) => e.preventDefault()}>
+                  <p className="px-2.5 pt-0.5 pb-1 text-[10px] uppercase tracking-wide text-[var(--fg-3)]">{s.customersSaved}</p>
+                  {list.map((c) => {
+                    const mark = Object.values(c.logos || {})[0]?.dataUrl;
+                    const on = exact?.id === c.id;
+                    return (
+                      <div key={c.id} className={`group flex items-center gap-2 px-2.5 py-1 hover:bg-[var(--bg-2)] ${on ? 'bg-[var(--bg-2)]' : ''}`} data-custom-customer-item={c.id}>
+                        <button type="button" role="option" aria-selected={on} className="flex-1 min-w-0 flex items-center gap-2 text-left" title={s.customerPickTip} onClick={() => pickCustomer(c)} data-custom-customer-pick>
+                          <span className="w-7 h-7 shrink-0 rounded border border-[var(--line)] bg-[#8a8a8a] p-0.5 flex items-center justify-center">
+                            {mark ? <img src={mark} alt="" className="max-w-full max-h-full object-contain" /> : null}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-[12px] text-[var(--fg)]">{c.name}</span>
+                            {c.site && <span className="block truncate text-[10px] text-[var(--fg-3)]">{c.site}</span>}
+                          </span>
+                          {(c.kit?.siteColours || []).slice(0, 3).map((hex) => <span key={hex} className="w-2.5 h-2.5 rounded-full border border-[var(--line)] shrink-0" style={{ background: hex }} aria-hidden />)}
+                        </button>
+                        <button type="button" className="w-6 h-6 shrink-0 rounded grid place-items-center text-[var(--fg-3)] hover:text-red-500" title={s.customerRemove} aria-label={s.customerRemove}
+                          onClick={() => removeCustomer(c)} data-custom-customer-remove>×</button>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
           <div className="flex items-center gap-2">
             <label className="pl-btn pl-btn-sm pl-btn-line cursor-pointer shrink-0" data-custom-logo-input>

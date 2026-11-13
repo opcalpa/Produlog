@@ -74,3 +74,58 @@ test('en gäst ser aldrig AI-bilder från den gamla delade lådan', async ({ pag
   await page.waitForTimeout(800);
   await expect(page.locator('[data-custom-polish-pick]')).toHaveCount(0);
 });
+
+// Kort custom-customers-are-saved (Calle 2026-11-13): a club read once stays in a list under Kunden,
+// comes back on a click, and × takes it out with Ångra.
+test('kunderna sparas: två klubbar i listan efter omladdning, klick lägger på, × tar bort med Ångra', async ({ page }) => {
+  await fresh(page);
+  const crest = (fill) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><circle cx="100" cy="100" r="90" fill="${fill}"/></svg>`)}`;
+  const sites = {
+    'https://www.dgk.example': { siteName: 'Djursholms GK', fill: '#1f3a5f', colours: ['#be3b41'] },
+    'https://www.pebble.example': { siteName: 'Pebble Beach', fill: '#00856f', colours: ['#004c42'] },
+  };
+  await page.route('**/api/capture-site', async (route) => {
+    const s = sites[JSON.parse(route.request().postData() || '{}').url];
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ domStyles: { siteName: s.siteName, logoCandidates: [{ dataUrl: crest(s.fill), from: 'header' }], siteColours: s.colours } }) });
+  });
+  await page.route('**/api/fetch-image**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }));
+  await page.route(/https:\/\/www\.(dgk|pebble)\.example\/?$/, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }));
+  await page.goto('/demo/custom');
+  await expect.poll(() => canvasWidth(page), { timeout: 20_000 }).toBe(1638);
+
+  const panel = page.locator('[data-custom-panel]');
+  const sec = page.locator('[data-custom-section="logo"]');
+  if ((await sec.getAttribute('data-open')) === 'false') await sec.locator('button').first().click();
+  const name = page.locator('[data-custom-customer] input');
+  const read = async (addr, club) => {
+    await panel.locator('[data-custom-kit-url]').fill(addr);
+    await panel.locator('[data-custom-kit-url]').press('Enter');
+    await panel.locator('[data-custom-kit] [data-custom-kit-candidate="header"]').click({ timeout: 15_000 });
+    await expect(name).toHaveValue(club);
+  };
+  await read('www.dgk.example', 'Djursholms GK');
+  await page.waitForTimeout(1000); // saved by itself after a short pause
+  await read('www.pebble.example', 'Pebble Beach');
+  await page.waitForTimeout(1000);
+
+  await page.reload();
+  await expect.poll(() => canvasWidth(page), { timeout: 20_000 }).toBe(1638);
+  if ((await sec.getAttribute('data-open')) === 'false') await sec.locator('button').first().click();
+  await name.click();
+  const list = page.locator('[data-custom-customer-list]');
+  await expect(list.locator('[data-custom-customer-item]')).toHaveCount(2);
+  await expect(list).toContainText('dgk.example');
+
+  // Pick Djursholm: its logo takes Pebble's place, and the kit is Djursholm's again.
+  await list.locator('[data-custom-customer-item]', { hasText: 'Djursholms GK' }).locator('[data-custom-customer-pick]').click();
+  await expect(name).toHaveValue('Djursholms GK');
+  await expect(panel.locator('[data-custom-kit-site]')).toContainText('dgk.example');
+
+  // × takes Pebble out, Ångra brings it back.
+  await name.click();
+  await list.locator('[data-custom-customer-item]', { hasText: 'Pebble Beach' }).locator('[data-custom-customer-remove]').click();
+  await expect(list.locator('[data-custom-customer-item]')).toHaveCount(1);
+  await page.locator('[data-custom-toast-action]').click();
+  await name.click();
+  await expect(list.locator('[data-custom-customer-item]')).toHaveCount(2);
+});
