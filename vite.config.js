@@ -41,6 +41,13 @@ export default defineConfig({
   server: {
     port: 5003,
     strictPort: true,
+    // /api/* are Cloudflare Pages functions; Vite has none, so locally every read of a site
+    // (Hämta från sajten, logga, berättelse) got a 404 and came back empty (Calle 2026-11-13,
+    // goatlane.com i profillådan). The dev server borrows production's. The e2e server turns
+    // this off (playwright.config.js) so a test never reaches a real shop.
+    proxy: process.env.PRODULOG_NO_API_PROXY ? undefined : {
+      '/api': { target: 'https://getprodulog.com', changeOrigin: true, secure: true },
+    },
   },
   build: {
     // @imgly/background-removal dynamically imports onnxruntime-web. We used to

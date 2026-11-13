@@ -35,5 +35,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // No proxy to production's /api in tests: every call is mocked or fails fast (vite.config.js).
+    env: { PRODULOG_NO_API_PROXY: '1' },
   },
 });
