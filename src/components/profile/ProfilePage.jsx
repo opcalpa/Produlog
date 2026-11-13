@@ -12,6 +12,7 @@ import useCurrentUser from '../../lib/useCurrentUser';
 import { socialIcons, socialFieldLabels } from '../icons/SocialIcons';
 import BrandSwitcher from '../workspace/BrandSwitcher';
 import FontPicker from '../catalog/FontPicker';
+import useGoogleFonts from '../../hooks/useGoogleFonts';
 import DeleteAccountSection from './DeleteAccountSection';
 import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 
@@ -163,6 +164,7 @@ function BrandCard() {
   // A brand without its own fonts shows (and starts from) what its catalog renders.
   const shownHeading = headingFont || docStyles.headerFontFamily || '';
   const shownBody = bodyFont || docStyles.fontFamily || '';
+  useGoogleFonts([shownHeading, shownBody].filter(Boolean));
 
   async function onLogo(e) {
     const file = e.target.files?.[0];
@@ -204,7 +206,7 @@ function BrandCard() {
             onClick={() => fileRef.current?.click()}
             data-profile-logo
           >
-            {brandLogo ? <img src={brandLogo} alt="" /> : <span style={{ fontSize: 22, color: 'var(--fg-3)' }}>+</span>}
+            {brandLogo ? <span style={{ background: 'var(--paper)', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><img src={brandLogo} alt="" /></span> : <span style={{ fontSize: 22, color: 'var(--fg-3)' }}>+</span>}
           </button>
           {brandLogo && (
             <button type="button" className="pl-pd-x pl-tt" data-tt={t('pdLogoRemove')} aria-label={t('pdLogoRemove')}
@@ -255,10 +257,7 @@ function BrandCard() {
   );
 }
 
-/* ── "Fetch from my site": fills what is empty or came from an earlier read ── */
-const FETCH_KEYS = ['brandLogo', 'brandColors', 'headingFont', 'bodyFont', 'brandStory', 'tagline', 'brandImage',
-  'websiteUrl', 'email', 'phone', 'companyAddress', 'postalCode', 'city', 'country', ...SOCIALS];
-
+/* ── "Fetch from my site": read, show what was found, write only what is ticked ── */
 function FetchRow() {
   const t = useT();
   const site = useProfileStore((s) => s.websiteUrl);
@@ -266,41 +265,40 @@ function FetchRow() {
   const [asking, setAsking] = useState(false);
   const [url, setUrl] = useState('');
   const host = hostOf(site);
+  const foundFonts = state.phase === 'review' ? state.read.candidates.filter((c) => /Font$/.test(c.key)).map((c) => c.value) : [];
+  useGoogleFonts(foundFonts);
 
   async function run(target) {
     const h = hostOf(target);
     if (!h) return;
-    const ps = useProfileStore.getState();
-    const before = Object.fromEntries(FETCH_KEYS.map((k) => [k, JSON.parse(JSON.stringify(ps[k] ?? ''))]));
-    const beforeSources = { brandSources: ps.brandSources, brandFieldSources: ps.brandFieldSources };
     setState({ phase: 'busy', host: h });
+    setAsking(false);
     try {
-      const { adoptSiteIdentity } = await import('../../lib/afterImport');
-      const out = await adoptSiteIdentity(target);
-      const after = useProfileStore.getState();
-      if (!String(after.websiteUrl || '').trim()) after.setField('websiteUrl', /^https?:/i.test(target) ? target : `https://${h}`);
-      const changed = FETCH_KEYS.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(useProfileStore.getState()[k]));
-      if (out?.reason && /capture-failed|threw|busy|no-url/.test(out.reason) && !changed.length) {
-        setState({ phase: 'failed', host: h });
-      } else {
-        setState({ phase: 'done', host: h, n: changed.length, before, beforeSources, changed });
-      }
+      const { readSiteIdentity, pickDefaults } = await import('../../lib/siteIdentity');
+      const read = await readSiteIdentity(target);
+      if (read.error) { setState({ phase: 'failed', host: h }); return; }
+      setState({ phase: 'review', host: h, read, ticked: pickDefaults(read.candidates) });
     } catch {
       setState({ phase: 'failed', host: h });
     }
-    setAsking(false);
   }
-  function undo() {
-    const { before, beforeSources, changed } = state;
+  async function apply() {
+    const { applySiteIdentity } = await import('../../lib/siteIdentity');
+    const res = applySiteIdentity(state.read, state.ticked);
     const ps = useProfileStore.getState();
-    for (const k of changed || []) {
-      if (k === 'brandColors') ps.setBrandColors(before[k]);
-      else if (k === 'brandLogo') ps.setBrandLogo(before[k]);
-      else ps.setField(k, before[k]);
-    }
-    ps.restoreSourceBook(beforeSources);
+    if (!String(ps.websiteUrl || '').trim()) ps.setField('websiteUrl', state.read.target);
+    setState({ phase: 'done', host: state.host, n: state.ticked.size, res });
+  }
+  async function undo() {
+    const { undoSiteIdentity } = await import('../../lib/siteIdentity');
+    undoSiteIdentity(state.res);
     setState({ phase: 'idle' });
   }
+  const toggle = (key) => setState((st) => {
+    const ticked = new Set(st.ticked);
+    if (ticked.has(key)) ticked.delete(key); else ticked.add(key);
+    return { ...st, ticked };
+  });
   useEffect(() => {
     if (state.phase !== 'done' && state.phase !== 'failed') return undefined;
     const id = setTimeout(() => setState({ phase: 'idle' }), 8000);
@@ -308,11 +306,42 @@ function FetchRow() {
   }, [state.phase]);
 
   if (state.phase === 'busy') return <div className="pl-pd-fetch" data-profile-fetch="busy">{t('pdFetching', state.host)}</div>;
+  if (state.phase === 'review') {
+    const { candidates, missing } = state.read;
+    const missingLabels = missing.map((k) => findLabel(k, t)).filter(Boolean);
+    return (
+      <div className="pl-pd-found" data-profile-fetch="review">
+        {candidates.length === 0 ? (
+          <div className="pl-pd-fetch" style={{ margin: 0 }}>{t('pdNothingFound', state.host)}</div>
+        ) : candidates.map((c) => (
+          <label key={c.key} className="pl-pd-found-row" data-profile-found={c.key} data-state={c.state}>
+            <input type="checkbox" checked={state.ticked.has(c.key)} onChange={() => toggle(c.key)} />
+            <span className="pl-pd-found-label">{findLabel(c.key, t)}</span>
+            <span className="pl-pd-found-val">
+              <FoundValue k={c.key} v={c.value} />
+              {c.state === 'replace' && (
+                <span className="pl-pd-found-old" data-profile-found-old>{t('pdReplaces', '')}<FoundValue k={c.key} v={c.current} small /></span>
+              )}
+            </span>
+          </label>
+        ))}
+        {missingLabels.length > 0 && <div className="pl-pd-found-miss" data-profile-found-missing>{t('pdNotFound', missingLabels.join(', ').toLowerCase())}</div>}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 10 }}>
+          {candidates.length > 0 && (
+            <button type="button" className="pl-btn pl-btn-acid pl-btn-sm" disabled={!state.ticked.size} onClick={apply} data-profile-found-apply>
+              {t('pdUse', state.ticked.size)}
+            </button>
+          )}
+          <button type="button" className="pl-pd-link" onClick={() => setState({ phase: 'idle' })} data-profile-found-cancel>{t('pdCancel')}</button>
+        </div>
+      </div>
+    );
+  }
   if (state.phase === 'done') {
     return (
       <div className="pl-pd-fetch" data-profile-fetch="done">
-        <span>{state.n ? t('pdFetched', state.n) : t('pdFetchedNone', state.host)}</span>
-        {state.n > 0 && <button type="button" className="pl-pd-link" onClick={undo} data-profile-fetch-undo>{t('pdUndo')}</button>}
+        <span>{t('pdFetched', state.n)}</span>
+        <button type="button" className="pl-pd-link" onClick={undo} data-profile-fetch-undo>{t('pdUndo')}</button>
       </div>
     );
   }
@@ -333,6 +362,44 @@ function FetchRow() {
       ↻ {t('pdFetchFrom', host)}
     </button>
   );
+}
+
+function findLabel(key, t) {
+  const map = {
+    brandLogo: t('pdKLogo'), brandColors: t('pdKColors'), headingFont: t('pdHeadings'), bodyFont: t('pdBody'),
+    email: t('pdEmail'), phone: t('pdPhone'), address: t('pdKAddress'), websiteUrl: t('pdKWebsite'),
+    brandStory: t('pdKStory'), tagline: t('pdKTagline'), brandImage: t('pdKImage'),
+  };
+  return map[key] || socialFieldLabels[key] || key;
+}
+
+/* A found value shown as itself: the logo as a picture, colours as dots, fonts set in themselves. */
+function FoundValue({ k, v, small = false }) {
+  if (v == null || v === '') return null;
+  if (k === 'brandLogo') {
+    // Most logos are dark on transparent: a paper chip keeps them readable in dark mode.
+    return (
+      <span style={{ display: 'inline-flex', background: 'var(--paper)', borderRadius: 4, padding: small ? '2px 4px' : '4px 8px', width: 'fit-content' }}>
+        <img src={v} alt="" style={{ height: small ? 12 : 20, maxWidth: small ? 48 : 110, objectFit: 'contain' }} />
+      </span>
+    );
+  }
+  if (k === 'brandImage') {
+    return <img src={v} alt="" style={{ height: small ? 16 : 26, maxWidth: small ? 48 : 96, objectFit: 'contain', verticalAlign: 'middle' }} />;
+  }
+  if (k === 'brandColors') {
+    return (
+      <span style={{ display: 'inline-flex', gap: 4, verticalAlign: 'middle' }}>
+        {(v || []).map((c, i) => <span key={i} style={{ width: small ? 10 : 16, height: small ? 10 : 16, borderRadius: '50%', background: c.hex, border: '1px solid var(--rule-2)' }} />)}
+      </span>
+    );
+  }
+  if (k === 'headingFont' || k === 'bodyFont') return <span style={{ fontFamily: v, fontSize: small ? 12 : 15 }}>{v}</span>;
+  if (k === 'address') return <span>{[v.companyAddress, [v.postalCode, v.city].filter(Boolean).join(' '), v.country].filter(Boolean).join(', ')}</span>;
+  if (SOCIALS.includes(k) || k === 'websiteUrl') {
+    return <span>{String(v).replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')}</span>;
+  }
+  return <span>{String(v).slice(0, small ? 40 : 70)}{String(v).length > (small ? 40 : 70) ? '…' : ''}</span>;
 }
 
 /* ── Change password (kept as it was, in the drawer's look) ── */

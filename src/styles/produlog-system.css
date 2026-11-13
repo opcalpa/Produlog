@@ -646,3 +646,10 @@
 @media (max-width: 640px) {
   .pl-pd.pl-pd .pl-pd-scroll { padding: 14px 14px 0; }
 }
+.pl-pd.pl-pd .pl-pd-found { margin: 12px 0 4px; padding: 12px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--bg-2); display: grid; gap: 2px; }
+.pl-pd.pl-pd .pl-pd-found-row { display: grid; grid-template-columns: 18px 84px 1fr; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--rule); cursor: pointer; font-size: 13px; color: var(--fg); }
+.pl-pd.pl-pd .pl-pd-found-row input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+.pl-pd.pl-pd .pl-pd-found-label { color: var(--fg-3); font-size: 12px; }
+.pl-pd.pl-pd .pl-pd-found-val { min-width: 0; display: grid; gap: 3px; overflow: hidden; text-overflow: ellipsis; }
+.pl-pd.pl-pd .pl-pd-found-old { font-size: 11px; color: var(--fg-4); display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; }
+.pl-pd.pl-pd .pl-pd-found-miss { font-size: 11px; color: var(--fg-4); padding-top: 8px; }

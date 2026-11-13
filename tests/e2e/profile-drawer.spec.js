@@ -65,3 +65,57 @@ test('lådan på telefonen: hela bredden och inget sidledsflöde', async ({ page
   expect(overflow).toBe(false);
   await page.screenshot({ path: 'test-results/profile-drawer-390.png' });
 });
+
+// Kort brand-fetch-preview-and-template-fonts, del B: the site's finds are shown before anything
+// is written; a field that has a value is "Ersätter" and not ticked; Ångra puts it all back.
+const LOGO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMCAxMCI+PHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PC9zdmc+';
+async function mockSite(page) {
+  await page.route('**/api/capture-site', (route) => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ domStyles: { logo: LOGO, bgColor: '#f5f1ea', textColor: '#1a1a1a', accentColor: '#2f4a3a', headingFont: 'Inter', bodyFont: 'Inter' } }),
+  }));
+  await page.route('**/api/site-story', (route) => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ website: 'https://teststore.example', email: 'begoat@teststore.example', social: { instagram: 'https://instagram.com/teststore' }, address: null }),
+  }));
+  await page.route('**/functions/v1/**', (route) => route.abort());
+}
+
+test('Hämta från sajten: fyndet visas först, ifyllt fält ersätts inte utan kryss, Ångra tar tillbaka', async ({ page }) => {
+  await fresh(page);
+  await mockSite(page);
+  await page.goto('/demo/custom');
+  await expect(page.locator('[data-custom-canvas]')).toBeVisible({ timeout: 20_000 });
+  await openDrawer(page);
+
+  // She already has an e-mail.
+  const contact = page.locator('[data-profile-row="contact"]');
+  await contact.locator('.pl-pd-row-head').click();
+  await contact.locator('[data-profile-field="email"] input').fill('sales@teststore.example');
+  await contact.locator('[data-profile-field="email"] input').blur();
+
+  await page.locator('[data-profile-fetch="ask"]').click();
+  await page.locator('[data-profile-fetch="form"] input').fill('teststore.example');
+  await page.locator('[data-profile-fetch="form"] button[type=submit]').click();
+  await expect(page.locator('[data-profile-fetch="review"]')).toBeVisible({ timeout: 20_000 });
+
+  // Nothing written yet.
+  await expect(contact.locator('[data-profile-field="email"] input')).toHaveValue('sales@teststore.example');
+  await expect(page.locator('[data-profile-logo] img')).toHaveCount(0);
+
+  const email = page.locator('[data-profile-found="email"]');
+  await expect(email).toHaveAttribute('data-state', 'replace');
+  await expect(email.locator('input[type=checkbox]')).not.toBeChecked();
+  await expect(email.locator('[data-profile-found-old]')).toContainText('sales@teststore.example');
+  await expect(page.locator('[data-profile-found="brandLogo"] input[type=checkbox]')).toBeChecked();
+  await expect(page.locator('[data-profile-found-missing]')).toContainText(/adress|address/i);
+
+  await page.locator('[data-profile-found-apply]').click();
+  await expect(page.locator('[data-profile-logo] img')).toHaveCount(1);
+  await expect(contact.locator('[data-profile-field="email"] input')).toHaveValue('sales@teststore.example');
+  await expect(page.locator('[data-profile-row="channels"] .pl-pd-row-sum svg, [data-profile-row="channels"] .pl-pd-row-sum span span')).not.toHaveCount(0);
+
+  await page.locator('[data-profile-fetch-undo]').click();
+  await expect(page.locator('[data-profile-logo] img')).toHaveCount(0);
+  await expect(page.locator('[data-profile-row="channels"] .pl-pd-row-sum')).toHaveText(/Lägg till|Add/);
+});
