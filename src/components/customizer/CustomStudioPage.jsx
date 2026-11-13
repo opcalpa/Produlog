@@ -3505,7 +3505,12 @@ export default function CustomStudioPage() {
               </MoreMenu>
             )}
             {/* Kort custom-send-or-show-says-which (Calle 2026-11-12): the universal words, Share filled. */}
-            {recipe.photo && <button type="button" className="pl-btn pl-btn-sm pl-btn-line" title={s.presentTip} onClick={openPresent} data-custom-present-open>{s.presentBtn}</button>}
+            {/* Calle 2026-11-13: full screen speaks with its symbol, as in Figma, Canva and YouTube; Share keeps its word (the primary action). */}
+            {recipe.photo && (
+              <button type="button" className="pl-btn pl-btn-sm pl-btn-line px-2" title={s.presentTip} aria-label={s.presentBtn} onClick={openPresent} data-custom-present-open>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+              </button>
+            )}
             {recipe.photo && (
               <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" title={s.sendTip} onClick={openSend} data-custom-send-menu>{s.sendBtn}</button>
             )}
