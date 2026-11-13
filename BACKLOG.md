@@ -57,6 +57,26 @@ created: 2026-11-13
 **CTO:** det här är dörren till varje utskick från studion; en trasig länk kostar det enda intryck en kund ger oss.
 
 ---
+id: custom-save-points-to-catalog
+status: todo
+priority: P2
+tags: [custom, catalog, plg, goatlane]
+created: 2026-11-13
+---
+## "Till katalogen" säger vart raden hamnade och öppnar Custom-linjen: katalogen med filtret "Custom har ett värde"
+
+**Calle 2026-11-13:** "hur Catalog för sådana Custom inslag pekas på från Custom delen när man är färdig därinne." Och: en tabell för allt, kolumnen Custom skiljer.
+**Mätt 2026-11-13 (Fable, kod):** "Till katalogen" lägger raden i master-tabellen med kolumnen Custom = kundens namn (`edition.js`, roll `custom-edition`) och säger "Sparad: … ligger nu i tabellen och katalogen" (`strings.js:294`) utan länk. Dörren tillbaka finns (högerklick på raden → studion, `TableRow.jsx:185`). Filter per katalog finns (`documentStyles.productFilter`, överlever mallbyte, `useCatalogPageStore.js:467`). Flera kataloger per varumärke finns (`useCatalogsStore`).
+**Dom:** två utgångar står kvar, för de har två mottagare: **Dela** = säljsidan för en skiss till en klubb; **Till katalogen** = raden för tabellen och alla kataloger. Det nya är pekaren:
+1. Kvittot efter sparandet får en dörr: "Sparad: Tour Classic · Pine Hollow. Öppna Custom-linjen →". Samma rad som i dag, ett ord mer.
+2. **Custom-linjen** är en katalog på varumärket med `productFilter` = "Custom har ett värde", Brand story + Partners på (när Partners finns), kapitlets beskrivning tom tills man skriver. Skapas första gången någon sparar en edition och ingen sådan katalog finns; därefter öppnas den. Namnet "Custom-linje" går att byta som vilken katalog som helst.
+3. Klubbdäcket = samma katalog med filtret Custom = "Pine Hollow" (eller Gruppera efter Custom → ett kapitel per klubb). Inget eget begrepp.
+**Mät före bygge:** att `productFilter` följer med i PDF-läget (`?bare=1`) och delningslänken; kortet om "katalogfilter bara i skärmen" (5 nov) hittades inte på grep, kan vara löst. Faller det: laga det först, annars lovar dörren en PDF som visar fel rader.
+**PLG:** ytan är kvittot som redan finns, gesten ett klick, tillståndet syns som katalogen i katalogväljaren, mätning `produlog_custom_catalog_opened`.
+**End user:** när skon är sparad trycker du på länken i kvittot och ser alla klubbskor som en egen katalog, färdig att dela med säljarna.
+**CTO:** en katalogpost + en filterrad + ett ord i kvittot. Förutsätter att filtret håller i PDF.
+
+---
 id: custom-default-design-per-product
 status: todo
 priority: P1
@@ -109,7 +129,8 @@ Rör: BACKLOG.md, specs/intervjuer/2026-11-13-goatlane.md, Outreach/2026-11/goat
 - **Specialsida: en ny, "Partners"** (vapenväggen). Singleton som ToC/Brand story, slås på i SIDOR-rälsen, läser `useCustomStore.customers[].logos` (och varumärkets egna partnerloggor när de finns). Goatlanes linesheet har samma sida (s. 39), så den är allmän, inte Goatlanes.
 - **Mall: bara formen.** En mall "Custom-linje" får sätta 3 per rad, mörkt omslag och "Kundens logga på kortet" FÖRST när den kontrollen finns i Produktkort (Handarbetsgrinden). Innehåll sätter mallen aldrig.
 - **Exempel att börja från: det Calle egentligen frågar efter.** "Ny katalog: Custom-linje" = en katalog till på varumärket (`useCatalogsStore`) som startar med filter "Custom-kolumnen har ett värde", Brand story + Partners på, kapitlets beskrivning = villkoren, mallen Custom. Dörren: där "Börja från ett exempel" bor, och i studions "Till katalogen". Klubbdäcket per klubb är SAMMA katalog med filtret Custom = "Pebble Beach"; linesheeten är samma utan filter. Det är hela "unified sales design tool": studion gör rader, en katalog är en vy över rader med sidor runt och en form över.
-- **Radfältet "Kundens logga":** studion skriver det vid "Till katalogen" (bildkolumn med roll `custom-logo`), kortet visar det som litet märke ovanför bilden när kontrollen "Kundens logga på kortet" är på. Ingen ny renderare.
+- **Kundens logga: ingen ny kolumn, en dimension (rättat samma kväll).** Kolumnen Custom (roll `custom-edition`) bär klubbens namn; kunden i `useCustomStore.customers` bär loggan och färgerna. Kortet slår upp vapnet på Custom-värdet, exakt som kapitelbilder slås upp på kategorivärdet (`categoryImages[catKey]`, CatalogPage.jsx:1491), bakom kontrollen "Kundens logga på kortet" i Produktkort. "Gruppera efter Custom" ger ett kapitel per klubb med vapnet som kapitelbild = klubbdäckets form utan ny kod. Ingen ny renderare.
+- **Flera bilder per skiss** (sidan, tungan, hälen, var och en putsad) = bilder på samma rad med roller (huvudbild = sidan, detaljbilder = resten, `imageRoleColumns`), skrivna av "Till katalogen" när `custom-recipe-per-angle` finns.
 **Beroenden som gör det flexibelt på riktigt:** sidtyper N gånger mellan kapitel (`ur-goatlane-lookbook-interstitials`, kapitelöppnare), katalogfiltret i PDF:en (P1-buggen 2026-11-05). **Avråds:** en fri sidritare; skyddsräcke 1 och vallgraven (smak i det genererade) står över det.
 **Ordning:** steg 1 ovan (för hand, skicka) → Partners-sidan + radfältet (det Gustavs PDF kräver) → exemplet "Custom-linje" → mallen sist.
 
