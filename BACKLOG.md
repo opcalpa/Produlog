@@ -58,15 +58,12 @@ created: 2026-11-13
 
 ---
 id: custom-save-points-to-catalog
-status: doing
+status: todo
 priority: P2
 tags: [custom, catalog, plg, goatlane]
 created: 2026-11-13
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-13 16:57
 ---
 ## "Till katalogen" säger vart raden hamnade och öppnar Custom-linjen: katalogen med filtret "Custom har ett värde"
-Rör: src/store/useCatalogsStore.js, src/components/catalog/CatalogPage.jsx, src/components/customizer/CustomStudioPage.jsx, src/components/customizer/strings.js, src/lib/customizer/customLine.js
 
 **Calle 2026-11-13:** "hur Catalog för sådana Custom inslag pekas på från Custom delen när man är färdig därinne." Och: en tabell för allt, kolumnen Custom skiljer.
 **Mätt 2026-11-13 (Fable, kod):** "Till katalogen" lägger raden i master-tabellen med kolumnen Custom = kundens namn (`edition.js`, roll `custom-edition`) och säger "Sparad: … ligger nu i tabellen och katalogen" (`strings.js:294`) utan länk. Dörren tillbaka finns (högerklick på raden → studion, `TableRow.jsx:185`). Filter per katalog finns (`documentStyles.productFilter`, överlever mallbyte, `useCatalogPageStore.js:467`). Flera kataloger per varumärke finns (`useCatalogsStore`).
@@ -81,6 +78,12 @@ Rör: src/store/useCatalogsStore.js, src/components/catalog/CatalogPage.jsx, src
 
 ### Läge 2026-11-13 (Opus): byggt lokalt, ej pushat, väntar Calles localhost-test
 **Mätt först:** filtret är dokumentdata sedan 2026-11-05 (`catalog-exclude-product-is-document-data`), så PDF och delningslänk läser samma filter: håller. Men det tog bara värdelistor, så "Custom har ett värde" gick inte att uttrycka (en ny klubb hade fallit bort). **Byggt:** `productFilter.present: [headerId]` (rad med värde i kolumnen; borttagen kolumn hoppas över), ren modul `src/lib/customizer/customLine.js` + 6 enhetstester; `createCatalog(name, { kind, document, path })` + `openCatalog(id, path)` i `useCatalogsStore`; kvittots knapp heter "Öppna katalogen med alla custom-produkter →" och skapar Custom-linjen första gången (inloggad, `kind: 'custom-line'`), öppnar den sedan. **Demot har bara en katalog** (`getActiveCatalogId` = null i demo), så där sätts filtret på den. Filtret syns överst i Design → Produkter: "Visar bara custom-produkterna (n)" + "Visa alla produkter". Mätning `produlog_custom_line_opened`. **Verifierat i Chrome (demo, Goatlane):** spara Pine Hollow → dörren → katalogen 3 sidor med bara den raden → Visa alla → 16 sidor. e2e utökat, studiosviten + filtertesterna 28/28. **Inte verifierat:** inloggat (egen katalog skapas, landar på /catalog), debug-Chrome saknar inloggning; det provar Calle.
+
+**Live 2026-11-13 i 04abff2** (Calle: "pusha tack", utan localhost-prov): hela e2e 215/215 efter ett inaktuellt test vänt, CI + edge-guards + Pages gröna, strängarna verifierade i den serverade bundlen. Calles prov återstår.
+
+### Läge 2026-11-13
+Live 04abff2. Kvar: Calles inloggade prov (egen katalog Custom-linje skapas en gång, öppnas sedan).
+
 
 ---
 id: custom-default-design-per-product
@@ -219,6 +222,8 @@ created: 2026-11-13
 Byggt och committat LOKALT 2026-11-13 (6ac89df..905e6ca, sex commits), INTE pushat. Väntar Calles test på localhost:5003 (inloggad). Efter hans ok: hela e2e-sviten, push, deployverifiering (version.json + gh run list). Testa: skissmenyn i studion (knappen = skissens namn; byt, + Ny skiss, kopia, Byt namn, papperskorg med Ångra), ⋯ > Radera skissen, papperskorg + bekräftelse i huvudmenyn. Chip-raden borttagen och 'No customer yet' ersatt av produktens namn (numreras: Tour Classic 2).
 
 
+**Live 2026-11-13 i 04abff2** (Calle: "pusha tack", utan localhost-prov): hela e2e 215/215 efter ett inaktuellt test vänt, CI + edge-guards + Pages gröna, strängarna verifierade i den serverade bundlen. Calles prov återstår.
+
 ---
 id: catalog-text-size-global
 status: todo
@@ -257,6 +262,8 @@ created: 2026-11-13
 ### Läge 2026-11-13
 Byggt och committat LOKALT 2026-11-13 (6ac89df..905e6ca, sex commits), INTE pushat. Väntar Calles test på localhost:5003 (inloggad). Efter hans ok: hela e2e-sviten, push, deployverifiering (version.json + gh run list). Testa: Hela katalogen > Format > Textstorlek, och Produktsidor > Produkttexter i tabelläget. Kvar efter det: skiva (c), Format-px in i typografilistan (Calle avgör).
 
+
+**Live 2026-11-13 i 04abff2** (Calle: "pusha tack", utan localhost-prov): hela e2e 215/215 efter ett inaktuellt test vänt, CI + edge-guards + Pages gröna, strängarna verifierade i den serverade bundlen. Calles prov återstår.
 
 ---
 id: ref-koska-quiet-editorial
@@ -333,6 +340,8 @@ created: 2026-11-13
 ### Läge 2026-11-13
 Byggt och committat LOKALT 2026-11-13 (6ac89df..905e6ca, sex commits), INTE pushat. Väntar Calles test på localhost:5003 (inloggad). Efter hans ok: hela e2e-sviten, push, deployverifiering (version.json + gh run list). Testa: Hämta från sajten i profillådan (lista, kryssa, Använd, Ångra) och Färger/Typsnitt: Mallens · Varumärkets under Mall.
 
+
+**Live 2026-11-13 i 04abff2** (Calle: "pusha tack", utan localhost-prov): hela e2e 215/215 efter ett inaktuellt test vänt, CI + edge-guards + Pages gröna, strängarna verifierade i den serverade bundlen. Calles prov återstår.
 
 ---
 id: profile-drawer-everywhere-and-polished
