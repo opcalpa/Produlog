@@ -95,6 +95,36 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 **End user:** den som klickar på Calles länk kommer fram till sin katalog eller sin sko utan att fastna.
 
 ---
+id: catalog-text-size-global
+status: todo
+priority: P1
+tags: [inspector, typography, ui-proffs, disconnected-control]
+created: 2026-11-13
+---
+## Textstorlek för hela katalogen: en skala som når alla texter, och kontrollen som fanns men doldes i tabellen
+
+**Calle 2026-11-13 (skärmbilder: Goatlane i tabelläget, Produktsidor · alla):** "ifall jag vill ändra katalog text storlek för alla kolumner som är aktiva i katalogen, hur gör jag? … i inspectorn kan jag ju välja Whole catalog nivå, men där ändrar jag bara header footer etc font size … klickar jag mig in till Product page nivå … hittar där inte ngn text size inställning? … snabbt ställa in en för global text, och sedan klicka markera enskilda och ändra dom enskilt"
+
+**Mätt 2026-11-13 (Fable, kod + Chrome på Maja/warm-sand):**
+1. Det globala FINNS: Hela katalogen → Format har Brödtext (typsnitt + px) och Rubriker (typsnitt + px), och varje roll ärver därifrån när den saknar egen storlek (`roleTypography.js`: namn → rubrik-px → brödtext-px; pris, meta → brödtext-px; beskrivning → 0,85 × brödtext).
+2. **Men mallarna skriver egna storlekar** på produktnamn, pris och beskrivning (14 mallar; warm-sand: 10/12/8 px medan Brödtext står på 9). Efter ett mallval ändrar Format-fältet Brödtext alltså bara meta och kolumnrubrik. Det är kontrollen som ljuger (`reference_disconnected_control`) och exakt det Calle såg: "där ändrar jag bara header footer".
+3. **Rätt mekanism finns redan**: skalan Alla kort (`cardTextScale`, kort `product-card-typography-scale`, byggd 2026-08-27 efter samma önskemål från Calle: "öka text storleken generellt … som dom relaterade skillnaderna dom har") plus En storlek (`cardTextUniform`). Hela gruppen växer, hierarkin består, mallbyte behåller den, per kort går att multiplicera. Men den bor bara inne i produktkortets textkropp (markera en produkttext → gruppen Korttext), och **den döljs i tabelläget av ett inaktuellt villkor** (`elementBodies.jsx:1109`, kommentar 2026-11-05 "tabellen läser varken cardTextScale eller cardTextUniform"). Mätt i dag: tabellcellen går 10 → 15 px vid skala 1,5, eftersom `tbl-meta-font-not-read` gav cellerna rollstilarna efteråt. Calles skärmbild ÄR tabelläget: för honom finns kontrollen inte.
+4. Produktsidor · alla (`EditorInspector.jsx`) har ingen textrad alls: Layout, Lifestyle image, Color swatches, Accessories, Group by, Images, Spacing, Table look.
+5. Sidrollerna (ToC, Collection, About, kontakt) har eget S/M/L per roll (`pageTextStyle.js`, bas × S/M/L) och läser ingen global. Kategorirubriken har `groupHeaderFontSize` → rubrik-px, ingen skala.
+6. Typsnitt globalt fungerar redan (Format → Brödtext/Rubriker ärvs av rollerna); att ärvningen SYNS per roll är kortet `insp-font-inherit-and-promote` (P1, todo).
+
+**Dom (Fable 2026-11-13, ui-proffs: en mekanism per betydelse, koppla före skapa, en kontroll får aldrig ljuga):**
+1. **Ett ord, en nyckel: Textstorlek = en skala för hela katalogen.** Överst i Format på Hela katalogen: `Textstorlek   −  100 %  +` och "Återställ" bara när den inte är 100. Nyckeln är dagens `cardTextScale` (26 anropsställen, byter inte namn i koden; i UI heter den Textstorlek). Den ska nå ALLA texter: produkttexter (läser redan), tabellceller (läser redan), **sidrollerna** (`pageTextStyle`: bas × S/M/L × skala, ny faktor), **kategorirubriker** (`CategoryHeader` baseFontSize × skala), kolumnrubrik (`columnHeaderStyle` saknar `cardTextSizePx`, lägg till). Per kort multiplicerar som i dag (Bara detta kort).
+2. **Produktsidor · alla får raden "Text"** = samma `CardTextGroup` (skala + En storlek) med scope Alla, utan att först markera ett kort. Och villkoret `pickRenderer !== 'table'` tas bort: kontrollen fungerar i tabellen, så den ska synas där. Samma komponent, ny plats; ingen ny kontroll.
+3. **Format-fältens px ljuger inte längre.** Brödtext/Rubriker-px flyttar in i Typografi-listan på Hela katalogen ("hoppa för att redigera", som redan visar Produktnamn 10 · Priser 12 · Beskrivningar 8 · Sektionsrubriker 22) som två rader till: **Övrig text 9** (det brödtext-px faktiskt styr: meta, kolumnrubrik, allt utan egen storlek) och **Rubriker 22**. Format behåller typsnitten (Brödtext/Rubriker, de ärvs på riktigt) och skalan. Inget värde försvinner (husregel 2), raden säger vad den gör (husregel 1, 7).
+4. **Enskilt som i dag:** klick på texten på canvasen (Alla/Bara detta), Typografi-listan, S/M/L på sidroller. Typsnittens ärvrad kommer med `insp-font-inherit-and-promote`.
+5. **Förväntat flöde (Calles fråga, end user):** Hela katalogen → Format → Textstorlek 120 % = allt växer lika mycket, hierarkin kvar. Vill man ha ett pris större: klicka priset → Alla priser → storlek. Vill man ha en annan font överallt: Format → Brödtext/Rubriker.
+
+**Mätning före done (arbetshästen, hela sviten):** skala 120 % på warm-sand → produktnamn, pris, meta i kort OCH tabell, ToC-titel, About-ingress, kategorirubrik, kolumnrubrik mäts alla 1,2× i DOM:en (`getComputedStyle`), PDF-läget (`?bare=1`) samma; mallbyte behåller skalan; ⌘Z tar tillbaka; enhetstest på `pageTextStyle` med skala; e2e i tabelläget att raden Text syns på Produktsidor · alla och ändrar en cell. Inspektorns 20-radersgräns: Format får +1 rad (skalan), Typografi-listan +2, kortkroppen ±0.
+
+**Ordning:** (a) villkoret bort + raden Text på Produktsidor · alla (minst kod, Calles fall) · (b) Textstorlek i Format + sidroller + kategorirubrik + kolumnrubrik · (c) px-fälten till Typografi-listan. Stopp för Calles provning på localhost före full svit och push (global regel 2026-11-13).
+
+---
 id: ref-koska-quiet-editorial
 status: todo
 priority: P3
@@ -123,12 +153,15 @@ created: 2026-11-13
 
 ---
 id: brand-fetch-preview-and-template-fonts
-status: todo
+status: doing
 priority: P2
 tags: [profile, ingest, templates, fonts, reflektion]
 created: 2026-11-13
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-13 11:14
 ---
 ## Hämta från sajten visar vad som kommer in innan det skrivs, och en mall frågar om varumärkets typsnitt
+Rör: src/components/profile/ProfilePage.jsx, src/lib/siteIdentity.js, src/lib/applyTemplate.js, src/components/catalog/TemplatePickerPanel.jsx, src/components/catalog/TemplatesGallery.jsx, src/components/catalog/inspector/CatalogRoot.jsx
 
 **Calle 2026-11-13 (provade "Hämta från goatlane.com" i profillådan):** "tyckte det inte var så tydligt vad som kom in, ifall något skulle skrivas över, så kanske en bekräftelse dialog på vad som accepteras via intolkning? sen vart jag lite besviken att jag inte fick ngn logga, inga socials, contact details" · "stor fråga ifall dessa typsnitt alltid ska overridea våra templates, som ju bygger på att typsnitt och annat är förinställt på olika typiska och snygga sätt, kanske en bekräftelsedialog när man väljer template, och har sparade brand fonts"
 
