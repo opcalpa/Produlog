@@ -114,15 +114,12 @@ created: 2026-11-13
 
 ---
 id: ur-goatlane-collab-one-pager
-status: doing
+status: todo
 priority: P1
 tags: [user-research, custom, catalog, goatlane, outreach]
 created: 2026-11-13
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-13 16:16
 ---
 ## Goatlanes one-pager ur Produlog: ett kapitel av custom editions med klubbens vapen, en vapenvägg och villkoren, skickad som länk innan deras egen är klar
-Rör: BACKLOG.md, specs/intervjuer/2026-11-13-goatlane.md, Outreach/2026-11/goatlane/
 
 **Gustav 2026-11-13 (röst + PDF, `specs/intervjuer/2026-11-13-goatlane.md`):** de gör en one-pager som säljarna i tio delstater skickar till klubbarna; "inte klar än, vi tänkte göra en sida också där vi pekar ut vilka delar". **Calle:** "fint om verktyget kan generera denna one pager åt dom, vilket vi är väldigt nära."
 
@@ -146,6 +143,10 @@ Rör: BACKLOG.md, specs/intervjuer/2026-11-13-goatlane.md, Outreach/2026-11/goat
 **Done:** länken skickad till Gustav, luckorna listade med fil:rad, hans svar loggat i intervjuloggen.
 **End user:** Goatlane får sin one-pager färdig med en länk per sko som säljaren kan skicka vidare, och nästa klubb läggs till utan att någon öppnar Illustrator.
 **CTO:** det här är utskicket lägesdomen efterfrågar (`specs/lagesanalys-traction-2026-11-11.md`), förklätt till ett bygge. Kostnad: en eftermiddag + sex AI-putsar (≈1 USD). Risk: att vi bygger luckorna innan han svarat; därför steg 1 först.
+
+### Läge 2026-11-14
+Formen dömd (katalog: Partners-sida, kunden som dimension, exempel Custom-linje, mall sist). Kvar steg 1: göra one-pagern för hand och skicka till Gustav; väntar Calles val konto/demo.
+
 
 ---
 id: share-edit-door-to-try
