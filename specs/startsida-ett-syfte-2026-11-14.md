@@ -216,3 +216,7 @@ Skillreglerna: `ui-proffs/logg.md` och `copywriter/logg.md`, 2026-11-14.
 Rubrik "En produktkatalog för varje kund." med raden om valuta, storlekar och sekunder (inte den
 alternativa raden). Butiksimporten är fortsatt sidans huvudhandling; fältets etikett är "Prova med
 din butik:" (platshållaren `dittvarumärke.se` säger att det är en adress), knappen "Bygg min katalog".
+
+**Justerat 2026-11-16 (Calle):** "klar på några sekunder" lät som att en AI-agent tar fram katalogen.
+Det är en bock i eller ur och sidan är redan omritad. Raden under: "Byt valuta, lägg till storlekar
+eller välj andra produkter. Bocka i eller ur, så är katalogen klar direkt. Inget designprogram."
