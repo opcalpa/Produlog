@@ -144,6 +144,46 @@ created: 2026-11-16
 **End user:** varje sida i appen har en tydlig sak att göra och färre saker som pockar, med text som låter som samma röst hela vägen.
 
 ---
+id: help-names-the-product
+status: todo
+priority: P2
+tags: [table, ui, copy, kaisa, readiness]
+created: 2026-11-16
+---
+## En hjälprad som räknar ska namnge: "Astrid Tablecloth saknar foto", och Fix går till just den raden
+
+**Calle 2026-11-16 (skärmbild, tabellen):** "1 products missing a photo … kan inte alla sådana konkreta hjälpindikationer indikera vilken produkttitel som saknar detta? Ifall titel saknas, en SKU eller dylikt, så man kan fatta direkt av att titta."
+**Mätt 2026-11-16 (Fable, kod):** `ActivationChecklist.jsx` skriver `readinessGapPhotos` med bara ett antal; `readinessCore.js:43` vet vilka rader som saknar foto men lämnar bara `count` vidare. "Fix" navigerar till `/images` (hela biblioteket), inte till produkten. Samma mönster i `TableHealthStrip` ("Let Kaisa shorten them" utan att säga vilka) och övriga `readinessGap*` (pris, artikelnummer).
+**Fix (hypotes, mät först):**
+1. `readinessFromState` lämnar `rowIds` (de berörda raderna) bredvid `count` för photos, prices, sku. En ren hjälpare `gapLabelRows(headers, rows, rowIds)` ger namnet per rad: produktnamn → artikelnummer → "rad N".
+2. Etiketten: 1 rad = "Astrid Tablecloth saknar foto". 2 = "Astrid Tablecloth och Hanna Apron saknar foto". 3 eller fler = "Astrid Tablecloth, Hanna Apron och 4 till saknar foto". Engelskan rättas samtidigt ("1 products").
+3. "Fix" markerar raden i tabellen och rullar dit (cellen som saknar värdet blir aktiv); vid flera rader filtreras tabellen till dem. `/images` är fel mål för en namngiven produkt.
+4. Samma hjälpare i `TableHealthStrip` och ReadinessGauge, så att varje ruta som räknar kan namnge.
+**Done:** enhetstest på etiketten (1, 2, 3+, namn saknas → artikelnummer → radnummer); e2e: ta bort bilden på en demoprodukt → raden namnger den → Fix gör cellen aktiv. Calle provar lokalt före push.
+**End user:** hon ser direkt vilken produkt det gäller och hamnar på den med ett klick, i stället för att leta efter "1 produkt" bland sextio.
+
+---
+id: tbl-one-help-slot-kaisa
+status: todo
+priority: P2
+tags: [table, ui, kaisa, wow, reflektion]
+created: 2026-11-16
+---
+## EN hjälprad ovanför tabellen, i Kaisas röst; resten bakom hennes knapp. Luckan syns dessutom i cellen den gäller
+
+**Calle 2026-11-16:** "ska dessa tips ges sådär, eller via Kaisa, ifall vi vill premiera Kaisa som en bredare agent som kan många olika saker?"
+**Mätt 2026-11-16 (Fable, kod + Calles skärmbild):** tre hjälpsystem staplas ovanför tabellen (`TablePage.jsx:752-757` + hälsoraden): `ActivationChecklist` ("What's left for your catalog" + Fix), `TableHealthStrip` ("Let Kaisa shorten them") och `TryThisCard`. Kaisa själv är en fjärde yta (knappen nere till höger). På skärmbilden tar två av dem cirka 200 px före första tabellraden. Huset har redan regeln, bara inte tillämpad över systemen: `capabilities.js` "Only ONE card is ever visible".
+**Dom:** frågan är inte ruta eller Kaisa utan EN röst på EN plats. Tre lager:
+1. **Faktat bor på saken.** En produkt utan foto syns i sin bildcell (streckad ruta med +, klick öppnar bildvalet). Då behövs ingen ruta för att hitta den.
+2. **En rad, inte tre rutor.** Ovanför tabellen finns EN plats som de tre systemen delar, högst en rad hög, med det viktigaste just nu, namngivet (`help-names-the-product`) och med en handling: "Astrid Tablecloth saknar foto · Lägg till". Raden bär Kaisas märke, så att hon är avsändaren.
+3. **Resten bor hos Kaisa.** Hennes knapp får en siffra ("3"). Öppnad visar hon listan med namn och en knapp per sak; det hon kan göra själv (korta namn, fylla luckor) gör hon vid klick, med Ångra. Tips skickas aldrig som chattmeddelanden hon själv startar.
+Inget tas bort: de tre systemens regler och mätning står kvar, de turas om på samma rad och listas hos Kaisa (WOW-grinden: synlighet och ordning, aldrig existens).
+**Mät före bygge:** höjd i px före första tabellraden med alla tre aktiva (mål: högst en rad, cirka 40 px); klickbara i den ytan före → efter.
+**Förstavy (wow-grind):** ersätter två till tre staplade rutor med en rad; promotad handling = radens knapp.
+**End user:** tabellen börjar högre upp, en sak i taget pekas ut med namn, och den som vill se allt som återstår frågar Kaisa.
+**CTO:** gör Kaisa till den enda avsändaren av råd, vilket är riktningen "agent bygger, människa regisserar", utan att gömma fakta i en chatt.
+
+---
 id: try-link-redirect-not-shareable
 status: todo
 priority: P1
