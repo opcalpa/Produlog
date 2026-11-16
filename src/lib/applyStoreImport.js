@@ -25,18 +25,21 @@ const PENDING_KEY = 'pl-pending-store-import';
 
 /**
  * Skriv importen. `mode` är REPLACE (förval för alla befintliga vägar) eller
- * APPEND. Returnerar { mode, rows }.
+ * APPEND (uppdatera kända produkter, lägg till nya; `selection` ur
+ * granskningsrutan styr vad). Returnerar { mode, rows, added?, updated? }.
  */
-export async function applyStoreImport({ finalHeaders, pending, mode = INGEST_MODES.REPLACE }) {
+export async function applyStoreImport({ finalHeaders, pending, mode = INGEST_MODES.REPLACE, selection = null }) {
   const brandIngest = await import('./brandIngest');
 
   if (mode === INGEST_MODES.APPEND) {
     // Ångra-kopian före skrivningen, precis som för Ersätt.
     try { await brandIngest.beginStoreIngest({ kind: 'ingestProducts', url: pending.origin }); } catch { /* importen går före */ }
-    useTableStore.getState().appendRows(finalHeaders, pending.rows);
+    // Med ett val ur granskningsrutan skrivs bara det ikryssade; utan val gäller
+    // förvalet (uppdatera kända, lägg till nya, ta aldrig bort).
+    const merged = useTableStore.getState().mergeImport(finalHeaders, pending.rows, selection);
     try { mirrorCsvImagesToLibrary(finalHeaders, pending.rows); } catch { /* ignore */ }
     // Lägg till rör inte katalogens identitet: samma regel som pullProductsFromUrl.
-    return { mode, rows: pending.rows.length };
+    return { mode, rows: pending.rows.length, ...merged };
   }
 
   // 🔑 TOM TABELL = FÄRSK KATALOG. Bara då tänds sidor och sätts kapitel: den

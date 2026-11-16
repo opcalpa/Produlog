@@ -17,6 +17,8 @@ import ActivationChecklist from '../onboarding/ActivationChecklist';
 import SampleStarterCard from '../onboarding/SampleStarterCard';
 import EmptyTableOnramp, { useEmptyOnrampVisible } from '../onboarding/EmptyTableOnramp';
 import TryThisCard from '../onboarding/TryThisCard';
+import ReimportReview, { reimportButtonLabel } from '../ingest/ReimportReview';
+import { diffImport, defaultSelection, selectionCount } from '../../lib/reimportDiff';
 import ImportFromUrlDialog from './ImportFromUrlDialog';
 import SkuBuilderModal from './SkuBuilderModal';
 import DataRowInspector from './inspectors/DataRowInspector';
@@ -38,9 +40,12 @@ const IMPORT_STEPS = [
 
 function ImportDialog({ csvText, fileName, onClose }) {
   const t = useT();
-  const { headers: currentHeaders, rows: currentRows, setHeaders, setRows } = useTableStore();
+  const { headers: currentHeaders, rows: currentRows, setHeaders, setRows, mergeImport } = useTableStore();
   const [hasHeaders, setHasHeaders] = useState(true);
-  const [mode, setMode] = useState('replace'); // 'replace' | 'merge'
+  // 'replace' | 'merge' | 'update'. 'update' = samma sortiment igen, granskat
+  // i ReimportReview (kort `tbl-reimport-shows-the-difference`).
+  const [mode, setMode] = useState(null);
+  const [reSel, setReSel] = useState(null);
   const [parsed, setParsed] = useState(null);
   const [step, setStep] = useState(0);
   const [text, setText] = useState(csvText);
@@ -115,6 +120,16 @@ function ImportDialog({ csvText, fileName, onClose }) {
     return w;
   })();
 
+  // Samma sortiment igen? Känner tabellen igen produkterna visas skillnaden
+  // i stället för valet ersätt/lägg till.
+  const typedHeaders = mergeHeaderTypes(parsed.headers, inferColumnTypes(parsed.headers, parsed.rows));
+  const reDiff = currentRows.length
+    ? diffImport({ headers: currentHeaders, rows: currentRows }, { headers: typedHeaders, rows: parsed.rows })
+    : null;
+  const canReview = !!(reDiff?.key && reDiff.matched > 0);
+  const effMode = mode || (canReview ? 'update' : 'replace');
+  const effSel = reSel || (reDiff ? defaultSelection(reDiff) : null);
+
   // Check column matching for merge mode
   const currentColNames = currentHeaders.map((h) => h.name.toLowerCase().trim());
   const importColNames = parsed.headers.map((h) => h.name.toLowerCase().trim());
@@ -126,52 +141,18 @@ function ImportDialog({ csvText, fileName, onClose }) {
     // it every column lands as plain text, "Utpris" never becomes a price and
     // the first column (often a SKU like "Artikel") ends up as card title.
     const suggestions = inferColumnTypes(parsed.headers, parsed.rows);
-    if (mode === 'replace') {
+    if (effMode === 'update' || effMode === 'merge') {
+      // EN sammanslagning för båda: kända produkter uppdateras, nya läggs till,
+      // hennes egna kolumner rörs aldrig. 'merge' utan granskning = förvalet.
+      mergeImport(typedHeaders, parsed.rows, effMode === 'update' ? effSel : null);
+      onClose();
+      return;
+    }
+    if (effMode === 'replace') {
       const h = mergeHeaderTypes(parsed.headers, suggestions).map((mh) => ({ ...mh, id: mergeGenId() }));
       const r = parsed.rows.map((pr) => ({ id: mergeGenId(), cells: pr.cells.slice(0, h.length) }));
       setHeaders(h);
       setRows(r);
-    } else {
-      // Merge: map imported columns onto existing, add any new columns
-      const existingColNames = currentHeaders.map((h) => h.name.toLowerCase().trim());
-      const mergedHeaders = [...currentHeaders];
-      const colMapping = []; // importIdx -> mergedColIdx
-
-      for (let i = 0; i < parsed.headers.length; i++) {
-        const name = parsed.headers[i].name.toLowerCase().trim();
-        const existingIdx = existingColNames.indexOf(name);
-        if (existingIdx >= 0) {
-          colMapping.push(existingIdx);
-        } else {
-          // Add new column (with inferred type, same as replace mode)
-          colMapping.push(mergedHeaders.length);
-          mergedHeaders.push({
-            ...mergeHeaderTypes([parsed.headers[i]], [suggestions[i]])[0],
-            id: mergeGenId(),
-          });
-        }
-      }
-
-      // Extend existing rows with empty cells for new columns
-      const totalCols = mergedHeaders.length;
-      const extendedRows = currentRows.map((r) => ({
-        ...r,
-        cells: [...r.cells, ...Array(totalCols - r.cells.length).fill('')],
-      }));
-
-      // Add imported rows with cells mapped to correct columns
-      const newRows = parsed.rows.map((pr) => {
-        const cells = Array(totalCols).fill('');
-        for (let i = 0; i < pr.cells.length; i++) {
-          if (colMapping[i] !== undefined) {
-            cells[colMapping[i]] = pr.cells[i] ?? '';
-          }
-        }
-        return { id: mergeGenId(), cells };
-      });
-
-      setHeaders(mergedHeaders);
-      setRows([...extendedRows, ...newRows]);
     }
     onClose();
   }
@@ -204,7 +185,7 @@ function ImportDialog({ csvText, fileName, onClose }) {
           {IMPORT_STEPS.map((s, i) => (
             <Fragment key={s.id}>
               <span className="pl-mono pl-caps" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: 10, border: '1px solid ' + (i === step ? 'var(--accent)' : 'var(--rule-2)'), background: i === step ? 'var(--accent)' : 'transparent', color: i === step ? 'var(--bg)' : 'var(--fg-3)', fontWeight: i === step ? 600 : 400 }}>
-                {i < step ? '✓ ' : ''}{String(i + 1).padStart(2, '0')} · {s.label}
+                {i < step ? '✓ ' : ''}{String(i + 1).padStart(2, '0')} · {s.id === 'mode' && effMode === 'update' ? t('reimportStep') : s.label}
               </span>
               {i < IMPORT_STEPS.length - 1 && <span style={{ color: 'var(--fg-4)' }}>—</span>}
             </Fragment>
@@ -263,7 +244,21 @@ function ImportDialog({ csvText, fileName, onClose }) {
             </div>
           )}
 
-          {step === 2 && (
+          {step === 2 && effMode === 'update' && (
+            <div>
+              <h2 className="pl-display" style={{ fontSize: 24, margin: '0 0 14px', color: 'var(--fg)' }}>{t('reimportTitle')}</h2>
+              <ReimportReview diff={reDiff} selection={effSel} onChange={setReSel} />
+              <button
+                data-reimport-other
+                onClick={() => setMode('replace')}
+                style={{ marginTop: 14, background: 'transparent', border: 0, color: 'var(--fg-3)', fontSize: 13, cursor: 'pointer', padding: 0 }}
+              >
+                {t('reimportOther')} ▾
+              </button>
+            </div>
+          )}
+
+          {step === 2 && effMode !== 'update' && (
             <div>
               <div className="pl-section-header" style={{ marginBottom: 16 }}>§ 03 · Replace or merge</div>
               <h2 className="pl-display" style={{ fontSize: 24, margin: '0 0 10px', color: 'var(--fg)' }}>
@@ -274,19 +269,19 @@ function ImportDialog({ csvText, fileName, onClose }) {
               </p>
               {hasExisting && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                  <button onClick={() => setMode('replace')} style={cardBtn(mode === 'replace')}>
-                    <div className="pl-display" style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: mode === 'replace' ? 'var(--accent)' : 'var(--fg)' }}>{t('replaceAll')}</div>
+                  <button onClick={() => setMode('replace')} style={cardBtn(effMode === 'replace')}>
+                    <div className="pl-display" style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: effMode === 'replace' ? 'var(--accent)' : 'var(--fg)' }}>{t('replaceAll')}</div>
                     <div className="pl-fg-2" style={{ fontSize: 12, lineHeight: 1.55, marginBottom: 10 }}>{t('replaceAllDesc')}</div>
                     <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)' }}>⚠ destructive</div>
                   </button>
-                  <button onClick={() => setMode('merge')} style={cardBtn(mode === 'merge')}>
-                    <div className="pl-display" style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: mode === 'merge' ? 'var(--accent)' : 'var(--fg)' }}>{t('addRows')}</div>
+                  <button onClick={() => setMode('merge')} style={cardBtn(effMode === 'merge')}>
+                    <div className="pl-display" style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: effMode === 'merge' ? 'var(--accent)' : 'var(--fg)' }}>{t('addRows')}</div>
                     <div className="pl-fg-2" style={{ fontSize: 12, lineHeight: 1.55, marginBottom: 10 }}>{t('addRowsDesc')}</div>
                     <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--good)' }}>✓ {currentRows.length + parsed.rows.length} products</div>
                   </button>
                 </div>
               )}
-              {mode === 'merge' && hasExisting && (
+              {effMode === 'merge' && hasExisting && (
                 <div style={{ marginTop: 18, padding: 18, background: 'var(--bg-2)', border: '1px solid var(--rule)' }}>
                   <div className="pl-mono pl-caps" style={{ fontSize: 10, marginBottom: 12, color: 'var(--fg-3)' }}>Column matching</div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
@@ -314,8 +309,14 @@ function ImportDialog({ csvText, fileName, onClose }) {
           {!isLast ? (
             <button onClick={() => setStep(step + 1)} className="pl-mono pl-caps" style={{ fontSize: 11, padding: '10px 18px', background: 'var(--accent)', color: 'var(--bg)', border: 0, fontWeight: 600, cursor: 'pointer' }}>Continue →</button>
           ) : (
-            <button onClick={handleImport} className="pl-mono pl-caps" style={{ fontSize: 11, padding: '10px 18px', background: 'var(--accent)', color: 'var(--bg)', border: 0, fontWeight: 600, cursor: 'pointer' }}>
-              {mode === 'replace' ? t('replaceAndImport') : t('importNRows', parsed.rows.length)}
+            <button
+              data-reimport-apply={effMode === 'update' ? '' : undefined}
+              onClick={handleImport}
+              disabled={effMode === 'update' && !selectionCount(reDiff, effSel)}
+              className="pl-mono pl-caps"
+              style={{ fontSize: 11, padding: '10px 18px', background: 'var(--accent)', color: 'var(--bg)', border: 0, fontWeight: 600, cursor: 'pointer', opacity: effMode === 'update' && !selectionCount(reDiff, effSel) ? 0.5 : 1 }}
+            >
+              {effMode === 'update' ? reimportButtonLabel(t, reDiff, effSel) : effMode === 'replace' ? t('replaceAndImport') : t('importNRows', parsed.rows.length)}
             </button>
           )}
         </div>

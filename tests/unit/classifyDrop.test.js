@@ -105,6 +105,16 @@ describe('ingestReceipt — kvittot får aldrig överdriva', () => {
   // designen" skrevs så fort rader fanns, även när stil-benet föll. Mätt i
   // /demo/catalog 2026-08-25 — undo-knappen saknades, för det fanns inget att
   // ångra, men kvittot påstod motsatsen.
+  it('"Lägg till" säger nya OCH uppdaterade, aldrig "importerade" allt', () => {
+    for (const kind of ['replaceTable', 'ingestProducts']) {
+      const r = ingestReceipt({ kind, rows: 24, columns: 5, mode: 'append', appended: 3, updated: 9 });
+      expect(r).toEqual({ key: 'ingestDoneMerged', args: [3, 9] });
+    }
+    for (const lang of ['en', 'sv']) expect(T[lang].ingestDoneMerged).toBeTruthy();
+    // Med tillämpad design är det design-kvittot som gäller.
+    expect(ingestReceipt({ kind: 'ingestBoth', rows: 24, mode: 'append', appended: 3, updated: 9, designApplied: true }).key).toBe('ingestDoneBoth');
+  });
+
   it('båda-intent utan tillämpad design nämner INTE stilen', () => {
     const r = ingestReceipt({ kind: 'ingestBoth', rows: 24, total: 50, host: 'allbirds.com', designApplied: false });
     expect(r.key).toBe('ingestDoneProductsPartial');

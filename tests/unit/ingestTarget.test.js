@@ -88,6 +88,27 @@ describe('appendRows — Lägg till förstör ingenting', () => {
     expect(new Set(ids).size).toBe(2);
   });
 
+  it('samma sortiment igen: uppdaterar i stället för att dubblera, och egna kolumner står kvar', () => {
+    store.getState().importData([H('SKU'), H('Name'), H('Price'), H('Wholesale')], [
+      { id: 'r1', cells: ['A1', 'Shirt', '100', '45'] },
+      { id: 'r2', cells: ['A2', 'Pants', '200', '90'] },
+    ]);
+    const res = store.getState().appendRows([H('SKU'), H('Name'), H('Price')], [
+      { id: 'x', cells: ['A1', 'Shirt', '110'] },
+      { id: 'y', cells: ['A2', 'Pants', '200'] },
+      { id: 'z', cells: ['A3', 'Jacket', '300'] },
+    ]);
+    const { rows } = store.getState();
+    expect(res).toMatchObject({ added: 1, updated: 1 });
+    expect(rows).toHaveLength(3);
+    expect(rows[0].cells).toEqual(['A1', 'Shirt', '110', '45']);
+    expect(rows[2].cells).toEqual(['A3', 'Jacket', '300', '']);
+    // Hela inläsningen är ETT ångra-steg.
+    expect(store.getState().undo()).toBe(true);
+    expect(store.getState().rows).toHaveLength(2);
+    expect(store.getState().rows[0].cells[2]).toBe('100');
+  });
+
   it('en tom tabell beter sig som en vanlig import', () => {
     // Storen startar med ett standard-seed, så tomheten måste sättas explicit.
     store.getState().importData([], []);

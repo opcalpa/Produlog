@@ -591,6 +591,7 @@ async function pullProductsFromUrl(url, source = 'ingest', mode = INGEST_MODES.R
   // (onboarding, tom tabell, gäst med eget varumärke) menar just det.
   let appended = null;
   if (mode === INGEST_MODES.APPEND) {
+    // Uppdaterar kända produkter (artikelnummer) i stället för att dubblera.
     appended = useTableStore.getState().appendRows(table.headers, table.rows);
   } else {
     // Ny butik ersätter: förra butikens orörda logga och omslag släpps först.
@@ -613,6 +614,7 @@ async function pullProductsFromUrl(url, source = 'ingest', mode = INGEST_MODES.R
     platform: table.platform,
     mode,
     appended: appended?.added ?? null,
+    updated: appended?.updated ?? null,
     // `total` = vad butiken HAR, `rows` = vad vi tog. Utan skillnaden läser en
     // 24-raders katalog som att resten av sortimentet tappats bort.
     total: table.total,
@@ -633,8 +635,13 @@ async function pullProductsFromUrl(url, source = 'ingest', mode = INGEST_MODES.R
  * Därför läser formuleringen `designApplied`, inte radantalet.
  */
 export function ingestReceipt(result) {
-  const { kind, rows, columns, total, host, count, added, matched, designApplied } = result;
+  const { kind, rows, columns, total, host, count, added, matched, designApplied, mode, appended, updated } = result;
   const partial = total > rows;
+  // "Lägg till" uppdaterar kända produkter och lägger till nya: kvittot säger
+  // båda talen, aldrig "importerade 24" när 21 av dem bara uppdaterades.
+  if (mode === 'append' && appended != null && (kind === 'replaceTable' || kind === 'ingestProducts' || (kind === 'ingestBoth' && !designApplied))) {
+    return { key: 'ingestDoneMerged', args: [appended || 0, updated || 0] };
+  }
   switch (kind) {
     case 'replaceTable': return { key: 'ingestDoneReplace', args: [rows, columns] };
     case 'addColumns': return added ? { key: 'ingestDoneColumns', args: [added, matched] } : { key: 'ingestDoneColumnsNone', args: [] };
@@ -760,6 +767,15 @@ export async function runIngestIntent(token, cls, payload = {}) {
         if (table.userError) return { userError: table.userError };
         if (table.error) return { error: table.error };
         if (token === 'replaceTable') {
+          // "Lägg till" i lägesvalet MÅSTE respekteras även för en släppt fil.
+          // Före 2026-11-16 ignorerades `mode` här, så valet "Lägg till bland
+          // mina produkter" ersatte tabellen ändå (kort
+          // `tbl-reimport-shows-the-difference`). Lägg till = uppdatera kända
+          // produkter, lägg till nya, rör aldrig hennes egna kolumner.
+          if (payload?.mode === INGEST_MODES.APPEND) {
+            const m = useTableStore.getState().mergeImport(table.headers, table.rows, null);
+            return { ok: true, kind: 'replaceTable', nav: 'data', rows: table.rows.length, columns: table.headers.length, mode: INGEST_MODES.APPEND, appended: m.added, updated: m.updated };
+          }
           useTableStore.getState().importData(table.headers, table.rows);
           return { ok: true, kind: 'replaceTable', nav: 'data', rows: table.rows.length, columns: table.headers.length };
         }
@@ -821,6 +837,7 @@ export async function runIngestIntent(token, cls, payload = {}) {
             rows: products.rows || 0, columns: products.columns || 0,
             platform: products.platform, total: products.total,
             host: products.host || hostOfUrl(url),
+            mode: products.mode, appended: products.appended ?? null, updated: products.updated ?? null,
             // Stilen gick inte att hämta ÄN — kvittot ska erbjuda vägen dit i
             // stället för att tiga om halva det hon bad om.
             designApplied, designNeedsLogin: designNeedsLogin && !designApplied,

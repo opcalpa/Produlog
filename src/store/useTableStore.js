@@ -15,6 +15,7 @@ import useUiPrefsStore from './useUiPrefsStore';
 import { categoryElementId } from '../lib/catalogOverrides';
 import { trackActivation, ACTIVATION } from '../lib/activation';
 import { SKU_PATTERNS } from '../utils/cardColumns';
+import { diffImport, applyDiff, defaultSelection } from '../lib/reimportDiff';
 
 // URL-as-citizen: when a URL lands in an image column, mirror it into the
 // library as a linked image (tagged with the row's SKU) so every image is a
@@ -924,45 +925,37 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
     } catch { /* never break an import over bookkeeping */ }
   },
 
-  // Additiv RAD-sammanslagning — "Lägg till" vid en butiksimport (kort
-  // `ingest-replace-add-new-for-members`). Tidigare fanns bara importData, som
-  // ERSÄTTER tabellen: en inloggad med 300 produkter som läste in en ny
-  // butiks-URL förlorade dem tyst. Här behålls befintliga rader och kolumner;
-  // inkommande kolumner matchas på NAMN (nya läggs till sist), och varje
-  // inkommande rad blir en ny rad med värdena på rätt plats.
+  // "Lägg till" vid en inläsning i en tabell som redan har produkter.
   //
-  // Detta är avsiktligt "lägg till allt", inte "slå ihop dubbletter": att
-  // gissa vilka rader som är samma produkt är ett eget beslut (SKU-matchning)
-  // och hör hemma i kolumndoktorn, inte i en importknapp.
-  // Returnerar { added, columnsAdded } för ett ärligt kvitto.
+  // Före 2026-11-16 lade den VARJE inkommande rad som ny rad, så samma butik
+  // inläst två gånger gav varje produkt två gånger (kort
+  // `tbl-reimport-shows-the-difference`). Nu matchas raderna på artikelnummer
+  // (annars unikt produktnamn): en känd produkt UPPDATERAS i de kolumner filen
+  // har, en okänd läggs till sist, och hennes egna kolumner rörs aldrig.
+  // Går inget att matcha (en annan butik) är det samma "lägg till allt" som förut.
+  // Förvalet tar aldrig bort något. Returnerar { added, updated, columnsAdded }.
   appendRows(incomingHeaders, incomingRows) {
+    return get().mergeImport(incomingHeaders, incomingRows, null);
+  },
+
+  // Samma sammanslagning med ett uttryckligt val ur granskningsrutan
+  // (`ReimportReview`). `selection` = { newRows, changedRowIds:Set, newColumns,
+  // removeMissing } eller null för förvalet. Skillnaden räknas om här mot
+  // tabellen som den är NU (rad-id:n är stabila, så valet håller). Ett
+  // persist = ett ångra-steg för hela inläsningen.
+  mergeImport(incomingHeaders, incomingRows, selection) {
     const { headers, rows } = get();
     if (!Array.isArray(incomingHeaders) || !Array.isArray(incomingRows) || !incomingRows.length) {
-      return { added: 0, columnsAdded: 0 };
+      return { added: 0, updated: 0, removed: 0, columnsAdded: 0 };
     }
-    if (!headers.length) { get().importData(incomingHeaders, incomingRows); return { added: incomingRows.length, columnsAdded: incomingHeaders.length }; }
-    const norm = (v) => String(v ?? '').trim().toLowerCase();
-    const newHeaders = [...headers];
-    // Inkommande kolumnindex → index i den sammanslagna tabellen.
-    const map = incomingHeaders.map((h) => {
-      const at = newHeaders.findIndex((e) => norm(e?.name) === norm(h?.name));
-      if (at >= 0) return at;
-      const { role: _role, variantOf: _v, groupOf: _g, id: _id, ...rest } = h || {};
-      newHeaders.push({ ...rest, id: genId(), name: rest.name || `Column ${newHeaders.length + 1}`, type: rest.type || 'text' });
-      return newHeaders.length - 1;
-    });
-    const width = newHeaders.length;
-    const padded = rows.map((r) => (r.cells.length === width
-      ? r
-      : { ...r, cells: [...r.cells, ...Array(width - r.cells.length).fill('')] }));
-    const appended = incomingRows.map((r) => {
-      const cells = Array(width).fill('');
-      map.forEach((to, from) => { cells[to] = String(r.cells?.[from] ?? ''); });
-      return { ...r, id: genId(), cells };
-    });
-    set({ headers: newHeaders, rows: [...padded, ...appended] });
+    if (!headers.length) { get().importData(incomingHeaders, incomingRows); return { added: incomingRows.length, updated: 0, removed: 0, columnsAdded: incomingHeaders.length }; }
+    const existing = { headers, rows };
+    const incoming = { headers: incomingHeaders, rows: incomingRows };
+    const diff = diffImport(existing, incoming);
+    const out = applyDiff(existing, incoming, diff, selection || defaultSelection(diff), genId);
+    set({ headers: out.headers, rows: out.rows });
     persist(get);
-    return { added: appended.length, columnsAdded: width - headers.length };
+    return { added: out.added, updated: out.updated, removed: out.removed, columnsAdded: out.columnsAdded };
   },
 
   // Additive column merge — brand-ingest "add as new columns" path. Joins the

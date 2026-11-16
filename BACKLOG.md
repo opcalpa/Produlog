@@ -104,6 +104,9 @@ tags: [table, ingest, import, data-safety, ui]
 created: 2026-11-14
 owner: produlog-e6 [7431d3]
 claimed: 2026-11-16 10:36
+
+### Läge 2026-11-16 (Opus, lokalt committat, ej pushat)
+Byggt: `src/lib/reimportDiff.js` (matchar på artikelnummer, annars unikt produktnamn; tomt i filen skriver aldrig över; kolumner filen saknar rörs aldrig), `useTableStore.mergeImport` (ett ångra-steg) och `appendRows` delegerar dit, så "Lägg till" uppdaterar i stället för att dubblera på ALLA vägar. Granskningsrutan `ReimportReview` i CSV-importen (steg 3) och i "Från butik / feed-adress"; "Andra val ▾" leder till ersätt/nytt varumärke. Kvittot säger "N nya, M uppdaterade". **Fel hittat och lagat på vägen:** en släppt fil med valet "Lägg till" ersatte ändå tabellen (`runIngestIntent` ignorerade `mode` för `replaceTable`). Ej gjort: en egen fråga om matchningskolumn när artikelnummer och unikt namn saknas (då visas dagens tre val), och "dina egna ändringar" som förval (tabellen vet inte vilka celler hon ändrat för hand). Test: 13 enhetstester + e2e `reimport-diff.spec.js`. Väntar: Calles prov på localhost:5003, sedan hela sviten och push.
 ---
 ## Läsa in en fil eller butik igen ska visa skillnaden och uppdatera, inte dubblera: nya · ändrade · nya kolumner · saknas i filen
 Rör: src/store/useTableStore.js src/lib/ingestTarget.js src/lib/applyStoreImport.js src/components/ingest/ src/components/table/ImportFromUrlDialog.jsx src/i18n/translations.js tests/

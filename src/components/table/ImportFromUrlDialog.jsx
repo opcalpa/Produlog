@@ -3,6 +3,8 @@ import ColumnReviewStep from '../onboarding/ColumnReviewStep';
 import { importProductsForReview, importErrorText, importErrorKey } from '../../lib/feedImport';
 import { applyStoreImport, stashPendingImport, brandNameForImport, isOtherShop } from '../../lib/applyStoreImport';
 import { needsTargetChoice, targetOptions, INGEST_MODES } from '../../lib/ingestTarget';
+import { diffImport, defaultSelection, selectionCount } from '../../lib/reimportDiff';
+import ReimportReview, { reimportButtonLabel } from '../ingest/ReimportReview';
 import { flushPendingSaves } from '../../lib/cloudStorage';
 import { seedEmptyWorkspace } from '../workspace/emptyWorkspaceSeed';
 import useTableStore from '../../store/useTableStore';
@@ -40,6 +42,9 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
   const [choice, setChoice] = useState(null);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [applying, setApplying] = useState(false);
+  // Samma sortiment igen: visa skillnaden i stället för att fråga var det ska
+  // landa (kort `tbl-reimport-shows-the-difference`). { finalHeaders, diff, sel }.
+  const [review, setReview] = useState(null);
 
   const fetchIt = async (override) => {
     // override är ALLTID en sträng när den ges (auto-hämtningen nedan). Vakten
@@ -114,10 +119,29 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
     const rowCount = (useTableStore.getState().rows || []).length;
     const isGuest = useWorkspaceStore.getState().isGuest;
     if (needsTargetChoice({ token: 'ingestProducts', rowCount, isGuest })) {
+      // Känner tabellen igen produkterna är det en uppdatering: visa vad som
+      // skiljer. Annars (en annan butik) gäller dagens tre val.
+      const { headers, rows } = useTableStore.getState();
+      const diff = diffImport({ headers, rows }, { headers: finalHeaders, rows: pending.rows });
+      if (diff.key && diff.matched > 0) {
+        setReview({ finalHeaders, diff, sel: defaultSelection(diff) });
+        return;
+      }
       setChoice({ finalHeaders });
       return;
     }
     await applyStoreImport({ finalHeaders, pending, mode: INGEST_MODES.REPLACE });
+    onClose?.();
+  };
+
+  const applyReview = async () => {
+    if (applying || !review) return;
+    setApplying(true);
+    try {
+      await applyStoreImport({ finalHeaders: review.finalHeaders, pending, mode: INGEST_MODES.APPEND, selection: review.sel });
+    } finally {
+      setApplying(false);
+    }
     onClose?.();
   };
 
@@ -179,13 +203,53 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
       <div
         className="w-full my-8 p-6"
         style={{
-          maxWidth: choice ? 520 : pending ? 896 : 520,
+          maxWidth: choice || review ? 560 : pending ? 896 : 520,
           background: 'var(--bg)',
           border: '1px solid var(--rule-2)',
           boxShadow: '0 40px 80px rgba(0,0,0,0.5)',
         }}
       >
-        {choice ? (
+        {review && !choice ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="pl-display" style={{ fontSize: 18, fontWeight: 700, color: 'var(--fg)' }}>
+              {t('reimportTitle')}
+            </div>
+            <ReimportReview diff={review.diff} selection={review.sel} onChange={(sel) => setReview((r) => ({ ...r, sel }))} />
+            {error && (
+              <div style={{ fontSize: 13, color: 'var(--warn, #d9a441)', lineHeight: 1.5 }}>{error}</div>
+            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
+              <button
+                data-reimport-other
+                onClick={() => setChoice({ finalHeaders: review.finalHeaders })}
+                disabled={applying}
+                style={{ background: 'transparent', border: 0, color: 'var(--fg-3)', fontSize: 13, cursor: 'pointer', padding: 0, marginRight: 'auto' }}
+              >
+                {t('reimportOther')} ▾
+              </button>
+              <button
+                onClick={onClose}
+                disabled={applying}
+                style={{ height: 34, padding: '0 16px', fontSize: 13, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}
+              >
+                {t('cancel')}
+              </button>
+              <button
+                data-reimport-apply
+                onClick={applyReview}
+                disabled={applying || !selectionCount(review.diff, review.sel)}
+                style={{
+                  height: 34, padding: '0 16px', fontSize: 13, fontWeight: 600,
+                  cursor: applying ? 'wait' : 'pointer',
+                  background: 'var(--accent)', color: 'var(--accent-fg, #0b0b0c)', border: 'none',
+                  opacity: applying || !selectionCount(review.diff, review.sel) ? 0.5 : 1,
+                }}
+              >
+                {reimportButtonLabel(t, review.diff, review.sel)}
+              </button>
+            </div>
+          </div>
+        ) : choice ? (
           <div data-ingest-target style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="pl-display" style={{ fontSize: 18, fontWeight: 700, color: 'var(--fg)', marginBottom: 4 }}>
               {t('ingestModeQuestion', (useTableStore.getState().rows || []).length)}
@@ -222,6 +286,7 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
             )}
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
               <button
+                // Kom vi hit från granskningsrutan går Avbryt tillbaka dit.
                 onClick={() => { setChoice(null); setConfirmReplace(false); }}
                 disabled={applying}
                 style={{ height: 34, padding: '0 16px', fontSize: 13, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}
