@@ -193,6 +193,79 @@ Inget tas bort: de tre systemens regler och mätning står kvar, de turas om på
 **CTO:** gör Kaisa till den enda avsändaren av råd, vilket är riktningen "agent bygger, människa regisserar", utan att gömma fakta i en chatt.
 
 ---
+id: kaisa-knows-the-app-today
+status: todo
+priority: P2
+tags: [kaisa, agent, custom, catalog, eval, reflektion]
+created: 2026-11-16
+
+### Läge 2026-11-16 (Fable)
+Dömt: `specs/kaisa-roll-2026-11-16.md`. Tre roller i ordning: peka rätt (`kaisa-knowledge-from-registry`), göra varianten (`kaisa-variant-for-a-customer`), bygga serien i studion (`kaisa-custom-batch-per-club`, väntar på Gustav). Det här mätkortet stängs när det första är live.
+---
+## Kaisa vet inget om det som byggts sedan augusti: katalogens nya kontroller, kapitel, säljsidan och custom-studion
+
+**Calle 2026-11-16:** "är Kaisa tränad efter hur katalogsidan justerats på senaste tiden? Och har hon bra koll och kan assistera på Custom products?"
+**Mätt 2026-11-16 (Opus, kod):**
+- LLM-routerns prompt (`supabase/functions/agent-route/prompt.js`) är **v10 från 2026-07-10**. Regelroutern (`commandRules.js`), `applyProposals` och `agentContext` ändrades senast **2026-08-24**. Sedan dess: **225 commits** i katalog- och custom-koden.
+- Hon kan göra **11 saker** (byt mall, stiljustering, ändra/lägg till/dölj produkt, byt kolumnnamn, gruppera, exportera, visa var, svara, okänt). Stiljusteringen får röra **17** documentStyles-nycklar; mallmätningen 28 aug räknade 63.
+- Hon kan peka på **7** ställen i appen (CSV-menyn, verktyg, + rad, bilder, mall, varumärke, export). Inget om kapitel, sidor, omslag, Format/textstorlek, Mallens/Varumärkets, Dela/säljsidan, Custom-linjen, editioner/valuta, linesheet.
+- **Custom-studion: noll.** 0 träffar på custom/studio/skiss i prompten, regelroutern, proaktiva tipsen och hjälptexterna. Det enda hon vet är att flytta sin knapp så den inte täcker studions panel.
+- Kontexten hon får: kolumner, max 60 produktnamn, documentStyles, mallar. Inte kapitel, sidor, katalogfilter, kunder eller skisser.
+**Följd för användaren:** frågar man Kaisa om något nytt svarar hon "okänt", pekar på fel ställe (Mall i stället för Format), eller föreslår en äldre väg. Hennes självbeskrivning (regel 10) räknar upp förmågorna från juli.
+**Att döma (omdömesmodellen):** vad Kaisa ska vara i custom-studion (hjälpa rita delar? föreslå färger per klubb? bara peka?) och vilka av de nya kontrollerna hon ska kunna STYRA kontra bara PEKA på. Förslag att pröva: (1) hjälpdelen först och billigast: fler `show_me`-mål och FAQ-svar för de nya ytorna, så hon aldrig pekar fel; (2) ett eget eval-set per yta (`evals/agent-route`) före varje promptändring (prompt.js regel: ingen promptändring utan grön eval); (3) handlingar i studion först när en kund bett om det (traction-domen).
+**End user:** när hon frågar Kaisa om något hon ser i appen i dag får hon ett svar som stämmer med det hon ser.
+---
+id: kaisa-knowledge-from-registry
+status: todo
+priority: P2
+tags: [kaisa, agent, eval, plg, custom, catalog]
+created: 2026-11-16
+---
+## Kaisa pekar rätt på varje sida: det hon vet läses ur samma register som ytan, och ett test faller när de glider isär
+
+**Dom:** `specs/kaisa-roll-2026-11-16.md`, roll 1. **Mätt:** prompten v10 från 10 juli, 7 handskrivna ställen att peka på, 0 om custom-studion, 225 commits i katalog/custom sedan regelroutern senast rördes.
+**Fix (hypotes, mät först):**
+1. Ett register över ställen: utöka `tourTargets.js` (eller `capabilities.js`, välj den som redan bär ankare) med id, sida, vad kontrollen GÖR i en mening per språk, och `data-tour`-ankaret. Fyll på för det som byggts sedan augusti. Minst: Format/textstorlek, Mallens/Varumärkets, kapitel och Gruppera efter, sidlisten, omslag, Produkter (välj bort), Dela/länk/PDF, katalogväljaren och Custom-linjen, Bilder › Produkter, Varumärke › Hämta från sajten, och i studion: verktygsraden, Ytor, Kunden från klubbsajt, AI-bild, Dela (säljsidan), Till katalogen, skissmenyn.
+2. `agentContext` skickar `route` (tabell/katalog/bilder/varumärke/studio) och `targets` = registrets poster för den sidan plus de globala. `prompt.js`: listan i `show_me` tas ur prompten och ersätts med "targets i kontexten är hela listan"; `TOUR_TARGETS`-vakten i `normalizeProposals` läser kontextens lista. Regel 10 (vad hon kan) räknar upp ur registret. `PROMPT_VERSION` → v11.
+3. Regelroutern (`matchHelpTopic`, `helperContent.js`) läser samma register, så regel- och AI-vägen inte kan svara olika.
+4. Eval före deploy (prompt.js: ingen promptändring utan grön eval): utöka `evals/agent-route/golden.json` med minst 20 frågor om de nya ytorna, varav 6 i studion ("hur byter jag klubb?", "var delar jag skissen?", "kan du rita åt mig?" → ärligt nej + pekar på verktygen).
+5. Grinden: ett e2e-test som går igenom registret och kräver att varje ankare finns i DOM:en på sin sida; `.claude/skills/plg/SKILL.md` får frågan "vad svarar Kaisa när någon frågar efter det här?" (en registerrad).
+**Done:** eval grön på v11; ankartestet grönt; fråga Kaisa på varje sida "vad kan jag göra här?" och få den sidans saker. Edge-funktionen deployas (läs prod-läget med supabase-MCP:n först).
+**End user:** frågar hon Kaisa om något hon ser på skärmen får hon rätt ställe utpekat, även i studion.
+**CTO:** stänger glappet en gång för alla i stället för att skriva om prompten var tredje månad.
+
+---
+id: kaisa-variant-for-a-customer
+status: todo
+priority: P2
+tags: [kaisa, agent, catalog, landing]
+created: 2026-11-16
+---
+## Kaisa gör varianten på en mening: byt valuta, lägg till storlekar, välj produkter för en kund, ge mig en länk
+
+**Dom:** `specs/kaisa-roll-2026-11-16.md`, roll 2. Samma fyra ändringar som startsidan lovar på sekunder (`landing-says-what-it-is`): löftet, mätningen och Kaisas förmågor är EN lista.
+**Beror på:** startsidans mätning av klick och sekunder för de fyra ändringarna i editorn (visar vilka som redan är snabba för hand och vilken store-action var och en går genom), och `kaisa-knowledge-from-registry`.
+**Mät före bygge:** `agent_events` senaste 30 dagarna: hur många frågor Kaisa fått av andra än Calle. Är talet noll byggs bara det som mätningen ovan visar är långsamt för hand.
+**Fix (hypotes):** fyra handlingar, var och en genom en befintlig publik store-action, som förslag med Ångra: `set_currency` (prisvisning/edition), `toggle_card_field` (visa en kolumn på korten, t.ex. storlek), `set_product_filter` (urval per kategori, kollektion eller namn), `duplicate_catalog` (ny katalog med kundens namn). En mening får ge flera förslag i följd ("EUR-version för Pine Hollow utan kepsarna" = duplicera + valuta + filter). Regelroutern först (0 credits), AI-routern för fri text. Eval-fall per handling.
+**Done:** meningen ovan ger en ny katalog på under tio sekunder från Enter, med ett Ångra som tar tillbaka allt.
+**End user:** hon säger vilken kund katalogen är till och vad som ska skilja, och får den utan att leta i menyer.
+
+---
+id: kaisa-custom-batch-per-club
+status: todo
+priority: P3
+tags: [kaisa, agent, custom, goatlane, parked]
+created: 2026-11-16
+---
+## Kaisa bygger serien i studion: skisser för en lista klubbar, uppställda att godkänna (väntar på Gustav)
+
+**Dom:** `specs/kaisa-roll-2026-11-16.md`, roll 3. I studion ritar handen; Kaisa tar upprepningen. Mätt behov: Goatlanes cirka 100 däck efter mässan i januari, flaskhals = logga + klubbfärg (`anvandarfeedback-gustav-goatlane-2026-09-11.md`).
+**Parkerat tills:** Gustav har sagt att studion räcker för däcken, och `custom-default-design-per-product` är byggt (utan standarddesign finns inget att upprepa).
+**Skiss:** "gör skisser för de här klubbarna" + lista (namn eller adresser, eller en kolumn i en fil). Per klubb: samma hämtning som "Kunden från klubbsajt" gör i dag (logga, färger), lagt på produktens standarddesign via de rena funktionerna i `lib/customizer/` (`club.js` `swapLogo`, `kitColours.js`), sparat som utkast (`saveDraft`). Resultatet visas som en rad miniatyrer: godkänn, öppna i studion, kasta. Ingen AI-bild i serien (kostnad per bild); den körs per skiss när människan valt.
+**Mät först:** hur många av tio riktiga klubbsajter som ger användbar logga och färg utan handpåläggning. Under sju av tio: laga hämtningen före serien.
+**End user (Fabian):** han klistrar in mässans klubblista och får ett utkast per klubb att gå igenom, i stället för att börja varje skiss från noll.
+
+---
 id: try-link-redirect-not-shareable
 status: todo
 priority: P1
