@@ -26,6 +26,12 @@ import useGenerationStore from '../../store/useGenerationStore';
 import useGuestModal from '../../store/useGuestModal';
 import { getHelperFaq } from '../layout/helperContent';
 import { routeForTarget } from '../layout/tourTargets';
+import useImageStore from '../../store/useImageStore';
+import useProfileStore from '../../store/useProfileStore';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { listGaps } from '../../lib/catalogGaps';
+import { namesPhrase } from '../../lib/tableHealth';
+import { requestTableHealthFilter } from '../../lib/tableFocus';
 
 // Assistenten (arbetsnamn) — Fas 0 av agent-chatten. En chatt-tråd där fri
 // text går capture-först till den deterministiska routern (commandRules, 0
@@ -387,6 +393,41 @@ export default function AssistantWidget() {
 
   // show_me: navigera till målets yta + ringa in kontrollen (samma mönster
   // som FAQ-chipsen i FeedbackButton).
+  // "Vad saknas?" (kort `tbl-one-help-slot-kaisa`): listan med namn, bara när
+  // någon ber om den. Luckorna syns redan i cellerna; det här är överblicken.
+  function postGaps() {
+    const { headers, rows } = useTableStore.getState();
+    const { folders } = useImageStore.getState();
+    const { brandName, companyName } = useProfileStore.getState();
+    const { documentStyles, specialPages } = useCatalogPageStore.getState();
+    const gaps = listGaps({ headers, rows, folders, brandName, companyName, documentStyles, specialPages });
+    addMessage({ role: 'user', text: t('gapChip') });
+    addMessage({ role: 'assistant', text: t(gaps.length ? 'gapIntro' : 'gapNone'), gaps });
+  }
+
+  function gapText(g) {
+    const who = namesPhrase(g.names || [], { and: t('gapAnd'), more: (n) => t('gapMore', n) });
+    switch (g.id) {
+      case 'missingName': return t('gapMissingName', who);
+      case 'missingPrice': return t('gapMissingPrice', who);
+      case 'missingImage': return t('gapMissingImage', who);
+      case 'longDescription': return t('gapLongDescription', who);
+      case 'noPhotos': return t('readinessGapPhotosNone');
+      case 'cover': return t('readinessGapCover');
+      case 'brand': return t('readinessGapBrand');
+      default: return '';
+    }
+  }
+
+  function runGap(g) {
+    const base = location.pathname.startsWith('/demo') ? '/demo' : '';
+    if (g.action.kind === 'ask') { send(t('assistantPresetShortenCmd')); return; }
+    if (g.action.kind === 'nav') { navigate(base + g.action.to); return; }
+    // Visa i tabellen: filtrera till raderna (samma filter som tabellen har).
+    requestTableHealthFilter(g.action.id);
+    if (location.pathname !== (base || '/')) navigate(base || '/');
+  }
+
   function doShowMe(target, label) {
     const route = routeForTarget(target, isDemo);
     if (route && route !== location.pathname) navigate(route);
@@ -889,11 +930,13 @@ export default function AssistantWidget() {
     ['assistantPresetExtract', 'assistantPresetExtractCmd'],
   ];
   let showPresets = false;
+  let showGapChip = false;
   if (open) {
     try {
       const { headers, rows } = useTableStore.getState();
       const di = descriptionColumnIndex(headers);
       showPresets = di >= 0 && rows.some((r) => !r.hidden && String(r.cells?.[di] ?? '').trim());
+      showGapChip = rows.some((r) => !r.hidden && (r.cells || []).some((c) => String(c ?? '').trim()));
     } catch { /* table store unavailable — chips stay hidden */ }
   }
 
@@ -996,6 +1039,23 @@ export default function AssistantWidget() {
                 {m.read && (
                   <div style={{ marginTop: 6, maxWidth: '96%' }}>
                     <InterpretationPanel read={m.read} host={m.host} compact />
+                  </div>
+                )}
+                {/* "Vad saknas?": en rad per lucka, med namn och en knapp. */}
+                {m.gaps?.length > 0 && (
+                  <div data-kaisa-gaps style={{ marginTop: 6, maxWidth: '96%', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {m.gaps.map((g) => (
+                      <div key={g.id} data-kaisa-gap={g.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, lineHeight: 1.4, padding: '6px 9px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)' }}>
+                        <span style={{ flex: 1, color: 'var(--fg)' }}>{gapText(g)}</span>
+                        <button
+                          onClick={() => runGap(g)}
+                          className="pl-mono"
+                          style={{ flexShrink: 0, fontSize: 10, padding: '3px 8px', border: '1px solid var(--accent)', color: 'var(--accent)', background: 'transparent', cursor: 'pointer' }}
+                        >
+                          {t(g.action.kind === 'ask' ? 'gapShorten' : g.action.kind === 'nav' ? 'gapOpen' : 'gapShow')}
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
                 {/* show_me-chip under ett hjälpsvar */}
@@ -1247,9 +1307,20 @@ export default function AssistantWidget() {
           </div>
 
           {/* Preset-chips: batch-transform-genvägar (skickar kanoniska kommandon) */}
-          {showPresets && (
+          {(showPresets || showGapChip) && (
             <div style={{ display: 'flex', gap: 5, padding: '7px 13px 0', overflowX: 'auto', scrollbarWidth: 'none', flexShrink: 0, borderTop: '1px solid var(--rule-2)' }}>
-              {TRANSFORM_PRESETS.map(([labelKey, cmdKey]) => (
+              {showGapChip && (
+                <button
+                  data-kaisa-gap-chip
+                  className="pl-mono pl-caps"
+                  disabled={busy}
+                  onClick={postGaps}
+                  style={{ ...mono9, flexShrink: 0, padding: '3px 8px', background: 'transparent', color: 'var(--accent)', border: '1px solid var(--accent)', borderRadius: 10, cursor: 'pointer' }}
+                >
+                  ✦ {t('gapChip')}
+                </button>
+              )}
+              {showPresets && TRANSFORM_PRESETS.map(([labelKey, cmdKey]) => (
                 <button
                   key={labelKey}
                   className="pl-mono pl-caps"
@@ -1264,7 +1335,7 @@ export default function AssistantWidget() {
           )}
 
           {/* Input */}
-          <div style={{ display: 'flex', gap: 7, padding: '9px 13px', borderTop: showPresets ? 0 : '1px solid var(--rule-2)' }}>
+          <div style={{ display: 'flex', gap: 7, padding: '9px 13px', borderTop: (showPresets || showGapChip) ? 0 : '1px solid var(--rule-2)' }}>
             <input
               ref={fileInputRef}
               type="file"

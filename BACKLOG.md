@@ -149,6 +149,9 @@ status: todo
 priority: P2
 tags: [table, ui, copy, kaisa, readiness]
 created: 2026-11-16
+
+### Läge 2026-11-16
+Namngivningen är byggd i Kaisas lista (`tbl-one-help-slot-kaisa`): `rowNames` + `namesPhrase`. Rutan som räknade utan namn är borttagen. Kvar: ReadinessGauge i katalogen räknar fortfarande utan namn.
 ---
 ## En hjälprad som räknar ska namnge: "Astrid Tablecloth saknar foto", och Fix går till just den raden
 
@@ -164,12 +167,18 @@ created: 2026-11-16
 
 ---
 id: tbl-one-help-slot-kaisa
-status: todo
+status: doing
 priority: P2
 tags: [table, ui, kaisa, wow, reflektion]
 created: 2026-11-16
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-16 12:00
+
+### Läge 2026-11-16 (Opus, lokalt committat, ej pushat). Calle justerade domen: inget märke med siffra, ingen rad i Kaisas röst; "Kaisa hjälper bara ifall den önskas".
+Byggt: rutan "What's left for your catalog" (`ActivationChecklist`) borttagen; hälsoraden (`TableHealthStrip`) syns bara medan ett luckfilter är på ("2 utan pris · Visa alla rader"). Luckan syns i cellen: tomt namn/pris = "namn saknas"/"pris saknas" (bildcellen hade redan streckad + ). Kaisa: chippet "✦ Vad saknas?" listar luckorna med NAMN ("Beta och Gamma saknar pris") och en knapp per rad: Visa i tabellen (filtrerar), Korta dem (skickar kommandot, bekräfta-först), Öppna (varumärke/omslag). Ren logik: `lib/catalogGaps.js`, `tableHealth` ger `rowIds` + `missingName`, `rowNames`, `namesPhrase`; bildhjälparna utbrutna till `lib/libraryImages.js`. Tappat: aktiveringsmätningen `CHECKLIST_STEP` (fyrades av den borttagna rutan). Väntar: Calles prov på localhost:5003.
 ---
 ## EN hjälprad ovanför tabellen, i Kaisas röst; resten bakom hennes knapp. Luckan syns dessutom i cellen den gäller
+Rör: src/components/table/ src/components/onboarding/ActivationChecklist.jsx src/lib/readinessCore.js src/lib/firstViewRules.js src/components/assistant/ src/agent/commandRules.js src/i18n/translations.js tests/
 
 **Calle 2026-11-16:** "ska dessa tips ges sådär, eller via Kaisa, ifall vi vill premiera Kaisa som en bredare agent som kan många olika saker?"
 **Mätt 2026-11-16 (Fable, kod + Calles skärmbild):** tre hjälpsystem staplas ovanför tabellen (`TablePage.jsx:752-757` + hälsoraden): `ActivationChecklist` ("What's left for your catalog" + Fix), `TableHealthStrip` ("Let Kaisa shorten them") och `TryThisCard`. Kaisa själv är en fjärde yta (knappen nere till höger). På skärmbilden tar två av dem cirka 200 px före första tabellraden. Huset har redan regeln, bara inte tillämpad över systemen: `capabilities.js` "Only ONE card is ever visible".

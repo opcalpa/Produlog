@@ -17,15 +17,19 @@ const LABEL = {
   longDescription: (t, n) => (n === 1 ? t('healthLongDescriptionOne') : t('healthLongDescription', n)),
 };
 
-export default function TableHealthStrip({ items, activeId, onFilter, onClear, onKaisa, onShown }) {
+export default function TableHealthStrip({ items: allItems, activeId, onFilter, onClear, onKaisa, onShown }) {
   const t = useT();
   const navigate = useNavigate();
   const shownRef = useRef(false);
   useEffect(() => {
-    if (items.length && !shownRef.current) { shownRef.current = true; onShown?.(items); }
-  }, [items, onShown]);
+    if (allItems?.length && !shownRef.current) { shownRef.current = true; onShown?.(allItems); }
+  }, [allItems, onShown]);
 
-  if (!items.length && !activeId) return null;
+  // Raden står bara medan ett filter är på (Calle 2026-11-16: hjälpen bor i
+  // cellerna och hos Kaisa, inte i en ruta ovanför tabellen). Då säger den vad
+  // som visas och hur man kommer tillbaka, inget mer.
+  if (!activeId) return null;
+  const items = (allItems || []).filter((x) => x.id === activeId);
   const long = items.find((x) => x.id === 'longDescription');
 
   return (

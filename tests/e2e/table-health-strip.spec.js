@@ -1,12 +1,11 @@
 import { test, expect } from './fixtures';
 
-// Kort `tbl-health-strip` (2026-11-01): raden ovanför tabellen säger vad som
-// fattas, varje del filtrerar, och "Låt Kaisa korta dem" öppnar Kaisa med
-// frågan förifylld (inte skickad).
+// Kort `tbl-health-strip` (2026-11-01), omgjort i `tbl-one-help-slot-kaisa`
+// (2026-11-16): hjälpen bor i cellerna och hos Kaisa, inte i en ruta.
 
 const LONG = 'Handsydd i tvättat linne från Litauen. '.repeat(10);
 
-test('hälsoraden räknar, filtrerar och lämnar över till Kaisa', async ({ page }) => {
+test('luckan syns i cellen, Kaisa listar med namn och filtrerar tabellen', async ({ page }) => {
   await page.goto('/demo');
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.locator('tbody tr').first()).toBeVisible({ timeout: 20_000 });
@@ -29,23 +28,29 @@ test('hälsoraden räknar, filtrerar och lämnar över till Kaisa', async ({ pag
     );
   }, LONG);
 
-  const strip = page.locator('[data-table-health]');
-  await expect(strip).toBeVisible();
-  await expect(strip.locator('[data-health-item="missingPrice"]')).toHaveText(/^2 (saknar pris|without a price)$/);
-  await expect(strip.locator('[data-health-item="longDescription"]')).toHaveText(/^2 /);
-  await expect(strip.locator('[data-health-item="missingImage"]')).toHaveCount(0);
+  // Calle 2026-11-16: ingen ruta ovanför tabellen. Luckan syns i cellen, och
+  // listan med namn kommer från Kaisa när man frågar ("Vad saknas?").
+  await expect(page.locator('[data-table-health]')).toHaveCount(0);
+  await expect(page.locator('[data-gap-list]')).toHaveCount(0);
+  await expect(page.locator('tbody tr').filter({ hasText: 'Beta' }).locator('[data-cell-missing]')).toHaveCount(1);
 
-  // Klick = bara de raderna.
-  await strip.locator('[data-health-item="missingPrice"]').click();
+  // Kakrutan ligger över Kaisas knapp i nederkanten.
+  const decline = page.getByRole('button', { name: /^(Decline|Avböj)$/ });
+  if (await decline.isVisible().catch(() => false)) await decline.click();
+  await page.locator('[data-tour="assistant"]').click();
+  await page.locator('[data-kaisa-gap-chip]').click();
+  const price = page.locator('[data-kaisa-gap="missingPrice"]');
+  await expect(price).toContainText(/Beta (och|and) Gamma/);
+  await expect(page.locator('[data-kaisa-gap="longDescription"]')).toBeVisible();
+  await expect(page.locator('[data-kaisa-gap="missingImage"]')).toHaveCount(0);
+
+  // "Visa i tabellen" = bara de raderna, och en rad som säger hur man kommer tillbaka.
+  await price.getByRole('button').click();
   await expect(page.locator('tbody tr').filter({ hasText: 'Alfa' })).toHaveCount(0);
   await expect(page.locator('tbody tr').filter({ hasText: 'Beta' })).toHaveCount(1);
+  const strip = page.locator('[data-table-health]');
+  await expect(strip).toBeVisible();
   await strip.getByRole('button', { name: /^(Visa alla rader|Show all rows)$/ }).click();
   await expect(page.locator('tbody tr').filter({ hasText: 'Alfa' })).toHaveCount(1);
-
-  // Kaisa öppnas med frågan förifylld, inget skickas.
-  await strip.locator('[data-health-kaisa]').click();
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('input, textarea')].map((el) => el.value).join('|')), { timeout: 10_000 })
-    .toMatch(/korta ner alla beskrivningar|shorten all descriptions/);
-  // Förifylld, inte skickad: tabellen är orörd.
-  await expect(page.locator('tbody tr').filter({ hasText: 'Beta' })).toContainText('Handsydd');
+  await expect(strip).toHaveCount(0);
 });

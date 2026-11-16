@@ -11,6 +11,7 @@ import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { useT } from '../../i18n/useI18n';
 import { formatCellValue, isNumericType, parseDate } from '../../utils/formatCell';
 import { effectiveColumnColor } from '../../utils/langVariants';
+import { isPriceHeader, nameColumnIndex } from '../../utils/cardColumns';
 
 // Keep only what a numeric column accepts while typing (digits, separators,
 // sign) so letters never land in a Number/Amount cell.
@@ -206,6 +207,8 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
     </>
   );
 
+  const nameIdx = nameColumnIndex(headers);
+  const rowHasData = (row.cells || []).some((c) => String(c ?? '').trim());
   return (
     <tr
       ref={rowRef}
@@ -264,6 +267,12 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
         const isActiveCell = activeCell && activeCell.rowId === row.id && activeCell.colIndex === ci;
         const isCellSelected = selectedCells?.has(`${row.id}:${ci}`);
         const isDupSku = ci === skuColumnIndex && !!duplicateSkus?.has(String(row.cells[ci] ?? '').trim());
+        // Luckan syns där den finns (Calle 2026-11-16: "hjälpindikatorer på
+        // ställena", ingen ruta ovanför tabellen). Bara namn och pris, och bara
+        // på en rad som har något i sig, så en ny tom rad inte ropar.
+        const isMissing = !String(row.cells[ci] ?? '').trim()
+          && rowHasData
+          && (ci === nameIdx || isPriceHeader(header));
         const isColSelected = selectedColumns?.has(ci);
         return (
           <td
@@ -358,7 +367,9 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
                   title={isDupSku ? t('duplicateSkuWarn') : (clamped && String(row.cells[ci] ?? '').length > 90 ? String(row.cells[ci]) : undefined)}
                 >
                   {isDupSku && <span className="mr-1">⚠</span>}
-                  {formatCellValue(row.cells[ci] ?? '', header)}
+                  {isMissing
+                    ? <span data-cell-missing style={{ color: 'var(--warn, #b45309)', opacity: 0.75, fontSize: '0.85em' }}>{isPriceHeader(header) ? t('cellMissingPrice') : t('cellMissingName')}</span>
+                    : formatCellValue(row.cells[ci] ?? '', header)}
                 </span>
                 {/* Hover edit pencil — only in locked mode, where it's the
                     explicit entry to editing. Unlocked types directly into

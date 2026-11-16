@@ -13,30 +13,11 @@ import { parseNumeric, parseDate, isNumericType } from '../../utils/formatCell';
 import { buildColumnGroups } from '../../utils/langVariants';
 import { tableHealth, rowMissingImage, mainImageColumnIndex, FILTER_EMPTY, FILTER_LONG, FILTER_MISSING_IMAGE, LONG_DESCRIPTION_CHARS } from '../../lib/tableHealth';
 import TableHealthStrip from './TableHealthStrip';
+import { collectAllFolders, collectAllImagesFlat, imagesForColumn } from '../../lib/libraryImages';
+import { takeTableHealthFilter, TABLE_HEALTH_FILTER_EVENT } from '../../lib/tableFocus';
 import { trackActivation, FUNNEL } from '../../lib/activation';
 import { CATEGORY_ROLES, categoryLevelLabel, levelOfRole } from '../../lib/categoryLevels';
 import { findDuplicateSkus } from '../../lib/skuBuilder';
-
-// Collect all folders flat
-function collectAllFolders(folders) {
-  let result = [];
-  for (const f of folders) {
-    result.push(f);
-    if (f.children.length > 0) result = result.concat(collectAllFolders(f.children));
-  }
-  return result;
-}
-
-// Images backing an image-library column: the whole library for '__all__',
-// otherwise the column's folder plus its descendants. Used by the
-// "only rows missing image" filter to test per-row coverage.
-function imagesForColumn(folders, header) {
-  if (!header || !header.imageType || header.imageType === '__all__') return collectAllImagesFlat(folders);
-  const folder = collectAllFolders(folders).find((f) => f.id === header.imageType);
-  if (!folder) return [];
-  const subs = [folder, ...collectAllFolders(folder.children || [])];
-  return subs.flatMap((f) => (f.images || []).filter((img) => !img.deletedAt));
-}
 
 // Heuristic: does this folder (or its subtree) contain images linked to SKUs?
 function folderHasProductLinks(folder) {
@@ -138,18 +119,6 @@ function FolderMenuGrouped({ folders, filterType, activeFolderIds, onToggle, onA
 
 
 // Flat collect all images from folder tree
-function collectAllImagesFlat(folders) {
-  const out = [];
-  function walk(list) {
-    for (const f of list) {
-      for (const img of f.images) if (!img.deletedAt) out.push(img);
-      if (f.children?.length) walk(f.children);
-    }
-  }
-  walk(folders);
-  return out;
-}
-
 // Role-based image column picker (Canva-style)
 function ImageRolePickerMenu({ folders, customRoles, rows, skuColIndex, onPickRole, onOpenFolderPicker }) {
   const t = useT();
@@ -771,6 +740,21 @@ export default function DataTable({
       skuColumnIndex,
     });
   }, [headers, rows, folders, skuColumnIndex]);
+  // "Visa i tabellen" i Kaisas lista (kort `tbl-one-help-slot-kaisa`):
+  // filtrera till luckans rader. Begäran kan ha kommit innan tabellen monterades.
+  useEffect(() => {
+    const apply = (id) => {
+      const x = id && healthItems.find((h) => h.id === id);
+      if (!x) return;
+      trackActivation(FUNNEL.TABLE_HEALTH, { action: 'filter', id: x.id, count: x.count, via: 'kaisa' });
+      setColumnFilters({ [x.colIndex]: x.filter });
+      setHealthActiveId(x.id);
+    };
+    apply(takeTableHealthFilter());
+    const onReq = () => apply(takeTableHealthFilter());
+    window.addEventListener(TABLE_HEALTH_FILTER_EVENT, onReq);
+    return () => window.removeEventListener(TABLE_HEALTH_FILTER_EVENT, onReq);
+  }, [healthItems]);
   // Ett filter hon själv ändrat i kolumnmenyn är inte längre hälsoradens.
   useEffect(() => {
     if (!healthActiveId) return;

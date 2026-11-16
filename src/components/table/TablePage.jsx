@@ -13,7 +13,6 @@ import { mergeHeaderTypes } from '../../agent/buildCatalogPlan';
 import { NAME_PATTERNS, SKU_PATTERNS } from '../../utils/cardColumns';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import ColumnReviewStep from '../onboarding/ColumnReviewStep';
-import ActivationChecklist from '../onboarding/ActivationChecklist';
 import SampleStarterCard from '../onboarding/SampleStarterCard';
 import EmptyTableOnramp, { useEmptyOnrampVisible } from '../onboarding/EmptyTableOnramp';
 import TryThisCard from '../onboarding/TryThisCard';
@@ -749,7 +748,6 @@ export default function TablePage() {
             onAddByHand={() => addRow()}
           />
           <SampleStarterCard suppressed={onrampVisible && !sampleOpen} />
-          <ActivationChecklist />
           {/* Feature discovery for the data surface (plg-feature-discovery).
               'after-import' is the slot that names the next step once products
               exist — deliberately a SUGGESTION, never an auto-run: agents
