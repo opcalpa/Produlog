@@ -220,3 +220,6 @@ din butik:" (platshållaren `dittvarumärke.se` säger att det är en adress), k
 **Justerat 2026-11-16 (Calle):** "klar på några sekunder" lät som att en AI-agent tar fram katalogen.
 Det är en bock i eller ur och sidan är redan omritad. Raden under: "Byt valuta, lägg till storlekar
 eller välj andra produkter. Bocka i eller ur, så är katalogen klar direkt. Inget designprogram."
+Samma dag, Calles vidareutveckling ("Click and choose, your client's catalog is already ready to
+share"): "Bocka i, och kundens katalog är klar att dela." / "Tick a box, and your client's catalog is
+ready to share." Klar att dela = nästa steg; kundens = knyter till rubriken.
