@@ -67,8 +67,11 @@ test('landningssidan leder med butiken — inte med kalkylarket', async ({ page 
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => document.readyState), { timeout: 20_000 }).toBe('complete');
 
-  // Rubriken är sidans största löfte. Löd "Spreadsheet in." fram till
-  // 2026-08-25, vilket lovade det svåraste steget först.
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(/Your shop in/i);
-  await expect(page.getByText('Paste your shop URL', { exact: false }).first()).toBeVisible();
+  // Rubriken löd "Spreadsheet in." fram till 2026-08-25 (det svåraste steget
+  // först), sedan "Your shop in.", och sedan 2026-11-16 säger den vad Produlog
+  // ÄR ("A product catalog for every customer."). Dörren är fortfarande
+  // butiken: fältet "Try it with your shop:" och inget kalkylark i hjälten.
+  const h1 = page.getByRole('heading', { level: 1 });
+  await expect(h1).not.toContainText(/spreadsheet|kalkylark|CSV/i);
+  await expect(page.getByText(/Try it with your shop|Prova med din butik/).first()).toBeVisible();
 });
