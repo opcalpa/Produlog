@@ -41,6 +41,105 @@ Claude loggar utfallet i `outreach-intro-ask.md` och Outreach/README.md när Cal
 ### Läge 2026-11-13 (Fable)
 Steg 1 gjort 13 nov 00:05: Djursholm-sidan + provlänken till Gustav via WhatsApp. Svar kom samma natt och vid lunch (logg: `specs/intervjuer/2026-11-13-goatlane.md`), **han såg säljsidan på telefonen** (share_events: ny session öppnar 00:24, trycker Svara 00:25), **inte studion**, och studiolänken han fick (`/demo/custom?row=13&via=try`, adressen efter omdirigeringen) visar handtvålar utan bilder i en ren webbläsare → `try-link-redirect-not-shareable`. ⚠️ PostHog räknar bara efter Godkänn; använd share_events. Hans önskan "ladda upp en logga och placera den på skon" finns redan. Nästa meddelande: rätt länk `/try/goatlane-oqx67auoqp6h` + EN handling på datorn (en klubbs logga på skon) + tidsfrågan "hur lång tid tar en skiss i dag?". Nya kort ur svaret: `custom-default-design-per-product`, `ur-goatlane-collab-one-pager`.
 
+## ▶ STARTSIDAN 2026-11-14 — ett syfte, och en rubrik som säger vad Produlog är (Fable-dom)
+
+Mätningen, jämförelsen med tolv andra verktyg, hierarkin och rubrikförslagen: `specs/startsida-ett-syfte-2026-11-14.md`. Går inte före utskicken (`traction-send-what-is-ready`); startsidan är en av de tre dörrarna.
+
+---
+id: landing-says-what-it-is
+status: todo
+priority: P1
+tags: [landing, wow, growth, copy, ui]
+created: 2026-11-14
+---
+## Startsidans första skärm säger vad Produlog är och visar en katalog: rubrik med sorten, en katalog i stället för chatten, en handling
+
+**Calle 2026-11-14:** "istället för catchy phrases som CSV in, Catalog out, vill jag presentera det så att folk förstår snabbare vad Produlog handlar om."
+**Mätt 2026-11-14 (Fable, live, ny besökare):** 20 klickbara saker och 208 ord före scroll på dator (11 och 127 på telefon). Ingen katalog syns förrän i sektion 3; hjältens högra halva är Kaisa-chatten bredvid en tom svart yta ("bygger din sida…"). 10 av 13 jämförda startsidor nämner sin sort som substantiv i rubriken eller raden under.
+**Fix (hypotes, mät först):**
+1. `landingCopy.js` hero: `title` + `acid` blir en rubrik som säger sorten. Rubriken namnger PRODUKTEN och löftet, inte dörren och inte tabellen (Calle 2026-11-14 och 11-16: kärnan är skräddarsydda kataloger utan designkunskap på nolltid): "En produktkatalog för varje kund." / "A product catalog for every customer." Raden under bär de enklaste ändringarna och SEKUNDER (Calle 2026-11-16): "Byt valuta, lägg till storlekar eller välj andra produkter. Den nya katalogen är klar på några sekunder, utan designprogram." Hjältebilden = en katalog som byter mellan varianter av sig själv (SEK → EUR, + storlekar). **Mät först i den riktiga editorn:** klick och sekunder för byt valuta, lägg till storlek, välj produkter för en kund, få en länk. Mål högst tre klick och tio sekunder; en ändring som faller får eget kort och nämns inte på sidan. `urlLabel` blir "Prova med din butik:", viskning "eller släpp ett kalkylark". Mät "några minuter" eller stryk. Kör skillen `copywriter` (tio varianter) inom ramen i specen före. `urlNote` blir "Inget konto behövs." `ownerTitle`/`shareTitle`-varianterna rörs inte.
+2. `LandingPage.jsx` Hero: `KaisaHero` byts mot en riktig katalog (ett uppslag ur ett demovarumärke, ljust papper, enda ljusa ytan). Undersök först vad som redan kan rita ett uppslag utan editorn (`LiveMiniDemo`s högra halva, läsrummets renderare, eller en färdig bild i `public/`). `KaisaHero` raderas inte, den flyttar med kort `landing-one-purpose-three-sections`.
+3. `Nav`: logga + "Logga in". "Kom igång" i menyn, "Eller kom igång kostnadsfritt" och "Se priser" lämnar första skärmen (konto nås via Logga in-rutan, priser via sidfoten). "Eller prova demon" blir viskningen "Se ett exempel".
+4. Terminalsignalerna bort från hjälten: rutnätsbakgrunden, eyebrow-raden "/ beta ·", versalt enkeltypsnitt på knappen. Mörk grund och gul accent står kvar.
+5. Kakrutan: en liten rad i ett hörn som inte täcker fältet eller knappen i 390 px.
+6. Mät eller stryk: "på under en minut" (`leadOwner`, `leadShare`).
+**Förstavy (wow-grind):**
+- Yta: startsidans första skärm, ny besökare.
+- Promotad handling: fältet + "Bygg min katalog" (leder till WOW: hennes egen katalog).
+- Viskar: Se ett exempel · Logga in.
+- Ersätter: Kaisa-chatten (→ Funktioner), fem menyval (→ sidfoten), två "eller"-länkar, Se priser.
+- Mätt: 20 handlingar före → mål högst 5. Ord före scroll 208 → högst 40.
+**Done:** mätskriptet i specen visar målen på 1440 och 390; en katalog syns före scroll på båda; helsidesbild i 390 px granskad; e2e för butiksimporten från hjälten grön. Calle provar på localhost:5003 före push (ändring han ser).
+**End user:** den som landar på sidan ser på fem sekunder att Produlog gör produktkataloger av en webbutik, ser hur en sådan ser ut, och har en enda sak att göra: klistra in sin adress.
+**CTO:** varje utskick slutar här. I dag förklarar sidan sig först på tredje skärmen.
+
+---
+id: landing-one-purpose-three-sections
+status: todo
+priority: P2
+tags: [landing, wow, growth, ui]
+created: 2026-11-14
+---
+## Startsidan har tre sektioner (hjälten, tre exempelkataloger, avslutet); resten flyttar till sidan Funktioner och sidfoten
+
+**Mätt 2026-11-14:** sex sektioner under hjälten, 892 ord, 5 skärmar på dator och 7,6 på telefon. Var och en har ett eget syfte (jämföra verktyg, förklara steg, visa editorn, lista funktioner, värva, ta emot mejl). Jämfört: v0 har 3 sektioner, medianen bland tolv är 6.
+**Dom:** sidans syfte är en mening: få en varumärkesägare att klistra in sin butiksadress. En sektion finns bara om den svarar på en fråga som annars stoppar handen. Tre gör det: "Vad är det?" (hjälten), "Vad får jag mer än den första katalogen?" (exemplen), "Vad kostar det och var börjar jag?" (avslutet).
+**Fix (hypotes, mät först):**
+1. Ny sektion Exemplen: samma produkter, tre kataloger för tre kunder (hela kollektionen, ett urval för en butik, en custom-linje) som bilder, klick öppnar läsrummet. Svarar på "hur kan det bli en per kund?": en rad om att produkterna ligger på ett ställe i stället för i Excel.
+2. Avslutet: `CtaSection` får fältet i stället för två knappar, plus "Kostnadsfritt under betan".
+3. Ny sida `/features` (sv: Funktioner) som tar emot oförändrat: `ReplacesSection`, `HowSection`, `FeaturesSection`, `KaisaHero`. `SeeItLiveSection`/`LiveMiniDemo` stannar på startsidan som sektion två, ombyggd till tre klickbara ändringar ("Samma produkter. Ny katalog på några sekunder.": valuta, storlekar, urval). Inget skrivs om, inget raderas (ui-proffs husregel 2).
+4. `ContactSection` blir egen sida eller modal, länk i sidfoten. Sidfoten: Funktioner, Priser, Kontakt, Integritet, Villkor.
+5. Sektionsrubrikernas "§ 0N /"-rader försvinner från startsidan.
+**Beror på:** `landing-says-what-it-is` (samma fil; kör dem i följd, inte parallellt).
+**Förstavy (wow-grind):** ersätter sex sektioner med två; promotad handling oförändrad (fältet); mätt 6 sektioner → 2, 892 ord → högst 250, 5,0 skärmar → högst 2,5 (telefon 7,6 → 3,5).
+**Done:** mätskriptet visar målen; varje flyttad text finns kvar på `/features`, nåbar med ett klick från sidfoten; gamla ankare (`#how`, `#features`, `#contact`) leder rätt; helsidesbild i 390 px granskad. Calle provar lokalt före push.
+**End user:** sidan går att läsa färdigt på en halv minut, och allt på den handlar om samma sak. Den som vill veta mer hittar det under Funktioner.
+**CTO:** mindre sida att hålla sann. Fyra av de sex sektionerna har redan haft felaktiga påståenden som fått rättas (31 okt).
+
+---
+id: tbl-reimport-shows-the-difference
+status: doing
+priority: P2
+tags: [table, ingest, import, data-safety, ui]
+created: 2026-11-14
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-16 10:36
+---
+## Läsa in en fil eller butik igen ska visa skillnaden och uppdatera, inte dubblera: nya · ändrade · nya kolumner · saknas i filen
+Rör: src/store/useTableStore.js src/lib/ingestTarget.js src/lib/applyStoreImport.js src/components/ingest/ src/components/table/ImportFromUrlDialog.jsx src/i18n/translations.js tests/
+
+**Calle 2026-11-14:** "man ska väl få massa valmöjligheter när man läser in ny fil i befintligt konto: skippa, skriva över, kopiera in nya rader/kolumner enbart?" Och visionen: källan lever i Produlog, import är vägen in, sedan uppdaterar man här.
+**Mätt 2026-11-14 (Fable, kod):** tre val finns i dag (`ingestTarget.js`): Lägg till (förvalt), Ersätt, Nytt varumärke. `appendRows` (`useTableStore.js:938`) lägger VARJE inkommande rad som ny rad, uttalat utan dubblettkoll ("lägg till allt, inte slå ihop"). Samma butik inläst två gånger = varje produkt två gånger. Ersätt tar bort hennes egna kolumner (grossistpris, minsta order). Det vanligaste fallet för ett befintligt konto, "samma sortiment, nyare version", har alltså inget val som gör rätt. `mergeColumns` matchar redan på artikelnummer men lägger bara till kolumner.
+**Dom:** Calles tre val är rätt begrepp men fel form. De ska inte vara en fråga FÖRE inläsningen (hon vet inte svaret förrän hon sett vad som skiljer) utan kryssrutor på ett RESULTAT efter den. Samma mönster som "Hämta från sajten" (`siteIdentity.js`: läser först, visar Ersätter / Hittade inte, skriver bara det ikryssade, Ångra), en mekanism per betydelse.
+**Fix (hypotes, mät först):**
+1. Efter läsningen matchas raderna mot tabellen på artikelnummer (samma nyckel som `mergeColumns`). Saknas artikelnummer på någon sida: EN fråga, "Vilken kolumn säger vilken produkt det är?", med förslag ikryssat. Noll träffar: dagens tre val visas som i dag (det är en annan butik).
+2. Finns träffar visas EN ruta med fyra rader, var och en med antal och kryss:
+   - Nya produkter (12) ☑
+   - Ändrade värden (9 produkter) ☑, går att fälla upp: gammalt → nytt per cell, kryss per produkt
+   - Nya kolumner (2: Material, Vikt) ☑
+   - Finns inte i filen (3) ☐ "Ta bort dem", aldrig förvalt
+   Oförändrade (142) står som ett tal. Knappen bär summan: "Uppdatera 21 produkter".
+3. Kolumner som filen inte har rörs aldrig (hennes grossistpris överlever varje inläsning). Undersök om tabellen kan veta vilka celler hon ändrat för hand; kan den det är de okryssade som förval ("Dina egna ändringar behålls (5)"), annars räcker gammalt → nytt.
+4. Efteråt: toast med Ångra (tabellens ångra-stack). "Ersätt hela tabellen" och "Nytt varumärke" finns kvar bakom ⋯ i rutan.
+**Done:** läs in demobutiken två gånger → 0 nya rader andra gången; ändra ett pris i filen → en rad under Ändrade, gammalt → nytt; en egen kolumn överlever; Ångra återställer allt. Enhetstest på matchningen, e2e på rutan. Calle provar lokalt före push.
+**End user:** när hon läser in sin butik eller sitt kalkylark igen ser hon exakt vad som är nytt och vad som ändrats, väljer med kryss, och inget hon själv lagt till försvinner. Inga dubbletter.
+**CTO:** förutsättningen för löftet "håll sortimentet här": utan detta är varje andra inläsning antingen dubbletter eller dataförlust. Ingen användare har hunnit dit än (0 återkommande), så P2 tills ett samtal eller ett konto visar det.
+
+---
+id: ui-copy-pass-logged-in-pages
+status: todo
+priority: P2
+tags: [ui, copy, reflektion, ux-rond]
+created: 2026-11-16
+---
+## Se över UI och copy på alla inloggade sidor med samma måttstock som startsidan: ett syfte per sida, en fråga per sektion
+
+**Calle 2026-11-16:** "sen tar vi också hela UI och copy landningssida och se över alla inloggade sidor."
+**Ordning (Calle):** 1) `tbl-reimport-shows-the-difference` 2) `landing-says-what-it-is` + `landing-one-purpose-three-sections` 3) det här kortet.
+**Hur (omdömesmodellen dömer, arbetshästen mäter och bygger):** per inloggad sida (Tabell, Bilder, Katalog/editorn, Varumärke, Custom, Dela/läsrum, konto): skriv sidans syfte som EN mening, mät klickbara och ord i första vyn med startsidans skript (`specs/startsida-ett-syfte-2026-11-14.md`), inventera enligt `ui-proffs` (inget tas bort, allt får en nivå), kör copyn genom `copywriter` + `tvatta-text`. Ett kort per sida som faller, inte en samlad ombyggnad. Läs sidans egen spec först (tabell/bibliotek 1 nov, custom-studion 9 nov) så att redan fällda domar inte fälls om.
+**Done:** en tabell i en spec med syfte + mått per sida, och ett kort per sida som inte håller målen.
+**End user:** varje sida i appen har en tydlig sak att göra och färre saker som pockar, med text som låter som samma röst hela vägen.
+
 ---
 id: try-link-redirect-not-shareable
 status: todo
