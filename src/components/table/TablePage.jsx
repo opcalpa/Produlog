@@ -516,7 +516,13 @@ export default function TablePage() {
   const isMobile = useIsMobile();
   // Phone is for browsing (per mobile design philosophy) — the 280px inspector
   // rail would crush the grid below ~640px, so suppress it there.
-  const showInspector = showProducts && !productsCollapsed && viewMode === 'table' && !isMobile;
+  // Panelen visas bara när något är markerat (Calle 2026-11-16: "tar mycket
+  // plats på små laptops, den borde bara visas när man selekterar en cell, och
+  // direkt gömmas när man klickar någon annanstans"). Samma regel som
+  // kategoripanelen nedan (`!!selectedCat`).
+  const hasRowSelection = !!activeCell || selectedRows.size > 0;
+  const productTableShown = showProducts && !productsCollapsed && viewMode === 'table' && !isMobile;
+  const showInspector = productTableShown && hasRowSelection;
   // Inspector collapse: user can shrink to a 32px strip to reclaim grid width.
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
 
@@ -526,6 +532,29 @@ export default function TablePage() {
   const categories = deriveCategories(headers, rows);
   const selectedCat = selectedCatKey ? categories.find((c) => c.key === selectedCatKey) : null;
   const showCatInspector = view === 'categories' && !isMobile && !!selectedCat;
+
+  // Klick utanför tabellen och panelen släpper markeringen, så panelen gömmer
+  // sig. Rader, rubriker, celler, verktygsraden och allt som flyter ovanpå
+  // (menyer, dialoger, popovers) behåller den: där arbetar man MED markeringen.
+  const gridAreaRef = useRef(null);
+  useEffect(() => {
+    if (!hasRowSelection) return undefined;
+    const onDown = (e) => {
+      const el = e.target;
+      if (!(el instanceof Element)) return;
+      if (el.closest('[data-row-inspector], [data-tbl-toolbar], [role="dialog"], [role="menu"], [role="listbox"], .pl-grid-menu, [data-floating]')) return;
+      // Ett element som flyter (position fixed) är en meny eller ett popover från en cell.
+      for (let n = el; n && n !== document.body; n = n.parentElement) {
+        if (getComputedStyle(n).position === 'fixed') return;
+      }
+      const grid = gridAreaRef.current;
+      if (grid && grid.contains(el) && el.closest('table tr, input, textarea, select, button')) return;
+      setSelectedRows(new Set());
+      setActiveCell(null);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [hasRowSelection]);
 
   // Drop stale selection/active cell when the surface changes.
   useEffect(() => {
@@ -564,7 +593,7 @@ export default function TablePage() {
       {/* Direction B — Data mode SecondaryBar (chunk 5.1; grid below stays
           light until 5.2). Every handler preserved 1:1. */}
       {showProducts && (
-        <div style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '0 14px', minHeight: 42, position: 'sticky', top: 0, zIndex: 30 }}>
+        <div data-tbl-toolbar style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '0 14px', minHeight: 42, position: 'sticky', top: 0, zIndex: 30 }}>
           {/* Click the title to collapse the grid below, keeping this bar. */}
           <button
             onClick={() => setProductsCollapsed((c) => !c)}
@@ -710,7 +739,7 @@ export default function TablePage() {
 
       {/* Content row: scrollable surface + (table view) dark right Inspector */}
       <div className="flex flex-1 min-h-0">
-        <div className="flex-1 overflow-auto min-w-0 pb-4">
+        <div ref={gridAreaRef} className="flex-1 overflow-auto min-w-0 pb-4">
           <EmptyTableOnramp
             visible={onrampVisible}
             onDismiss={() => setOnrampDismissed(true)}
@@ -801,7 +830,7 @@ export default function TablePage() {
           />
         )}
       </div>
-      {showInspector && (
+      {productTableShown && (
         <DataStatusFooter
           visibleRows={visibleRows}
           total={rows.length}

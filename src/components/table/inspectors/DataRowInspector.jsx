@@ -52,7 +52,7 @@ export default function DataRowInspector({
 
   if (collapsed && !hideChrome) {
     return (
-      <aside style={{ width: 32, flexShrink: 0, borderLeft: '1px solid var(--rule)', background: 'var(--bg-2)', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 14 }}>
+      <aside data-row-inspector style={{ width: 32, flexShrink: 0, borderLeft: '1px solid var(--rule)', background: 'var(--bg-2)', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 14 }}>
         <button
           onClick={onToggleCollapsed}
           className="pl-tt"
@@ -149,7 +149,7 @@ export default function DataRowInspector({
   }
 
   return (
-    <aside style={{ position: 'relative', width, flexShrink: 0, borderLeft: '1px solid var(--rule)', background: 'var(--bg-2)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <aside data-row-inspector style={{ position: 'relative', width, flexShrink: 0, borderLeft: '1px solid var(--rule)', background: 'var(--bg-2)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       {/* Left-edge drag handle — resizes the panel, like the Catalog inspector. */}
       <div
         onMouseDown={onResizeDrag}

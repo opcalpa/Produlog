@@ -53,6 +53,7 @@ export default function BrandIngestOverlay() {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState(null);   // runIngestIntent result + { intent }
   const depth = useRef(0);
+  const lastOver = useRef(0);
   // Började draget inne i appen? Ett släpp UTIFRÅN (fil från Finder, länk från
   // adressfältet, mapp) föregås aldrig av ett `dragstart` i vårt dokument.
   // Se dragTypes.js för varför den här spärren behövdes utöver märket.
@@ -73,6 +74,7 @@ export default function BrandIngestOverlay() {
 
     const onEnter = (e) => {
       if (!dragHasPayload(e, internalDrag.current)) return;
+      lastOver.current = Date.now();
       depth.current += 1;
       setDragging(true);
     };
@@ -81,9 +83,25 @@ export default function BrandIngestOverlay() {
       if (depth.current === 0) setDragging(false);
     };
     const onOver = (e) => {
+      lastOver.current = Date.now();
       // Allow drops on otherwise-inert areas of the app.
       if (dragHasPayload(e, internalDrag.current)) e.preventDefault();
     };
+    // 🔑 RUTAN FÅR ALDRIG FASTNA (Calle 2026-11-16: "Drop to add to your
+    // catalog" stod kvar över tabellen och gick inte att få bort). En yta som
+    // själv tar emot släppet (bildcellen, biblioteket) kan stoppa händelsen
+    // innan den når fönstret, och då kom varken drop eller sista dragleave hit.
+    // Tre vakter som inte kan stoppas uppströms:
+    // 1. drop och dragend i CAPTURE-fas släcker rutan (den riktiga hanteringen
+    //    nedan körs ändå i bubbel-fas, och släcker också).
+    // 2. dragover kommer var ~50 ms medan något dras över fönstret; uteblir den
+    //    i 400 ms är draget slut eller utanför, och rutan släcks.
+    // 3. Esc släcker den.
+    const onDropCapture = () => { depth.current = 0; setDragging(false); };
+    const onKey = (e) => { if (e.key === 'Escape') reset(); };
+    const watchdog = setInterval(() => {
+      if (depth.current > 0 && Date.now() - lastOver.current > 400) reset();
+    }, 200);
     const onDrop = (e) => {
       // A specific zone (Kaisa / library / canvas) already took it → stay out.
       if (e.defaultPrevented) { reset(); return; }
@@ -145,6 +163,9 @@ export default function BrandIngestOverlay() {
     };
     window.addEventListener('dragstart', onDragStart, true);
     window.addEventListener('dragend', onDragEnd, true);
+    window.addEventListener('drop', onDropCapture, true);
+    window.addEventListener('dragend', onDropCapture, true);
+    window.addEventListener('keydown', onKey);
     window.addEventListener('dragenter', onEnter);
     window.addEventListener('dragleave', onLeave);
     window.addEventListener('dragover', onOver);
@@ -152,6 +173,10 @@ export default function BrandIngestOverlay() {
     window.addEventListener('paste', onPaste);
     window.addEventListener('produlog:ingest-url', onIngestUrl);
     return () => {
+      clearInterval(watchdog);
+      window.removeEventListener('drop', onDropCapture, true);
+      window.removeEventListener('dragend', onDropCapture, true);
+      window.removeEventListener('keydown', onKey);
       window.removeEventListener('dragstart', onDragStart, true);
       window.removeEventListener('dragend', onDragEnd, true);
       window.removeEventListener('dragenter', onEnter);
