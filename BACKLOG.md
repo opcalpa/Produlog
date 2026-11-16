@@ -47,12 +47,18 @@ Mätningen, jämförelsen med tolv andra verktyg, hierarkin och rubrikförslagen
 
 ---
 id: landing-says-what-it-is
-status: todo
+status: doing
 priority: P1
 tags: [landing, wow, growth, copy, ui]
 created: 2026-11-14
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-16 12:31
+
+### Läge 2026-11-16 (Opus): mätningen av löftet stoppade bygget
+Läst i koden innan något ritades: av de fyra ändringarna raden lovar per kund går **två inte att göra per katalog i dag**. Valutan sitter på priskolumnen i tabellen (kolumnmenyn › Valuta), och tabellen delas av alla kataloger i varumärket. Vilka fält korten visar (`catalogSelectedColumns`) ligger i `useUiPrefsStore`, alltså per enhet och inte per katalog; `openCatalog` byter bara katalogdokumentet. "Byt valuta" eller "lägg till storlekar" för Pine Hollow ändrar alltså alla kataloger. Per katalog fungerar: urvalet av produkter (`documentStyles.productFilter`) och delningslänken. Calle väljer: (a) gör valuta och kortfält till katalogdata först (då håller raden), eller (b) skriv raden om det som håller i dag.
 ---
 ## Startsidans första skärm säger vad Produlog är och visar en katalog: rubrik med sorten, en katalog i stället för chatten, en handling
+Rör: src/components/auth/LandingPage.jsx src/components/auth/landingCopy.js src/components/auth/ tests/e2e/landing*.spec.js
 
 **Calle 2026-11-14:** "istället för catchy phrases som CSV in, Catalog out, vill jag presentera det så att folk förstår snabbare vad Produlog handlar om."
 **Mätt 2026-11-14 (Fable, live, ny besökare):** 20 klickbara saker och 208 ord före scroll på dator (11 och 127 på telefon). Ingen katalog syns förrän i sektion 3; hjältens högra halva är Kaisa-chatten bredvid en tom svart yta ("bygger din sida…"). 10 av 13 jämförda startsidor nämner sin sort som substantiv i rubriken eller raden under.
@@ -264,6 +270,21 @@ created: 2026-11-16
 **Skiss:** "gör skisser för de här klubbarna" + lista (namn eller adresser, eller en kolumn i en fil). Per klubb: samma hämtning som "Kunden från klubbsajt" gör i dag (logga, färger), lagt på produktens standarddesign via de rena funktionerna i `lib/customizer/` (`club.js` `swapLogo`, `kitColours.js`), sparat som utkast (`saveDraft`). Resultatet visas som en rad miniatyrer: godkänn, öppna i studion, kasta. Ingen AI-bild i serien (kostnad per bild); den körs per skiss när människan valt.
 **Mät först:** hur många av tio riktiga klubbsajter som ger användbar logga och färg utan handpåläggning. Under sju av tio: laga hämtningen före serien.
 **End user (Fabian):** han klistrar in mässans klubblista och får ett utkast per klubb att gå igenom, i stället för att börja varje skiss från noll.
+
+---
+id: catalog-owns-its-columns
+status: doing
+priority: P1
+tags: [catalog, data, share, landing, goatlane]
+created: 2026-11-16
+---
+## Katalogen äger sitt kolumnval, så en katalog per kund kan visa sina fält och sin valuta (och länken visar samma sak)
+
+**Calle 2026-11-16:** "tanken är att EUR-priserna går att spåra till en tabellkolumn som har dom priserna, och att man byter kolumner som allt annat i vänstra produkt/info-menyn" + "man kan spara en viss katalog med vissa kolumn- och produktval, och snabbt öppna i dessa".
+**Mätt 2026-11-16 (Opus, kod):** kolumnvalet (`catalogSelectedColumns`) låg i `useUiPrefsStore`, per arbetsyta, inte per katalog. `openCatalog` byter bara katalogdokumentet. Följd: Storlek eller EUR i en katalog ändrade alla. Delningssnapshoten (`shareCatalog.js`) bar aldrig valet, så en mottagare såg automatiskt valda fält. Korten tar redan priset från den första priskolumnen BLAND DE VALDA, så valutan följer kolumnvalet utan ny kontroll.
+**Byggt (lokalt):** `lib/catalogColumnsDoc.js`: valet sparas i `documentStyles.selectedColumnIds` som kolumn-ID:n (en flyttad kolumn flyttar inte i en stängd katalog). Hydrate (katalogen → levande läsningen) i CatalogPage efter synk och i delningsvyn (utan att skriva); mirror (ändring → katalogen). En katalog utan eget val adopterar det som visas, så inget ändras på skärmen. Test: 5 enhetstester, e2e `catalog-owns-columns.spec.js` (Pris SEK/EUR byts av valet), 30 katalog-/delnings-e2e gröna.
+**Kvar:** en snabbväxel "Pris: Pris SEK ▾" i vänstermenyn när flera priskolumner finns (bekvämlighet, inte nödvändig). Kolumnordningsminnet (`catalogColumnOrderMemory`) är fortfarande per arbetsyta.
+**End user:** varje katalog minns sina fält och sin priskolumn; Pine Hollows EUR-katalog och butikens SEK-katalog kan inte glida isär, och kunden ser i länken det hon valt.
 
 ---
 id: try-link-redirect-not-shareable

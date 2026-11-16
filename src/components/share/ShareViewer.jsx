@@ -11,6 +11,7 @@ import useTableStore from '../../store/useTableStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import useImageStore from '../../store/useImageStore';
+import { hydrateSelectedColumns } from '../../lib/catalogColumnsDoc';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { getShareMeta, getSharedCatalog, logShareEvent } from '../../lib/shareCatalog';
 import { migrateStoredMetaKeys } from '../../lib/categoryMetaKeys';
@@ -144,6 +145,9 @@ function seedStores(snapshot) {
   if (snapshot.profile) useProfileStore.setState(snapshot.profile);
   if (snapshot.images) useImageStore.setState({ ...snapshot.images, hydrated: true });
   if (snapshot.uiPrefs) useUiPrefsStore.setState(snapshot.uiPrefs);
+  // Katalogens eget kolumnval följer med i länken (kort `catalog-owns-its-columns`):
+  // utan det såg mottagaren automatiskt valda fält, inte de ägaren valt.
+  hydrateSelectedColumns({ readOnly: true });
 }
 
 // `?bare=1` = render-pdf:s huvudlösa webbläsare. Då ritas bara sidorna: ingen

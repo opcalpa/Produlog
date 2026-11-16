@@ -30,6 +30,9 @@ import TemplateAppliedToast from './TemplateAppliedToast';
 import useIsMobile from '../../hooks/useIsMobile';
 import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
+import useSyncStore from '../../store/useSyncStore';
+import useWorkspaceStore from '../../store/useWorkspaceStore';
+import { hydrateSelectedColumns, installSelectedColumnsMirror } from '../../lib/catalogColumnsDoc';
 import { catalogKey } from '../../lib/workspaceKey';
 import { collectValidIds } from '../../lib/catalogOverrides';
 import { collectionColumnIndex, parseCollections, uniqueCollections } from '../../lib/collectionColumns';
@@ -180,6 +183,17 @@ export default function CatalogPage({ forceBare = false } = {}) {
 
   const catalogSelectedColumns = useUiPrefsStore((s) => s.catalogSelectedColumns);
   const setPref = useUiPrefsStore((s) => s.setPref);
+
+  // Katalogen äger sitt kolumnval (kort `catalog-owns-its-columns`): läs in
+  // det när datat är synkat (så inget lokalt gammalt skrivs över molnets), och
+  // igen när katalogens val eller tabellens kolumner ändras.
+  const synced = useSyncStore((s) => s.synced);
+  const selectedColumnIds = documentStyles?.selectedColumnIds;
+  useEffect(() => { installSelectedColumnsMirror(); }, []);
+  useEffect(() => {
+    if (!synced && !useWorkspaceStore.getState().isGuest) return;
+    hydrateSelectedColumns();
+  }, [synced, selectedColumnIds, headers]);
 
   // Auto-detect columns when prefs store has null (first visit).
   // Image-library columns are now first-class citizens — they can be
