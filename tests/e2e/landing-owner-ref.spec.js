@@ -5,7 +5,7 @@ import { test, expect } from './fixtures';
 //
 // Tre blickar, tre rubriker, EN sida — WOW-grinden: kontexten ERSÄTTER
 // hjälterubriken, den lägger inte till en yta.
-//   ingen ref  → "Your shop in. Catalog out."   (främlingen)
+//   ingen ref  → "A product catalog for every customer." (främlingen, sedan 2026-11-16)
 //   ref=share  → "Like that catalog? Make yours." (mottagaren av någon annans)
 //   ref=owner  → "That's <Butik>. It's yours to keep." (ägaren själv)
 
@@ -27,7 +27,7 @@ test('de två andra blickarna är oförändrade', async ({ page }) => {
   await page.goto('/?ref=share&sid=abc123');
   await expect(page.locator('h1')).toContainText('Like that catalog?');
   await page.goto('/');
-  await expect(page.locator('h1')).toContainText('Your shop in.');
+  await expect(page.locator('h1')).toContainText('for every customer.');
 });
 
 test('sid saneras — en URL vem som helst kan skriva får inte injicera text', async ({ page }) => {

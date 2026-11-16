@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Logo from '../common/Logo'
-import KaisaHero from './KaisaHero'
+import HeroCatalog from './HeroCatalog'
 import LiveMiniDemo from './LiveMiniDemo'
 import useIsMobile from '../../hooks/useIsMobile'
 // Samma normalisering som /demo-dörren använder (DemoBrandPicker) — "tekla.com",
@@ -36,9 +36,13 @@ function PlayGlyph() {
   )
 }
 
-function Nav({ onDemo, onLogin, onSignup, onContact }) {
+function Nav({ onDemo, onLogin }) {
   const isMobile = useIsMobile()
   const c = useCopy().nav
+  // Toppen är loggan och Logga in, inget mer (kort `landing-says-what-it-is`,
+  // 2026-11-16). Demo, Så funkar det, Funktioner och Kontakt bor i sidfoten;
+  // "Kom igång" nås via Logga in-rutan ("inget konto? skapa ett"). Mätt före:
+  // sex menyval i toppen tävlade med hjältens fält.
   return (
     <div className="pl-landing-nav" style={{ position: 'sticky', top: 0, zIndex: 50, backdropFilter: 'blur(12px)', borderBottom: '1px solid var(--rule)' }}>
       <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '12px 16px' : '14px 48px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -46,37 +50,13 @@ function Nav({ onDemo, onLogin, onSignup, onContact }) {
           <Logo height={isMobile ? 32 : 40} style={{ color: 'var(--fg)' }} />
           <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginLeft: 4, padding: '3px 6px', border: '1px solid var(--rule)' }}>beta</span>
         </button>
-        {/* Navet är en lista med lika röster. Sidans ENDA fyllda knapp är
-            hjältens "Build my catalog" (granskning 2026-10-31, regel: exakt en
-            primär handling). "Start free" får därför en kant, inte fyllnad.
-            Varje textknapp har 12 px padding: 15 px höga träffytor på mobil
-            var för små för en tumme. */}
-        {isMobile ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-            <button onClick={onDemo} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)', padding: '12px 6px', whiteSpace: 'nowrap' }}>{c.demo}</button>
-            <button onClick={onSignup} className="pl-mono pl-caps pl-cta-line" style={{ fontSize: 10, fontWeight: 600, padding: '9px 12px', whiteSpace: 'nowrap' }}>
-              {c.signup}
-            </button>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            <button onClick={onDemo} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)', padding: '12px 6px' }}>{c.demo}</button>
-            <a href="#how" className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)', padding: '12px 6px' }}>{c.how}</a>
-            <a href="#features" className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)', padding: '12px 6px' }}>{c.features}</a>
-            <button onClick={onContact} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)', padding: '12px 6px' }}>{c.contact}</button>
-            <span style={{ width: 1, height: 16, background: 'var(--rule)' }} />
-            <button onClick={onLogin} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)', padding: '12px 6px' }}>{c.login}</button>
-            <button onClick={onSignup} className="pl-mono pl-caps pl-cta-line" style={{ fontSize: 10, fontWeight: 600, padding: '9px 14px' }}>
-              {c.signup}
-            </button>
-          </div>
-        )}
+        <button data-landing-login onClick={onLogin} style={{ fontSize: 14, color: 'var(--fg-2)', padding: '12px 8px' }}>{c.login}</button>
       </div>
     </div>
   )
 }
 
-function Hero({ onDemo, onSignup, onTryShop, onShopUrl }) {
+function Hero({ onDemo, onSignup, onShopUrl }) {
   const isMobile = useIsMobile()
   const lang = useLang()
   const c = landingCopy(lang).hero
@@ -105,13 +85,10 @@ function Hero({ onDemo, onSignup, onTryShop, onShopUrl }) {
     : ''
   const ownerLabel = ownerName ? ownerName.charAt(0).toUpperCase() + ownerName.slice(1) : ''
   return (
-    <section className="pl-gridbg" style={{ borderBottom: '1px solid var(--rule)', position: 'relative' }}>
+    <section style={{ borderBottom: '1px solid var(--rule)', position: 'relative' }}>
       <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '32px 20px 40px' : '64px 48px 56px', display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1.05fr', gap: isMobile ? 32 : 56, alignItems: 'center', minHeight: isMobile ? 'auto' : 'calc(100vh - 100px)' }}>
         <div>
-          <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: isMobile ? 16 : 22, display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span className="pl-dot" />
-            <span>{c.eyebrow}</span>
-          </div>
+
           {/* Rubriken sa "Spreadsheet in. Catalog out." fram till 2026-08-25.
               Den lovade det svåraste steget: att du först skaffar fram en
               export. Butiks-adressen är både lättare och mer imponerande — och
@@ -128,7 +105,7 @@ function Hero({ onDemo, onSignup, onTryShop, onShopUrl }) {
               densamma. Ingen ny sida, inget nytt flöde — WOW-grinden: det här
               ERSÄTTER hjälterubriken för en trafikkälla, det lägger inte till
               en yta. */}
-          <h1 className="pl-display" style={{ fontSize: isMobile ? 44 : 92, margin: isMobile ? '0 0 16px' : '0 0 24px', lineHeight: isMobile ? 1.05 : undefined }}>
+          <h1 className="pl-display" style={{ fontSize: isMobile ? 40 : 62, margin: isMobile ? '0 0 16px' : '0 0 24px', lineHeight: 1.04 }}>
             {fromOwner ? (
               <>
                 {c.ownerTitle(ownerLabel)}
@@ -173,10 +150,11 @@ function Hero({ onDemo, onSignup, onTryShop, onShopUrl }) {
               handling. Demon och kontot finns kvar som viskningar under. */}
           {!fromOwner && (
             <div style={{ marginBottom: isMobile ? 14 : 18 }}>
+              <label htmlFor="hero-shop-url" style={{ display: 'block', fontSize: 14, color: 'var(--fg-2)', marginBottom: 8 }}>{c.urlLabel}</label>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', maxWidth: isMobile ? '100%' : 520 }}>
                 <input
+                  id="hero-shop-url"
                   data-hero-shop-url
-                  aria-label={c.urlLabel}
                   value={shopUrl}
                   onChange={(e) => setShopUrl(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter' && parsedShopUrl) onShopUrl?.(parsedShopUrl) }}
@@ -199,7 +177,7 @@ function Hero({ onDemo, onSignup, onTryShop, onShopUrl }) {
                   data-hero-shop-go
                   onClick={() => { if (parsedShopUrl) onShopUrl?.(parsedShopUrl) }}
                   disabled={!parsedShopUrl}
-                  className="pl-mono pl-caps pl-cta-acid"
+                  className="pl-cta-acid"
                   // 🔑 FÄRGEN SÄTTS INLINE MED FLIT. `.pl-cta-acid` (0,1,0) slås av
                   // reseten `.pl-root button:not([class*="pl-btn"])` (0,2,1) i
                   // produlog-system.css:163, som sätter `background: none`.
@@ -212,7 +190,7 @@ function Hero({ onDemo, onSignup, onTryShop, onShopUrl }) {
                   // sidan och hör inte hemma i det här.
                   style={{
                     height: isMobile ? 50 : 56, padding: isMobile ? '0 20px' : '0 26px',
-                    fontSize: isMobile ? 12 : 13, fontWeight: 600,
+                    fontSize: isMobile ? 15 : 16, fontWeight: 600,
                     background: 'var(--accent)', color: 'var(--bg)', border: 0,
                     cursor: parsedShopUrl ? 'pointer' : 'default', opacity: parsedShopUrl ? 1 : 0.45,
                   }}
@@ -220,7 +198,7 @@ function Hero({ onDemo, onSignup, onTryShop, onShopUrl }) {
                   {c.go}
                 </button>
               </div>
-              <div className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-4)', marginTop: 8 }}>
+              <div style={{ fontSize: 13, color: 'var(--fg-3)', marginTop: 8 }}>
                 {c.urlNote}
               </div>
             </div>
@@ -230,32 +208,18 @@ function Hero({ onDemo, onSignup, onTryShop, onShopUrl }) {
               <button onClick={onSignup} className="pl-mono pl-caps pl-cta-acid" style={{ padding: isMobile ? '14px 22px' : '17px 30px', fontSize: isMobile ? 12 : 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
                 {c.createAccount}
               </button>
-            ) : (
-              <button onClick={onSignup} className="pl-mono pl-caps" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                {c.orStartFree}
-              </button>
-            )}
-            <button onClick={onDemo} className="pl-mono pl-caps" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              <PlayGlyph /> {c.orDemo}
+            ) : null}
+            <button data-hero-example onClick={onDemo} style={{ padding: '10px 0', fontSize: 14, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 3, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              {c.orDemo}
             </button>
-          </div>
-          {/* Specifikationstabellen (replaces / built for / price / demo) är
-              borta: "built for" står i etikettraden över rubriken, "replaces"
-              är §01, "demo" är knappen ovanför. Priset är det enda den sa som
-              inget annat på skärmen säger. */}
-          <div className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
-            {c.freeBeta}{' '}
-            <a href="/pricing" style={{ color: 'var(--accent)', textDecoration: 'none', padding: '12px 0' }}>{c.pricing}</a>
           </div>
         </div>
 
         <div style={{ position: 'relative' }}>
-          {/* lang="en": sidan runt panelen är engelsk, så panelen är det också
-              (kort `wow-landing-language-split`, väg A, 2026-10-31). autoRun:
-              panelen visar en färdig katalogsida utan att någon klickar, i
-              stället för "Kaisa builds it here". promoteCta={false}: hjältens
-              fält är sidans enda fyllda knapp. */}
-          <KaisaHero onDemo={onDemo} onSignup={onSignup} onTryShop={onTryShop} lang={lang} autoRun promoteCta={false} />
+          {/* Resultatet, inte mekanismen: en riktig katalog som byter mellan
+              varianter av sig själv. Kaisa-panelen som stod här flyttar till
+              sidan Funktioner (kort `landing-one-purpose-three-sections`). */}
+          <HeroCatalog />
         </div>
       </div>
     </section>

@@ -15,7 +15,7 @@ import { test, expect } from './fixtures';
 
 test('löftet har en dörr — fältet finns i hjälten', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('Paste your shop URL', { exact: false }).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Try it with your shop|Prova med din butik/).first()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[data-hero-shop-url]')).toBeVisible();
 });
 
