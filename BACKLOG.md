@@ -47,21 +47,21 @@ Mätningen, jämförelsen med tolv andra verktyg, hierarkin och rubrikförslagen
 
 ---
 id: landing-says-what-it-is
-status: doing
+status: done
 priority: P1
 tags: [landing, wow, growth, copy, ui]
 created: 2026-11-14
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-16 12:31
 
 ### Läge 2026-11-16 (Opus): mätningen av löftet stoppade bygget
 Läst i koden innan något ritades: av de fyra ändringarna raden lovar per kund går **två inte att göra per katalog i dag**. Valutan sitter på priskolumnen i tabellen (kolumnmenyn › Valuta), och tabellen delas av alla kataloger i varumärket. Vilka fält korten visar (`catalogSelectedColumns`) ligger i `useUiPrefsStore`, alltså per enhet och inte per katalog; `openCatalog` byter bara katalogdokumentet. "Byt valuta" eller "lägg till storlekar" för Pine Hollow ändrar alltså alla kataloger. Per katalog fungerar: urvalet av produkter (`documentStyles.productFilter`) och delningslänken. Calle väljer: (a) gör valuta och kortfält till katalogdata först (då håller raden), eller (b) skriv raden om det som håller i dag.
 
 ### Läge 2026-11-16 (Opus, lokalt committat, ej pushat)
 Calle valde (a): `catalog-owns-its-columns` byggt först, så raden håller. Byggt: rubriken "En produktkatalog för varje kund." + raden om valuta/storlekar/sekunder; `HeroCatalog` = Majas riktiga foton som växlar mellan Webbutiken · SEK, Hotell Strand · EUR (fyra produkter), + storlekar (flikar klickbara, ingen växling vid prefers-reduced-motion); toppen = logga + Logga in; "Prova med din butik:" synlig etikett, knapp utan versaler, "Inget konto behövs."; viskning "eller se ett exempel"; eyebrow, rutnät, "eller kom igång", "se priser" och Kaisa-panelen borta från första skärmen. Mätt efter: 5 handlingar före scroll (logga, Logga in, fält, knapp, exempel) + katalogens 3 flikar, mot 20 före; katalogen före scroll på 1440 och 390, inget sidledsflöde (e2e `landing.spec.js`). Ägar- och delningsrubrikerna orörda. Kvar: kakrutan täcker nederkanten (global komponent, eget beslut), sektionerna under hjälten (`landing-one-purpose-three-sections`).
+
+### Live 2026-11-16 i 9007953
+Pushat på Calles "vi kör" utan lokalt prov. Hela sviten 219+1 grön (store-url-visibility vänt efter nya rubriken), CI/Pages/edge-guards gröna, verifierat live i ny besökare på 1440 och 390.
 ---
 ## Startsidans första skärm säger vad Produlog är och visar en katalog: rubrik med sorten, en katalog i stället för chatten, en handling
-Rör: src/components/auth/LandingPage.jsx src/components/auth/landingCopy.js src/components/auth/ tests/e2e/landing*.spec.js
 
 **Calle 2026-11-14:** "istället för catchy phrases som CSV in, Catalog out, vill jag presentera det så att folk förstår snabbare vad Produlog handlar om."
 **Mätt 2026-11-14 (Fable, live, ny besökare):** 20 klickbara saker och 208 ord före scroll på dator (11 och 127 på telefon). Ingen katalog syns förrän i sektion 3; hjältens högra halva är Kaisa-chatten bredvid en tom svart yta ("bygger din sida…"). 10 av 13 jämförda startsidor nämner sin sort som substantiv i rubriken eller raden under.
@@ -107,18 +107,18 @@ created: 2026-11-14
 
 ---
 id: tbl-reimport-shows-the-difference
-status: doing
+status: done
 priority: P2
 tags: [table, ingest, import, data-safety, ui]
 created: 2026-11-14
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-16 10:36
 
 ### Läge 2026-11-16 (Opus, lokalt committat, ej pushat)
 Byggt: `src/lib/reimportDiff.js` (matchar på artikelnummer, annars unikt produktnamn; tomt i filen skriver aldrig över; kolumner filen saknar rörs aldrig), `useTableStore.mergeImport` (ett ångra-steg) och `appendRows` delegerar dit, så "Lägg till" uppdaterar i stället för att dubblera på ALLA vägar. Granskningsrutan `ReimportReview` i CSV-importen (steg 3) och i "Från butik / feed-adress"; "Andra val ▾" leder till ersätt/nytt varumärke. Kvittot säger "N nya, M uppdaterade". **Fel hittat och lagat på vägen:** en släppt fil med valet "Lägg till" ersatte ändå tabellen (`runIngestIntent` ignorerade `mode` för `replaceTable`). Ej gjort: en egen fråga om matchningskolumn när artikelnummer och unikt namn saknas (då visas dagens tre val), och "dina egna ändringar" som förval (tabellen vet inte vilka celler hon ändrat för hand). Test: 13 enhetstester + e2e `reimport-diff.spec.js`. Väntar: Calles prov på localhost:5003, sedan hela sviten och push.
+
+### Live 2026-11-16 i 9007953
+Pushat på Calles "vi kör" utan lokalt prov. Hela sviten 219+1 grön (store-url-visibility vänt efter nya rubriken), CI/Pages/edge-guards gröna, verifierat live i ny besökare på 1440 och 390.
 ---
 ## Läsa in en fil eller butik igen ska visa skillnaden och uppdatera, inte dubblera: nya · ändrade · nya kolumner · saknas i filen
-Rör: src/store/useTableStore.js src/lib/ingestTarget.js src/lib/applyStoreImport.js src/components/ingest/ src/components/table/ImportFromUrlDialog.jsx src/i18n/translations.js tests/
 
 **Calle 2026-11-14:** "man ska väl få massa valmöjligheter när man läser in ny fil i befintligt konto: skippa, skriva över, kopiera in nya rader/kolumner enbart?" Och visionen: källan lever i Produlog, import är vägen in, sedan uppdaterar man här.
 **Mätt 2026-11-14 (Fable, kod):** tre val finns i dag (`ingestTarget.js`): Lägg till (förvalt), Ersätt, Nytt varumärke. `appendRows` (`useTableStore.js:938`) lägger VARJE inkommande rad som ny rad, uttalat utan dubblettkoll ("lägg till allt, inte slå ihop"). Samma butik inläst två gånger = varje produkt två gånger. Ersätt tar bort hennes egna kolumner (grossistpris, minsta order). Det vanligaste fallet för ett befintligt konto, "samma sortiment, nyare version", har alltså inget val som gör rätt. `mergeColumns` matchar redan på artikelnummer men lägger bara till kolumner.
@@ -176,18 +176,18 @@ Namngivningen är byggd i Kaisas lista (`tbl-one-help-slot-kaisa`): `rowNames` +
 
 ---
 id: tbl-one-help-slot-kaisa
-status: doing
+status: done
 priority: P2
 tags: [table, ui, kaisa, wow, reflektion]
 created: 2026-11-16
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-16 12:00
 
 ### Läge 2026-11-16 (Opus, lokalt committat, ej pushat). Calle justerade domen: inget märke med siffra, ingen rad i Kaisas röst; "Kaisa hjälper bara ifall den önskas".
 Byggt: rutan "What's left for your catalog" (`ActivationChecklist`) borttagen; hälsoraden (`TableHealthStrip`) syns bara medan ett luckfilter är på ("2 utan pris · Visa alla rader"). Luckan syns i cellen: tomt namn/pris = "namn saknas"/"pris saknas" (bildcellen hade redan streckad + ). Kaisa: chippet "✦ Vad saknas?" listar luckorna med NAMN ("Beta och Gamma saknar pris") och en knapp per rad: Visa i tabellen (filtrerar), Korta dem (skickar kommandot, bekräfta-först), Öppna (varumärke/omslag). Ren logik: `lib/catalogGaps.js`, `tableHealth` ger `rowIds` + `missingName`, `rowNames`, `namesPhrase`; bildhjälparna utbrutna till `lib/libraryImages.js`. Tappat: aktiveringsmätningen `CHECKLIST_STEP` (fyrades av den borttagna rutan). Väntar: Calles prov på localhost:5003.
+
+### Live 2026-11-16 i 9007953
+Pushat på Calles "vi kör" utan lokalt prov. Hela sviten 219+1 grön (store-url-visibility vänt efter nya rubriken), CI/Pages/edge-guards gröna, verifierat live i ny besökare på 1440 och 390.
 ---
 ## EN hjälprad ovanför tabellen, i Kaisas röst; resten bakom hennes knapp. Luckan syns dessutom i cellen den gäller
-Rör: src/components/table/ src/components/onboarding/ActivationChecklist.jsx src/lib/readinessCore.js src/lib/firstViewRules.js src/components/assistant/ src/agent/commandRules.js src/i18n/translations.js tests/
 
 **Calle 2026-11-16:** "ska dessa tips ges sådär, eller via Kaisa, ifall vi vill premiera Kaisa som en bredare agent som kan många olika saker?"
 **Mätt 2026-11-16 (Fable, kod + Calles skärmbild):** tre hjälpsystem staplas ovanför tabellen (`TablePage.jsx:752-757` + hälsoraden): `ActivationChecklist` ("What's left for your catalog" + Fix), `TableHealthStrip` ("Let Kaisa shorten them") och `TryThisCard`. Kaisa själv är en fjärde yta (knappen nere till höger). På skärmbilden tar två av dem cirka 200 px före första tabellraden. Huset har redan regeln, bara inte tillämpad över systemen: `capabilities.js` "Only ONE card is ever visible".
@@ -276,10 +276,13 @@ created: 2026-11-16
 
 ---
 id: catalog-owns-its-columns
-status: doing
+status: done
 priority: P1
 tags: [catalog, data, share, landing, goatlane]
 created: 2026-11-16
+
+### Live 2026-11-16 i 9007953
+Pushat på Calles "vi kör" utan lokalt prov. Hela sviten 219+1 grön (store-url-visibility vänt efter nya rubriken), CI/Pages/edge-guards gröna, verifierat live i ny besökare på 1440 och 390.
 ---
 ## Katalogen äger sitt kolumnval, så en katalog per kund kan visa sina fält och sin valuta (och länken visar samma sak)
 
