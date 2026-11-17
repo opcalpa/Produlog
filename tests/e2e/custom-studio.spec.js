@@ -153,9 +153,9 @@ test('högerklick på en produkt → custom edition → ny produkt i tabellen oc
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
 
-  // Design-menyn leder till studion.
+  // Katalog-menyn (förr Design) leder till studion.
   await page.goto('/demo');
-  await page.getByRole('button', { name: /^DESIGN$/i }).hover();
+  await page.getByRole('button', { name: /^(CATALOG|KATALOG)$/i }).hover();
   await expect(page.locator('[data-rail-custom-editions]')).toBeVisible();
 
   const row = page.locator('tbody tr:has(td[data-row-handle])').first();
@@ -193,7 +193,8 @@ test('högerklick på en produkt → custom edition → ny produkt i tabellen oc
   const cards = page.locator('[data-page] [data-role="productCard"]');
   await expect(cards).toHaveCount(1);
   const chip = page.locator('[data-present-filter]');
-  await page.getByRole('button', { name: /^(Produkter|Products)$/ }).first().click();
+  // Sidomenyns sektion, inte toppfliken som också heter Produkter sedan 2026-11-17.
+  await page.locator('button:not([data-rail-word])').filter({ hasText: /^(Produkter|Products)$/ }).first().click();
   await expect(chip).toContainText(/custom/i);
   await chip.locator('[data-present-filter-remove]').click();
   await expect(chip).toHaveCount(0);
@@ -355,7 +356,7 @@ test('välj produkt, rätta konturen, ångra, måla, zooma — och högerklick p
   await expect.poll(async () => Math.round((await canvas.boundingBox()).width)).toBe(Math.round(before));
 
   // Dörr 3: högerklick på produktkortet i katalogen.
-  await page.locator('a, button').filter({ hasText: /^DESIGN$/i }).first().hover();
+  await page.locator('a, button').filter({ hasText: /^(CATALOG|KATALOG)$/i }).first().hover();
   await page.locator('[data-rail-custom-editions]').locator('xpath=..').getByText(/katalogen|catalog/i).first().click().catch(async () => { await page.goto('/demo/catalog'); });
   const card = page.locator('[data-page] [data-role="productCard"]').first();
   await expect(card).toBeVisible({ timeout: 30_000 });

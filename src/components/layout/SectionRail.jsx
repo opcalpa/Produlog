@@ -120,6 +120,7 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
   const word = (label, isActive, handlers) => (
     <button
       {...handlers}
+      data-rail-word
       className="pl-mono pl-caps"
       style={{
         fontSize: 11, letterSpacing: '0.08em', fontWeight: isActive ? 600 : 500,
@@ -327,7 +328,10 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
           {open === 'tables' && tablesMenu}
         </div>
         <div style={{ display: 'inline-flex', alignItems: 'stretch', position: 'relative' }} {...designHover}>
-          {word(t('editorTabDesign'), active === 'design', { onClick: goDesign })}
+          {/* Produkter → Katalog (Calle 2026-11-17): flikarna säger ordningen man
+              jobbar i, samma ord som startsidan. "Design" lever kvar som
+              inspektorns flik för utseendet. */}
+          {word(t('navCatalog'), active === 'design', { onClick: goDesign })}
           {open === 'catalogs' && (isDemo ? demoDesignMenu : catalogsMenu)}
         </div>
       </div>

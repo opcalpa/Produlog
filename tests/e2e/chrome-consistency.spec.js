@@ -37,7 +37,7 @@ test('versaletiketten är EN token på båda raderna, och de motiverade skillnad
     // App-barens navigation: den versala etiketten som INTE är den primära
     // export-åtgärden (den är ett dokumenterat undantag).
     const nav = [...(appbar?.querySelectorAll('button') || [])]
-      .find((b) => /^(TABLES|DESIGN)$/i.test((b.innerText || '').trim()));
+      .find((b) => /^(PRODUCTS|CATALOG|PRODUKTER|KATALOG)$/i.test((b.innerText || '').trim()));
     return {
       nav: nav ? read(nav) : null,
       add: add ? read(add) : null,
