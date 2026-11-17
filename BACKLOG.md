@@ -99,12 +99,10 @@ Pushat på Calles "vi kör" utan lokalt prov. Hela sviten 219+1 grön (store-url
 
 ---
 id: landing-one-purpose-three-sections
-status: doing
+status: done
 priority: P2
 tags: [landing, wow, growth, ui]
 created: 2026-11-14
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-17 10:44
 ---
 ## Startsidan har tre sektioner (hjälten, tre exempelkataloger, avslutet); resten flyttar till sidan Funktioner och sidfoten
 
@@ -113,8 +111,9 @@ Byggt: startsidan = hjälten · `ExampleCatalogs` (samma Maja-produkter som tre 
 **Avvikelse från fix 3:** `LiveMiniDemo` flyttade till Funktioner i stället för att byggas om till tre ändringar på startsidan: hjältens katalog gör redan just det (klickbara flikar SEK → EUR → storlekar), en till vore samma sak två gånger och en fjärde sektion.
 **Inte gjort:** exemplen öppnar inte läsrummet, det finns inga publika exempel-delningar att peka på (kräver tre riktiga delningar i prod, Calles beslut). Korten är bilder tills dess.
 **Mätt (1440 / 390):** 3 sektioner (mål 3), 2,36 / 2,58 skärmar (mål 2,5 / 3,5), 5 handlingar före scroll, inget sidledsflöde, 275 ord totalt varav ~110 är produktnamn och priser i katalogbilderna (prosan ~165, mål 250). e2e: landing 5/5, hero-url-door, landing-owner-ref, signup-consent (öppnar nu kontot via Logga in) gröna; enhetstester 1556 gröna.
-Väntar: Calles prov på localhost:5003, sedan hela sviten och push.
-Rör: src/pages/LandingPage.jsx, src/components/landing/*, ny FeaturesPage, ContactPage, router, i18n landing-nycklar, tests/e2e/landing*
+
+### Live 2026-11-17 i c412911
+Calle provade lokalt och sa ja. Samma push: hjältens katalog med Innehåll + Layout (kort, tabell, lookbook), alltid tre kolumner, hover visar utan klick, 4 s per steg; inloggad toppradsvy = varumärkets logga + namn (öppnar profilmenyn), väljaren bara i profilmenyn; flikarna Produkter · Katalog, "Alla listor". Hela sviten 225 grön, CI/Pages/edge-guards gröna. Mätt live som ny besökare: 3 sektioner, 2,36 / 2,68 skärmar, 5 handlingar före scroll, /features, /contact och gamla ankare rätt. Kvar: exemplen som länkar till läsrummet (kräver tre publika exempel-delningar).
 
 **Mätt 2026-11-14:** sex sektioner under hjälten, 892 ord, 5 skärmar på dator och 7,6 på telefon. Var och en har ett eget syfte (jämföra verktyg, förklara steg, visa editorn, lista funktioner, värva, ta emot mejl). Jämfört: v0 har 3 sektioner, medianen bland tolv är 6.
 **Dom:** sidans syfte är en mening: få en varumärkesägare att klistra in sin butiksadress. En sektion finns bara om den svarar på en fråga som annars stoppar handen. Tre gör det: "Vad är det?" (hjälten), "Vad får jag mer än den första katalogen?" (exemplen), "Vad kostar det och var börjar jag?" (avslutet).
@@ -164,7 +163,7 @@ Pushat på Calles "vi kör" utan lokalt prov. Hela sviten 219+1 grön (store-url
 
 ---
 id: ui-copy-pass-logged-in-pages
-status: todo
+status: done
 priority: P2
 tags: [ui, copy, reflektion, ux-rond]
 created: 2026-11-16
