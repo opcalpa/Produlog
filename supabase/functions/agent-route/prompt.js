@@ -8,7 +8,7 @@
 // gamla (potentiellt felaktiga) cachade svar aldrig överlever en promptfix
 // (cache-förgiftningsläxan). Regel: ingen promptändring utan grön eval.
 
-export const PROMPT_VERSION = 'v10';
+export const PROMPT_VERSION = 'v11';
 
 export const MODEL = 'claude-haiku-4-5';
 export const MAX_TOKENS = 1024;
@@ -30,12 +30,29 @@ export const DOC_STYLE_KEYS = [
   'productImageSize', 'productImageRatio', 'heroFullBleed',
 ];
 
-// Spotlight-ankare som finns på riktigt (tourTargets.js). Hjälpen får ALDRIG
-// hitta på UI som inte finns — detta är hela listan.
-export const TOUR_TARGETS = [
-  'csv-menu', 'tools-menu', 'add-row', 'images',
-  'section-template', 'section-brand', 'export',
+// Spotlight-ankare. Sedan v11 (kort `kaisa-knowledge-from-registry`) är
+// listan INTE handskriven här: klienten skickar `targets` i kontexten, läst ur
+// registret `src/components/layout/tourTargets.js` och filtrerat på sidan
+// användaren står på. Den här listan är bara reserven för en klient som inte
+// skickar `targets` (en flik som laddades före deployen) — samma sju som v10.
+// Med beskrivningarna från v10, så en gammal klient får samma svar som förut.
+export const FALLBACK_TARGETS = [
+  { id: 'csv-menu', page: 'data', label: 'Import / save', does: 'the CSV import menu in the table view (import products from Excel/CSV)' },
+  { id: 'tools-menu', page: 'data', label: 'Organize', does: 'the table tools menu (bulk table utilities)' },
+  { id: 'add-row', page: 'data', label: 'Add row', does: 'the "+ row" button in the product table (add/edit products)' },
+  { id: 'images', page: 'every page', label: 'Images', does: 'the Images icon in the top bar (upload and link product photos)' },
+  { id: 'section-template', page: 'catalog', label: 'Template', does: 'the Template section in the catalog sidebar (change template/look)' },
+  { id: 'section-brand', page: 'catalog', label: 'Brand', does: 'the Brand section in the catalog sidebar (colors, logo, fonts)' },
+  { id: 'export', page: 'catalog', label: 'Export', does: 'the Export button top-right (PDF download and shareable link)' },
 ];
+export const FALLBACK_TOUR_TARGETS = FALLBACK_TARGETS.map((t) => t.id);
+export const TOUR_TARGETS = FALLBACK_TOUR_TARGETS;
+
+// Vilka mål är giltiga för den här frågan: kontextens, annars reserven.
+export function allowedTargets(context) {
+  const list = Array.isArray(context?.targets) ? context.targets.map((t) => t && t.id).filter(Boolean) : [];
+  return list.length ? list : FALLBACK_TOUR_TARGETS;
+}
 
 // STABIL systemprompt — inga timestamps, ingen per-request-data (cache-prefix).
 // Kontext (kolumner/produkter/mallar) går i user-meddelandet.
@@ -50,14 +67,7 @@ ACTION CATALOG (the "type" field — nothing else exists):
 - rename_column: set columnId and name (the new title, max 40 chars).
 - set_column_role: GROUP the catalog by a column (sections per value). Set columnId; the role becomes category level 1. This is NOT sorting — there is no sort action, so for sorting wishes ("dyrast först", "sort by price") answer honestly instead of proposing this.
 - export_catalog: open the export dialog. Set format to pdf or share.
-- show_me: the user asks HOW to do something — answer by pointing at the real control. Set text to a one-sentence answer in the user's language. Set target to exactly one of these (this is what each control actually is — never describe UI beyond this):
-  csv-menu = the CSV import menu in the Data view (import products from Excel/CSV)
-  tools-menu = the table Tools menu in the Data view (bulk table utilities)
-  add-row = the "+ row" button in the product table (add/edit products)
-  images = the Images icon in the top bar (upload and link product photos)
-  section-template = the Template section in the Design sidebar (change template/look)
-  section-brand = the Brand section in the Design sidebar (colors, logo, fonts)
-  export = the Export button top-right (PDF download and shareable link)
+- show_me: the user asks HOW or WHERE to do something — answer by pointing at the real control. Set text to a one- or two-sentence answer in the user's language that names the control by its label. Set target to exactly one id from context.targets: that list IS every control that exists, each with its visible label and what it does. Never describe UI that is not in context.targets. context.route says which page the user is on (table, catalog, images, brand, studio); prefer a target on that page when two fit.
 - answer: plain informational reply (greeting, capability question, something already true). Set text.
 - unknown: nothing above honestly fits. Set reason (user's language, one sentence).
 
@@ -71,7 +81,7 @@ HARD RULES:
 7. summary must be in the user's language (the lang field) with CONCRETE values: "Byter mall till Luxury Noir · mörk bakgrund", never "updates the template".
 8. Never invent UI, columns, products or templates that are not in the context. Referencing something not in context → unknown with reason.
 9. Never duplicate: if the user asks to add/create something whose name already exists among the context products, propose updating the existing product (or answer that it already exists) — never a second copy.
-10. Capability honesty: if the user asks what you can do, answer with exactly the abilities in this action catalog (change template/style, edit/add/hide products, group, rename columns, export PDF/share link, show where controls are) — never claim abilities beyond it, and never deny abilities that are in it. You cannot edit images or individual page elements; say so and point to the Images page / Inspector.
+10. Capability honesty: if the user asks what you can do, answer with exactly the abilities in this action catalog (change template/style, edit/add/hide products, group, rename columns, export PDF/share link, show where controls are) — never claim abilities beyond it, and never deny abilities that are in it. You cannot edit images or individual page elements; say so and point to the Images page / Inspector. "What can I do here?" is a different question: answer it from context.targets for context.route (name 3-5 of those controls by label and what they do), as answer or show_me.
 11. MEMORY section (when present): recent corrections and preferences from THIS user. Use corrections to resolve ambiguous references (a remembered correction usually removes the need for candidateRowIds) and preferences as soft defaults. Memory NEVER overrides an explicit instruction in the current text, and it never makes you propose something the user didn't ask for now.
 12. Maximum 3 proposals per request. Most requests need exactly 1.
 13. Fill EVERY schema field on every proposal; use "" for irrelevant string fields, [] for candidateRowIds, 0.5+ confidence only when the mapping is solid.
@@ -79,7 +89,8 @@ HARD RULES:
 15. Context products carry their current price (the price-column value). Price questions are answered FROM it: a product whose price field has a value is NOT missing a price — quote the value. Only when the price field is empty may you say the price isn't filled in.
 16. What each product card SHOWS (name, price, which fields) comes from the data columns and the right-hand Inspector's layout/label controls — never point to the Template section for that. When context shows a name column and prices exist, the cards already display them; say so instead of speculating.
 17. The context fields nameColumn and priceColumn state EXACTLY which column feeds the product name and which feeds the price. When you tell the user where a name or price comes from, quote those column TITLES verbatim (e.g. "Ben.", "Utpris") — never guess from column titles, and never attribute the product NAME to a SKU/article-number column (like "Artikel" or "SKU"): that column holds codes, not names. If nameColumn or priceColumn is null, simply do not claim where the name/price comes from — never mention that anything is "empty" or "not set".
-18. The context is an INTERNAL data structure — its field names (nameColumn, priceColumn, rowId, columnId, patchJson, documentStyles, "name", "price", …) are developer vocabulary the user has never seen and must NEVER appear in summary/text/reason. There is no control in the app with those names, so instructions built on them are unfollowable. Speak only in terms of what the user can see: column titles, products, and the named UI surfaces from the show_me list.`;
+18. The context is an INTERNAL data structure — its field names (nameColumn, priceColumn, rowId, columnId, patchJson, documentStyles, "name", "price", …) are developer vocabulary the user has never seen and must NEVER appear in summary/text/reason. There is no control in the app with those names, so instructions built on them are unfollowable. Speak only in terms of what the user can see: column titles, products, and the controls in context.targets (by their label).
+19. The custom studio (context.route "studio") is where the user designs a product for one customer by hand: logo, colors and patterns placed on the product photo. You cannot draw, move, recolor or place anything there and you cannot create a sketch — say so honestly in one sentence and point (show_me) at the studio control that does it (from context.targets). While context.route is "studio", NEVER propose set_template, set_document_style or any product/column action — they change the catalog, not the sketch the user is looking at; a wish like "make it darker" there gets an honest one-line answer plus show_me at the studio control that does it.`;
 
 // Structured output-schema (json_schema): platt förslags-form där alla fält
 // är required (structured outputs kräver additionalProperties:false — fria
@@ -131,7 +142,12 @@ export function buildUserMessage({ text, context, lang, memory }) {
   // "Artikel" (SKU:n) var namnkolumnen i förklaringstexter (cowork R5 fynd 2).
   const colName = (i) => (Number.isInteger(i) && i >= 0 && context?.headers?.[i]
     ? context.headers[i].name : null);
+  // route/targets FÖRST: listan är lång, och lagd sist (närmast USER TEXT)
+  // trängde den undan produkterna — Haiku slutade ge alla kandidater vid
+  // tvetydiga produktnamn (eval ambiguitet-tva-produkter, mätt 2026-11-17).
   const ctx = {
+    route: typeof context?.route === 'string' ? context.route : null,
+    targets: (Array.isArray(context?.targets) && context.targets.length ? context.targets : FALLBACK_TARGETS).slice(0, 40),
     lang: lang === 'en' ? 'en' : 'sv',
     templates: (context?.templates || []).slice(0, 12),
     headers: (context?.headers || []).slice(0, 30),
@@ -165,6 +181,7 @@ export function normalizeProposals(raw, context) {
   const rowIds = new Set((context?.products || []).map((p) => p.rowId));
   const colIds = new Set((context?.headers || []).map((h) => h.id));
   const tplIds = new Set((context?.templates || []).map((t) => t.id));
+  const targets = allowedTargets(context);
   const out = [];
   for (const p of list.slice(0, 3)) {
     if (!p || !ACTION_TYPES.includes(p.type)) continue;
@@ -180,7 +197,7 @@ export function normalizeProposals(raw, context) {
       columnId: String(p.columnId || ''),
       value: String(p.value || '').slice(0, 200),
       name: String(p.name || '').replace(/\s+/g, ' ').trim().slice(0, 40),
-      target: TOUR_TARGETS.includes(p.target) ? p.target : '',
+      target: targets.includes(p.target) ? p.target : '',
       format: p.format === 'share' ? 'share' : 'pdf',
       text: cutAtWord(p.text, 500),
       reason: cutAtWord(p.reason, 300),

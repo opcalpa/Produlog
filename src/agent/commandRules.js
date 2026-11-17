@@ -21,6 +21,7 @@
 
 import { CATALOG_TEMPLATES } from '../data/catalogTemplates';
 import { resolveVibe } from './vibeRules';
+import { TOUR_TARGETS } from '../components/layout/tourTargets';
 // Rena lib-moduler (inga store-importer — routern måste förbli ren).
 // applyLayoutChoice är SAMMA väg LayoutModeToggle går, så Kaisas lägesbyte
 // aldrig kan glida ifrån knappens.
@@ -97,16 +98,13 @@ const ROLE_LABELS = {
 };
 const roleLabel = (role, lang) => (ROLE_LABELS[lang] || ROLE_LABELS.sv)[role] || role;
 
-// Hjälp-ämnen → tour-ankare (samma registry som FAQ:n). Nyckelorden speglar
-// helperContent-frågorna så svaret och ringen alltid pekar på riktiga UI:t.
-const HELP_TOPICS = [
-  { target: 'csv-menu', keys: ['importera', 'import', 'csv', 'excel', 'kalkylark', 'spreadsheet', 'ladda upp produkter', 'upload products'] },
-  { target: 'images', keys: ['bild', 'bilder', 'image', 'photo', 'foto'] },
-  { target: 'section-template', keys: ['mall', 'template', 'utseende', 'look', 'stil', 'style'] },
-  { target: 'section-brand', keys: ['varumärke', 'brand', 'logga', 'logo', 'färg', 'color', 'colour', 'typsnitt', 'font'] },
-  { target: 'export', keys: ['export', 'pdf', 'länk', 'link', 'dela', 'share', 'skriv ut', 'print', 'ladda ner', 'download'] },
-  { target: 'add-row', keys: ['lägg till', 'ändra', 'redigera', 'add', 'edit', 'produkt', 'product', 'rad', 'row'] },
-];
+// Hjälp-ämnen → tour-ankare. Läses ur registret (tourTargets.js, kort
+// `kaisa-knowledge-from-registry`): samma lista som AI-routern får, så regel-
+// och AI-vägen kan inte peka olika.
+const HELP_TOPICS = Object.entries(TOUR_TARGETS)
+  .filter(([, t]) => t.keys?.length)
+  .sort(([, a], [, b]) => (a.fallback ? 1 : 0) - (b.fallback ? 1 : 0))
+  .map(([target, t]) => ({ target, surface: t.surface, keys: t.keys, fallback: !!t.fallback }));
 
 // Stil-verb som gör att en svag vibe-träff ändå får föreslå mallbyte —
 // "gör den mer lyxig" är en instruktion, ordet "lyx" ensamt i en mening om
@@ -730,11 +728,15 @@ function ruleCapabilities(t) {
 
 // Matcha fri text mot hjälp-ämnena → show_me-mål. Exporteras separat så
 // panelen kan köra den som fallback när routern inte gav några förslag.
-export function matchHelpTopic(text) {
+export function matchHelpTopic(text, route = null) {
   const t = norm(text);
   let best = null;
   for (const topic of HELP_TOPICS) {
-    const score = topic.keys.reduce((s, k) => (t.includes(k) ? s + k.length : s), 0);
+    let score = topic.keys.reduce((s, k) => (t.includes(k) ? s + k.length : s), 0);
+    // Står hon redan på sidan där kontrollen finns vinner den vid lika läge.
+    if (score > 0 && route && topic.surface === route) score += 2;
+    // Allmänna verb räknas bara när inget annat ämne träffade alls.
+    if (score > 0 && topic.fallback) score = 0.5;
     if (score > 0 && (!best || score > best.score)) best = { target: topic.target, score };
   }
   return best ? best.target : null;
@@ -772,7 +774,7 @@ export function routeCommand(text, context, lang = 'sv') {
 
   // Äkta informationsfråga → show_me (visa, inte föreläs).
   if (QUESTION_RE.test(stripped)) {
-    const target = matchHelpTopic(t);
+    const target = matchHelpTopic(t, context?.route || null);
     if (target) return [proposal({ type: 'show_me', target }, '', 0.9)];
     return []; // panelen visar FAQ-fallback
   }

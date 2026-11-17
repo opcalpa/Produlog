@@ -22,6 +22,8 @@ import {
   PROMPT_VERSION, MODEL, MAX_TOKENS, SYSTEM_PROMPT, PROPOSALS_SCHEMA,
   buildUserMessage, normalizeProposals, ACTION_TYPES,
 } from '../../supabase/functions/agent-route/prompt.js';
+// v11: Kaisas ställen läses ur registret, precis som klienten skickar dem.
+import { targetsForRoute } from '../../src/components/layout/tourTargets.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const golden = JSON.parse(readFileSync(join(here, 'golden.json'), 'utf8'));
@@ -161,7 +163,13 @@ for (const c of golden.cases) {
   try {
     // Per-case-kontext: Artikel/Ben-klassens buggar syns bara med svenska
     // rubriker — delade golden-kontexten är engelsk (cowork R5 golden-nit).
-    const proposals = await route(c.text, c.lang, c.context || golden.context, c.memory);
+    // Varje fall får sidan (route, förval katalogen) och registrets lista för
+    // den — samma form som llmRoute.js skickar. Ett fall med `noTargets`
+    // testar reserven för en klient från före v11.
+    const base = c.context || golden.context;
+    const r = c.route || 'catalog';
+    const ctx = c.noTargets ? base : { ...base, route: r, targets: targetsForRoute(r, c.lang) };
+    const proposals = await route(c.text, c.lang, ctx, c.memory);
     const errors = scoreCase(c, proposals);
     if (errors.length === 0) {
       pass += 1;

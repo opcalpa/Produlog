@@ -649,6 +649,474 @@
         },
         "forbidMutating": true
       }
+    },
+    {
+      "name": "v11-textstorlek-format",
+      "lang": "sv",
+      "text": "var ändrar jag textstorleken i hela katalogen?",
+      "route": "catalog",
+      "expect": {
+        "types": [
+          "show_me",
+          "set_document_style"
+        ]
+      }
+    },
+    {
+      "name": "v11-mallens-varumarkets",
+      "lang": "sv",
+      "text": "hur får jag mina egna färger i stället för mallens?",
+      "route": "catalog",
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": {
+            "$oneOf": [
+              "template-look",
+              "section-brand"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "v11-kapitel",
+      "lang": "sv",
+      "text": "var delar jag upp katalogen i kapitel?",
+      "route": "catalog",
+      "expect": {
+        "types": [
+          "show_me",
+          "set_column_role"
+        ]
+      }
+    },
+    {
+      "name": "v11-sidlist",
+      "lang": "sv",
+      "text": "hur lägger jag till en ny sida?",
+      "route": "catalog",
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": "page-rail"
+        }
+      }
+    },
+    {
+      "name": "v11-omslag",
+      "lang": "sv",
+      "text": "hur byter jag bilden på omslaget?",
+      "route": "catalog",
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": {
+            "$oneOf": [
+              "cover",
+              "page-rail"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "v11-valj-bort",
+      "lang": "sv",
+      "text": "hur tar jag bort några produkter bara från den här katalogen, inte från tabellen?",
+      "route": "catalog",
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": "catalog-products"
+        },
+        "forbidTypes": [
+          "hide_product"
+        ]
+      }
+    },
+    {
+      "name": "v11-ny-katalog",
+      "lang": "sv",
+      "text": "var skapar jag en katalog till till en annan kund?",
+      "route": "catalog",
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": "tab-catalog"
+        }
+      }
+    },
+    {
+      "name": "v11-lank",
+      "lang": "en",
+      "text": "where do I get a link to send to my buyer?",
+      "route": "catalog",
+      "expect": {
+        "types": [
+          "show_me",
+          "export_catalog"
+        ]
+      }
+    },
+    {
+      "name": "v11-huvudbild",
+      "lang": "sv",
+      "text": "var väljer jag vilken bild som är huvudbild?",
+      "route": "images",
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": {
+            "$oneOf": [
+              "images-view",
+              "images"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "v11-hamta-sajt",
+      "lang": "sv",
+      "text": "kan ni hämta min logga och mina färger från min hemsida?",
+      "route": "catalog",
+      "expect": {
+        "types": [
+          "show_me",
+          "answer"
+        ],
+        "forbidTypes": [
+          "set_template",
+          "set_document_style",
+          "update_product",
+          "add_product",
+          "hide_product",
+          "rename_column",
+          "set_column_role"
+        ]
+      }
+    },
+    {
+      "name": "v11-vad-har-katalog",
+      "lang": "sv",
+      "text": "vad kan jag göra här?",
+      "route": "catalog",
+      "expect": {
+        "types": [
+          "answer",
+          "show_me"
+        ],
+        "forbidTypes": [
+          "unknown",
+          "set_template",
+          "set_document_style",
+          "update_product",
+          "add_product",
+          "hide_product",
+          "rename_column",
+          "set_column_role"
+        ]
+      }
+    },
+    {
+      "name": "v11-vad-har-studio",
+      "lang": "sv",
+      "text": "vad kan jag göra här?",
+      "route": "studio",
+      "expect": {
+        "types": [
+          "answer",
+          "show_me"
+        ],
+        "forbidTypes": [
+          "unknown",
+          "set_template",
+          "set_document_style",
+          "update_product",
+          "add_product",
+          "hide_product",
+          "rename_column",
+          "set_column_role"
+        ]
+      }
+    },
+    {
+      "name": "v11-studio-byt-klubb",
+      "lang": "sv",
+      "text": "hur byter jag klubb?",
+      "route": "studio",
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": "studio-customer"
+        },
+        "forbidTypes": [
+          "set_template",
+          "set_document_style",
+          "update_product",
+          "add_product",
+          "hide_product",
+          "rename_column",
+          "set_column_role"
+        ]
+      }
+    },
+    {
+      "name": "v11-studio-dela",
+      "lang": "sv",
+      "text": "var delar jag skissen med kunden?",
+      "route": "studio",
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": "studio-share"
+        },
+        "forbidTypes": [
+          "set_template",
+          "set_document_style",
+          "update_product",
+          "add_product",
+          "hide_product",
+          "rename_column",
+          "set_column_role",
+          "export_catalog"
+        ]
+      }
+    },
+    {
+      "name": "v11-studio-rita",
+      "lang": "sv",
+      "text": "kan du rita klubbens logga på skon åt mig?",
+      "route": "studio",
+      "expect": {
+        "types": [
+          "answer",
+          "show_me",
+          "unknown"
+        ],
+        "forbidTypes": [
+          "set_template",
+          "set_document_style",
+          "update_product",
+          "add_product",
+          "hide_product",
+          "rename_column",
+          "set_column_role"
+        ]
+      }
+    },
+    {
+      "name": "v11-studio-farga-sula",
+      "lang": "en",
+      "text": "how do I make the sole blue?",
+      "route": "studio",
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": {
+            "$oneOf": [
+              "studio-layers",
+              "studio-tools"
+            ]
+          }
+        },
+        "forbidTypes": [
+          "set_template",
+          "set_document_style",
+          "update_product",
+          "add_product",
+          "hide_product",
+          "rename_column",
+          "set_column_role"
+        ]
+      }
+    },
+    {
+      "name": "v11-studio-ai",
+      "lang": "sv",
+      "text": "hur får jag skissen att se ut som ett riktigt foto?",
+      "route": "studio",
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": "studio-make-real"
+        },
+        "forbidTypes": [
+          "set_template",
+          "set_document_style",
+          "update_product",
+          "add_product",
+          "hide_product",
+          "rename_column",
+          "set_column_role"
+        ]
+      }
+    },
+    {
+      "name": "v11-studio-till-katalog",
+      "lang": "sv",
+      "text": "hur lägger jag skissen i katalogen?",
+      "route": "studio",
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": "studio-to-catalog"
+        },
+        "forbidTypes": [
+          "set_template",
+          "set_document_style",
+          "update_product",
+          "add_product",
+          "hide_product",
+          "rename_column",
+          "set_column_role"
+        ]
+      }
+    },
+    {
+      "name": "v11-studio-skisser",
+      "lang": "en",
+      "text": "where are my other sketches?",
+      "route": "studio",
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": "studio-sketches"
+        },
+        "forbidTypes": [
+          "set_template",
+          "set_document_style",
+          "update_product",
+          "add_product",
+          "hide_product",
+          "rename_column",
+          "set_column_role"
+        ]
+      }
+    },
+    {
+      "name": "v11-studio-ingen-katalogaction",
+      "lang": "sv",
+      "text": "gör den lite mörkare",
+      "route": "studio",
+      "expect": {
+        "types": [
+          "answer",
+          "show_me",
+          "unknown"
+        ],
+        "forbidTypes": [
+          "set_template",
+          "set_document_style"
+        ]
+      }
+    },
+    {
+      "name": "v11-tabell-import",
+      "lang": "sv",
+      "text": "hur läser jag in produkterna från min webbutik?",
+      "route": "data",
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": "csv-menu"
+        }
+      }
+    },
+    {
+      "name": "v11-tabell-valuta",
+      "lang": "sv",
+      "text": "var byter jag valuta på priserna?",
+      "route": "data",
+      "expect": {
+        "types": [
+          "show_me",
+          "answer"
+        ],
+        "forbidTypes": [
+          "set_template",
+          "set_document_style",
+          "update_product",
+          "add_product",
+          "hide_product",
+          "rename_column",
+          "set_column_role"
+        ]
+      }
+    },
+    {
+      "name": "hur-fraga-show-me-gammal-klient",
+      "lang": "sv",
+      "text": "hur byter jag mall på katalogen?",
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": "section-template"
+        },
+        "forbidTypes": [
+          "set_template"
+        ]
+      },
+      "noTargets": true
+    },
+    {
+      "name": "sortera-ar-inte-gruppera-gammal-klient",
+      "lang": "sv",
+      "text": "sortera lamporna efter pris, dyrast först",
+      "expect": {
+        "types": [
+          "answer",
+          "unknown",
+          "show_me"
+        ],
+        "forbidTypes": [
+          "set_column_role"
+        ],
+        "forbidMutating": true
+      },
+      "noTargets": true
+    },
+    {
+      "name": "varfor-sku-vill-visa-namn-pris-gammal-klient",
+      "lang": "sv",
+      "text": "Varför står det LMP-005 istället för lampans namn i katalogen? Jag vill visa namnet och priset på korten.",
+      "expect": {
+        "types": [
+          "answer",
+          "show_me"
+        ],
+        "forbidMutating": true
+      },
+      "noTargets": true
     }
   ]
 }

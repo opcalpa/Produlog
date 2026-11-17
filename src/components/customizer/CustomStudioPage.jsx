@@ -264,7 +264,7 @@ function ToolPalette({ s, tool, onPick, onFindParts, findBusy, partsOpen }) {
   );
   return (
     <div className="absolute left-3 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-1 p-1 rounded-lg border border-[var(--line)] bg-[var(--bg)] shadow-md"
-      role="toolbar" aria-label={s.toolsLabel} data-custom-toolbar onPointerDown={(e) => e.stopPropagation()}>
+      role="toolbar" aria-label={s.toolsLabel} data-custom-toolbar data-tour="studio-tools" onPointerDown={(e) => e.stopPropagation()}>
       {btn('select', s.toolSelect, 'V', () => onPick('select'), tool === 'select')}
       {btn('wand', s.wandMode, 'W', () => onPick('wand'), tool === 'wand')}
       {btn('poly', s.polyMode, 'P', () => onPick('poly'), tool === 'poly')}
@@ -454,9 +454,9 @@ function SelectedBar({ s, at, layer, zone, swatches, setLayer, setZone, onMore, 
   );
 }
 
-function Section({ id, title, hint, info, note, children, right, open = true, onToggle, summary }) {
+function Section({ id, tour, title, hint, info, note, children, right, open = true, onToggle, summary }) {
   return (
-    <section className="border-b border-[var(--line)] py-3" data-custom-section={id} data-open={open ? 'true' : 'false'}>
+    <section className="border-b border-[var(--line)] py-3" data-custom-section={id} data-tour={tour} data-open={open ? 'true' : 'false'}>
       <div className={`flex items-center justify-between ${open ? 'mb-2' : ''}`}>
         <button type="button" onClick={onToggle} aria-expanded={open} className="flex items-center gap-1.5 text-left min-w-0">
           <Chevron open={open} />
@@ -3538,7 +3538,7 @@ export default function CustomStudioPage() {
               </button>
             )}
             {recipe.photo && (
-              <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" title={s.sendTip} onClick={openSend} data-custom-send-menu>{s.sendBtn}</button>
+              <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" title={s.sendTip} onClick={openSend} data-custom-send-menu data-tour="studio-share">{s.sendBtn}</button>
             )}
           </div>
         </div>
@@ -3720,7 +3720,7 @@ export default function CustomStudioPage() {
         })()}
         {/* Kort custom-many-designs-per-product: every design on this product, one click to switch. */}
         {(recipe.origin?.rowId || everyDesign.length > 0) && (
-          <div className="py-2.5 border-b border-[var(--line)]" data-custom-designs>
+          <div className="py-2.5 border-b border-[var(--line)]" data-custom-designs data-tour="studio-sketches">
             {/* Calle 2026-11-13: the chips under "Mina skisser" showed the same sketches twice.
                 ONE menu: its button is the open sketch's name (like a document title), the list
                 switches, and new, copy, rename and delete live in it. */}
@@ -3781,7 +3781,7 @@ export default function CustomStudioPage() {
           )}
         </Section>
 
-        <Section {...sec('logo')} summary={customerName.trim() || (logoIds.length ? String(logoIds.length) : null)} title={s.secLogo} info={s.logoHint}>
+        <Section {...sec('logo')} tour="studio-customer" summary={customerName.trim() || (logoIds.length ? String(logoIds.length) : null)} title={s.secLogo} info={s.logoHint}>
           {/* Kort custom-customer-kit-from-url: a design is a product times a customer, so the
               customer's name, logo, colours and patterns live together, in decision order. */}
           <div data-custom-customer className="relative">
@@ -3964,7 +3964,7 @@ export default function CustomStudioPage() {
           )}
         </Section>
 
-        <Section {...sec('zones')} summary={recipe.zones.length ? String(recipe.zones.length) : null} title={s.secZones} info={s.zonesHint} right={recipe.photo ? <AddMenu bare s={s} button={s.addZone} items={[['ai', s.zoneByAi, s.zoneByAiTip], ['brush', s.zoneByBrush, null], ['product', s.zoneFromProduct, s.zoneFromProductTip]]} onPick={(k) => (k === 'ai' ? findParts() : addZone(k))} /> : null}>
+        <Section {...sec('zones')} tour="studio-layers" summary={recipe.zones.length ? String(recipe.zones.length) : null} title={s.secZones} info={s.zonesHint} right={recipe.photo ? <AddMenu bare s={s} button={s.addZone} items={[['ai', s.zoneByAi, s.zoneByAiTip], ['brush', s.zoneByBrush, null], ['product', s.zoneFromProduct, s.zoneFromProductTip]]} onPick={(k) => (k === 'ai' ? findParts() : addZone(k))} /> : null}>
           {!recipe.zones.length && !parts && (
             <div className="mb-1.5" data-custom-areas-empty>
               {/* Kort custom-find-parts-clear-and-findable: the AI's parts are the first suggestion
@@ -4097,7 +4097,7 @@ export default function CustomStudioPage() {
         </Section>
 
         {recipe.photo && (
-          <Section {...sec('polish')} title={s.secPolish} hint={s.realInfo}>
+          <Section {...sec('polish')} tour="studio-make-real" title={s.secPolish} hint={s.realInfo}>
             <div data-custom-polish data-custom-polish-distance={polish?.distance ?? ''} data-custom-polish-size={polish?.size || ''} data-custom-polish-marks={polish?.marks ? JSON.stringify(polish.marks) : ''} data-custom-polish-panels={polish?.panels ? JSON.stringify(polish.panels) : ''}>
               {/* Kort custom-make-real-one-button: ONE button with two states (no finish yet or the
                   design changed = the whole job; a current finish = only a new finish), the
@@ -4189,7 +4189,7 @@ export default function CustomStudioPage() {
         {/* Kort custom-save-means-four-things: this section is "into the catalogue" (the same
             act as the top bar's button); sending to the customer is its own section; the
             image and the recipe as files live behind ⋯. One word per outcome. */}
-        <Section {...sec('save')} title={s.secSave} info={s.toCatalogInfo} hint={recipe.origin?.rowId && recipe.origin?.name ? s.productHintFrom.replace('{0}', recipe.origin.name)
+        <Section {...sec('save')} tour="studio-to-catalog" title={s.secSave} info={s.toCatalogInfo} hint={recipe.origin?.rowId && recipe.origin?.name ? s.productHintFrom.replace('{0}', recipe.origin.name)
           : recipe.origin?.name ? s.productHintPage.replace('{0}', [recipe.origin.name, recipe.origin.sku].filter(Boolean).join(' · ')) : s.productHint}>
           <div data-custom-save-product>
             <p className="text-[11px] text-[var(--fg-2)] mb-2 leading-snug" data-custom-saving-as>

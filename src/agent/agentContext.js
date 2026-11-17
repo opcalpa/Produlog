@@ -12,6 +12,7 @@ import useImageStore from '../store/useImageStore';
 import { isPriceHeader, nameColumnIndex } from '../utils/cardColumns';
 import { measurePageGeometry } from '../lib/productsPerPage';
 import { formatPrice, extractCurrencyFromName } from '../utils/formatCell';
+import { currentRoute } from '../components/layout/tourTargets';
 
 // Namnkolumnen: SAMMA heuristik som katalogkorten (delade cardColumns) —
 // svenska synonymer ("Ben.") känns igen och en SKU-kolumn ("Artikel") blir
@@ -38,6 +39,9 @@ export function buildAgentContext() {
     currency: priceCurrency, decimals: headers[priceIdx]?.decimals,
   })));
   return {
+    // Sidan användaren står på (data/catalog/images/brand/studio): hjälpen
+    // pekar hellre på en kontroll HÄR än på en annan sida.
+    route: currentRoute(),
     headers: headers.map((h, index) => ({
       id: h.id, name: h.name, role: h.role || null, type: h.type || 'text', index,
     })),

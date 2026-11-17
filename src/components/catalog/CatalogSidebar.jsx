@@ -198,7 +198,7 @@ export default function CatalogSidebar({
               onPresentFilterRemove={onPresentFilterRemove}
             />
 
-            <CollapsibleSection openNonce={reveal?.target?.columnIndex != null ? reveal.nonce : 0} title={t('editorSecInfo')} icon="M9 4v16M15 4v16M3 8h18M3 16h18">
+            <CollapsibleSection openNonce={reveal?.target?.columnIndex != null ? reveal.nonce : 0} tour="group-by" title={t('editorSecInfo')} icon="M9 4v16M15 4v16M3 8h18M3 16h18">
               <ColumnFilter
                 highlightIndex={reveal?.target?.columnIndex ?? null}
                 headers={displayHeaders}
@@ -392,6 +392,7 @@ function ConsolidatedFilters({
   // dropdown, so opening it required two clicks for the same choice.
   return (
     <CollapsibleSection
+      tour="catalog-products"
       title={t('editorSecProducts')}
       icon="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
     >

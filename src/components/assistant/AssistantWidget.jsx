@@ -24,8 +24,7 @@ import { batchRewrite } from '../../lib/batchRewrite';
 import { findLangVariantIndex } from '../../utils/langVariants';
 import useGenerationStore from '../../store/useGenerationStore';
 import useGuestModal from '../../store/useGuestModal';
-import { getHelperFaq } from '../layout/helperContent';
-import { routeForTarget } from '../layout/tourTargets';
+import { routeForTarget, describeTarget, currentRoute } from '../layout/tourTargets';
 import useImageStore from '../../store/useImageStore';
 import useProfileStore from '../../store/useProfileStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
@@ -460,9 +459,10 @@ export default function AssistantWidget() {
     const showMes = envelopes.filter((p) => p.action.type === 'show_me');
     for (const a of answers) addMessage({ role: 'assistant', text: answerText(a) });
     for (const s of showMes) {
-      const faq = getHelperFaq(lang).find((f) => f.show === s.action.target);
-      addMessage({ role: 'assistant', text: s.action.text || (faq ? faq.a : t('assistantShowMeIntro')), showTarget: s.action.target, showLabel: faq?.chips?.[0]?.label });
-      doShowMe(s.action.target, faq?.chips?.[0]?.label);
+      // Svaret och etiketten ur registret (tourTargets) när routern inte gav text.
+      const d = describeTarget(s.action.target, lang);
+      addMessage({ role: 'assistant', text: s.action.text || (d ? d.text : t('assistantShowMeIntro')), showTarget: s.action.target, showLabel: d?.label });
+      doShowMe(s.action.target, d?.label);
     }
     if (cards.length) {
       addMessage({ role: 'assistant', proposals: cards.map((p) => ({ ...p, state: 'pending' })) });
@@ -562,10 +562,10 @@ export default function AssistantWidget() {
       addMessage({ role: 'assistant', text: `${unknowns[0].reason || unknowns[0].summary}. ${t('assistantUnknown')}` });
       return;
     }
-    const helpTarget = matchHelpTopic(text);
+    const helpTarget = matchHelpTopic(text, currentRoute());
     if (helpTarget) {
-      const faq = getHelperFaq(lang).find((f) => f.show === helpTarget);
-      addMessage({ role: 'assistant', text: faq ? faq.a : t('assistantUnknown'), showTarget: helpTarget, showLabel: faq?.chips?.[0]?.label });
+      const d = describeTarget(helpTarget, lang);
+      addMessage({ role: 'assistant', text: d ? d.text : t('assistantUnknown'), showTarget: helpTarget, showLabel: d?.label });
       return;
     }
     addMessage({

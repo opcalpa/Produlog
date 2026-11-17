@@ -264,7 +264,7 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
           else if (!isData) onEditPage?.(entry.id);
         }}
         style={(bottomRail || sideRail) ? { width: thumbW, flexShrink: 0 } : undefined}
-        data-page-thumb=""
+        data-page-thumb="" data-tour={type === 'front' ? 'cover' : undefined}
         className={`group relative rounded-lg border transition-all cursor-pointer select-none ${
           isActive
             ? 'border-gray-900 ring-2 ring-gray-900/20 bg-white'
@@ -473,7 +473,7 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
     return (
       <div
         className="pl-root relative"
-        data-page-rail=""
+        data-page-rail="" data-tour="page-rail"
         style={{ flexShrink: 0, width: railW, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)', height: '100%' }}
       >
         {/* En av tre celler i panelrubrikernas bar — stilen är delad

@@ -110,7 +110,7 @@ export default function ImagesPage() {
           </>)}
 
           {/* Produkter först; mappar, roller och lista är Avancerat (specen §3). */}
-          <div className="pl-segmented" data-images-view>
+          <div className="pl-segmented" data-images-view data-tour="images-view">
             <button onClick={() => setPageView('products')} className={pageView !== 'folders' ? 'active' : ''}>
               {t('libViewProducts')}
             </button>

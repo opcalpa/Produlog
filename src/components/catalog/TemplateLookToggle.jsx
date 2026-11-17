@@ -46,7 +46,7 @@ export default function TemplateLookToggle() {
     );
   };
   return (
-    <div style={{ display: 'grid', gap: 6, marginBottom: 4 }} data-template-look-toggle>
+    <div style={{ display: 'grid', gap: 6, marginBottom: 4 }} data-template-look-toggle data-tour="template-look">
       {avail.colours && <Seg axis="colours" label={t('tlColours')} />}
       {avail.fonts && <Seg axis="fonts" label={t('tlFonts')} />}
     </div>

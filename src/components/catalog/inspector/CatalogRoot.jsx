@@ -117,7 +117,7 @@ export default function CatalogRoot({
           Inspector on the product page (decision_layout_to_inspector).
           Keeps id="style-section-page-elements" so the canvas page-chrome
           pills still scroll here. */}
-      <CollapsibleSection id="collapsible-typography" title={t('designSecFormat')} icon="M4 7V4h16v3M9 20h6M12 4v16">
+      <CollapsibleSection id="collapsible-typography" tour="section-format" title={t('designSecFormat')} icon="M4 7V4h16v3M9 20h6M12 4v16">
         <TextScaleRow />
         <DocumentStylePanel
           scope="page"

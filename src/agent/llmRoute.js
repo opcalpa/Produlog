@@ -9,7 +9,7 @@
 
 import { supabase } from '../lib/supabase';
 import { CATALOG_TEMPLATES } from '../data/catalogTemplates';
-import { TOUR_TARGETS } from '../components/layout/tourTargets';
+import { TOUR_TARGETS, currentRoute, targetsForRoute } from '../components/layout/tourTargets';
 import { buildAgentContext } from './agentContext';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -122,6 +122,11 @@ export async function llmRouteCommand(text, lang) {
       // i synk med buildAgentContext.
       nameColIndex: context.nameColIndex,
       priceColIndex: context.priceColIndex,
+      // Kort `kaisa-knowledge-from-registry`: sidan hon står på och registrets
+      // ställen (id · label · vad den gör) på det användarens språk. Prompten
+      // har ingen egen lista längre; det här ÄR listan.
+      route: currentRoute(),
+      targets: targetsForRoute(currentRoute(), lang),
     },
   };
 

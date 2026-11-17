@@ -307,14 +307,14 @@ function FetchRow() {
     return () => clearTimeout(id);
   }, [state.phase]);
 
-  if (state.phase === 'busy') return <div className="pl-pd-fetch" data-profile-fetch="busy">{t('pdFetching', state.host)}</div>;
+  if (state.phase === 'busy') return <div data-tour="brand-fetch" className="pl-pd-fetch" data-profile-fetch="busy">{t('pdFetching', state.host)}</div>;
   if (state.phase === 'review') {
     const { candidates, missing } = state.read;
     const missingLabels = missing.map((k) => findLabel(k, t)).filter(Boolean);
     return (
       <div className="pl-pd-found" data-profile-fetch="review">
         {candidates.length === 0 ? (
-          <div className="pl-pd-fetch" style={{ margin: 0 }}>{t('pdNothingFound', state.host)}</div>
+          <div data-tour="brand-fetch" className="pl-pd-fetch" style={{ margin: 0 }}>{t('pdNothingFound', state.host)}</div>
         ) : candidates.map((c) => (
           <label key={c.key} className="pl-pd-found-row" data-profile-found={c.key} data-state={c.state}>
             <input type="checkbox" checked={state.ticked.has(c.key)} onChange={() => toggle(c.key)} />
@@ -341,26 +341,26 @@ function FetchRow() {
   }
   if (state.phase === 'done') {
     return (
-      <div className="pl-pd-fetch" data-profile-fetch="done">
+      <div data-tour="brand-fetch" className="pl-pd-fetch" data-profile-fetch="done">
         <span>{t('pdFetched', state.n)}</span>
         <button type="button" className="pl-pd-link" onClick={undo} data-profile-fetch-undo>{t('pdUndo')}</button>
       </div>
     );
   }
-  if (state.phase === 'failed') return <div className="pl-pd-fetch" data-profile-fetch="failed" style={{ color: 'var(--warn)' }}>{t('pdFetchFailed', state.host)}</div>;
+  if (state.phase === 'failed') return <div data-tour="brand-fetch" className="pl-pd-fetch" data-profile-fetch="failed" style={{ color: 'var(--warn)' }}>{t('pdFetchFailed', state.host)}</div>;
   if (asking || !host) {
     if (!asking) {
-      return <button type="button" className="pl-pd-fetch pl-pd-link" onClick={() => setAsking(true)} data-profile-fetch="ask">↻ {t('pdFetchOwn')}</button>;
+      return <button type="button" data-tour="brand-fetch" className="pl-pd-fetch pl-pd-link" onClick={() => setAsking(true)} data-profile-fetch="ask">↻ {t('pdFetchOwn')}</button>;
     }
     return (
-      <form className="pl-pd-fetch" onSubmit={(e) => { e.preventDefault(); run(url); }} data-profile-fetch="form">
+      <form data-tour="brand-fetch" className="pl-pd-fetch" onSubmit={(e) => { e.preventDefault(); run(url); }} data-profile-fetch="form">
         <input autoFocus className="pl-pd-input" placeholder="dittvarumarke.se" value={url} onChange={(e) => setUrl(e.target.value)} style={{ flex: 1 }} />
         <button type="submit" className="pl-btn pl-btn-line pl-btn-sm">{t('pdFetchGo')}</button>
       </form>
     );
   }
   return (
-    <button type="button" className="pl-pd-fetch pl-pd-link" onClick={() => run(site)} data-profile-fetch="site">
+    <button type="button" data-tour="brand-fetch" className="pl-pd-fetch pl-pd-link" onClick={() => run(site)} data-profile-fetch="site">
       ↻ {t('pdFetchFrom', host)}
     </button>
   );

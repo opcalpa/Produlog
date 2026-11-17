@@ -324,14 +324,14 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
         <div style={{ display: 'inline-flex', alignItems: 'stretch', position: 'relative' }}
           onMouseEnter={() => arm('tables')} onMouseLeave={disarm}
         >
-          {word(t('navTables'), active === 'data', { onClick: () => goTables() })}
+          {word(t('navTables'), active === 'data', { onClick: () => goTables(), 'data-tour': 'tab-products' })}
           {open === 'tables' && tablesMenu}
         </div>
         <div style={{ display: 'inline-flex', alignItems: 'stretch', position: 'relative' }} {...designHover}>
           {/* Produkter → Katalog (Calle 2026-11-17): flikarna säger ordningen man
               jobbar i, samma ord som startsidan. "Design" lever kvar som
               inspektorns flik för utseendet. */}
-          {word(t('navCatalog'), active === 'design', { onClick: goDesign })}
+          {word(t('navCatalog'), active === 'design', { onClick: goDesign, 'data-tour': 'tab-catalog' })}
           {open === 'catalogs' && (isDemo ? demoDesignMenu : catalogsMenu)}
         </div>
       </div>
