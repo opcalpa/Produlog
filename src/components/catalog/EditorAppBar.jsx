@@ -91,7 +91,9 @@ export default function EditorAppBar({
           the demo there is no real account, so show a static "Demo" label like
           Navigation does rather than a switcher that implies a signed-in team. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', borderRight: '1px solid var(--rule)' }}>
-        <HomeLogo height={26} />
+        {/* Produlog-loggan bara i demot: inloggad står varumärkets egen logga
+            här, och två loggor bredvid varandra sa samma sak (Calle 2026-11-17). */}
+        {isDemo && <HomeLogo height={26} />}
         {isDemo ? (
           <div className="pl-mono" style={{ fontSize: 11 }}>
             <div className="pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>workspace</div>
@@ -99,7 +101,7 @@ export default function EditorAppBar({
           </div>
         ) : (
           <>
-            <BrandSwitcher />
+            <BrandSwitcher asLabel />
             {/* Ångra en butiksimport — fanns bara i gästens demobanner, så en
                 inloggad hade kopian på disk men ingen knapp
                 (tbl-member-url-import-asks-target). */}

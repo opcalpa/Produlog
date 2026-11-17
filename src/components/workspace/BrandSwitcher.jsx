@@ -9,6 +9,7 @@ import { brandName as resolveBrandName, brandLogo as resolveBrandLogo } from './
 import { seedEmptyWorkspace } from './emptyWorkspaceSeed';
 import ManageBrandsModal from './ManageBrandsModal';
 import Logo from '../common/Logo';
+import useProfileDrawer from '../../store/useProfileDrawer';
 
 function BrandAvatar({ teamId, name, logo, size = 24 }) {
   const color = getBrandColor(teamId);
@@ -47,7 +48,12 @@ function BrandAvatar({ teamId, name, logo, size = 24 }) {
   );
 }
 
-export default function BrandSwitcher({ compact = false, reopenProfile = false }) {
+// `asLabel` (Calle 2026-11-17): toppraden visar bara VAR du är — varumärkets
+// logga och namn — utan meny. Klick öppnar profilmenyn, där varumärket ändras
+// och där väljaren (byt, skapa, hantera) nu bor ensam. De flesta har ett
+// varumärke länge än, och två väljare plus Produlog-loggan bredvid var tre
+// saker som sa samma sak.
+export default function BrandSwitcher({ compact = false, reopenProfile = false, asLabel = false }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [showManage, setShowManage] = useState(false);
@@ -125,6 +131,29 @@ export default function BrandSwitcher({ compact = false, reopenProfile = false }
 
   if (!active) {
     return <Logo height={22} style={{ color: 'var(--fg, #111)' }} />;
+  }
+
+  if (asLabel) {
+    return (
+      <button
+        type="button"
+        data-brand-current
+        onClick={() => useProfileDrawer.getState().openProfile()}
+        className="flex items-center gap-2 px-2 py-1.5 rounded-md transition-colors max-w-[200px]"
+        style={{ background: 'transparent' }}
+        onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-3)')}
+        onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+        title={t('brandOpenProfile')}
+        aria-label={`${displayNameFor(active)}. ${t('brandOpenProfile')}`}
+      >
+        <BrandAvatar teamId={active.id} name={displayNameFor(active)} logo={logoFor(active)} size={24} />
+        {!compact && (
+          <span className="text-sm font-semibold truncate" style={{ color: 'var(--fg)' }}>
+            {displayNameFor(active)}
+          </span>
+        )}
+      </button>
+    );
   }
 
   return (
