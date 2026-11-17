@@ -10,7 +10,7 @@ någonstans; loggan byggdes utan copy; Varumärke-knappen gjorde ett tyst tredje
 Mönstret: vi bygger förmågor och lämnar upptäckten åt slumpen. Grinden gör upptäckt till en
 del av definitionen av klart, på samma sätt som eval-gaten gör kvalitet till det.
 
-## De fyra frågorna (alla måste ha svar innan `status: done`)
+## De fem frågorna (alla måste ha svar innan `status: done`)
 
 1. **Var upptäcks den?** Vilken yta ser användaren i det ögonblick förmågan är relevant:
    tom tabell, efter första import, efter första export, i Kaisa-tråden, i valkortet, i
@@ -24,6 +24,13 @@ del av definitionen av klart, på samma sätt som eval-gaten gör kvalitet till 
    användes. Regeln: ett event-NAMN per familj, varianter i properties
    (`plg_card {capability, action: shown|tried|dismissed, slot}`), aldrig nya råa strängar
    som `'activation_sample_loaded'`.
+5. **Vad svarar Kaisa när någon frågar efter den?** (2026-11-17, kort
+   `kaisa-knowledge-from-registry`.) Har förmågan en kontroll: en post i platsregistret
+   `src/components/layout/tourTargets.js` (synlig etikett sv/en, vad den gör i en mening,
+   nyckelord, sida) och `data-tour="<id>"` på kontrollen. Det är Kaisas ENDA lista: AI-routern,
+   regelroutern och hjälpens FAQ läser den. Ingen post = Kaisa vet inte att förmågan finns.
+   `tests/unit/tourTargets.test.js` och `tests/e2e/kaisa-anchors.spec.js` fäller bygget när
+   etiketten eller ankaret saknas.
 
 ## Register, inte ad hoc
 
@@ -50,4 +57,5 @@ EmptyTableOnramp är arvet som ska in i registret, inte förebilden).
 - Gest: "…"
 - Tänds när: `…`
 - Mäts: `plg_card {capability:'…'}` + …
+- Kaisa: registerpost `…` i tourTargets.js (eller "ingen kontroll, inget att peka på")
 ```
