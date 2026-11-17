@@ -85,3 +85,22 @@ test('hjältens katalog: innehåll och layout ändras var för sig', async ({ pa
   await page.locator('[data-hero-layout="lookbook"]').click();
   await expect(cat).toHaveAttribute('data-variant', 'customer');
 });
+
+// Calle 2026-11-17: hover visar alternativet utan klick och håller
+// uppspelningen (4 s per steg) stilla tills pekaren lämnar katalogen.
+test('hjältens katalog: hover visar utan klick och pausar uppspelningen', async ({ page }) => {
+  await page.goto('/');
+  const cat = page.locator('[data-hero-catalog]');
+  await expect(cat).toBeVisible({ timeout: 20_000 });
+  await page.locator('[data-hero-layout="lookbook"]').hover();
+  await expect(cat).toHaveAttribute('data-layout', 'lookbook');
+  await page.locator('[data-hero-variant="customer"]').hover();
+  await expect(cat).toHaveAttribute('data-variant', 'customer');
+  await page.waitForTimeout(4600); // längre än ett steg: står still under pekaren
+  await expect(cat).toHaveAttribute('data-variant', 'customer');
+  await expect(cat).toHaveAttribute('data-layout', 'lookbook');
+  await page.mouse.move(5, 5); // lämna katalogen: uppspelningen fortsätter
+  await page.waitForTimeout(4600);
+  const after = `${await cat.getAttribute('data-variant')}/${await cat.getAttribute('data-layout')}`;
+  expect(after).not.toBe('customer/lookbook');
+});

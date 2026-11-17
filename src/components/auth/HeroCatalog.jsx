@@ -20,8 +20,10 @@ import { PAPER, PRODUCTS } from './catalogSampleData'
    Två rader knappar (Calle 2026-11-17): Innehåll (vad som står i
    katalogen: urval, valuta, storlekar) och Layout (hur sidan ser ut: kort,
    tabell, lookbook). Samma uppdelning som i appen: datan och formen ändras
-   var för sig. Utan klick spelar den upp stegen i STEPS; första klicket
-   stannar uppspelningen.
+   var för sig. Utan muspekare spelar den upp STEPS, en ändring var 4:e
+   sekund. Hovra över en knapp = den visas direkt och uppspelningen väntar
+   tills pekaren lämnar katalogen, och fortsätter sedan därifrån. Klick (och
+   tryck på telefon, som saknar hover) låser valet. (Calle 2026-11-17.)
    prefers-reduced-motion: ingen automatisk växling.
    ========================================================================= */
 
@@ -34,13 +36,22 @@ const VARIANTS = [
 // Formen: samma tre familjer som appens mallar (kortrutnät, linesheet, lookbook).
 const LAYOUTS = ['cards', 'table', 'lookbook']
 
-// Uppspelningen: först innehållet, sedan formen, så båda raderna syns röra sig.
+// Uppspelningen: EN sak ändras per steg, och varvet går genom alla tre
+// innehållsval och alla tre layouter innan det börjar om.
 const STEPS = [
   ['shop', 'cards'], ['customer', 'cards'], ['sizes', 'cards'],
-  ['sizes', 'table'], ['sizes', 'lookbook'], ['shop', 'lookbook'],
+  ['sizes', 'table'], ['sizes', 'lookbook'], ['shop', 'lookbook'], ['shop', 'table'],
 ]
 
-const INTERVAL_MS = 3200
+const INTERVAL_MS = 4000
+
+// Nästa steg efter det som visas nu. Står vi på en kombination som inte är
+// ett steg (efter hover), börjar varvet på det första steg som delar layout.
+function nextStep(variant, layout) {
+  const i = STEPS.findIndex(([v, l]) => v === variant && l === layout)
+  if (i >= 0) return STEPS[(i + 1) % STEPS.length]
+  return STEPS.find(([, l]) => l === layout) || STEPS[0]
+}
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false)
@@ -145,7 +156,7 @@ function Lookbook({ v, isMobile }) {
 }
 
 // En rad knappar med en liten etikett framför (Innehåll / Layout).
-function ChipRow({ label, items, active, onPick, dataAttr, isMobile }) {
+function ChipRow({ label, items, active, onPick, onPeek, dataAttr, isMobile }) {
   return (
     <div role="tablist" aria-label={label} style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
       {/* På telefonen står etiketten ovanför knapparna, så alla tre får plats på en rad. */}
@@ -157,6 +168,8 @@ function ChipRow({ label, items, active, onPick, dataAttr, isMobile }) {
           aria-selected={key === active}
           {...{ [dataAttr]: key }}
           onClick={() => onPick(key)}
+          onPointerEnter={(e) => { if (e.pointerType === 'mouse') onPeek(key) }}
+          onFocus={() => onPeek(key)}
           style={{
             fontSize: isMobile ? 11.5 : 12, padding: isMobile ? '5px 9px' : '6px 11px', borderRadius: 999, cursor: 'pointer',
             border: '1px solid ' + (key === active ? 'var(--accent)' : 'var(--rule)'),
@@ -176,24 +189,33 @@ export default function HeroCatalog() {
   const c = landingCopy(useLang()).heroCatalog
   const isMobile = useIsMobile()
   const reduced = useReducedMotion()
-  const [step, setStep] = useState(0)
-  const [manual, setManual] = useState(null) // { variant, layout } efter första klicket
+  const [shown, setShown] = useState({ variant: STEPS[0][0], layout: STEPS[0][1] })
+  const [hovering, setHovering] = useState(false)
+  const [locked, setLocked] = useState(false) // efter klick/tryck
   useEffect(() => {
-    if (reduced || manual) return undefined
-    const t = setInterval(() => setStep((i) => (i + 1) % STEPS.length), INTERVAL_MS)
+    if (reduced || locked || hovering) return undefined
+    const t = setInterval(() => {
+      setShown((cur) => { const [variant, layout] = nextStep(cur.variant, cur.layout); return { variant, layout } })
+    }, INTERVAL_MS)
     return () => clearInterval(t)
-  }, [reduced, manual])
-  const [variantKey, layout] = manual ? [manual.variant, manual.layout] : STEPS[step]
+  }, [reduced, locked, hovering])
+  const { variant: variantKey, layout } = shown
   const v = VARIANTS.find((x) => x.key === variantKey)
-  const pick = (patch) => setManual({ variant: variantKey, layout, ...patch })
+  const show = (patch) => setShown((cur) => ({ ...cur, ...patch }))
+  const pick = (patch) => { show(patch); setLocked(true) }
 
   return (
-    <div data-hero-catalog data-variant={v.key} data-layout={layout} style={{ maxWidth: isMobile ? '100%' : 500, marginLeft: 'auto' }}>
+    <div
+      data-hero-catalog data-variant={v.key} data-layout={layout}
+      // Bara riktig mus räknas som hover; ett tryck på telefon är ett klick.
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovering(true) }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHovering(false) }}
+      style={{ maxWidth: isMobile ? '100%' : 500, marginLeft: 'auto' }}>
       <ChipRow label={c.contentLabel} items={VARIANTS.map((x) => [x.key, c.variants[x.key]])} active={v.key}
-        onPick={(k) => pick({ variant: k })} dataAttr="data-hero-variant" isMobile={isMobile} />
+        onPick={(k) => pick({ variant: k })} onPeek={(k) => show({ variant: k })} dataAttr="data-hero-variant" isMobile={isMobile} />
       <div style={{ marginBottom: 4 }}>
         <ChipRow label={c.layoutLabel} items={LAYOUTS.map((k) => [k, c.layouts[k]])} active={layout}
-          onPick={(k) => pick({ layout: k })} dataAttr="data-hero-layout" isMobile={isMobile} />
+          onPick={(k) => pick({ layout: k })} onPeek={(k) => show({ layout: k })} dataAttr="data-hero-layout" isMobile={isMobile} />
       </div>
 
       <div
