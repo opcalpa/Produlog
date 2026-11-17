@@ -1,8 +1,9 @@
-import { useState, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import Logo from '../common/Logo'
 import HeroCatalog from './HeroCatalog'
-import LiveMiniDemo from './LiveMiniDemo'
+import ExampleCatalogs from './ExampleCatalogs'
+import { Footer } from './landingSections'
 import useIsMobile from '../../hooks/useIsMobile'
 // Samma normalisering som /demo-dörren använder (DemoBrandPicker) — "tekla.com",
 // "www.tekla.com" och "https://tekla.com/" ska alla bli samma adress, och det
@@ -28,14 +29,6 @@ function useCopy() {
    activates without touching the rest of the still-Tailwind app.
    ========================================================================= */
 
-function PlayGlyph() {
-  return (
-    <svg width="10" height="10" viewBox="0 0 10 10">
-      <polygon points="2,1 9,5 2,9" fill="currentColor" />
-    </svg>
-  )
-}
-
 function Nav({ onDemo, onLogin }) {
   const isMobile = useIsMobile()
   const c = useCopy().nav
@@ -56,12 +49,71 @@ function Nav({ onDemo, onLogin }) {
   )
 }
 
+// Butiksfältet: samma fält i hjälten och i avslutet (kort
+// `landing-one-purpose-three-sections`), så det finns EN sanning om vad en
+// adress är och vart den leder. `id` skiljer de två åt (etiketten pekar dit,
+// e2e hittar dem via data-hero-shop-url="<id>").
+function ShopUrlForm({ id, onShopUrl, ariaLabel }) {
+  const isMobile = useIsMobile()
+  const c = useCopy().hero
+  const [shopUrl, setShopUrl] = useState('')
+  const parsedShopUrl = urlFromText(shopUrl)
+  return (
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', maxWidth: isMobile ? '100%' : 520 }}>
+      <input
+        id={id}
+        data-hero-shop-url={id}
+        aria-label={ariaLabel}
+        value={shopUrl}
+        onChange={(e) => setShopUrl(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter' && parsedShopUrl) onShopUrl?.(parsedShopUrl) }}
+        placeholder={c.urlPlaceholder}
+        // Samma mobilregler som /demo-fältet: URL-tangentbord utan att
+        // versalisera eller rättstava en domän. INTE type="url" — det
+        // kräver ett schema, och vi ber om "yourbrand.com".
+        inputMode="url"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+        className="pl-mono"
+        style={{
+          flex: '1 1 240px', minWidth: 0, height: isMobile ? 50 : 56, padding: '0 16px',
+          fontSize: isMobile ? 14 : 15, background: 'var(--bg-2)', border: '1px solid var(--rule)',
+          color: 'var(--fg)', outline: 'none',
+        }}
+      />
+      <button
+        data-hero-shop-go={id}
+        onClick={() => { if (parsedShopUrl) onShopUrl?.(parsedShopUrl) }}
+        disabled={!parsedShopUrl}
+        className="pl-cta-acid"
+        // 🔑 FÄRGEN SÄTTS INLINE MED FLIT. `.pl-cta-acid` (0,1,0) slås av
+        // reseten `.pl-root button:not([class*="pl-btn"])` (0,2,1) i
+        // produlog-system.css:163, som sätter `background: none`.
+        // Klassen har därför ALDRIG fyllt någon knapp på landningssidan —
+        // mätt 2026-09-04: computed background = rgba(0,0,0,0). Samma
+        // trasiga-kontroll-klass som bildväljarens meny (2026-09-04) och
+        // `reference_disconnected_control`. /demo-dörren löser det på exakt
+        // det här sättet redan (DemoBrandPicker.jsx:73). Den generella
+        // fixen av klassen är ett eget kort — den ändrar varje knapp på
+        // sidan och hör inte hemma i det här.
+        style={{
+          height: isMobile ? 50 : 56, padding: isMobile ? '0 20px' : '0 26px',
+          fontSize: isMobile ? 15 : 16, fontWeight: 600,
+          background: 'var(--accent)', color: 'var(--bg)', border: 0,
+          cursor: parsedShopUrl ? 'pointer' : 'default', opacity: parsedShopUrl ? 1 : 0.45,
+        }}
+      >
+        {c.go}
+      </button>
+    </div>
+  )
+}
+
 function Hero({ onDemo, onSignup, onShopUrl }) {
   const isMobile = useIsMobile()
   const lang = useLang()
   const c = landingCopy(lang).hero
-  const [shopUrl, setShopUrl] = useState('')
-  const parsedShopUrl = urlFromText(shopUrl)
   // `?ref=share` sätts av badgen i en delad katalog (ShareViewer). Läses direkt
   // ur URL:en och inte via router-state: länken klistras och delas vidare, och
   // den ska bära sin egen kontext var den än landar.
@@ -151,53 +203,7 @@ function Hero({ onDemo, onSignup, onShopUrl }) {
           {!fromOwner && (
             <div style={{ marginBottom: isMobile ? 14 : 18 }}>
               <label htmlFor="hero-shop-url" style={{ display: 'block', fontSize: 14, color: 'var(--fg-2)', marginBottom: 8 }}>{c.urlLabel}</label>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', maxWidth: isMobile ? '100%' : 520 }}>
-                <input
-                  id="hero-shop-url"
-                  data-hero-shop-url
-                  value={shopUrl}
-                  onChange={(e) => setShopUrl(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' && parsedShopUrl) onShopUrl?.(parsedShopUrl) }}
-                  placeholder={c.urlPlaceholder}
-                  // Samma mobilregler som /demo-fältet: URL-tangentbord utan att
-                  // versalisera eller rättstava en domän. INTE type="url" — det
-                  // kräver ett schema, och vi ber om "yourbrand.com".
-                  inputMode="url"
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  className="pl-mono"
-                  style={{
-                    flex: '1 1 240px', minWidth: 0, height: isMobile ? 50 : 56, padding: '0 16px',
-                    fontSize: isMobile ? 14 : 15, background: 'var(--bg-2)', border: '1px solid var(--rule)',
-                    color: 'var(--fg)', outline: 'none',
-                  }}
-                />
-                <button
-                  data-hero-shop-go
-                  onClick={() => { if (parsedShopUrl) onShopUrl?.(parsedShopUrl) }}
-                  disabled={!parsedShopUrl}
-                  className="pl-cta-acid"
-                  // 🔑 FÄRGEN SÄTTS INLINE MED FLIT. `.pl-cta-acid` (0,1,0) slås av
-                  // reseten `.pl-root button:not([class*="pl-btn"])` (0,2,1) i
-                  // produlog-system.css:163, som sätter `background: none`.
-                  // Klassen har därför ALDRIG fyllt någon knapp på landningssidan —
-                  // mätt 2026-09-04: computed background = rgba(0,0,0,0). Samma
-                  // trasiga-kontroll-klass som bildväljarens meny (2026-09-04) och
-                  // `reference_disconnected_control`. /demo-dörren löser det på exakt
-                  // det här sättet redan (DemoBrandPicker.jsx:73). Den generella
-                  // fixen av klassen är ett eget kort — den ändrar varje knapp på
-                  // sidan och hör inte hemma i det här.
-                  style={{
-                    height: isMobile ? 50 : 56, padding: isMobile ? '0 20px' : '0 26px',
-                    fontSize: isMobile ? 15 : 16, fontWeight: 600,
-                    background: 'var(--accent)', color: 'var(--bg)', border: 0,
-                    cursor: parsedShopUrl ? 'pointer' : 'default', opacity: parsedShopUrl ? 1 : 0.45,
-                  }}
-                >
-                  {c.go}
-                </button>
-              </div>
+              <ShopUrlForm id="hero-shop-url" onShopUrl={onShopUrl} />
               <div style={{ fontSize: 13, color: 'var(--fg-3)', marginTop: 8 }}>
                 {c.urlNote}
               </div>
@@ -226,325 +232,24 @@ function Hero({ onDemo, onSignup, onShopUrl }) {
   )
 }
 
-function ReplacesSection() {
+
+// Avslutet: fältet en gång till och en rad om priset (kort
+// `landing-one-purpose-three-sections`). Ersätter "Redo att släppa din nästa
+// kollektion?" med två knappar (demo, konto) som ledde åt två andra håll än
+// sidans enda handling.
+function EndCta({ onShopUrl }) {
   const isMobile = useIsMobile()
-  const c = useCopy().replaces
-  const rows = c.rows
+  const c = useCopy().endcta
   return (
-    <section style={{ borderBottom: '1px solid var(--rule)' }}>
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '48px 20px' : '80px 48px' }}>
-        <div className="pl-section-header" style={{ marginBottom: 22 }}>
-          <span>{c.header}</span>
+    <section data-landing-endcta style={{ borderBottom: '1px solid var(--rule)' }}>
+      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '48px 20px 56px' : '88px 48px 96px', display: 'flex', flexDirection: 'column', alignItems: isMobile ? 'stretch' : 'center', textAlign: isMobile ? 'left' : 'center' }}>
+        <h2 className="pl-display" style={{ fontSize: isMobile ? 30 : 48, margin: '0 0 24px', lineHeight: 1.1 }}>{c.title}</h2>
+        <div style={{ width: '100%', maxWidth: 520 }}>
+          <ShopUrlForm id="end-shop-url" onShopUrl={onShopUrl} ariaLabel={c.fieldLabel} />
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1.05fr 1.4fr', gap: isMobile ? 32 : 80, alignItems: 'start' }}>
-          <div>
-            <h2 className="pl-display" style={{ fontSize: isMobile ? 34 : 64, margin: '0 0 18px', lineHeight: isMobile ? 1.08 : undefined }}>
-              {c.title1}
-              <br />
-              {c.title2}<span className="pl-acid">{c.acid}</span>
-            </h2>
-            <p style={{ fontSize: isMobile ? 15 : 16, color: 'var(--fg-2)', lineHeight: 1.55, fontWeight: 300, maxWidth: isMobile ? '100%' : 460 }}>
-              {c.bodyPre}<span className="pl-mono">FINAL_v3_REAL</span>{c.bodyPost}
-            </p>
-          </div>
-          <div style={{ background: 'var(--bg-2)', border: '1px solid var(--rule)' }}>
-            {rows.map((row, i) => (
-              <div key={row.tool} style={{ display: 'grid', gridTemplateColumns: isMobile ? 'auto 1fr' : 'auto 1fr 1fr', gap: isMobile ? '4px 16px' : 20, padding: isMobile ? '16px 18px' : '20px 24px', borderBottom: i < 3 ? '1px solid var(--rule)' : 0, alignItems: 'baseline' }}>
-                <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)' }}>{String(i + 1).padStart(2, '0')}</span>
-                <div>
-                  <div className="pl-display" style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.02em' }}>{row.tool}</div>
-                  <div style={{ fontSize: 12, color: 'var(--fg-3)', marginTop: 2 }}>{row.use}</div>
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--fg-2)', lineHeight: 1.5, gridColumn: isMobile ? '2' : 'auto', marginTop: isMobile ? 6 : 0 }}>{row.pain}</div>
-              </div>
-            ))}
-            <div style={{ padding: isMobile ? '16px 18px' : '20px 24px', background: 'rgba(212,237,31,0.04)', display: 'grid', gridTemplateColumns: isMobile ? 'auto 1fr' : 'auto 1fr 1fr', gap: isMobile ? '4px 16px' : 20, alignItems: 'baseline' }}>
-              <span className="pl-mono pl-caps pl-acid" style={{ fontSize: 9, fontWeight: 600 }}>00</span>
-              <div>
-                <div className="pl-display pl-acid" style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em' }}>Produlog</div>
-                <div style={{ fontSize: 12, color: 'var(--fg-3)', marginTop: 2 }}>{c.usUse}</div>
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--fg)', lineHeight: 1.5, gridColumn: isMobile ? '2' : 'auto', marginTop: isMobile ? 6 : 0 }}>{c.usPain}</div>
-            </div>
-          </div>
-        </div>
+        <div style={{ fontSize: 13, color: 'var(--fg-3)', marginTop: 10 }}>{c.note}</div>
       </div>
     </section>
-  )
-}
-
-function HowSection() {
-  const isMobile = useIsMobile()
-  const c = useCopy().how
-  const steps = c.steps
-  return (
-    <section id="how" style={{ borderBottom: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '48px 20px' : '80px 48px' }}>
-        <div className="pl-section-header" style={{ marginBottom: 22 }}>
-          <span>{c.header}</span>
-        </div>
-        <h2 className="pl-display" style={{ fontSize: isMobile ? 30 : 56, margin: isMobile ? '0 0 32px' : '0 0 52px', maxWidth: 800, lineHeight: isMobile ? 1.1 : undefined }}>
-          {c.title1}
-          <br />
-          {c.title2}
-        </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: 1, background: 'var(--rule)', border: '1px solid var(--rule)' }}>
-          {steps.map((s) => (
-            <div key={s.n} style={{ background: 'var(--bg)', padding: isMobile ? '28px 24px' : '36px 32px' }}>
-              <div className="pl-mono pl-caps pl-acid" style={{ fontSize: 11, fontWeight: 600, marginBottom: 24 }}>{s.n} ·</div>
-              <div className="pl-display" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 12 }}>{s.t}</div>
-              <div style={{ fontSize: 14, color: 'var(--fg-2)', lineHeight: 1.55 }}>{s.d}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function SeeItLiveSection({ onDemo }) {
-  const isMobile = useIsMobile()
-  const c = useCopy().live
-  return (
-    <section id="live" style={{ borderBottom: '1px solid var(--rule)', background: 'var(--bg)' }}>
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '48px 20px' : '80px 48px' }}>
-        <div className="pl-section-header" style={{ marginBottom: 22 }}>
-          <span>{c.header}</span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1.15fr', gap: isMobile ? 28 : 64, alignItems: 'center' }}>
-          <div>
-            <h2 className="pl-display" style={{ fontSize: isMobile ? 30 : 52, margin: '0 0 18px', lineHeight: isMobile ? 1.1 : undefined }}>
-              {c.title1}
-              <br />
-              {c.title2}<span className="pl-acid">{c.acid}</span>
-            </h2>
-            <p style={{ fontSize: isMobile ? 15 : 16, color: 'var(--fg-2)', lineHeight: 1.55, fontWeight: 300, maxWidth: isMobile ? '100%' : 420, marginBottom: 22 }}>
-              {/* Rubriken sa "Not a mockup. The real editor." ovanför
-                  LiveMiniDemo, som ÄR en fristående kopia med tre inbyggda
-                  varumärken. Den är bra, men den är inte editorn. */}
-              {c.body}
-            </p>
-            <button onClick={onDemo} className="pl-mono pl-caps pl-cta-line" style={{ padding: '14px 22px', fontSize: 12 }}>
-              {c.cta}
-            </button>
-          </div>
-          <LiveMiniDemo onDemo={onDemo} />
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function FeatureGrid({ items, cols, startAt = 0 }) {
-  const isMobile = useIsMobile()
-  return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 1, background: 'var(--rule)', border: '1px solid var(--rule)' }}>
-      {items.map((f, i) => (
-        <div key={f.t} style={{ background: 'var(--bg)', padding: isMobile ? '22px 18px' : '28px 24px', minHeight: isMobile ? 'auto' : 160, display: 'flex', flexDirection: 'column' }}>
-          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', marginBottom: 14 }}>{String(startAt + i + 1).padStart(2, '0')}</div>
-          <div className="pl-display" style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 8 }}>{f.t}</div>
-          <div style={{ fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.5, fontWeight: 300 }}>{f.d}</div>
-        </div>
-      ))}
-      {/* Rutnätet ritas av 1px glapp mot en linjefärgad botten, så en
-          ofylld sista rad blir ett grått block. Fyll ut den — då tål
-          gridet vilket antal poster som helst. */}
-      {Array.from({ length: (cols - (items.length % cols)) % cols }, (_, i) => (
-        <div key={`fill-${i}`} aria-hidden style={{ background: 'var(--bg)', minHeight: isMobile ? 0 : 160 }} />
-      ))}
-    </div>
-  )
-}
-
-function FeaturesSection() {
-  const isMobile = useIsMobile()
-  const c = useCopy().features
-  // 🔑 TRE SYNLIGA, NIO HOPFÄLLDA (granskning 2026-10-31, coach-grammatiken).
-  // Tolv lika tunga kort var en vägg. De tre som syns är dörren (butiks-URL),
-  // den som gör jobbet åt dig (Kaisa) och den enda mätta smärtstillaren
-  // (linesheets, Goatlane 2026-09-11). Ingen funktion är borta, de nio andra
-  // ligger ett klick bort och summaryn säger hur många.
-  const lead = c.lead
-  const more = c.rest
-  return (
-    <section id="features" style={{ borderBottom: '1px solid var(--rule)' }}>
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '48px 20px' : '80px 48px' }}>
-        <div className="pl-section-header" style={{ marginBottom: 22 }}>
-          <span>{c.header}</span>
-        </div>
-        <h2 className="pl-display" style={{ fontSize: isMobile ? 30 : 56, margin: isMobile ? '0 0 32px' : '0 0 52px', maxWidth: 800, lineHeight: isMobile ? 1.1 : undefined }}>
-          {c.title}
-        </h2>
-        <FeatureGrid items={lead} cols={isMobile ? 1 : 3} />
-        <details data-features-more style={{ marginTop: 1 }}>
-          <summary className="pl-mono pl-caps" style={{ cursor: 'pointer', fontSize: 11, color: 'var(--fg-2)', padding: '16px 0', listStyle: 'none' }}>
-            <span className="pl-acid">+</span> {c.more}
-          </summary>
-          <FeatureGrid items={more} cols={isMobile ? 2 : 3} startAt={lead.length} />
-        </details>
-      </div>
-    </section>
-  )
-}
-
-function CtaSection({ onDemo, onSignup }) {
-  const isMobile = useIsMobile()
-  const c = useCopy().cta
-  return (
-    <section style={{ borderBottom: '1px solid var(--rule)', background: 'var(--bg)', position: 'relative', overflow: 'hidden' }}>
-      <div className="pl-gridbg" style={{ position: 'absolute', inset: 0, opacity: 0.6 }} />
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '64px 20px' : '110px 48px', position: 'relative', textAlign: 'center' }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: 18 }}>{c.header}</div>
-        <h2 className="pl-display" style={{ fontSize: isMobile ? 44 : 96, margin: '0 0 26px', lineHeight: isMobile ? 1.05 : undefined }}>
-          {c.title1}
-          <br />
-          {c.title2}<span className="pl-acid">{c.acid}</span>
-        </h2>
-        <p style={{ fontSize: isMobile ? 15 : 17, color: 'var(--fg-2)', maxWidth: 540, margin: '0 auto 38px', lineHeight: 1.55, fontWeight: 300 }}>
-          {c.body}
-        </p>
-        <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 10 }}>
-          <button onClick={onDemo} className="pl-mono pl-caps pl-cta-acid" style={{ padding: '16px 26px', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-            <PlayGlyph /> {c.demo}
-          </button>
-          <button onClick={onSignup} className="pl-mono pl-caps pl-cta-line" style={{ padding: '16px 26px', fontSize: 12 }}>
-            {c.signup}
-          </button>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function ContactSection({ contactRef }) {
-  const isMobile = useIsMobile()
-  const c = useCopy().contact
-  const [contactEmail, setContactEmail] = useState('')
-  const [contactMessage, setContactMessage] = useState('')
-  const [contactSent, setContactSent] = useState(false)
-  const [contactSending, setContactSending] = useState(false)
-
-  return (
-    <section ref={contactRef} id="contact" style={{ borderBottom: '1px solid var(--rule)' }}>
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '48px 20px' : '80px 48px' }}>
-        <div className="pl-section-header" style={{ marginBottom: 22 }}>
-          <span>{c.header}</span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 28 : 80, alignItems: 'start' }}>
-          <div>
-            <h2 className="pl-display" style={{ fontSize: isMobile ? 28 : 48, margin: '0 0 18px', lineHeight: isMobile ? 1.1 : undefined }}>
-              {c.title1}
-              <br />
-              {c.title2}<span className="pl-acid">{c.acid}</span>
-            </h2>
-            <p style={{ fontSize: 15, color: 'var(--fg-2)', lineHeight: 1.55, fontWeight: 300, maxWidth: isMobile ? '100%' : 420 }}>
-              {c.body}
-            </p>
-          </div>
-          {contactSent ? (
-            <div style={{ background: 'var(--bg-2)', border: '1px solid var(--rule)', padding: '32px 28px' }}>
-              {contactSent === 'saved' ? (
-                <>
-                  <div className="pl-display" style={{ fontSize: 22, marginBottom: 8 }}>{c.sent}</div>
-                  <p style={{ fontSize: 13, color: 'var(--fg-2)' }}>
-                    {c.replyPre}<span className="pl-acid">{contactEmail}</span>{c.replyPost}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <div className="pl-display" style={{ fontSize: 22, marginBottom: 8 }}>{c.almost}</div>
-                  <p style={{ fontSize: 13, color: 'var(--fg-2)' }}>
-                    {c.mailOpened}
-                    <a href="mailto:hello@getprodulog.com" className="pl-acid">hello@getprodulog.com</a>.
-                  </p>
-                </>
-              )}
-            </div>
-          ) : (
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault()
-                if (!contactEmail || !contactMessage) return
-                setContactSending(true)
-                // 🔑 "Message sent." VISADES ÄVEN NÄR INGET SKICKADES (granskning
-                // 2026-10-31). Förr: mailto öppnades OCH inserten kördes, båda
-                // fel svaldes, och kvittot sa "sent" oavsett. Postgrest kastar
-                // inte vid fel, det returnerar { error } (session 2026-08-17b),
-                // så det felet syntes aldrig. Nu: spara först. Bara om det
-                // misslyckas öppnas mejlappen, och kvittot säger vad som hände.
-                let saved = false
-                try {
-                  const { supabase } = await import('../../lib/supabase')
-                  const { error } = await supabase.from('contact_messages').insert({ email: contactEmail, message: contactMessage })
-                  saved = !error
-                } catch { saved = false }
-                if (!saved) {
-                  const subject = encodeURIComponent(`Produlog Contact: ${contactEmail}`)
-                  const body = encodeURIComponent(`From: ${contactEmail}\n\n${contactMessage}`)
-                  window.location.href = `mailto:hello@getprodulog.com?subject=${subject}&body=${body}`
-                }
-                setContactSent(saved ? 'saved' : 'mail')
-                setContactSending(false)
-              }}
-              style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
-            >
-              <input
-                type="email"
-                required
-                value={contactEmail}
-                onChange={(e) => setContactEmail(e.target.value)}
-                placeholder={c.emailPlaceholder}
-                className="pl-input pl-mono"
-                style={{ padding: '12px 14px', fontSize: 12 }}
-              />
-              <textarea
-                required
-                value={contactMessage}
-                onChange={(e) => setContactMessage(e.target.value)}
-                placeholder={c.messagePlaceholder}
-                rows={5}
-                className="pl-input pl-mono"
-                style={{ padding: '12px 14px', fontSize: 12, resize: 'none' }}
-              />
-              <button
-                type="submit"
-                disabled={contactSending}
-                className="pl-mono pl-caps pl-cta-acid"
-                style={{ padding: '13px 18px', fontSize: 12, fontWeight: 600, opacity: contactSending ? 0.5 : 1 }}
-              >
-                {contactSending ? c.sending : c.send}
-              </button>
-            </form>
-          )}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function Footer({ onContact }) {
-  const navigate = useNavigate()
-  const isMobile = useIsMobile()
-  const c = useCopy().footer
-  return (
-    <footer style={{ background: 'var(--bg-2)' }}>
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '32px 20px 24px' : '40px 48px 28px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Logo height={20} style={{ color: 'var(--fg)' }} />
-          </div>
-          <div className="pl-mono pl-caps" style={{ display: 'flex', gap: 8, fontSize: 10, color: 'var(--fg-3)' }}>
-            <button onClick={() => navigate('/pricing')} style={{ padding: '12px 8px' }}>{c.pricing}</button>
-            <button onClick={onContact} style={{ padding: '12px 8px' }}>{c.contact}</button>
-            <button onClick={() => navigate('/privacy-policy')} style={{ padding: '12px 8px' }}>{c.privacy}</button>
-            <button onClick={() => navigate('/tos')} style={{ padding: '12px 8px' }}>{c.terms}</button>
-          </div>
-        </div>
-        <div className="pl-mono" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 24, paddingTop: 24, borderTop: '1px solid var(--rule)', fontSize: 10, color: 'var(--fg-4)' }}>
-          <span>Produlog · Stockholm · © {new Date().getFullYear()}</span>
-        </div>
-      </div>
-    </footer>
   )
 }
 
@@ -752,30 +457,29 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
     && new URLSearchParams(window.location.search).get('signup') === '1'
   const [showLogin, setShowLogin] = useState(wantsSignup)
   const [signUpMode, setSignUpMode] = useState(wantsSignup)
-  const contactRef = useRef(null)
+  // Gamla ankare (/#how, /#features, /#contact) pekar på sektioner som
+  // flyttat till Funktioner och Kontakt. Skickas vidare dit, så en sparad
+  // eller delad länk inte landar på fel ställe.
+  const { hash } = useLocation()
+  useEffect(() => {
+    const moved = { '#how': '/features#how', '#features': '/features#features', '#live': '/features#live', '#contact': '/contact' }
+    if (moved[hash]) navigate(moved[hash], { replace: true })
+  }, [hash, navigate])
 
   const goDemo = () => navigate('/demo')
-  // Butiks-adressen förtjänar sin egen landning: gäst-onboardingen, där
-  // URL-fältet väntar. /demo öppnar editorn med exempeldata i stället.
-  const goTryShop = () => navigate('/demo/onboarding')
   // Hjältens fält: adressen bärs med som `feed`, exakt som /demo-dörren gör.
   // `DemoPage` känner igen direktlänken och sätter upp sandlådan själv.
   const goShopUrl = (url) => navigate(`/demo/onboarding?feed=${encodeURIComponent(url)}`)
   const openSignup = () => { setSignUpMode(true); setShowLogin(true) }
   const openLogin = () => { setSignUpMode(false); setShowLogin(true) }
-  const scrollToContact = () => contactRef.current?.scrollIntoView({ behavior: 'smooth' })
 
   return (
     <div className="pl-root" style={{ minHeight: '100vh', overflowX: 'hidden', maxWidth: '100vw' }}>
-      <Nav onDemo={goDemo} onLogin={openLogin} onSignup={openSignup} onContact={scrollToContact} />
-      <Hero onDemo={goDemo} onSignup={openSignup} onTryShop={goTryShop} onShopUrl={goShopUrl} />
-      <ReplacesSection />
-      <HowSection />
-      <SeeItLiveSection onDemo={goDemo} />
-      <FeaturesSection />
-      <CtaSection onDemo={goDemo} onSignup={openSignup} />
-      <ContactSection contactRef={contactRef} />
-      <Footer onContact={scrollToContact} />
+      <Nav onDemo={goDemo} onLogin={openLogin} />
+      <Hero onDemo={goDemo} onSignup={openSignup} onShopUrl={goShopUrl} />
+      <ExampleCatalogs />
+      <EndCta onShopUrl={goShopUrl} />
+      <Footer />
 
       {showLogin && (
         <LoginModal

@@ -17,10 +17,13 @@ const authModal = (page) =>
 
 async function openAuth(page, which) {
   await page.goto('/');
-  const opener = which === 'signup' ? /start free/i : /^log in$/i;
-  await page.getByRole('button', { name: opener }).first().click();
+  // Startsidan har ingen "start free"-knapp sedan 2026-11-17 (kort
+  // `landing-one-purpose-three-sections`): kontot nås via Logga in-rutans
+  // "inget konto? skapa ett", samma väg en besökare tar.
+  await page.getByRole('button', { name: /^log in$/i }).first().click();
   const modal = authModal(page);
   await expect(modal).toBeVisible({ timeout: 20_000 });
+  if (which === 'signup') await page.getByRole('button', { name: /don't have an account\? create one/i }).click();
   return modal;
 }
 

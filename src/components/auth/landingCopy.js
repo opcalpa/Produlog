@@ -46,6 +46,24 @@ export const LANDING_COPY = {
       customer: 'For Hotel Strand',
       collection: 'The collection',
     },
+    examples: {
+      title: 'Same products. A catalog for each customer.',
+      body: 'Your products live in one place instead of a spreadsheet. Each catalog is a pick from them, in the customer\'s currency.',
+      collection: { caption: 'The whole collection', sub: 'Your online shop · 6 products · SEK', pageTitle: 'The collection', label: 'Catalog page with six products and prices in SEK' },
+      selection: { caption: 'A pick for one store', sub: 'Hotel Strand · 4 products · EUR · order quantities', pageTitle: 'For Hotel Strand', customer: 'Hotel Strand', qty: 'Qty', label: 'Order sheet with four products, prices in EUR and a quantity column' },
+      custom: { caption: 'Their own line', sub: "Aprons with Hotel Strand's logo", pageTitle: 'Strand × Maja', customer: 'Hotel Strand', logo: 'STRAND', label: "An apron with the customer's logo on the chest" },
+    },
+    endcta: {
+      title: 'Start with your shop.',
+      fieldLabel: 'Your shop address',
+      note: 'Free during beta. No account needed to try.',
+    },
+    subpage: {
+      tryShop: 'Try it with your shop →',
+      featuresTitle: 'How Produlog works',
+      featuresSub: 'The tools it replaces, how it works, a small editor to try, and Kaisa, who helps when you ask.',
+      contactTitle: 'Contact',
+    },
     replaces: {
       header: '§ 01 / the stack you actually have today',
       title1: 'Four tools',
@@ -105,15 +123,6 @@ export const LANDING_COPY = {
         { t: 'Column doctor', d: 'Messy headers read, typed and cleaned up before they ever reach a page. You approve every call.' },
       ],
     },
-    cta: {
-      header: '§ 05 / get started',
-      title1: 'Ready to ship',
-      title2: 'your ',
-      acid: 'next drop?',
-      body: 'Free during beta. No credit card. Try the demo first, with no signup and no email.',
-      demo: 'try the demo',
-      signup: 'start free',
-    },
     contact: {
       header: '§ 06 / get in touch',
       title1: 'Questions',
@@ -130,7 +139,7 @@ export const LANDING_COPY = {
       sending: 'sending…',
       send: 'send message →',
     },
-    footer: { pricing: 'pricing', contact: 'contact', privacy: 'privacy', terms: 'terms' },
+    footer: { features: 'features', pricing: 'pricing', contact: 'contact', privacy: 'privacy', terms: 'terms' },
     auth: {
       terms: 'terms of service',
       and: ' and ',
@@ -196,6 +205,24 @@ export const LANDING_COPY = {
       customer: 'Till Hotell Strand',
       collection: 'Kollektionen',
     },
+    examples: {
+      title: 'Samma produkter. En katalog per kund.',
+      body: 'Produkterna ligger på ett ställe i stället för i Excel. Varje katalog är ett urval ur dem, i kundens valuta.',
+      collection: { caption: 'Hela kollektionen', sub: 'Din webbutik · 6 produkter · SEK', pageTitle: 'Kollektionen', label: 'Katalogsida med sex produkter och priser i SEK' },
+      selection: { caption: 'Ett urval för en butik', sub: 'Hotell Strand · 4 produkter · EUR · orderantal', pageTitle: 'Till Hotell Strand', customer: 'Hotell Strand', qty: 'Antal', label: 'Orderblad med fyra produkter, priser i EUR och en kolumn för antal' },
+      custom: { caption: 'En egen linje', sub: 'Förkläden med Hotell Strands logga', pageTitle: 'Strand × Maja', customer: 'Hotell Strand', logo: 'STRAND', label: 'Ett förkläde med kundens logga på bröstet' },
+    },
+    endcta: {
+      title: 'Börja med din butik.',
+      fieldLabel: 'Din butiks adress',
+      note: 'Kostnadsfritt under betan. Inget konto behövs för att prova.',
+    },
+    subpage: {
+      tryShop: 'Prova med din butik →',
+      featuresTitle: 'Så funkar Produlog',
+      featuresSub: 'Verktygen Produlog ersätter, hur det går till, en liten editor att prova och Kaisa, som hjälper när du ber henne.',
+      contactTitle: 'Kontakt',
+    },
     replaces: {
       header: '§ 01 / verktygen du har i dag',
       title1: 'Fyra verktyg',
@@ -251,15 +278,6 @@ export const LANDING_COPY = {
         { t: 'Kolumndoktorn', d: 'Röriga kolumnrubriker läses, får rätt typ och städas innan de når en sida. Du godkänner varje beslut.' },
       ],
     },
-    cta: {
-      header: '§ 05 / kom igång',
-      title1: 'Redo att släppa',
-      title2: 'din ',
-      acid: 'nästa kollektion?',
-      body: 'Kostnadsfritt under betan. Inget kort. Prova demon först, utan konto och utan mejl.',
-      demo: 'prova demon',
-      signup: 'kom igång',
-    },
     contact: {
       header: '§ 06 / hör av dig',
       title1: 'Frågor',
@@ -276,7 +294,7 @@ export const LANDING_COPY = {
       sending: 'skickar…',
       send: 'skicka meddelandet →',
     },
-    footer: { pricing: 'priser', contact: 'kontakt', privacy: 'integritet', terms: 'villkor' },
+    footer: { features: 'funktioner', pricing: 'priser', contact: 'kontakt', privacy: 'integritet', terms: 'villkor' },
     auth: {
       terms: 'användarvillkoren',
       and: ' och ',

@@ -9,6 +9,7 @@ import ShareViewer from './components/share/ShareViewer';
 import PrivacyPolicy from './components/legal/PrivacyPolicy';
 import TermsOfService from './components/legal/TermsOfService';
 import PricingPage from './components/auth/PricingPage';
+import { FeaturesPage, ContactPage } from './components/auth/LandingSubpages';
 import EmbedKaisa from './components/auth/EmbedKaisa';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import ConsentBanner from './components/common/ConsentBanner';
@@ -45,6 +46,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/tos" element={<TermsOfService />} />
         <Route path="/pricing" element={<PricingPage />} />
+        {/* Det som flyttade från startsidan (kort landing-one-purpose-three-sections). */}
+        <Route path="/features" element={<FeaturesPage />} />
+        <Route path="/contact" element={<ContactPage />} />
         {/* Frame-friendly Kaisa hero for carlpalmquist.com (iframe). Zero backend. */}
         <Route path="/embed/kaisa" element={<EmbedKaisa />} />
         <Route path="/demo/*" element={<DemoPage />} />

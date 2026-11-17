@@ -84,12 +84,22 @@ Pushat på Calles "vi kör" utan lokalt prov. Hela sviten 219+1 grön (store-url
 
 ---
 id: landing-one-purpose-three-sections
-status: todo
+status: doing
 priority: P2
 tags: [landing, wow, growth, ui]
 created: 2026-11-14
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-17 10:44
 ---
 ## Startsidan har tre sektioner (hjälten, tre exempelkataloger, avslutet); resten flyttar till sidan Funktioner och sidfoten
+
+### Läge 2026-11-17 (Opus, lokalt committat, ej pushat)
+Byggt: startsidan = hjälten · `ExampleCatalogs` (samma Maja-produkter som tre kataloger: hela kollektionen SEK, ett urval för Hotell Strand EUR med orderantal, en egen linje med kundens logga på förklädet; remsa i sidled på telefon) · `EndCta` (samma fält som hjälten, `ShopUrlForm`, + "Kostnadsfritt under betan") · sidfot med Funktioner, Priser, Kontakt, Integritet, Villkor. Nya sidor `/features` (Replaces, How, SeeItLive/LiveMiniDemo, Features, KaisaHero, oförändrade, klippta till `landingSections.jsx`) och `/contact`. Gamla ankare `/#how` `/#features` `/#live` → `/features#…`, `/#contact` → `/contact`. "§ 0N /" borta från startsidan.
+**Avvikelse från fix 3:** `LiveMiniDemo` flyttade till Funktioner i stället för att byggas om till tre ändringar på startsidan: hjältens katalog gör redan just det (klickbara flikar SEK → EUR → storlekar), en till vore samma sak två gånger och en fjärde sektion.
+**Inte gjort:** exemplen öppnar inte läsrummet, det finns inga publika exempel-delningar att peka på (kräver tre riktiga delningar i prod, Calles beslut). Korten är bilder tills dess.
+**Mätt (1440 / 390):** 3 sektioner (mål 3), 2,36 / 2,58 skärmar (mål 2,5 / 3,5), 5 handlingar före scroll, inget sidledsflöde, 275 ord totalt varav ~110 är produktnamn och priser i katalogbilderna (prosan ~165, mål 250). e2e: landing 5/5, hero-url-door, landing-owner-ref, signup-consent (öppnar nu kontot via Logga in) gröna; enhetstester 1556 gröna.
+Väntar: Calles prov på localhost:5003, sedan hela sviten och push.
+Rör: src/pages/LandingPage.jsx, src/components/landing/*, ny FeaturesPage, ContactPage, router, i18n landing-nycklar, tests/e2e/landing*
 
 **Mätt 2026-11-14:** sex sektioner under hjälten, 892 ord, 5 skärmar på dator och 7,6 på telefon. Var och en har ett eget syfte (jämföra verktyg, förklara steg, visa editorn, lista funktioner, värva, ta emot mejl). Jämfört: v0 har 3 sektioner, medianen bland tolv är 6.
 **Dom:** sidans syfte är en mening: få en varumärkesägare att klistra in sin butiksadress. En sektion finns bara om den svarar på en fråga som annars stoppar handen. Tre gör det: "Vad är det?" (hjälten), "Vad får jag mer än den första katalogen?" (exemplen), "Vad kostar det och var börjar jag?" (avslutet).

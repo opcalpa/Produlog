@@ -31,3 +31,41 @@ test('första skärmen: högst fem handlingar och katalogen syns före scroll (d
     await ctx.close();
   }
 });
+
+// Kort `landing-one-purpose-three-sections` (2026-11-17): hjälten, exemplen,
+// avslutet. Allt annat flyttade till Funktioner och Kontakt, nåbart från sidfoten.
+test('startsidan har tre sektioner och resten nås från sidfoten', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* storage blocked */ } });
+  await page.goto('/');
+  await expect(page.locator('[data-landing-examples]')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.pl-root > section')).toHaveCount(3);
+  await expect(page.locator('[data-example]')).toHaveCount(3);
+  const footer = page.locator('[data-landing-footer]');
+  for (const href of ['/features', '/pricing', '/contact', '/privacy-policy', '/tos']) {
+    await expect(footer.locator(`a[href="${href}"]`)).toHaveCount(1);
+  }
+  await footer.locator('a[href="/features"]').click();
+  await expect(page).toHaveURL(/\/features$/);
+  // Det som flyttade finns kvar, oförändrat.
+  await expect(page.locator('#how')).toBeAttached();
+  await expect(page.locator('#features')).toBeAttached();
+  await expect(page.locator('#live')).toBeAttached();
+  await expect(page.locator('#kaisa')).toBeAttached();
+});
+
+test('gamla ankare leder till sidorna sektionerna flyttat till', async ({ page }) => {
+  await page.goto('/#how');
+  await expect(page).toHaveURL(/\/features#how$/, { timeout: 20_000 });
+  await page.goto('/#contact');
+  await expect(page).toHaveURL(/\/contact$/, { timeout: 20_000 });
+  await expect(page.locator('#contact form')).toBeVisible();
+});
+
+test('avslutets fält leder till samma dörr som hjältens', async ({ page }) => {
+  await page.goto('/');
+  const field = page.locator('[data-hero-shop-url="end-shop-url"]');
+  await field.scrollIntoViewIfNeeded({ timeout: 20_000 });
+  await field.fill('teklafabrics.com');
+  await page.locator('[data-hero-shop-go="end-shop-url"]').click();
+  await expect(page).toHaveURL(/\/demo\/onboarding\?feed=/);
+});

@@ -16,13 +16,13 @@ import { test, expect } from './fixtures';
 test('löftet har en dörr — fältet finns i hjälten', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText(/Try it with your shop|Prova med din butik/).first()).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('[data-hero-shop-url]')).toBeVisible();
+  await expect(page.locator('[data-hero-shop-url="hero-shop-url"]')).toBeVisible();
 });
 
 test('knappen väcks först av en adress som går att hämta', async ({ page }) => {
   await page.goto('/');
-  const field = page.locator('[data-hero-shop-url]');
-  const go = page.locator('[data-hero-shop-go]');
+  const field = page.locator('[data-hero-shop-url="hero-shop-url"]');
+  const go = page.locator('[data-hero-shop-go="hero-shop-url"]');
   await expect(field).toBeVisible({ timeout: 20_000 });
 
   await expect(go).toBeDisabled();
@@ -34,14 +34,14 @@ test('knappen väcks först av en adress som går att hämta', async ({ page }) 
 
 test('fältet bär adressen till samma dörr som /demo öppnar', async ({ page }) => {
   await page.goto('/');
-  const field = page.locator('[data-hero-shop-url]');
+  const field = page.locator('[data-hero-shop-url="hero-shop-url"]');
   await expect(field).toBeVisible({ timeout: 20_000 });
 
   // Blockera hämtningen: vi mäter routningen, inte importen.
   await page.route('**/api/**', (route) => route.abort());
 
   await field.fill('teklafabrics.com');
-  await page.locator('[data-hero-shop-go]').click();
+  await page.locator('[data-hero-shop-go="hero-shop-url"]').click();
 
   // Normaliseringen är /demo-dörrens egen (urlFromText): "teklafabrics.com"
   // blir https://teklafabrics.com innan den bärs vidare.
@@ -51,12 +51,12 @@ test('fältet bär adressen till samma dörr som /demo öppnar', async ({ page }
 
 test('hjälten har EN promotad handling, och det är fältets knapp (wow-grind)', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('[data-hero-shop-url]')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('[data-hero-shop-url="hero-shop-url"]')).toBeVisible({ timeout: 20_000 });
 
   // pl-cta-acid är husets primärknapp. Fler än en i hjälten = två röster som
   // tävlar om första blicken; det var precis 12-CTA-röran grinden finns för.
   const promoted = await page.evaluate(() => {
-    const hero = document.querySelector('[data-hero-shop-url]')?.closest('section');
+    const hero = document.querySelector('[data-hero-shop-url="hero-shop-url"]')?.closest('section');
     if (!hero) return null;
     return [...hero.querySelectorAll('.pl-cta-acid')].map((b) => (b.textContent || '').trim().slice(0, 40));
   });
@@ -70,7 +70,7 @@ test('hjälten har EN promotad handling, och det är fältets knapp (wow-grind)'
   // inte syns som promotad uppfyller inte grindens första krav — testet mäter
   // därför den RENDERADE fyllnaden, inte klassnamnet.
   const filled = await page.evaluate(() => {
-    const b = document.querySelector('[data-hero-shop-go]');
+    const b = document.querySelector('[data-hero-shop-go="hero-shop-url"]');
     const bg = getComputedStyle(b).backgroundColor;
     return { bg, transparent: bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent' };
   });
