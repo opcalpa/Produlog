@@ -21,7 +21,7 @@ async function openTableCatalog(page) {
   await page.goto('/demo/catalog');
   await expect.poll(() => page.locator('[data-page]').count(), { timeout: 45_000 }).toBeGreaterThan(0);
 
-  await page.getByRole('button', { name: /^Design$/i }).first().click();
+  await page.locator('[data-rail-word]').filter({ hasText: /^(Catalog|Katalog)$/i }).click();
   await page.getByRole('button', { name: /^Layout$/i }).first().click();
   await page.locator('[data-layout-picker="mode"] [data-layout-option="table"]').click();
   await expect.poll(() => page.locator('[data-page] th[data-role="tableColumnHeader"]').count(), { timeout: 30_000 }).toBeGreaterThan(1);

@@ -25,7 +25,7 @@ async function openLookbookCatalog(page) {
 
   // Maja-seeden bär sina EGNA stilar (mätt: 3 kolumner, 3:4), så dispositionen
   // måste väljas explicit — annars mäter testet seeden och inte defaulten.
-  await page.getByRole('button', { name: /^Design$/i }).first().click();
+  await page.locator('[data-rail-word]').filter({ hasText: /^(Catalog|Katalog)$/i }).click();
   // Fälla 4 i [reference_e2e_panel_traps]: sektionen är KOLLAPSAD som default,
   // så väljaren finns inte i DOM:en förrän Layout öppnats. Den manuella
   // mätningen i Chrome lurades av att panelen redan stod öppen där.

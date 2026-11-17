@@ -10,11 +10,11 @@ test('en bortvald produkt försvinner ur förhandsvisningen och sparas i katalog
   await page.goto('/demo');
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: /Demo brand|Demovarumärke/ })).toHaveValue('maja', { timeout: 20_000 });
-  await page.getByRole('button', { name: /^(Design)$/i }).first().click();
+  await page.locator('[data-rail-word]').filter({ hasText: /^(Catalog|Katalog)$/i }).click();
   await expect(page.locator('[data-page]').first()).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => page.locator('[data-page]', { hasText: 'Astrid Tablecloth' }).count(), { timeout: 30_000 }).toBeGreaterThan(0);
 
-  await page.getByRole('button', { name: /^(Products|Produkter)$/ }).first().click();
+  await page.locator('button:not([data-rail-word])').filter({ hasText: /^(Products|Produkter)$/ }).first().click();
   await page.getByRole('button', { name: /All Products/ }).click();
   await page.locator('label', { hasText: 'Astrid Tablecloth' }).locator('input[type=checkbox]').uncheck();
 

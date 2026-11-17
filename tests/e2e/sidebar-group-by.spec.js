@@ -26,7 +26,7 @@ test('Gruppera efter i Produktinfo delar katalogen i kapitel — samma val som i
   await expect.poll(() => page.locator(BAND).count(), { timeout: 30_000 }).toBeGreaterThan(before);
 
   // Samma state: Layoutpanelens kryssruta för samma kolumn är ibockad.
-  await page.getByRole('button', { name: /^Design$/i }).first().click();
+  await page.locator('[data-rail-word]').filter({ hasText: /^(Catalog|Katalog)$/i }).click();
   await page.getByRole('button', { name: /^Layout$/i }).first().click();
   // Editorn öppnar på Hela katalogen (kort `insp-root-as-start`): Gruppera efter bor i Produktsidor.
   await page.locator('[data-ladder] [data-rung="page"]').click();
