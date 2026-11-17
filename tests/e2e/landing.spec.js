@@ -69,3 +69,19 @@ test('avslutets fält leder till samma dörr som hjältens', async ({ page }) =>
   await page.locator('[data-hero-shop-go="end-shop-url"]').click();
   await expect(page).toHaveURL(/\/demo\/onboarding\?feed=/);
 });
+
+// Calle 2026-11-17: hjältens katalog har två rader, Innehåll och Layout, som
+// ändras var för sig. Ett klick stannar uppspelningen.
+test('hjältens katalog: innehåll och layout ändras var för sig', async ({ page }) => {
+  await page.goto('/');
+  const cat = page.locator('[data-hero-catalog]');
+  await expect(cat).toBeVisible({ timeout: 20_000 });
+  await page.locator('[data-hero-variant="customer"]').click();
+  await page.locator('[data-hero-layout="table"]').click();
+  await expect(cat).toHaveAttribute('data-variant', 'customer');
+  await expect(cat).toHaveAttribute('data-layout', 'table');
+  await page.waitForTimeout(3600); // längre än ett uppspelningssteg
+  await expect(cat).toHaveAttribute('data-layout', 'table');
+  await page.locator('[data-hero-layout="lookbook"]').click();
+  await expect(cat).toHaveAttribute('data-variant', 'customer');
+});

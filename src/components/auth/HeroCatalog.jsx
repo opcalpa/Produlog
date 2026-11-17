@@ -17,14 +17,27 @@ import { PAPER, PRODUCTS } from './catalogSampleData'
 
    Allt här är sant i appen sedan `catalog-owns-its-columns`: valuta och fält
    är katalogens egna (Pris EUR ikryssad), urvalet är katalogens filter.
+   Två rader knappar (Calle 2026-11-17): Innehåll (vad som står i
+   katalogen: urval, valuta, storlekar) och Layout (hur sidan ser ut: kort,
+   tabell, lookbook). Samma uppdelning som i appen: datan och formen ändras
+   var för sig. Utan klick spelar den upp stegen i STEPS; första klicket
+   stannar uppspelningen.
    prefers-reduced-motion: ingen automatisk växling.
    ========================================================================= */
 
-// Tre varianter av samma katalog. Kunden får bara fyra produkter (urvalet).
+// Innehållet: tre varianter av samma katalog. Kunden får bara fyra produkter.
 const VARIANTS = [
   { key: 'shop', currency: 'sek', products: PRODUCTS, sizes: false },
   { key: 'customer', currency: 'eur', products: PRODUCTS.slice(0, 4), sizes: false, customer: true },
   { key: 'sizes', currency: 'eur', products: PRODUCTS.slice(0, 4), sizes: true, customer: true },
+]
+// Formen: samma tre familjer som appens mallar (kortrutnät, linesheet, lookbook).
+const LAYOUTS = ['cards', 'table', 'lookbook']
+
+// Uppspelningen: först innehållet, sedan formen, så båda raderna syns röra sig.
+const STEPS = [
+  ['shop', 'cards'], ['customer', 'cards'], ['sizes', 'cards'],
+  ['sizes', 'table'], ['sizes', 'lookbook'], ['shop', 'lookbook'],
 ]
 
 const INTERVAL_MS = 3200
@@ -42,52 +55,152 @@ function useReducedMotion() {
   return reduced
 }
 
-export default function HeroCatalog() {
-  const c = landingCopy(useLang()).heroCatalog
-  const isMobile = useIsMobile()
-  const reduced = useReducedMotion()
-  const [idx, setIdx] = useState(0)
-  const [paused, setPaused] = useState(false)
-  useEffect(() => {
-    if (reduced || paused) return undefined
-    const t = setInterval(() => setIdx((i) => (i + 1) % VARIANTS.length), INTERVAL_MS)
-    return () => clearInterval(t)
-  }, [reduced, paused])
-  const v = VARIANTS[idx]
+const serif = { fontFamily: 'Fraunces, Georgia, serif' }
+const imgSrc = (sku) => `/demo-assets/maja/ml-${sku}.jpg`
+
+function Photo({ p, ratio, style }) {
+  return (
+    <div style={{ aspectRatio: ratio, overflow: 'hidden', background: '#e8dcc8', ...style }}>
+      <img src={imgSrc(p.sku)} alt={p.name} loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+    </div>
+  )
+}
+
+function Price({ p, v }) {
+  return <span data-hero-price style={{ color: PAPER.accent, fontWeight: 600 }}>{p[v.currency]}</span>
+}
+
+function Size({ p, v }) {
+  return <span style={{ transition: 'opacity .3s', opacity: v.sizes ? 1 : 0, whiteSpace: 'nowrap' }}>{p.size}</span>
+}
+
+function Cards({ v, isMobile }) {
   // Kunden får färre produkter: två kolumner med liggande bilder håller sidan
   // lika hög som butikens tre med stående, så inget hoppar när den byter.
   const cols = v.products.length > 4 ? 3 : 2
   const ratio = cols === 3 ? '1 / 1' : '4 / 3'
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: isMobile ? 10 : 14, alignContent: 'start' }}>
+      {v.products.map((p) => (
+        <div key={p.sku} style={{ minWidth: 0 }}>
+          <Photo p={p} ratio={ratio} />
+          <div style={{ ...serif, fontSize: isMobile ? 11 : 13, marginTop: 6, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, fontSize: isMobile ? 10 : 11, color: PAPER.dim, marginTop: 2 }}>
+            <Price p={p} v={v} /><Size p={p} v={v} />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Table({ v, isMobile, c }) {
+  const thumb = isMobile ? 34 : 44
+  return (
+    <div>
+      <div style={{ display: 'grid', gridTemplateColumns: `${thumb}px 1fr auto auto`, gap: 12, fontSize: 9, letterSpacing: '0.14em', textTransform: 'uppercase', color: PAPER.dim, paddingBottom: 6, borderBottom: `1px solid ${PAPER.dim}55` }}>
+        <span /><span>{c.colProduct}</span>
+        <span style={{ transition: 'opacity .3s', opacity: v.sizes ? 1 : 0 }}>{c.colSize}</span>
+        <span style={{ minWidth: 52, textAlign: 'right' }}>{v.currency.toUpperCase()}</span>
+      </div>
+      {v.products.map((p) => (
+        <div key={p.sku} style={{ display: 'grid', gridTemplateColumns: `${thumb}px 1fr auto auto`, gap: 12, alignItems: 'center', padding: isMobile ? '5px 0' : '7px 0', borderBottom: `1px solid ${PAPER.dim}33` }}>
+          <Photo p={p} ratio="1 / 1" />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ ...serif, fontSize: isMobile ? 12 : 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
+            <div style={{ fontSize: 10, color: PAPER.dim }}>ML-{p.sku}</div>
+          </div>
+          <span style={{ fontSize: isMobile ? 10 : 11, color: PAPER.dim }}><Size p={p} v={v} /></span>
+          <span style={{ minWidth: 52, textAlign: 'right', fontSize: isMobile ? 11 : 12 }}><Price p={p} v={v} /></span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Lookbook({ v, isMobile }) {
+  const [first, ...rest] = v.products
+  const small = rest.slice(0, 3)
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 10 : 12 }}>
+      <div>
+        <Photo p={first} ratio={isMobile ? '16 / 7' : '16 / 8'} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, marginTop: 8 }}>
+          <span style={{ ...serif, fontStyle: 'italic', fontSize: isMobile ? 15 : 18 }}>{first.name}</span>
+          <span style={{ fontSize: isMobile ? 10 : 11, color: PAPER.dim, display: 'flex', gap: 10 }}><Size p={first} v={v} /><Price p={first} v={v} /></span>
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: isMobile ? 8 : 12 }}>
+        {small.map((p) => (
+          <div key={p.sku} style={{ minWidth: 0 }}>
+            <Photo p={p} ratio="4 / 3" />
+            <div style={{ ...serif, fontSize: isMobile ? 10 : 11, marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
+            <div style={{ fontSize: isMobile ? 9 : 10 }}><Price p={p} v={v} /></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// En rad knappar med en liten etikett framför (Innehåll / Layout).
+function ChipRow({ label, items, active, onPick, dataAttr, isMobile }) {
+  return (
+    <div role="tablist" aria-label={label} style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+      {/* På telefonen står etiketten ovanför knapparna, så alla tre får plats på en rad. */}
+      <span style={{ fontSize: isMobile ? 10 : 11, color: 'var(--fg-3)', flexBasis: isMobile ? '100%' : 62, flexShrink: 0 }}>{label}</span>
+      {items.map(([key, text]) => (
+        <button
+          key={key}
+          role="tab"
+          aria-selected={key === active}
+          {...{ [dataAttr]: key }}
+          onClick={() => onPick(key)}
+          style={{
+            fontSize: isMobile ? 11.5 : 12, padding: isMobile ? '5px 9px' : '6px 11px', borderRadius: 999, cursor: 'pointer',
+            border: '1px solid ' + (key === active ? 'var(--accent)' : 'var(--rule)'),
+            background: key === active ? 'var(--accent)' : 'transparent',
+            color: key === active ? 'var(--bg)' : 'var(--fg-3)',
+            fontWeight: key === active ? 600 : 400, transition: 'all .25s ease',
+          }}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export default function HeroCatalog() {
+  const c = landingCopy(useLang()).heroCatalog
+  const isMobile = useIsMobile()
+  const reduced = useReducedMotion()
+  const [step, setStep] = useState(0)
+  const [manual, setManual] = useState(null) // { variant, layout } efter första klicket
+  useEffect(() => {
+    if (reduced || manual) return undefined
+    const t = setInterval(() => setStep((i) => (i + 1) % STEPS.length), INTERVAL_MS)
+    return () => clearInterval(t)
+  }, [reduced, manual])
+  const [variantKey, layout] = manual ? [manual.variant, manual.layout] : STEPS[step]
+  const v = VARIANTS.find((x) => x.key === variantKey)
+  const pick = (patch) => setManual({ variant: variantKey, layout, ...patch })
 
   return (
-    <div data-hero-catalog data-variant={v.key} style={{ maxWidth: isMobile ? '100%' : 500, marginLeft: 'auto' }}>
-      <div role="tablist" aria-label={c.tabsLabel} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
-        {VARIANTS.map((x, i) => (
-          <button
-            key={x.key}
-            role="tab"
-            aria-selected={i === idx}
-            data-hero-variant={x.key}
-            onClick={() => { setIdx(i); setPaused(true) }}
-            style={{
-              fontSize: 12, padding: '6px 11px', borderRadius: 999, cursor: 'pointer',
-              border: '1px solid ' + (i === idx ? 'var(--accent)' : 'var(--rule)'),
-              background: i === idx ? 'var(--accent)' : 'transparent',
-              color: i === idx ? 'var(--bg)' : 'var(--fg-3)',
-              fontWeight: i === idx ? 600 : 400, transition: 'all .25s ease',
-            }}
-          >
-            {c.variants[x.key]}
-          </button>
-        ))}
+    <div data-hero-catalog data-variant={v.key} data-layout={layout} style={{ maxWidth: isMobile ? '100%' : 500, marginLeft: 'auto' }}>
+      <ChipRow label={c.contentLabel} items={VARIANTS.map((x) => [x.key, c.variants[x.key]])} active={v.key}
+        onPick={(k) => pick({ variant: k })} dataAttr="data-hero-variant" isMobile={isMobile} />
+      <div style={{ marginBottom: 4 }}>
+        <ChipRow label={c.layoutLabel} items={LAYOUTS.map((k) => [k, c.layouts[k]])} active={layout}
+          onPick={(k) => pick({ layout: k })} dataAttr="data-hero-layout" isMobile={isMobile} />
       </div>
 
       <div
         className="pl-paper"
         style={{
           background: PAPER.bg, color: PAPER.ink,
-          // Samma höjd för alla tre varianterna, så sidan inte hoppar när den byter.
-          aspectRatio: '50 / 54',
+          // Samma höjd för alla varianter och layouter, så sidan inte hoppar.
+          aspectRatio: '50 / 56',
           padding: isMobile ? '18px 16px' : '22px 24px', boxShadow: '0 30px 70px -20px rgba(0,0,0,0.55)',
           display: 'flex', flexDirection: 'column', overflow: 'hidden', fontFamily: 'Inter Tight, Inter, sans-serif',
         }}
@@ -96,23 +209,12 @@ export default function HeroCatalog() {
           <span>Maja Linen Studio</span>
           <span style={{ transition: 'opacity .3s', opacity: v.customer ? 1 : 0 }}>{c.customer}</span>
         </div>
-        <div style={{ fontFamily: 'Fraunces, Georgia, serif', fontStyle: 'italic', fontSize: isMobile ? 22 : 26, letterSpacing: '-0.02em', margin: isMobile ? '8px 0 12px' : '10px 0 14px' }}>
+        <div style={{ ...serif, fontStyle: 'italic', fontSize: isMobile ? 22 : 26, letterSpacing: '-0.02em', margin: isMobile ? '8px 0 12px' : '10px 0 14px' }}>
           {c.collection}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: isMobile ? 10 : 14, flex: 1, alignContent: 'start' }}>
-          {v.products.map((p) => (
-            <div key={p.sku} style={{ minWidth: 0 }}>
-              <div style={{ aspectRatio: ratio, overflow: 'hidden', background: '#e8dcc8' }}>
-                <img src={`/demo-assets/maja/ml-${p.sku}.jpg`} alt={p.name} loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-              </div>
-              <div style={{ fontFamily: 'Fraunces, Georgia, serif', fontSize: isMobile ? 11 : 13, marginTop: 6, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, fontSize: isMobile ? 10 : 11, color: PAPER.dim, marginTop: 2 }}>
-                <span data-hero-price style={{ color: PAPER.accent, fontWeight: 600 }}>{p[v.currency]}</span>
-                <span style={{ transition: 'opacity .3s', opacity: v.sizes ? 1 : 0, whiteSpace: 'nowrap' }}>{p.size}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+        {layout === 'table' ? <Table v={v} isMobile={isMobile} c={c} />
+          : layout === 'lookbook' ? <Lookbook v={v} isMobile={isMobile} />
+          : <Cards v={v} isMobile={isMobile} />}
       </div>
     </div>
   )
