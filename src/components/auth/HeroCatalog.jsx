@@ -75,10 +75,11 @@ function Size({ p, v }) {
 }
 
 function Cards({ v, isMobile }) {
-  // Kunden får färre produkter: två kolumner med liggande bilder håller sidan
-  // lika hög som butikens tre med stående, så inget hoppar när den byter.
-  const cols = v.products.length > 4 ? 3 : 2
-  const ratio = cols === 3 ? '1 / 1' : '4 / 3'
+  // Alltid tre kolumner (Calle 2026-11-17): bytte rutnätet till två när
+  // kunden fick färre produkter såg det ut som att valutan ändrade layouten.
+  // Nu försvinner bara de produkter som inte är med; resten står kvar.
+  const cols = 3
+  const ratio = '1 / 1'
   return (
     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: isMobile ? 10 : 14, alignContent: 'start' }}>
       {v.products.map((p) => (
