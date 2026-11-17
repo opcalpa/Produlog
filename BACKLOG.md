@@ -46,6 +46,21 @@ Steg 1 gjort 13 nov 00:05: Djursholm-sidan + provlänken till Gustav via WhatsAp
 Mätningen, jämförelsen med tolv andra verktyg, hierarkin och rubrikförslagen: `specs/startsida-ett-syfte-2026-11-14.md`. Går inte före utskicken (`traction-send-what-is-ready`); startsidan är en av de tre dörrarna.
 
 ---
+id: signout-clears-account-data
+status: todo
+priority: P2
+tags: [auth, privacy, data-safety]
+created: 2026-11-17
+---
+## Utloggning rensar kontots data ur webbläsaren
+
+**Mätt 2026-11-17 (kod):** `supabase.auth.signOut()` (`ProfilePage.jsx:140`) är allt som händer. Ingen kod lyssnar på `SIGNED_OUT` (`AuthGuard.jsx` hanterar bara `SIGNED_IN`), så kontots tabeller, katalog, varumärke och aktiv team-id (`workspaceKey.js`) ligger kvar i localStorage efter utloggning. Demot läser gästens eget utrymme (`getGuestWorkspaceId`), så det syns inte där i dag, men nästa inloggning på samma dator med ett ANNAT konto startar på kvarlämnad data.
+**Utlöst av:** Calle såg Goatlane i demot i sin egen Brave. Det var hans eget gästarbete ("Your shop · goatlane" i DEMO BRAND-menyn), inte en läcka. Hålet ovan hittades på vägen.
+**Fix (hypotes, mät först):** vid `SIGNED_OUT`: rensa alla workspace-prefixade nycklar och lagrad team-id, behåll gästens oprefixade nycklar och uiPrefs. Test: logga in A → ut → in B, B ser inget av A.
+**End user:** den som delar dator med någon ser aldrig den andras produkter efter att hen loggat ut.
+**CTO:** dataskydd; billigt nu, dyrt efter första kunden på en delad butiksdator.
+
+---
 id: landing-says-what-it-is
 status: done
 priority: P1
