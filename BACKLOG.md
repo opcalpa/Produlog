@@ -466,6 +466,29 @@ created: 2026-11-18
 - Etiketterna (copywriter-loggen 2026-11-18): "Ett förslag till Hotell Strand" / "En one-pager med flera skisser". Aldrig "skicka" på en knapp som inte skickar.
 - Ritat: canvas artboards "Studion · sista steget" (miniatyrer) och "Förslaget kunden ser" (riktig skärmbild av säljsidan med förklädet).
 
+**Calle 2026-11-18, sent: "ska vi ta in exakt denna säljsida till Katalog-delen, så användaren kan skapa en delningsbar URL eller generera PDF och få alla Katalogens redigeringsmöjligheter … ett standard custom sales pitch template, men flödet känns likadant?"**
+**Mätt (Fable, kod):**
+- Förslaget och katalogen delar redan delningssystem (`/share/<id>`, `snapshot.presentation` väljer `PresentationView` i `ShareViewer.jsx:407`). Det är två ritare, inte två system.
+- Förslaget på dator ÄR katalogens upplägg "Uppslaget" (`spread`): bild till vänster, text till höger.
+- Läsrummet krymper en katalogsida till skärmens bredd (`ShareViewer.jsx:187`): på en 390 px-telefon ≈ 46 %, alltså 12 px text blir ≈ 5,5 px. En A4 ur ett mejl på telefon går inte att läsa utan att nypa.
+- Svara-knappen finns bara i `PresentationView`; katalogen har kontaktblocket på baksidan men ingen svarshandling.
+- Förslaget har ingen PDF och går inte att redigera efter att det skapats.
+
+**TREDJE DOMEN (ersätter punkt 2 ovan, "två val i studion"): ja. Förslaget blir en mall i Katalog, och studion får EN knapp.**
+1. **En mall, "Custom-förslag", för en till många skisser.** En skiss → Uppslaget (stor bild, rubrik, meddelande, detaljer). Flera skisser → rutnätet med kundens märke ovanför (det som hette Custom-blad). Valet "en eller flera" görs inte i studion: det är katalogens vanliga val av produkter. Samma logik som att mottagaren och antalsrutan visade sig vara egenskaper, inte sorter.
+2. **Studions sista steg = en knapp: "Skapa förslag till <kund>"**, raden under: "Öppnas i Katalog med den här skissen. Där ändrar du texten, lägger till fler skisser och väljer Kopiera länk eller Ladda ner PDF. Inget skickas av sig självt." Raden sparas som custom-produkt av sig själv (punkt 1 i första domen står).
+3. **Länken på telefon visar den följsamma sidan, inte en krympt A4.** `PresentationView` slutar vara en egen produkt och blir mallens telefonskal: en ren funktion `proposalFromSnapshot(snapshot)` ger samma nyttolast (bild, rubrik, meddelande, synliga fält som detaljer, varumärkets papper, Svara-knappen ur varumärkets e-post). Gäller när katalogen är ett Custom-förslag med EN skiss och skärmen är smal; annars läsrummet som i dag. Beslutet 12 nov (formspråket lånas, inte ritaren) står kvar för telefonen och vänds för dator och PDF.
+4. **Ärlig gräns, ska stå i raden vid Kopiera länk:** det man kryssar ur, skriver om eller byter bild på följer med till telefonen; fria flyttar och storleksändringar syns i PDF och på dator, på telefon staplas sidan.
+5. **Svara-knappen blir ett objekt i mallen** (text + mailto ur varumärkets e-post), så den finns i PDF och på dator också. Passerar Handarbetsgrinden: synlig kontroll, går att ta bort.
+
+**Ordning (ersätter listan nedan):**
+a. Mallen Custom-förslag för en skiss (Uppslaget + meddelandefält + Svara-objekt), och studions knapp som öppnar den. "Dela" i verktygsraden rörs inte än.
+b. `proposalFromSnapshot` + telefonskalet i `ShareViewer`. Paritetstest: samma skiss via gamla Dela och via mallen ger samma sida på 390 px.
+c. Först då: Dela i studion pekar på samma knapp, och den gamla skicka-dialogen pensioneras (inte raderas förrän b mätts i prod).
+d. Flera skisser i samma mall (Gustavs one-pager, `ur-goatlane-collab-one-pager`).
+**Öppet:** en katalog per kund blir många (Gustav: ~100 efter mässan). Kataloglistan behöver då gruppera förslag per kund eller dölja dem bakom "Förslag (n)"; mät när fem finns, bygg inte i förväg. Demot har en enda katalog: där sätts mallen och filtret på den.
+**Canvasen:** artboarden "Studion · sista steget" visar två val och ska ritas om till en knapp + resultatet i Katalog innan bygget (arbetshäst).
+
 **Ordning:**
 1. Sektionen döps om och får de två valen + statusraden; raden sparas vid första valet (ingen ny datamodell, `edition.js` som i dag). Rita först (canvas "Produlog – förslag"), bygg på Calles ja.
 2. Mallen Custom-blad på Custom-linjen = kort `ur-goatlane-collab-one-pager` (P1, står redan): passerar Handarbetsgrinden, varje nyckel får en synlig kontroll.
