@@ -481,6 +481,16 @@ created: 2026-11-18
 4. **Ärlig gräns, ska stå i raden vid Kopiera länk:** det man kryssar ur, skriver om eller byter bild på följer med till telefonen; fria flyttar och storleksändringar syns i PDF och på dator, på telefon staplas sidan.
 5. **Svara-knappen blir ett objekt i mallen** (text + mailto ur varumärkets e-post), så den finns i PDF och på dator också. Passerar Handarbetsgrinden: synlig kontroll, går att ta bort.
 
+6. **Samma innehåll, formatet avgör beteendet (Calle 2026-11-18: "kanske att olika funktioner kan styras ifall det är PDF eller länk").** Användaren redigerar EN sak; varje del vet hur den beter sig i länk och i PDF. Ingen inställning per format i första skivan, bara en fast tabell:
+   | Del | I länken | I PDF:en |
+   |---|---|---|
+   | Svara | knapp som öppnar ett mejl | raden "Svara: <e-post>" (klickbar i PDF-läsare, läsbar på papper) |
+   | Bilden | går att förstora (zoomen som finns) | stor som den är satt |
+   | Sidan | staplas på telefon | fast A4 |
+   | Ruta för antal | (senare: ett fält kunden fyller i och skickar) | skrivrad |
+   Regeln: en del som inte kan göra sitt i ett format visar sin tysta form där, den försvinner aldrig utan ersättning. Ifyllbart antal i länken är en egen idé (en order tillbaka via länken), parkeras som `share-link-order-reply`, byggs inte nu.
+   Vid knapparna säger en rad skillnaden: Kopiera länk "Kunden kan förstora bilden och svara med ett klick", Ladda ner PDF "En sida att bifoga eller skriva ut".
+
 **Ordning (ersätter listan nedan):**
 a. Mallen Custom-förslag för en skiss (Uppslaget + meddelandefält + Svara-objekt), och studions knapp som öppnar den. "Dela" i verktygsraden rörs inte än.
 b. `proposalFromSnapshot` + telefonskalet i `ShareViewer`. Paritetstest: samma skiss via gamla Dela och via mallen ger samma sida på 390 px.
