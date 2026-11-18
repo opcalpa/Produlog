@@ -34,17 +34,55 @@ export const EXAMPLE_RECIPE = {
   ],
 };
 
+// Startsidans exempel (kort `landing-custom-row`, Calle 2026-11-18): Majas
+// förkläde med Hotell Strands monogram, samma som raden på startsidan visar.
+// Länken "Prova på ett foto" öppnar /demo/custom?example=apron, så besökaren
+// landar i exakt det hon just såg. Fotot är mätt i 1024×1280.
+const STRAND_MARK = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+<g fill="none" stroke="#1f3a4d">
+<circle cx="200" cy="200" r="186" stroke-width="7"/>
+<circle cx="200" cy="200" r="168" stroke-width="2.5"/>
+</g>
+<g fill="#1f3a4d" font-family="Didot, 'Bodoni 72', Georgia, serif" text-anchor="middle">
+<text x="200" y="116" font-size="30" letter-spacing="12">HOTEL</text>
+<text x="200" y="262" font-size="170" font-style="italic">S</text>
+<text x="200" y="318" font-size="34" letter-spacing="10">STRAND</text>
+<text x="200" y="352" font-size="16" letter-spacing="8">EST · 1912</text>
+</g>
+<g stroke="#1f3a4d" stroke-width="2.5"><line x1="150" y1="136" x2="250" y2="136"/><line x1="150" y1="282" x2="250" y2="282"/></g>
+</svg>`;
+
+export const APRON_LOGO_ID = 'logo-example-strand';
+
+export const APRON_RECIPE = {
+  photo: '/demo-assets/maja/custom/apron-base.jpg',
+  logos: {
+    [APRON_LOGO_ID]: {
+      name: 'Hotel Strand (exempel)',
+      dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(STRAND_MARK)}`,
+      palette: ['#1f3a4d'],
+      w: 400, h: 400,
+    },
+  },
+  zones: [
+    { id: 'zone-chest', name: 'Bröstet', kind: 'poly', pts: [[380, 430], [670, 430], [690, 820], [350, 820]], feather: 2, edge: 'print' },
+  ],
+  layers: [
+    { id: 'layer-logo', kind: 'logo', zone: 'zone-chest', logo: APRON_LOGO_ID, x: 520, y: 620, width: 190, rotation: 0, opacity: 1, contrast: 1.6 },
+  ],
+};
+
 /**
  * ux-rond 2026-11-12b: the parts were Swedish in an English studio. Their names also go to the AI
  * as the part to change, where the English word is the clearer one. Swedish stays as written above.
  */
 export const EXAMPLE_PART_NAMES = Object.freeze({
-  en: { 'zone-heel': 'Heel tab', 'zone-back': 'Heel counter', 'zone-side': 'Side' },
+  en: { 'zone-heel': 'Heel tab', 'zone-back': 'Heel counter', 'zone-side': 'Side', 'zone-chest': 'Chest' },
 });
 
-/** The example in the studio's language. */
-export function exampleRecipe(lang) {
-  const r = structuredClone(EXAMPLE_RECIPE);
+/** The example in the studio's language: the shoe, or `which === 'apron'` for the landing page's. */
+export function exampleRecipe(lang, which = 'shoe') {
+  const r = structuredClone(which === 'apron' ? APRON_RECIPE : EXAMPLE_RECIPE);
   const names = EXAMPLE_PART_NAMES[lang];
   if (names) for (const z of r.zones) if (names[z.id]) z.name = names[z.id];
   return r;

@@ -128,7 +128,7 @@ test('custom-raden byter kund på förklädet och leder till studion', async ({ 
   const loaded = await row.locator('img').evaluateAll((imgs) => Promise.all(imgs.map((i) => (i.complete ? i : new Promise((r) => { i.onload = r; i.onerror = r; })))).then(() => imgs.map((i) => i.naturalWidth)));
   expect(loaded.every((w) => w > 0)).toBe(true);
   expect(await row.locator('.pl-cta-acid').count()).toBe(0);
-  await expect(row.locator('a[data-custom-try]')).toHaveAttribute('href', '/demo/custom');
+  await expect(row.locator('a[data-custom-try]')).toHaveAttribute('href', '/demo/custom?example=apron&via=landing');
 });
 
 test('custom-raden flödar inte i sidled på telefon', async ({ browser }) => {
@@ -139,4 +139,15 @@ test('custom-raden flödar inte i sidled på telefon', async ({ browser }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
   await ctx.close();
+});
+
+// Startsidans löfte och studion är samma sak: länken öppnar förklädet med
+// Strands monogram (inte exempelskon), och adressen används en gång.
+test('länken från custom-raden öppnar förklädet i studion', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* storage blocked */ } });
+  await page.goto('/demo/custom?example=apron&via=landing');
+  await expect.poll(() => page.url(), { timeout: 20_000 }).toMatch(/\/demo\/custom\?via=landing$/);
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage)
+    .filter((k) => k.includes('pl-custom-studio-v1'))
+    .some((k) => (localStorage.getItem(k) || '').includes('apron-base'))), { timeout: 20_000 }).toBe(true);
 });

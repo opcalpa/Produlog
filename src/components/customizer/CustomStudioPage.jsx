@@ -2690,7 +2690,7 @@ export default function CustomStudioPage() {
     setRealBusy(false);
     await polishNow();
   };
-  const loadExample = () => { logoCanvases.current = {}; patch(() => exampleRecipe(lang)); setSelected(null); setPicking(false); };
+  const loadExample = (which) => { logoCanvases.current = {}; patch(() => exampleRecipe(lang, which === 'apron' ? 'apron' : 'shoe')); setSelected(null); setPicking(false); };
   const pickRow = (rowId) => { setPicking(false); navigate(`${base}/custom?row=${encodeURIComponent(rowId)}&via=picker`); };
 
   /** A pasted product page → its picture, name and SKU (butiksimportens kaskad, one product). */
@@ -2723,6 +2723,8 @@ export default function CustomStudioPage() {
   // shoe at once. `?url=<product page>` brings that product in; without it, or when the page
   // cannot be read, the example shoe (never an empty canvas).
   const urlParam = searchParams.get('url');
+  // Kort `landing-custom-row`: startsidans länk ber om förklädet den visade.
+  const exampleParam = searchParams.get('example');
   const guestStartRef = useRef(false);
   useEffect(() => {
     if (guestStartRef.current || !isDemo || rowParam || draftParam) return;
@@ -2743,6 +2745,13 @@ export default function CustomStudioPage() {
     // before. Only a guest with neither gets the example (the blank sandbox's table is a hidden sample).
     let hasBrand = !!getGuestWorkspaceId();
     try { hasBrand = hasBrand || !!sessionStorage.getItem('produlog-demo-brand'); } catch { /* blocked */ }
+    if (exampleParam === 'apron') {
+      // Used once, like ?url: a reload keeps the guest's work instead of loading the apron again.
+      navigate(`${base}/custom?via=${encodeURIComponent(viaParam)}`, { replace: true });
+      // A design the guest already has open is theirs; the apron never replaces it.
+      if (!recipeRef.current.photo) loadExample('apron');
+      return;
+    }
     if (!recipeRef.current.photo && !hasBrand) loadExample();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const removeZone = (id) => { patch((r) => { r.zones = r.zones.filter((z) => z.id !== id); r.layers = r.layers.filter((l) => l.zone !== id); return r; }); setSelected(null); };

@@ -113,7 +113,7 @@ export default function CustomRow() {
   )
 
   const cta = (
-    <Link to="/demo/custom" data-custom-try style={{ fontSize: 15, color: 'var(--fg-3)', textDecoration: 'none', minHeight: 44, display: 'inline-flex', alignItems: 'center', alignSelf: 'flex-start' }}>
+    <Link to="/demo/custom?example=apron&via=landing" data-custom-try style={{ fontSize: 15, color: 'var(--fg-3)', textDecoration: 'none', minHeight: 44, display: 'inline-flex', alignItems: 'center', alignSelf: 'flex-start' }}>
       {c.cta}
     </Link>
   )
