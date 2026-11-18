@@ -132,12 +132,18 @@ Calle provade lokalt och sa ja. Samma push: hjältens katalog med Innehåll + La
 
 ---
 id: landing-examples-three-kinds-of-change
-status: todo
+status: doing
 priority: P2
 tags: [landing, copy, wow]
 created: 2026-11-18
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-18 14:08
 ---
 ## Startsidans tre exempel visar tre olika slags ändringar, inte bara valutan: hela kollektionen, bara nyheterna som bilder, ett urval med orderantal
+
+### Läge 2026-11-18 (Opus, lokalt committat, ej pushat)
+Byggt enligt fix 1–6: korten collection · news · selection, ny brödtext på sv + en, `CustomLine` borta (blev raden). Mätt i koden, inte klickat: pris och namn är kryssrutor under Produktinfo (`ColumnFilter`, per katalog), och Produkter filtrerar på valfri kolumn (säsong), så kort 2 lovar inget appen saknar. e2e `landing.spec.js` grön. Väntar: Calles lokala prov.
+Rör: src/components/auth/ExampleCatalogs.jsx, src/components/auth/landingCopy.js, tests/e2e/landing.spec.js
 
 **Varför (Calle 2026-11-18):** sektionen "Samma produkter. En katalog per kund." trycker för hårt på valutan. Brödtexten slutar med "i kundens valuta" och det enda som skiljer kort 1 och 2 på riktigt är SEK mot EUR. Calle minns att Cathy Nordström berättade att hennes agent bett om en katalog med bara produktbilder. Citatet finns inte i någon fil i repot (sökt i `specs/` och BACKLOG 2026-11-18), det är Calles minne av samtalet: skriv inte ut hennes namn på sidan.
 **Förslag ritat:** https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM (artboards 2026-11-18, dator och mobil, övre sektionen).
@@ -157,12 +163,18 @@ created: 2026-11-18
 
 ---
 id: landing-custom-row
-status: todo
+status: doing
 priority: P2
 tags: [landing, custom, wow, growth, ui]
 created: 2026-11-18
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-18 14:08
 ---
 ## Custom får en egen rad på startsidan: ett produktfoto, tre kunder att peka på, loggan byts på plagget (väntar på Calles ja på förslaget)
+
+### Läge 2026-11-18 (Opus, lokalt committat, ej pushat)
+Byggt: `CustomRow.jsx` mellan exemplen och avslutet. Bilderna `public/demo-assets/maja/custom/apron-{strand,ek,solvik}.jpg`: grundfoto av Majas förkläde gjort med gpt-image-2 (edit på ml-103), tre loggor ritade som SVG (monogram, eklöv, golfvapen), lagda på bröstet och putsade med studions `custom-polish` (fal Nano Banana Pro, broderi / screentryck / vävt märke). Ek kördes två gånger (första gav BRÓD). Bilden zoomad 1,45× mot bröstet. e2e: tre kunder, klick byter, valet står kvar, bilderna laddar, ingen `pl-cta-acid`, inget sidledsflöde på 390. Väntar: Calles lokala prov.
+Rör: src/components/auth/CustomRow.jsx, src/components/auth/ExampleCatalogs.jsx, src/components/auth/landingCopy.js, src/components/auth/LandingPage.jsx, public/demo-assets/maja/custom/, tests/e2e/landing.spec.js
 
 **Varför (Calle 2026-11-18, Fable-dom):** Calle frågade om Custom ska bli en tredje knapprad i hjälten bredvid Innehåll och Layout, eller en egen sektion. Dom: egen rad. Innehåll och Layout ändrar katalogen, Custom ändrar produkten: en tredje rad ser likadan ut men betyder något annat. Hjältens varv är redan 7 steg på 28 s, ett åttonde ses av få. Och custom-skisser per kund är den enda förmåga någon sagt sig ha ont av (`specs/anvandarfeedback-gustav-goatlane-2026-09-11.md`), den förtjänar mer än en knapp.
 **WOW-grinden:** raden ERSÄTTER exempelkortet "En egen linje" (tre kort blir tre kort + en rad, custom syns på ett ställe, inte två). Sidans enda promotade handling är fortfarande adressfältet; radens länk är en viskning.

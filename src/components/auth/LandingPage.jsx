@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import Logo from '../common/Logo'
 import HeroCatalog from './HeroCatalog'
 import ExampleCatalogs from './ExampleCatalogs'
+import CustomRow from './CustomRow'
 import { Footer } from './landingSections'
 import useIsMobile from '../../hooks/useIsMobile'
 // Samma normalisering som /demo-dörren använder (DemoBrandPicker) — "tekla.com",
@@ -478,6 +479,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
       <Nav onDemo={goDemo} onLogin={openLogin} />
       <Hero onDemo={goDemo} onSignup={openSignup} onShopUrl={goShopUrl} />
       <ExampleCatalogs />
+      <CustomRow />
       <EndCta onShopUrl={goShopUrl} />
       <Footer />
 

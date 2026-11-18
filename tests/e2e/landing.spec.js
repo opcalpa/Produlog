@@ -34,12 +34,16 @@ test('första skärmen: högst fem handlingar och katalogen syns före scroll (d
 
 // Kort `landing-one-purpose-three-sections` (2026-11-17): hjälten, exemplen,
 // avslutet. Allt annat flyttade till Funktioner och Kontakt, nåbart från sidfoten.
-test('startsidan har tre sektioner och resten nås från sidfoten', async ({ page }) => {
+// Kort `landing-custom-row` (2026-11-18): custom-raden ersatte exempelkortet
+// "En egen linje" och blev en fjärde sektion mellan exemplen och avslutet.
+test('startsidan har fyra sektioner och resten nås från sidfoten', async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* storage blocked */ } });
   await page.goto('/');
   await expect(page.locator('[data-landing-examples]')).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('.pl-root > section')).toHaveCount(3);
-  await expect(page.locator('[data-example]')).toHaveCount(3);
+  await expect(page.locator('.pl-root > section')).toHaveCount(4);
+  // Tre olika slags ändringar, inte tre valutor (kort `landing-examples-three-kinds-of-change`).
+  const keys = await page.locator('[data-example]').evaluateAll((els) => els.map((e) => e.dataset.example));
+  expect(keys).toEqual(['collection', 'news', 'selection']);
   const footer = page.locator('[data-landing-footer]');
   for (const href of ['/features', '/pricing', '/contact', '/privacy-policy', '/tos']) {
     await expect(footer.locator(`a[href="${href}"]`)).toHaveCount(1);
@@ -103,4 +107,36 @@ test('hjältens katalog: hover visar utan klick och pausar uppspelningen', async
   await page.waitForTimeout(4600);
   const after = `${await cat.getAttribute('data-variant')}/${await cat.getAttribute('data-layout')}`;
   expect(after).not.toBe('customer/lookbook');
+});
+
+// Kort `landing-custom-row`: tre kunder, klick byter bilden på förklädet,
+// länken går till studion och viskar (ingen promotad knapp utanför hjälten).
+test('custom-raden byter kund på förklädet och leder till studion', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* storage blocked */ } });
+  await page.goto('/');
+  const row = page.locator('[data-landing-custom]');
+  await row.scrollIntoViewIfNeeded({ timeout: 20_000 });
+  await expect(row.locator('[data-custom-pick]')).toHaveCount(3);
+  const shown = row.locator('[data-custom-customer]');
+  await expect(shown).toHaveAttribute('data-custom-customer', 'strand');
+  await row.locator('[data-custom-pick="ek"]').click();
+  await expect(shown).toHaveAttribute('data-custom-customer', 'ek');
+  // Valet står kvar när pekaren lämnar raden.
+  await page.mouse.move(2, 2);
+  await expect(shown).toHaveAttribute('data-custom-customer', 'ek');
+  // Bilderna finns (en trasig sökväg vore en tom ruta som ser avsiktlig ut).
+  const loaded = await row.locator('img').evaluateAll((imgs) => Promise.all(imgs.map((i) => (i.complete ? i : new Promise((r) => { i.onload = r; i.onerror = r; })))).then(() => imgs.map((i) => i.naturalWidth)));
+  expect(loaded.every((w) => w > 0)).toBe(true);
+  expect(await row.locator('.pl-cta-acid').count()).toBe(0);
+  await expect(row.locator('a[data-custom-try]')).toHaveAttribute('href', '/demo/custom');
+});
+
+test('custom-raden flödar inte i sidled på telefon', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await page.goto('/');
+  await page.locator('[data-landing-custom]').scrollIntoViewIfNeeded({ timeout: 20_000 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(overflow).toBe(false);
+  await ctx.close();
 });

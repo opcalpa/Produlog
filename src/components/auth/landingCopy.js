@@ -52,10 +52,23 @@ export const LANDING_COPY = {
     },
     examples: {
       title: 'Same products. A catalog for each customer.',
-      body: 'Your products live in one place instead of a spreadsheet. Each catalog is a pick from them, in the customer\'s currency.',
+      body: 'Your products live in one place instead of a spreadsheet. Each catalog is a pick from them: other products, another currency, or just the photos.',
       collection: { caption: 'The whole collection', sub: 'Your online shop · 6 products · SEK', pageTitle: 'The collection', label: 'Catalog page with six products and prices in SEK' },
       selection: { caption: 'A pick for one store', sub: 'Hotel Strand · 4 products · EUR · order quantities', pageTitle: 'For Hotel Strand', customer: 'Hotel Strand', qty: 'Qty', label: 'Order sheet with four products, prices in EUR and a quantity column' },
-      custom: { caption: 'Their own line', sub: "Aprons with Hotel Strand's logo", pageTitle: 'Strand × Maja', customer: 'Hotel Strand', logo: 'STRAND', label: "An apron with the customer's logo on the chest" },
+      news: { caption: 'Just the news, photos only', sub: 'For your agent · 4 new products · no prices', pageTitle: 'New this season', season: 'Autumn 26', label: 'Catalog page with four product photos and no prices' },
+    },
+    customRow: {
+      title: 'Their logo on your product.',
+      body: 'Make a sketch for each customer on your own product photo, and send it as a link.',
+      madeFor: 'Made for',
+      product: 'Hanna Apron',
+      price: '59 €',
+      cta: 'Try it on a photo →',
+      customers: [
+        { id: 'strand', name: 'Hotel Strand', title: 'Strand × Maja', label: 'The apron with Hotel Strand\'s monogram embroidered in navy on the chest' },
+        { id: 'ek', name: 'Café Ek', title: 'Café Ek × Maja', label: 'The apron with Café Ek\'s oak leaf printed in rust on the chest' },
+        { id: 'solvik', name: 'Solvik Golf Club', title: 'Solvik × Maja', label: 'The apron with Solvik Golf Club\'s green shield sewn on as a badge' },
+      ],
     },
     endcta: {
       title: 'Start with your shop.',
@@ -215,10 +228,23 @@ export const LANDING_COPY = {
     },
     examples: {
       title: 'Samma produkter. En katalog per kund.',
-      body: 'Produkterna ligger på ett ställe i stället för i Excel. Varje katalog är ett urval ur dem, i kundens valuta.',
+      body: 'Produkterna ligger på ett ställe i stället för i Excel. Varje katalog är ett urval ur dem: andra produkter, en annan valuta eller bara bilderna.',
       collection: { caption: 'Hela kollektionen', sub: 'Din webbutik · 6 produkter · SEK', pageTitle: 'Kollektionen', label: 'Katalogsida med sex produkter och priser i SEK' },
       selection: { caption: 'Ett urval för en butik', sub: 'Hotell Strand · 4 produkter · EUR · orderantal', pageTitle: 'Till Hotell Strand', customer: 'Hotell Strand', qty: 'Antal', label: 'Orderblad med fyra produkter, priser i EUR och en kolumn för antal' },
-      custom: { caption: 'En egen linje', sub: 'Förkläden med Hotell Strands logga', pageTitle: 'Strand × Maja', customer: 'Hotell Strand', logo: 'STRAND', label: 'Ett förkläde med kundens logga på bröstet' },
+      news: { caption: 'Bara nyheterna, bara bilder', sub: 'Till din agent · 4 nya produkter · inga priser', pageTitle: 'Säsongens nyheter', season: 'Höst 26', label: 'Katalogsida med fyra produktbilder och inga priser' },
+    },
+    customRow: {
+      title: 'Deras logga på din produkt.',
+      body: 'Gör en skiss per kund på ditt eget produktfoto och skicka den som en länk.',
+      madeFor: 'Gjord för',
+      product: 'Hanna Apron',
+      price: '59 €',
+      cta: 'Prova på ett foto →',
+      customers: [
+        { id: 'strand', name: 'Hotell Strand', title: 'Strand × Maja', label: 'Förklädet med Hotell Strands monogram broderat i marinblått på bröstet' },
+        { id: 'ek', name: 'Café Ek', title: 'Café Ek × Maja', label: 'Förklädet med Café Eks eklöv tryckt i rost på bröstet' },
+        { id: 'solvik', name: 'Solvik Golfklubb', title: 'Solvik × Maja', label: 'Förklädet med Solvik Golfklubbs gröna sköld fastsydd som märke' },
+      ],
     },
     endcta: {
       title: 'Börja med din butik.',

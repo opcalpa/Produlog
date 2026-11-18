@@ -9,9 +9,11 @@ import { PAPER, PRODUCTS } from './catalogSampleData'
 
    Frågan den svarar på: "hur kan det bli en katalog per kund?". Svaret visas,
    inte förklaras: samma produkter (Majas, samma som hjälten) som tre olika
-   kataloger. Hela kollektionen i webbutikens valuta, ett urval för en butik
-   med orderantal i deras valuta, och en egen linje med kundens logga (det
-   custom-studion gör). Allt tre finns i appen i dag.
+   kataloger, tre olika slags ändringar: hela kollektionen i webbutikens
+   valuta, bara nyheterna som bilder utan priser (till en agent), och ett
+   urval för en butik med orderantal i deras valuta. Alla tre går att göra
+   med synliga kontroller i appen i dag. Den egna linjen med kundens logga
+   har en egen rad under (CustomRow, kort `landing-custom-row`).
 
    Bilderna är ritade här och inte länkar till läsrummet: det finns ännu inga
    publika exempel-delningar att peka på. När de finns: gör korten till länkar.
@@ -95,28 +97,22 @@ function Selection({ c }) {
   )
 }
 
-// 3 · En egen linje: förklädet med kundens logga på bröstet.
-function CustomLine({ c }) {
+// 2 · Bara nyheterna, bara bilder: det en agent bad om (Calle 2026-11-18,
+// Cathy Nordström). I appen: filtrera Produkter på säsongen och kryssa ur pris
+// och namn under Produktinfo, två synliga kontroller.
+const NEWS = ['105', '108', '107', '106']
+
+function News({ c }) {
   return (
     <Page label={c.label}>
-      <Masthead right={c.customer} />
+      <Masthead right={c.season} />
       <div style={{ ...serif, fontStyle: 'italic', fontSize: 17, margin: '0 0 8px' }}>{c.pageTitle}</div>
-      <div style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden', background: '#e8dcc8' }}>
-        <img src={img('103')} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '60% 50%', display: 'block' }} />
-        {/* Loggan sitter på det vita förklädets bröst (mätt i ml-103.jpg:
-            mitten av förklädet ligger på cirka 59 % i sidled). */}
-        <div aria-hidden style={{
-          position: 'absolute', left: '59%', top: '52%', transform: 'translate(-50%, -50%) rotate(-1deg)',
-          ...serif, fontSize: 9, lineHeight: 1.05, letterSpacing: '0.12em', textAlign: 'center',
-          color: '#2c4a5a', border: '1px solid #2c4a5a', borderRadius: '50%', width: 42, height: 42,
-          display: 'flex', alignItems: 'center', justifyContent: 'center', mixBlendMode: 'multiply', opacity: 0.85,
-        }}>
-          {c.logo}
-        </div>
-      </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
-        <span style={{ ...serif, fontSize: 9 }}>Hanna Apron</span>
-        <span style={{ fontSize: 8.5, color: PAPER.accent, fontWeight: 600 }}>59 €</span>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gridTemplateRows: 'repeat(2, minmax(0, 1fr))', gap: 6, flex: 1, minHeight: 0 }}>
+        {NEWS.map((sku) => (
+          <div key={sku} style={{ minHeight: 0, overflow: 'hidden', background: '#e8dcc8' }}>
+            <img src={img(sku)} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          </div>
+        ))}
       </div>
     </Page>
   )
@@ -127,8 +123,8 @@ export default function ExampleCatalogs() {
   const c = landingCopy(useLang()).examples
   const items = [
     { key: 'collection', Comp: Collection, copy: c.collection },
+    { key: 'news', Comp: News, copy: c.news },
     { key: 'selection', Comp: Selection, copy: c.selection },
-    { key: 'custom', Comp: CustomLine, copy: c.custom },
   ]
   return (
     <section data-landing-examples style={{ borderBottom: '1px solid var(--rule)' }}>
