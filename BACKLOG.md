@@ -459,7 +459,7 @@ priority: P2
 tags: [template, catalog, ui, plg, custom]
 created: 2026-11-18
 ---
-## Mallgalleriet börjar med vilken sorts dokument det ska bli: prislista, bara bilder, orderblad, custom-blad. Utseendet väljs efteråt
+## Mallgalleriet börjar med vilken sorts dokument det ska bli: prislista (med eller utan antal), bara bilder, custom-blad. Utseendet väljs efteråt
 
 **Calle 2026-11-18:** "kan vi premiera dessa typer av template one pagers också i Katalog-sidan? så att vi enrichar template-biblioteket likt ett kategoriserat Canva template library? typ Price Catalogs (de flesta?!), Image only, Custom made, Trade show One-Pagers."
 
@@ -479,6 +479,8 @@ created: 2026-11-18
 6. **Samma fyra på tre ställen:** startsidans exempel, galleriets rad och det Kaisa kan göra på en mening (`kaisa-variant-for-a-customer`). Orden ska vara desamma.
 
 **Rättat av Calle 2026-11-18:** "Till en kund, alla kataloger ska väl till en kund, eller agent, distributör, inköpare." Rätt: mottagaren är ingen sort, den är en egenskap hos VARJE katalog. Kortet "Till en kund" blandade ihop två saker och heter nu Orderblad (det som faktiskt skilde det åt var antalsrutan). **Mottagaren blir en egen fråga på alla fyra:** "Vem är den till?" → namnet på katalogen, valutan och urvalet. Raden frågar alltså "Vilken sorts dokument?", inte "till vem". Mät var mottagaren redan finns (katalogens namn, `productFilter`, valutakolumnen) innan något nytt fält föreslås.
+
+**Rättat igen av Calle 2026-11-18:** "Skulle prislistor kunna innehålla orderblad också? … här är en prislista, svara med antal per produkt." Rätt: ett orderblad är en prislista med en ruta för antal, alltså en kryssruta och ingen egen sort. **Raden har TRE kort, delade efter vad mottagaren ska göra:** beställa → **Prislista** (med valet "Ruta för antal per rad"), titta → **Bara bilder**, godkänna en egen design → **Custom-blad**. Punkt 2 ovan läses så; kortet Orderblad utgår. Storlekskurvan per rad (Goatlanes order-ark, `ur-goatlane-*`) är samma kryssrutas fördjupning, inte en fjärde sort.
 
 **Ordning:** efter `custom-last-step-two-outcomes` steg 2 (Custom-bladet måste finnas innan det får ett kort). Ny uppbyggnad av galleriet: ritas på canvasen först.
 **Mät före ritning:** öppna galleriet i Katalog och räkna vad som syns i dag (rubriker, antal kort före scroll), och var en katalogs ändamål skulle sparas (`documentStyles` har redan `productFilter` och kolumnval: ändamålet är troligen bara de värdena, ingen ny nyckel).
