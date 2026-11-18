@@ -65,25 +65,19 @@ export function findProposal(catalogs = [], customer = '') {
 }
 
 /**
- * Det förslaget sätter på en katalogs documentStyles: Uppslagets form och filtret på kunden.
- * Utan kolumnen Custom eller utan kund: bara formen (hellre alla produkter än ingen).
+ * Det förslaget sätter på en katalogs documentStyles: filtret Custom = kunden, så sidan Förslag
+ * (och katalogen) visar just den kundens skisser. Andra filter står kvar; "Custom har ett värde"
+ * ersätts av filtret på kunden. Utan kolumnen Custom eller utan kund: ingenting (hellre alla
+ * produkter än ingen).
  */
-export function proposalStyles(current = {}, headerId, customer, spreadForm = {}) {
+export function proposalStyles(current = {}, headerId, customer) {
   const name = String(customer || '').trim();
-  const out = { ...spreadForm, dispositionId: 'spread' };
-  if (headerId && name) {
-    const cur = current?.productFilter || {};
-    out.productFilter = {
+  if (!headerId || !name) return {};
+  const cur = current?.productFilter || {};
+  return {
+    productFilter: {
       collections: null, excluded: [], ...cur, present: [],
       categories: { ...(cur.categories || {}), [headerId]: [name] },
-    };
-  }
-  return out;
-}
-
-/** Dokumentet ett nytt förslag börjar med: varumärkets nolläge plus proposalStyles. */
-export function proposalDocument(headerId, customer, spreadForm = {}) {
-  const doc = customLineDocument(null);
-  doc.documentStyles = { ...doc.documentStyles, ...proposalStyles(doc.documentStyles, headerId, customer, spreadForm) };
-  return doc;
+    },
+  };
 }

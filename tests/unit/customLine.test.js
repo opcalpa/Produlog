@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { findCustomLine, customHeaderId, rowsWithValue, customLineDocument, CUSTOM_LINE_KIND, PROPOSAL_KIND, findProposal, proposalStyles, proposalDocument } from '../../src/lib/customizer/customLine.js';
+import { findCustomLine, customHeaderId, rowsWithValue, customLineDocument, CUSTOM_LINE_KIND, PROPOSAL_KIND, findProposal, proposalStyles } from '../../src/lib/customizer/customLine.js';
 
 const headers = [
   { id: 'h-name', name: 'Name' },
@@ -50,8 +50,6 @@ describe('Custom-linjen (kort custom-save-points-to-catalog)', () => {
 });
 
 describe('Förslaget (kort custom-last-step-two-outcomes)', () => {
-  const SPREAD = { layout: 'editorial', cardsPerRow: 1 };
-
   it('hittar förslaget till kunden oavsett skiftläge, och bara förslag', () => {
     const cats = [
       { id: 'a', kind: CUSTOM_LINE_KIND, customer: 'Hotell Strand' },
@@ -63,11 +61,9 @@ describe('Förslaget (kort custom-last-step-two-outcomes)', () => {
     expect(findProposal(cats, '  ')).toBe(null);
   });
 
-  it('sätter Uppslagets form och filtret Custom = kunden, och behåller andra filter', () => {
+  it('sätter filtret Custom = kunden, och behåller andra filter', () => {
     const cur = { productFilter: { categories: { col1: ['Kök'] }, collections: ['Höst'], excluded: ['r9'], present: ['hdr-custom'] } };
-    const out = proposalStyles(cur, 'hdr-custom', 'Hotell Strand', SPREAD);
-    expect(out.layout).toBe('editorial');
-    expect(out.dispositionId).toBe('spread');
+    const out = proposalStyles(cur, 'hdr-custom', 'Hotell Strand');
     expect(out.productFilter.categories).toEqual({ col1: ['Kök'], 'hdr-custom': ['Hotell Strand'] });
     expect(out.productFilter.collections).toEqual(['Höst']);
     expect(out.productFilter.excluded).toEqual(['r9']);
@@ -75,15 +71,8 @@ describe('Förslaget (kort custom-last-step-two-outcomes)', () => {
     expect(out.productFilter.present).toEqual([]);
   });
 
-  it('utan kolumnen Custom eller utan kund: bara formen, inget filter som tömmer katalogen', () => {
-    expect(proposalStyles({}, null, 'Hotell Strand', SPREAD).productFilter).toBeUndefined();
-    expect(proposalStyles({}, 'hdr', '', SPREAD).productFilter).toBeUndefined();
-  });
-
-  it('ett nytt förslag är varumärkets nolläge plus formen och filtret', () => {
-    const doc = proposalDocument('hdr-custom', 'Café Ek', SPREAD);
-    expect(doc.pageOrder).toBeTruthy();
-    expect(doc.documentStyles.dispositionId).toBe('spread');
-    expect(doc.documentStyles.productFilter.categories).toEqual({ 'hdr-custom': ['Café Ek'] });
+  it('utan kolumnen Custom eller utan kund: inget filter som tömmer katalogen', () => {
+    expect(proposalStyles({}, null, 'Hotell Strand')).toEqual({});
+    expect(proposalStyles({}, 'hdr', '')).toEqual({});
   });
 });

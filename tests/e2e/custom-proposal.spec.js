@@ -32,15 +32,23 @@ test('Skapa förslag sparar skissen och öppnar kundens förslag i Katalog', asy
   await btn.click();
 
   await expect(page).toHaveURL(/\/demo\/catalog$/, { timeout: 30_000 });
-  await expect.poll(() => page.locator('[data-page]').count(), { timeout: 45_000 }).toBeGreaterThan(0);
 
-  // Katalogen står i Uppslaget och visar bara kundens skiss.
-  const ds = await page.evaluate(() => {
-    const k = Object.keys(localStorage).find((key) => /catalog/i.test(key) && (localStorage.getItem(key) || '').includes('"dispositionId":"spread"'));
-    return k ? JSON.parse(localStorage.getItem(k)).documentStyles : null;
-  });
-  expect(ds, 'förslagets form ligger i katalogens dokument').not.toBeNull();
-  expect(ds.layout).toBe('editorial');
-  const filters = Object.values(ds.productFilter?.categories || {});
-  expect(filters).toContainEqual(['Hotell Strand']);
+  // Sidan Förslag står först: ifylld rubrik, kundens skiss, och exempeltext märkt i editorn.
+  // [data-page] = the page on the canvas (the rail's thumbnail draws the page too, without rows).
+  const sheet = page.locator('[data-page] [data-proposal-page]').first();
+  await expect(sheet).toBeVisible({ timeout: 45_000 });
+  await expect(sheet.locator('[data-proposal-field="title"]')).toContainText('Hanna Apron × Hotell Strand');
+  await expect(sheet.locator('[data-proposal-field="to"]')).toContainText('Hotell Strand');
+  await expect(sheet.locator('[data-proposal-example]')).toHaveCount(3);
+  await expect.poll(() => sheet.locator('[data-proposal-image]').evaluate((i) => i.complete && i.naturalWidth), { timeout: 20_000 }).toBeGreaterThan(0);
+  // Kundens märke, ur den sparade kunden (sparas av knappen, inte efter fältets paus).
+  await expect(sheet.locator('[data-proposal-mark]')).toHaveCount(1);
+
+  // Hos kunden (samma sida utan redigering, som PDF:en ritas) följer exempeltext aldrig med.
+  await page.goto('/demo/catalog?bare=1');
+  const bare = page.locator('[data-page] [data-proposal-page]').first();
+  await expect(bare).toBeVisible({ timeout: 45_000 });
+  await expect(bare.locator('[data-proposal-field="title"]')).toContainText('Hanna Apron × Hotell Strand');
+  await expect(bare.locator('[data-proposal-example]')).toHaveCount(0);
+  await expect(bare.locator('[data-proposal-field="message"]')).toHaveCount(0);
 });

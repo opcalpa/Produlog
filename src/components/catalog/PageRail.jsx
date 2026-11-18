@@ -54,6 +54,14 @@ function TypeIcon({ type, className = '' }) {
           <line x1="12" y1="3" x2="12" y2="21" />
         </svg>
       );
+    case 'proposal':
+      return (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" className={className}>
+          <rect x="4" y="3" width="16" height="18" rx="1.5" />
+          <rect x="7" y="9" width="5" height="7" />
+          <line x1="14" y1="10" x2="17" y2="10" /><line x1="14" y1="13" x2="17" y2="13" />
+        </svg>
+      );
     case 'back':
       return (
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" className={className}>
@@ -84,6 +92,7 @@ function labelForEntry(entry, specialPages, t) {
     case 'brand': return t('brandIntroduction') || 'Brand Introduction';
     case 'season': return t('seasonCollection') || 'Collection';
     case 'back': return t('backPage') || 'Back Page';
+    case 'proposal': return t('proposalPage') || 'Proposal';
     case 'free': return page.label || t('freePage') || 'Free Page';
     default: return entry.id;
   }

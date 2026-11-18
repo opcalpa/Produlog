@@ -195,7 +195,7 @@ export const TOUR_TARGETS = {
   'studio-to-catalog': {
     surface: 'studio',
     label: { sv: 'Visa för kunden', en: 'Show the customer' },
-    does: { sv: 'Sektionen Visa för kunden i studion: Skapa förslag gör en katalog med kundens skisser i upplägget Uppslaget, där du skriver texten och trycker Exportera för en länk eller en PDF. Skissen sparas samtidigt som en produkt.', en: "The Show the customer section in the studio: Create a proposal makes a catalogue with the customer's sketches in the Spread layout, where you write the text and press Export for a link or a PDF. The sketch is saved as a product at the same time." },
+    does: { sv: 'Sektionen Visa för kunden i studion: Skapa förslag gör en färdig sida i Katalog med kundens namn, märke och pris och din logga och kontakt. Hälsning och villkor står som exempel att skriva över; sedan Exportera för en länk eller en PDF. Skissen sparas samtidigt som en produkt.', en: "The Show the customer section in the studio: Create a proposal makes a finished page in Catalogue with the customer's name, mark and price and your logo and contact. The greeting and terms are examples to write over; then Export for a link or a PDF. The sketch is saved as a product at the same time." },
     keys: ['visa för kunden', 'show the customer', 'förslag', 'proposal', 'one-pager', 'till katalogen', 'into the catalog', 'lägg i katalogen', 'add to the catalog', 'custom-linje', 'custom line', 'custom edition'],
   },
   'studio-sketches': {

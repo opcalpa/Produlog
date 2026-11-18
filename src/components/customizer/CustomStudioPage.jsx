@@ -50,8 +50,8 @@ import PresentationView from '../share/PresentationView';
 import useGuestModal from '../../store/useGuestModal';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useCatalogsStore from '../../store/useCatalogsStore';
-import { findCustomLine, customHeaderId, customLineDocument, CUSTOM_LINE_KIND, PROPOSAL_KIND, findProposal, proposalStyles, proposalDocument } from '../../lib/customizer/customLine';
-import { dispositionById } from '../../data/dispositions';
+import { findCustomLine, customHeaderId, customLineDocument, CUSTOM_LINE_KIND, PROPOSAL_KIND, findProposal, proposalStyles } from '../../lib/customizer/customLine';
+import { proposalDocument, withProposalPage } from '../../lib/customizer/proposal';
 import { supabase } from '../../lib/supabase';
 import { customTitle, pageLook, mailtoHref, parseDetails, swatchChoices, pageSwatches } from '../../lib/customizer/presentation';
 import { replyAddress, contactOf, withContact } from '../../lib/brandContacts';
@@ -3051,28 +3051,34 @@ export default function CustomStudioPage() {
   };
 
   // Kort custom-last-step-two-outcomes (Calle 2026-11-18): the last step is ONE button. It saves
-  // the design as a custom product (as "Lägg i katalogen" did) and opens the customer's proposal:
-  // a catalog in the Spread layout filtered to Custom = this customer, with every catalog control,
-  // Kopiera länk and Ladda ner PDF. Signed in: one catalog per customer, made the first time and
-  // opened after that. The demo has one catalog, so the form and the filter go on it.
+  // the design as a custom product and opens the customer's proposal: a catalog whose first page is
+  // the Proposal page (filled in, with example text to write over), filtered to Custom = this
+  // customer, with every catalog control and Export (link or PDF). Signed in: one catalog per
+  // customer, made the first time and opened after that. The demo has one catalog, so the page goes
+  // first in it and the filter on it.
   const createProposal = async () => {
     const name = customerName.trim();
     const res = await saveAsProduct();
     if (!res || !name) return;
+    // The page shows the customer's mark from the saved customer: save it now, not after the
+    // field's 800 ms pause (a click straight after typing the name left the mark out).
+    const entry = customerFromDesign(name, recipeRef.current);
+    if (entry && !removedCustRef.current.has(custKey(entry))) useCustomStore.getState().saveCustomer(entry);
     const headerId = customHeaderId(useTableStore.getState().headers);
-    const spread = dispositionById('spread')?.form || {};
     trackActivation(FUNNEL.CUSTOM_LINE_OPENED, { demo: !!isDemo, filtered: !!headerId, proposal: true });
     const path = `${base}/catalog`;
     if (isDemo || !headerId) {
-      const cur = useCatalogPageStore.getState().documentStyles || {};
-      useCatalogPageStore.getState().setDocumentStyle(proposalStyles(cur, headerId, name, spread));
+      const cat = useCatalogPageStore.getState();
+      cat.loadCatalogState(withProposalPage({ specialPages: cat.specialPages, pageOrder: cat.pageOrder }, name));
+      const styles = proposalStyles(cat.documentStyles || {}, headerId, name);
+      if (styles.productFilter) cat.setDocumentStyle(styles);
       navigate(path);
       return;
     }
     const cats = useCatalogsStore.getState();
     const found = findProposal(cats.catalogs, name);
     if (!found) {
-      await cats.createCatalog(`${s.proposalName} · ${name}`, { kind: PROPOSAL_KIND, customer: name, document: proposalDocument(headerId, name, spread), path });
+      await cats.createCatalog(`${s.proposalName} · ${name}`, { kind: PROPOSAL_KIND, customer: name, document: proposalDocument(headerId, name), path });
       return;
     }
     if (found.id === cats.activeId) { navigate(path); return; }

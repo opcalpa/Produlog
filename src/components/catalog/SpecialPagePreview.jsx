@@ -4,11 +4,12 @@ import SeasonContent from './SeasonContent';
 import { useRef } from 'react';
 import FrontCoverContent from './FrontCoverContent';
 import BackCoverContent from './BackCoverContent';
+import ProposalContent from './ProposalContent';
 import PageElementsOverlay from './PageElementsOverlay';
 import CoverTransformFrame from './CoverTransformFrame';
 import { useT } from '../../i18n/useI18n';
 
-export default function SpecialPagePreview({ page, tocCategories, documentStyles, categoryPageMap, bareMode: bareModeProp = false, editable = false, zoom = 1 }) {
+export default function SpecialPagePreview({ page, tocCategories, documentStyles, categoryPageMap, bareMode: bareModeProp = false, editable = false, zoom = 1, rows = [], headers = [], imageLookup = null }) {
   const t = useT();
   const containerRef = useRef(null);
   // Suppress editor scaffolding (placeholder text, hover overlays) in any
@@ -31,6 +32,9 @@ export default function SpecialPagePreview({ page, tocCategories, documentStyles
     structured = <SeasonContent documentStyles={documentStyles} pageColors={page} bareMode={bareMode} editable={canEdit} zoom={zoom} />;
   } else if (page.type === 'front') {
     structured = <FrontCoverContent documentStyles={documentStyles} pageColors={page} bareMode={bareMode} editable={canEdit} zoom={zoom} />;
+  } else if (page.type === 'proposal') {
+    // Kort custom-last-step-two-outcomes: the proposal draws the catalog's (filtered) rows itself.
+    structured = <ProposalContent page={page} rows={rows} headers={headers} imageLookup={imageLookup} documentStyles={documentStyles} bareMode={bareMode} editable={canEdit} />;
   } else if (page.type === 'back') {
     structured = <BackCoverContent documentStyles={documentStyles} pageColors={page} bareMode={bareMode} editable={canEdit} zoom={zoom} />;
   }
