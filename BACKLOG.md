@@ -453,6 +453,38 @@ created: 2026-11-18
 **CTO:** ett omdöpt steg, två knappar som pekar på det som finns, en ny mall. Ersätter `custom-save-points-to-catalog` som dörr (dess Custom-linje är grunden) och gör `custom-send-is-a-presentation-page` till val 1.
 - Kaisa: registerposten `studio-to-catalog` byter etikett och beskrivning; `studio-share` pekar på val 1.
 ---
+id: tpl-gallery-by-purpose
+status: todo
+priority: P2
+tags: [template, catalog, ui, plg, custom]
+created: 2026-11-18
+---
+## Mallgalleriet börjar med vad katalogen ska användas till: prislista, bara bilder, till en kund, custom-blad. Utseendet väljs efteråt
+
+**Calle 2026-11-18:** "kan vi premiera dessa typer av template one pagers också i Katalog-sidan? så att vi enrichar template-biblioteket likt ett kategoriserat Canva template library? typ Price Catalogs (de flesta?!), Image only, Custom made, Trade show One-Pagers."
+
+**Mätt 2026-11-18 (kod, inte klickat):** 11 mallar i `catalogTemplates.js`, alla är UTSEENDEN (Nordic Minimal, Luxury Noir …), ingen har en kategori. 7 upplägg i `dispositions.js` (rutnät, lookbook, uppslag, kontaktark, spec-blad …) är FORMER. Inget i galleriet säger vad en katalog är TILL. Startsidan visar sedan i dag tre ändamål (hela kollektionen med priser, bara nyheterna som bilder, ett urval med orderantal) plus custom-raden.
+
+**Dom (Fable): ja, men kategorin är ändamålet, och ett ändamål är ett recept av kontroller som finns, inte en ny mall.**
+1. **Tre axlar, håll isär dem** (`project_dispositions_model`: identitet mot form): utseende (mallen eller varumärkets eget), form (upplägget), och nu **ändamål**: vilka produkter, vilka fält, hur många sidor. Calles fyra kategorier är alla ändamål. Blandas de in som nya mallar blir det 4 × 11 mallar som glider isär.
+2. **Galleriet får en första rad: "Vad ska katalogen användas till?"** med fyra kort, vart och ett en riktig miniatyr av varumärkets egna produkter:
+   - **Prislista** / Price list: alla produkter, pris på, rutnät eller tabell. Förvalet (de flesta).
+   - **Bara bilder** / Photos only: pris och artikelnummer av, lookbook-upplägget.
+   - **Till en kund** / For one customer: ett urval, kundens valuta, orderantal.
+   - **Custom-blad** / Custom sheet: skisserna, kundens märke ovanför (mallen i `ur-goatlane-collab-one-pager`). Visas när varumärket har minst en custom-produkt, annars med exemplet och "gör en skiss först".
+   Under raden ligger utseendena som i dag. Ett val i raden rör aldrig färger och typsnitt; ett utseende rör aldrig urval och fält.
+3. **"One-pager" är en längd, inte en kategori.** Det enda blad någon bett om är Gustavs, och det är Custom-bladet. Ett allmänt mässblad (sex bästsäljare + kontakt på en sida) parkeras tills någon frågar; då blir det ett femte kort.
+4. **Inget Canva-bibliotek i volym.** Elva utseenden och fyra ändamål är det vi har; ett bibliotek som ser tunt ut lovar mer än det håller. Raden med ändamål är det som saknas, inte fler mallar.
+5. **Handarbetsgrinden gäller:** varje sak ett ändamål sätter (fält av/på, filter, upplägg, valuta, orderkolumn) ska ha en synlig kontroll i dag. Mät det per ändamål före bygget; saknas en kontroll byggs den först eller så stryks värdet.
+6. **Samma fyra på tre ställen:** startsidans exempel, galleriets rad och det Kaisa kan göra på en mening (`kaisa-variant-for-a-customer`). Orden ska vara desamma.
+
+**Ordning:** efter `custom-last-step-two-outcomes` steg 2 (Custom-bladet måste finnas innan det får ett kort). Ny uppbyggnad av galleriet: ritas på canvasen först.
+**Mät före ritning:** öppna galleriet i Katalog och räkna vad som syns i dag (rubriker, antal kort före scroll), och var en katalogs ändamål skulle sparas (`documentStyles` har redan `productFilter` och kolumnval: ändamålet är troligen bara de värdena, ingen ny nyckel).
+**PLG:** ytan är galleriet (finns), gesten ett klick, tillståndet syns som katalogens namn och filterraden, mätning `produlog_template_purpose` { purpose }.
+**End user:** du väljer först vad du ska ha katalogen till, och får rätt produkter och fält direkt. Utseendet väljer du sedan.
+**CTO:** en rad i galleriet + fyra recept av befintliga store-actions. Ingen ny renderare, ingen ny datamodell (skyddsräcke 1).
+- Kaisa: ny registerpost för raden när den finns.
+---
 id: custom-save-points-to-catalog
 status: todo
 priority: P2
