@@ -434,12 +434,10 @@ created: 2026-11-13
 
 ---
 id: custom-last-step-two-outcomes
-status: doing
+status: todo
 priority: P1
 tags: [custom, studio, ux, goatlane, fabian, catalog, share]
 created: 2026-11-18
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-18 16:49
 ---
 ## Studions sista steg är en knapp, Skapa förslag: en färdig sida (egen sidtyp i Katalog) med kundens namn, märke, pris och varumärket ifyllt, för en till sex skisser
 
@@ -473,7 +471,6 @@ Förslagskatalogen inloggad: `proposalDocument` = sidan först, inga produktsido
 Byggt: studions sista sektion heter **Visa för kunden** och har EN primär knapp "Skapa förslag till <kund>" (`createProposal` i `CustomStudioPage.jsx`): sparar skissen som custom-produkt (samma `saveAsProduct`) och öppnar Katalog i Uppslaget med filtret Custom = kunden. Inloggad: en katalog per kund (`kind: 'custom-proposal'`, `customer` på posten, `findProposal`/`proposalDocument` i `customLine.js` + 4 enhetstester), skapas första gången och öppnas sedan. Demot: formen och filtret läggs på den enda katalogen. "Spara bara bland custom-produkterna" står kvar som länk under. Kaisas registerpost `studio-to-catalog` heter Visa för kunden. Exempelförklädet har Majas produktnamn (Hanna Apron · ML-103). e2e `custom-proposal.spec.js` + studion 28/28.
 **Mätt på vägen:** Uppslaget i motorn lägger bilden ÖVERST (65 %) och texten under, inte bredvid som `dispositions.js` beskriver. Förslaget blir alltså en stående sida med skissen överst, namn och fält under.
 **Kvar (a2):** meddelandet på sidan och Svara-objektet (domens punkt 5), katalogens namn i demot ("Namnge din katalog"), sedan b (telefonvyn) och c (Dela pekar hit).
-Rör: src/components/customizer/CustomStudioPage.jsx, src/components/customizer/strings.js, src/lib/customizer/customLine.js, src/lib/customizer/proposal.js, src/stores/useCatalogsStore.js, tests/e2e/custom-proposal.spec.js
 
 **Calle 2026-11-18:** "Customs sista steg är Into the catalogue, vad händer då? … vad för katalog?! eller om vi mer tydligt ska styra in till en one pager? kanske ska det finnas några val här … sista steget ska vara enkelt och tydligt för användare som kanske använder Custom inte för en typisk Produlog-katalog utan mer som Gustav, one/two-pagers att maila ut eller visa på mässor."
 
@@ -543,17 +540,18 @@ d. Flera skisser i samma mall (Gustavs one-pager, `ur-goatlane-collab-one-pager`
 **End user:** när skissen är klar väljer du: skicka den till kunden, eller samla flera på ett blad. Du behöver inte veta vad en katalog är.
 **CTO:** ett omdöpt steg, två knappar som pekar på det som finns, en ny mall. Ersätter `custom-save-points-to-catalog` som dörr (dess Custom-linje är grunden) och gör `custom-send-is-a-presentation-page` till val 1.
 - Kaisa: registerposten `studio-to-catalog` byter etikett och beskrivning; `studio-share` pekar på val 1.
+
+### Läge 2026-11-18
+Lokalt committat 2a22c83 + 5020532, ej pushat: Calles lokala prov av sidan Förslag (6 steg i Läge). Sedan: Exportera säger antal exempeltexter, flera skisser självprov, villkoren i varumärket, telefonvyn, Dela pekar hit.
+
 ---
 id: tpl-gallery-by-purpose
-status: doing
+status: todo
 priority: P2
 tags: [template, catalog, ui, plg, custom]
 created: 2026-11-18
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-18 15:46
 ---
 ## Mallgalleriet börjar med vilken sorts dokument det ska bli: prislista (med eller utan antal), bara bilder, custom-blad. Utseendet väljs efteråt
-Rör: src/components/catalog/ColumnFilter.jsx, src/components/catalog/CatalogSidebar.jsx, src/components/catalog/PreviewCards.jsx, src/i18n/translations.js, tests/e2e/order-column.spec.js
 
 ### Läge 2026-11-18 (Opus, lokalt committat, ej pushat)
 Byggt steg 1, kryssrutan: "En ruta för antal på varje produkt" under Produktinfo (`ColumnFilter.jsx`, skriver `showOrderColumn` + `orderColumnLabel` på katalogen), skrivrad under priset i kortform (`PreviewCards.jsx`, `data-order-line`), tabellens Antal-kolumn fanns. I lookbook och uppslag syns den inte, och raden säger var den syns. e2e `order-column.spec.js`. Väntar: Calles lokala prov. Kvar: galleriets rad (ritas först).
@@ -589,6 +587,10 @@ Byggt steg 1, kryssrutan: "En ruta för antal på varje produkt" under Produktin
 **End user:** du väljer först vad du ska ha katalogen till, och får rätt produkter och fält direkt. Utseendet väljer du sedan.
 **CTO:** en rad i galleriet + fyra recept av befintliga store-actions. Ingen ny renderare, ingen ny datamodell (skyddsräcke 1).
 - Kaisa: ny registerpost för raden när den finns.
+
+### Läge 2026-11-18
+Kryssrutan Ruta för antal lokalt committad b26cf34, ej pushad: Calles lokala prov. Galleriets rad ritas efter sidan Förslag.
+
 ---
 id: custom-save-points-to-catalog
 status: todo
