@@ -458,6 +458,14 @@ created: 2026-11-18
 - Knapp 2: "Gör ett blad med flera skisser" / "Make a sheet with several sketches"; rad under: "En eller två sidor att maila som PDF eller visa på mässan." / "One or two pages to email as a PDF or show at a fair."
 - Status: "Sparad bland dina custom-produkter · Visa alla" / "Saved with your custom products · See all".
 
+**Calle 2026-11-18, samma kväll: "Skicka skissen till kunden, går den iväg direkt?! … vad är Länk för något? … skapar vi olika sorters innehåll, eller bara två vägar till olika format?"**
+**Svar (mätt):** två olika INNEHÅLL, och formatet är en andra fråga som kommer efteråt, samma som i katalogen.
+- Förslaget = EN skiss till EN kund: skissen, meddelandet, pris och villkor, en Svara-knapp (`PresentationView.jsx`, finns). Bara länk i dag, ingen PDF.
+- One-pagern = FLERA skisser till säljare eller mässa: kundernas märken, villkoren (katalogen, har redan länk + Ladda ner PDF).
+- **Valet i studion gäller alltså innehållet ("Vad ska kunden få?"), med en liten miniatyr per val som layoutvalen i katalogen.** Formatet (Kopiera länk / Ladda ner PDF) väljs på resultatet. Förslaget behöver därför en "Ladda ner PDF" för att de två ska vara symmetriska; det är ett eget steg efter denna.
+- Etiketterna (copywriter-loggen 2026-11-18): "Ett förslag till Hotell Strand" / "En one-pager med flera skisser". Aldrig "skicka" på en knapp som inte skickar.
+- Ritat: canvas artboards "Studion · sista steget" (miniatyrer) och "Förslaget kunden ser" (riktig skärmbild av säljsidan med förklädet).
+
 **Ordning:**
 1. Sektionen döps om och får de två valen + statusraden; raden sparas vid första valet (ingen ny datamodell, `edition.js` som i dag). Rita först (canvas "Produlog – förslag"), bygg på Calles ja.
 2. Mallen Custom-blad på Custom-linjen = kort `ur-goatlane-collab-one-pager` (P1, står redan): passerar Handarbetsgrinden, varje nyckel får en synlig kontroll.
