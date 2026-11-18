@@ -132,18 +132,17 @@ Calle provade lokalt och sa ja. Samma push: hjältens katalog med Innehåll + La
 
 ---
 id: landing-examples-three-kinds-of-change
-status: doing
+status: done
 priority: P2
 tags: [landing, copy, wow]
 created: 2026-11-18
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-18 14:08
 ---
 ## Startsidans tre exempel visar tre olika slags ändringar, inte bara valutan: hela kollektionen, bara nyheterna som bilder, ett urval med orderantal
 
+**Live 2026-11-18 i bbd3a0c** (Calle: "kör i din ordning"): enhet 1581/1581, e2e 231/231, CI + edge-guards + Pages gröna, koden verifierad i den serverade bundlen.
+
 ### Läge 2026-11-18 (Opus, lokalt committat, ej pushat)
 Byggt enligt fix 1–6: korten collection · news · selection, ny brödtext på sv + en, `CustomLine` borta (blev raden). Mätt i koden, inte klickat: pris och namn är kryssrutor under Produktinfo (`ColumnFilter`, per katalog), och Produkter filtrerar på valfri kolumn (säsong), så kort 2 lovar inget appen saknar. e2e `landing.spec.js` grön. Väntar: Calles lokala prov.
-Rör: src/components/auth/ExampleCatalogs.jsx, src/components/auth/landingCopy.js, tests/e2e/landing.spec.js
 
 **Varför (Calle 2026-11-18):** sektionen "Samma produkter. En katalog per kund." trycker för hårt på valutan. Brödtexten slutar med "i kundens valuta" och det enda som skiljer kort 1 och 2 på riktigt är SEK mot EUR. Calle minns att Cathy Nordström berättade att hennes agent bett om en katalog med bara produktbilder. Citatet finns inte i någon fil i repot (sökt i `specs/` och BACKLOG 2026-11-18), det är Calles minne av samtalet: skriv inte ut hennes namn på sidan.
 **Förslag ritat:** https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM (artboards 2026-11-18, dator och mobil, övre sektionen).
@@ -197,19 +196,18 @@ created: 2026-11-18
 - Kaisa: ingen ändring.
 ---
 id: landing-custom-row
-status: doing
+status: done
 priority: P2
 tags: [landing, custom, wow, growth, ui]
 created: 2026-11-18
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-18 14:08
 ---
 ## Custom får en egen rad på startsidan: ett produktfoto, tre kunder att peka på, loggan byts på plagget (väntar på Calles ja på förslaget)
+
+**Live 2026-11-18 i bbd3a0c** (Calle: "kör i din ordning"): enhet 1581/1581, e2e 231/231, CI + edge-guards + Pages gröna, koden verifierad i den serverade bundlen.
 
 ### Läge 2026-11-18 (Opus, lokalt committat, ej pushat)
 Tillägg samma dag: länken "Prova på ett foto" öppnar `/demo/custom?example=apron&via=landing`, ett andra exempel i `customizer/example.js` (`APRON_RECIPE`: det tomma förklädet `apron-base.jpg`, Strands monogram på bröstet, ytan Bröstet). Utan det landade en ny besökare på exempelskon. Används en gång (adressen rensas), och ett öppet arbete ersätts aldrig. e2e grön.
 Byggt: `CustomRow.jsx` mellan exemplen och avslutet. Bilderna `public/demo-assets/maja/custom/apron-{strand,ek,solvik}.jpg`: grundfoto av Majas förkläde gjort med gpt-image-2 (edit på ml-103), tre loggor ritade som SVG (monogram, eklöv, golfvapen), lagda på bröstet och putsade med studions `custom-polish` (fal Nano Banana Pro, broderi / screentryck / vävt märke). Ek kördes två gånger (första gav BRÓD). Bilden zoomad 1,45× mot bröstet. e2e: tre kunder, klick byter, valet står kvar, bilderna laddar, ingen `pl-cta-acid`, inget sidledsflöde på 390. Väntar: Calles lokala prov.
-Rör: src/components/auth/CustomRow.jsx, src/components/auth/ExampleCatalogs.jsx, src/components/auth/landingCopy.js, src/components/auth/LandingPage.jsx, public/demo-assets/maja/custom/, tests/e2e/landing.spec.js
 
 **Varför (Calle 2026-11-18, Fable-dom):** Calle frågade om Custom ska bli en tredje knapprad i hjälten bredvid Innehåll och Layout, eller en egen sektion. Dom: egen rad. Innehåll och Layout ändrar katalogen, Custom ändrar produkten: en tredje rad ser likadan ut men betyder något annat. Hjältens varv är redan 7 steg på 28 s, ett åttonde ses av få. Och custom-skisser per kund är den enda förmåga någon sagt sig ha ont av (`specs/anvandarfeedback-gustav-goatlane-2026-09-11.md`), den förtjänar mer än en knapp.
 **WOW-grinden:** raden ERSÄTTER exempelkortet "En egen linje" (tre kort blir tre kort + en rad, custom syns på ett ställe, inte två). Sidans enda promotade handling är fortfarande adressfältet; radens länk är en viskning.
@@ -345,20 +343,19 @@ Dömt: `specs/kaisa-roll-2026-11-16.md`. Tre roller i ordning: peka rätt (`kais
 **End user:** när hon frågar Kaisa om något hon ser i appen i dag får hon ett svar som stämmer med det hon ser.
 ---
 id: kaisa-knowledge-from-registry
-status: doing
+status: done
 priority: P2
 tags: [kaisa, agent, eval, plg, custom, catalog]
 created: 2026-11-16
-owner: produlog-e6 [7431d3]
-claimed: 2026-11-17 13:55
 ---
 ## Kaisa pekar rätt på varje sida: det hon vet läses ur samma register som ytan, och ett test faller när de glider isär
+
+**Live 2026-11-18 i bbd3a0c** (Calle: "kör i din ordning"): enhet 1581/1581, e2e 231/231, CI + edge-guards + Pages gröna, koden verifierad i den serverade bundlen. Edge-funktionen agent-route v16 deployad samma dag.
 
 ### Läge 2026-11-17 (Opus, lokalt committat, ej pushat, edge-funktionen ej deployad)
 Byggt: `tourTargets.js` är platsregistret, 26 ställen (var 7) med synlig etikett sv/en, vad den gör, nyckelord och sida, inklusive studion (Verktyg, Lager, Kunden, Gör den riktig, Dela, Till katalogen, Mina skisser), Format, Mallens/Varumärkets, Produktinfo/Gruppera efter, Produkter, Sidor, Framsida, flikarna Produkter/Katalog, Bilder › Produkter och Hämta från din sajt. `data-tour` satt på varje kontroll. AI-routern får `route` + `targets` ur registret (prompt v11, ingen egen lista; regel 19: i studion föreslår hon aldrig katalogändringar och ritar inte). Regelroutern (`matchHelpTopic`) och hjälpens FAQ läser samma register; FAQ:n sa "Öppna Tabeller" och "Design-läget". Allmänna verb ("ändra") vinner bara när inget annat ställe träffar ("hur ändrar jag mallen?" gick förut till tabellen).
 Mätt: eval 50/50 grön på v11 (25 gamla + 22 nya, varav 8 i studion, + 3 med en klient från före v11). En regression hittades och rättades: listan sist i kontexten fick Haiku att tappa produktkandidater, så den ligger nu först. `golden-namnkolumn-svenska-rubriker` faller ibland på både v10 och v11 (1 av 6 och 1 av 4), så det är inte nytt. Grindar: `tests/unit/tourTargets.test.js` (ankare och etikett finns i koden, 25 tester) och `tests/e2e/kaisa-anchors.spec.js` (ankarna finns på sina sidor; mutationsprovad). PLG-grinden har fått sin femte fråga.
 Kvar: Calle säger ja till `supabase functions deploy agent-route` (v11 fungerar med den gamla klienten), provar lokalt, sedan hela sviten och push.
-Rör: src/components/layout/tourTargets.js, src/agent/agentContext.js, src/components/layout/helperContent.js, src/agent/commandRules.js, supabase/functions/agent-route/*, evals/agent-route/*, tests/e2e/kaisa-*
 
 **Dom:** `specs/kaisa-roll-2026-11-16.md`, roll 1. **Mätt:** prompten v10 från 10 juli, 7 handskrivna ställen att peka på, 0 om custom-studion, 225 commits i katalog/custom sedan regelroutern senast rördes.
 **Fix (hypotes, mät först):**
@@ -473,12 +470,18 @@ created: 2026-11-18
 - Kaisa: registerposten `studio-to-catalog` byter etikett och beskrivning; `studio-share` pekar på val 1.
 ---
 id: tpl-gallery-by-purpose
-status: todo
+status: doing
 priority: P2
 tags: [template, catalog, ui, plg, custom]
 created: 2026-11-18
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-18 15:46
 ---
 ## Mallgalleriet börjar med vilken sorts dokument det ska bli: prislista (med eller utan antal), bara bilder, custom-blad. Utseendet väljs efteråt
+Rör: src/components/catalog/ColumnFilter.jsx, src/components/catalog/CatalogSidebar.jsx, src/components/catalog/PreviewCards.jsx, src/i18n/translations.js, tests/e2e/order-column.spec.js
+
+### Läge 2026-11-18 (Opus, lokalt committat, ej pushat)
+Byggt steg 1, kryssrutan: "En ruta för antal på varje produkt" under Produktinfo (`ColumnFilter.jsx`, skriver `showOrderColumn` + `orderColumnLabel` på katalogen), skrivrad under priset i kortform (`PreviewCards.jsx`, `data-order-line`), tabellens Antal-kolumn fanns. I lookbook och uppslag syns den inte, och raden säger var den syns. e2e `order-column.spec.js`. Väntar: Calles lokala prov. Kvar: galleriets rad (ritas först).
 
 **Calle 2026-11-18:** "kan vi premiera dessa typer av template one pagers också i Katalog-sidan? så att vi enrichar template-biblioteket likt ett kategoriserat Canva template library? typ Price Catalogs (de flesta?!), Image only, Custom made, Trade show One-Pagers."
 

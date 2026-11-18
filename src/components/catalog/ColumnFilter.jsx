@@ -54,6 +54,7 @@ export default function ColumnFilter({
   headers, allHeaders, selectedColumns, onToggle,
   hideColumnHeaders, onHideColumnHeadersChange,
   tableHeaderHidden, onTableHeaderHiddenChange,
+  showOrderColumn = false, onShowOrderColumnChange = null,
   hiddenColumnTitles = [], onHiddenColumnTitlesChange,
   // Catalog-only override: shown in the published catalog instead of header.name
   // when set. Keyed by real column index. Empty string / equal to header.name
@@ -122,6 +123,8 @@ export default function ColumnFilter({
   // Layout-conditional controls (e.g. image-column titles are Table-only).
   const catalogDs = useCatalogPageStore((s) => s.documentStyles);
   const isTableLayout = pickRenderer(catalogDs) === 'table';
+  // The quantity box is drawn where there is a row per product: the table and the cards.
+  const orderShows = ['table', 'cards'].includes(pickRenderer(catalogDs));
   const setHeaderRole = useTableStore((s) => s.setHeaderRole);
 
   function commitOverride(realIdx, header, raw) {
@@ -676,6 +679,23 @@ export default function ColumnFilter({
             data-toggle="hide-field-labels"
           />
           {t('colHideFieldLabels')}
+        </label>
+      )}
+      {/* Ruta för antal (kort tpl-gallery-by-purpose, Calle 2026-11-18): en kolumn
+          man slår på som vilken annan, så en prislista blir ett orderblad. Fanns
+          förut bara per delningslänk (shareCatalog.js). Lookbook har ingen rad
+          per produkt att skriva på, så där säger raden det i stället. */}
+      {onShowOrderColumnChange && (
+        <label className="flex items-center gap-2" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
+          <input
+            type="checkbox"
+            checked={!!showOrderColumn}
+            onChange={(e) => onShowOrderColumnChange(e.target.checked)}
+            style={cbStyle}
+            data-toggle="order-column"
+          />
+          {t('colOrderColumn')}
+          {showOrderColumn && !orderShows && <span style={{ color: 'var(--fg-4)' }}>· {t('colOrderColumnNotHere')}</span>}
         </label>
       )}
       {/* GRUPPERA EFTER I PRODUKTINFO (Fable-dom 2026-11-05): grupperingen

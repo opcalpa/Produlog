@@ -621,6 +621,15 @@ const PreviewCards = forwardRef(function PreviewCards(
                   );
                 })
               )}
+              {/* Ruta för antal (kort tpl-gallery-by-purpose, Calle 2026-11-18): samma
+                  skrivrad som tabellens Antal-kolumn, så en prislista i kortform
+                  också är ett orderblad. */}
+              {ds.showOrderColumn && (
+                <div data-order-line style={{ ...metaStyle(rds), display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4, whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: '0.85em', opacity: 0.6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{ds.orderColumnLabel || 'Qty'}</span>
+                  <span style={{ flex: 1, maxWidth: 64, borderBottom: '1px solid currentColor', opacity: 0.4, height: '1em' }} />
+                </div>
+              )}
               {/* Add-ons render inside the text container so they follow it in
                   both normal and full-bleed (overlay) card variants. */}
               {accessoryStrip}

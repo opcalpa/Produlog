@@ -209,6 +209,8 @@ export default function CatalogSidebar({
                 onHideColumnHeadersChange={(v) => onDocumentStyleChange({ hideColumnHeaders: v })}
                 tableHeaderHidden={documentStyles?.tableHeaderHidden || false}
                 onTableHeaderHiddenChange={(v) => onDocumentStyleChange({ tableHeaderHidden: v })}
+                showOrderColumn={!!documentStyles?.showOrderColumn}
+                onShowOrderColumnChange={(v) => onDocumentStyleChange(v ? { showOrderColumn: true, orderColumnLabel: documentStyles?.orderColumnLabel || t('orderColumnWord') } : { showOrderColumn: false })}
                 hiddenColumnTitles={documentStyles?.hiddenColumnTitles || []}
                 onHiddenColumnTitlesChange={(v) => onDocumentStyleChange({ hiddenColumnTitles: v })}
                 columnTitleOverrides={documentStyles?.columnTitleOverrides || {}}
