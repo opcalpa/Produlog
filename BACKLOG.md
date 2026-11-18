@@ -417,6 +417,42 @@ created: 2026-11-13
 **CTO:** det här är dörren till varje utskick från studion; en trasig länk kostar det enda intryck en kund ger oss.
 
 ---
+id: custom-last-step-two-outcomes
+status: todo
+priority: P1
+tags: [custom, studio, ux, goatlane, fabian, catalog, share]
+created: 2026-11-18
+---
+## Studions sista steg frågar vad skissen ska bli: en sida till en kund, eller ett blad med flera skisser. Att den sparas som produkt sker av sig självt
+
+**Calle 2026-11-18:** "Customs sista steg är Into the catalogue, vad händer då? … vad för katalog?! eller om vi mer tydligt ska styra in till en one pager? kanske ska det finnas några val här … sista steget ska vara enkelt och tydligt för användare som kanske använder Custom inte för en typisk Produlog-katalog utan mer som Gustav, one/two-pagers att maila ut eller visa på mässor."
+
+**Mätt 2026-11-18 (kod + korten, inte klickat):** sista sektionen heter "Till katalogen" och gör en rad i produkttabellen (bilden som huvudbild, kundens namn i kolumnen Custom). Kvittot har sedan 13 nov en dörr till Custom-linjen (katalogen med filtret "Custom har ett värde", live 04abff2). Säljsidan (Dela, uppe till höger) finns med ETT upplägg (`share-page-presentations`: Calle valde en sida). Gustavs egen one-pager är två sidor: varumärkestext, sedan sex klubbskor 3 × 2 med vapnet ovanför, en vägg med tolv vapen och villkoren (`specs/intervjuer/2026-11-13-goatlane.md`).
+
+**Dom (Fable):**
+1. **"Till katalogen" är förvaring, inte ett mål.** Ingen gör en skiss för att få en tabellrad. Raden sparas därför av sig själv i samma stund som skissen används (skickas eller läggs på ett blad) och syns som en statusrad, "Sparad bland dina custom-produkter · Visa alla", inte som en knapp man måste förstå.
+2. **Skisser har två mottagare, och det är de två valen:**
+   - **"Skicka skissen till kunden"** (promotad): EN skiss, EN kund. Det är säljsidan som finns: länk att maila, med bilden, varumärket och svarsknappen. Samma handling som Dela i verktygsraden, som blir en genväg hit.
+   - **"Gör ett blad med flera skisser"**: FLERA skisser, en eller två sidor att maila som PDF eller visa på mässan. Det är Custom-linjen (katalogen som redan finns) med en egen mall, **Custom-blad**: skisserna 3 per rad, kundens märke ovanför varje, en vägg med alla kunders märken, en ruta för villkor. Gustavs one-pager är facit.
+3. **Inget tredje val och inget mallgalleri.** Calles "Save to custom product library" är punkt 1 (sker av sig själv). "Lägg i en vanlig katalog" är inget val i studion: en klubbsko med Pebble Beachs vapen hör inte hemma i den allmänna kollektionen. Den som ändå vill det gör det i katalogen (filtret under Produkter).
+4. **Mät: syns custom-raderna i de vanliga katalogerna i dag?** Raden läggs i master-tabellen. Om en vanlig katalog visar den utan att någon bett om det är det en bugg i samma anda (en kunds vapen i allas katalog). Då: vanliga kataloger visar inte rader med Custom ifyllt förrän någon väljer det.
+
+**Sektionen, ord för ord (sv / en):** rubrik "Visa för kunden" / "Show the customer".
+- Knapp 1 (primär): "Skicka skissen till kunden" / "Send this sketch to the customer"; rad under: "En sida med bilden som kunden öppnar från en länk." / "A page with the picture, opened from a link."
+- Knapp 2: "Gör ett blad med flera skisser" / "Make a sheet with several sketches"; rad under: "En eller två sidor att maila som PDF eller visa på mässan." / "One or two pages to email as a PDF or show at a fair."
+- Status: "Sparad bland dina custom-produkter · Visa alla" / "Saved with your custom products · See all".
+
+**Ordning:**
+1. Sektionen döps om och får de två valen + statusraden; raden sparas vid första valet (ingen ny datamodell, `edition.js` som i dag). Rita först (canvas "Produlog – förslag"), bygg på Calles ja.
+2. Mallen Custom-blad på Custom-linjen = kort `ur-goatlane-collab-one-pager` (P1, står redan): passerar Handarbetsgrinden, varje nyckel får en synlig kontroll.
+3. Gör Gustavs one-pager med den och skicka länken (utskick, inte bygge).
+
+**Rör inte:** säljsidans enda upplägg (Calles beslut 12 nov står), det manuella läget (skyddsräcke 1).
+**PLG:** ytan är sista sektionen i studion, gesten ett klick, tillståndet syns som statusraden och som Custom-linjen i katalogväljaren, mätning `produlog_custom_outcome` { kind: send | sheet }.
+**End user:** när skissen är klar väljer du: skicka den till kunden, eller samla flera på ett blad. Du behöver inte veta vad en katalog är.
+**CTO:** ett omdöpt steg, två knappar som pekar på det som finns, en ny mall. Ersätter `custom-save-points-to-catalog` som dörr (dess Custom-linje är grunden) och gör `custom-send-is-a-presentation-page` till val 1.
+- Kaisa: registerposten `studio-to-catalog` byter etikett och beskrivning; `studio-share` pekar på val 1.
+---
 id: custom-save-points-to-catalog
 status: todo
 priority: P2
