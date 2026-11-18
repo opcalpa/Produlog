@@ -459,7 +459,7 @@ priority: P2
 tags: [template, catalog, ui, plg, custom]
 created: 2026-11-18
 ---
-## Mallgalleriet börjar med vad katalogen ska användas till: prislista, bara bilder, till en kund, custom-blad. Utseendet väljs efteråt
+## Mallgalleriet börjar med vilken sorts dokument det ska bli: prislista, bara bilder, orderblad, custom-blad. Utseendet väljs efteråt
 
 **Calle 2026-11-18:** "kan vi premiera dessa typer av template one pagers också i Katalog-sidan? så att vi enrichar template-biblioteket likt ett kategoriserat Canva template library? typ Price Catalogs (de flesta?!), Image only, Custom made, Trade show One-Pagers."
 
@@ -470,13 +470,15 @@ created: 2026-11-18
 2. **Galleriet får en första rad: "Vad ska katalogen användas till?"** med fyra kort, vart och ett en riktig miniatyr av varumärkets egna produkter:
    - **Prislista** / Price list: alla produkter, pris på, rutnät eller tabell. Förvalet (de flesta).
    - **Bara bilder** / Photos only: pris och artikelnummer av, lookbook-upplägget.
-   - **Till en kund** / For one customer: ett urval, kundens valuta, orderantal.
+   - **Orderblad** / Order sheet: tabell med pris och en ruta för antal per rad, färdig att fylla i.
    - **Custom-blad** / Custom sheet: skisserna, kundens märke ovanför (mallen i `ur-goatlane-collab-one-pager`). Visas när varumärket har minst en custom-produkt, annars med exemplet och "gör en skiss först".
    Under raden ligger utseendena som i dag. Ett val i raden rör aldrig färger och typsnitt; ett utseende rör aldrig urval och fält.
 3. **"One-pager" är en längd, inte en kategori.** Det enda blad någon bett om är Gustavs, och det är Custom-bladet. Ett allmänt mässblad (sex bästsäljare + kontakt på en sida) parkeras tills någon frågar; då blir det ett femte kort.
 4. **Inget Canva-bibliotek i volym.** Elva utseenden och fyra ändamål är det vi har; ett bibliotek som ser tunt ut lovar mer än det håller. Raden med ändamål är det som saknas, inte fler mallar.
 5. **Handarbetsgrinden gäller:** varje sak ett ändamål sätter (fält av/på, filter, upplägg, valuta, orderkolumn) ska ha en synlig kontroll i dag. Mät det per ändamål före bygget; saknas en kontroll byggs den först eller så stryks värdet.
 6. **Samma fyra på tre ställen:** startsidans exempel, galleriets rad och det Kaisa kan göra på en mening (`kaisa-variant-for-a-customer`). Orden ska vara desamma.
+
+**Rättat av Calle 2026-11-18:** "Till en kund, alla kataloger ska väl till en kund, eller agent, distributör, inköpare." Rätt: mottagaren är ingen sort, den är en egenskap hos VARJE katalog. Kortet "Till en kund" blandade ihop två saker och heter nu Orderblad (det som faktiskt skilde det åt var antalsrutan). **Mottagaren blir en egen fråga på alla fyra:** "Vem är den till?" → namnet på katalogen, valutan och urvalet. Raden frågar alltså "Vilken sorts dokument?", inte "till vem". Mät var mottagaren redan finns (katalogens namn, `productFilter`, valutakolumnen) innan något nytt fält föreslås.
 
 **Ordning:** efter `custom-last-step-two-outcomes` steg 2 (Custom-bladet måste finnas innan det får ett kort). Ny uppbyggnad av galleriet: ritas på canvasen först.
 **Mät före ritning:** öppna galleriet i Katalog och räkna vad som syns i dag (rubriker, antal kort före scroll), och var en katalogs ändamål skulle sparas (`documentStyles` har redan `productFilter` och kolumnval: ändamålet är troligen bara de värdena, ingen ny nyckel).
