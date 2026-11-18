@@ -129,6 +129,55 @@ Calle provade lokalt och sa ja. Samma push: hjältens katalog med Innehåll + La
 **End user:** sidan går att läsa färdigt på en halv minut, och allt på den handlar om samma sak. Den som vill veta mer hittar det under Funktioner.
 **CTO:** mindre sida att hålla sann. Fyra av de sex sektionerna har redan haft felaktiga påståenden som fått rättas (31 okt).
 
+
+---
+id: landing-examples-three-kinds-of-change
+status: todo
+priority: P2
+tags: [landing, copy, wow]
+created: 2026-11-18
+---
+## Startsidans tre exempel visar tre olika slags ändringar, inte bara valutan: hela kollektionen, bara nyheterna som bilder, ett urval med orderantal
+
+**Varför (Calle 2026-11-18):** sektionen "Samma produkter. En katalog per kund." trycker för hårt på valutan. Brödtexten slutar med "i kundens valuta" och det enda som skiljer kort 1 och 2 på riktigt är SEK mot EUR. Calle minns att Cathy Nordström berättade att hennes agent bett om en katalog med bara produktbilder. Citatet finns inte i någon fil i repot (sökt i `specs/` och BACKLOG 2026-11-18), det är Calles minne av samtalet: skriv inte ut hennes namn på sidan.
+**Förslag ritat:** https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM (artboards 2026-11-18, dator och mobil, övre sektionen).
+
+**Mät först (kortet är en hypotes):** gå i editorn som gäst på Maja-demot och gör kort 2 för hand: en katalog med bara de nyaste produkterna, utan pris och helst utan namn. Räkna klicken och skriv vilka kontroller som användes. Går "utan pris" men inte "utan namn": rita kortet med namn under bilderna. Går inte "bara nyheterna" med en synlig kontroll (filter på en kolumn): byt kortets rad till det som går, till exempel "ett kapitel" eller "ett urval". Kortet får inte lova något appen inte gör.
+
+**Fix (`src/components/auth/ExampleCatalogs.jsx`, `landingCopy.js` sv + en):**
+1. Kort 1 oförändrat: Hela kollektionen · webbutiken · 6 produkter · SEK.
+2. Kort 2 nytt, `News`: rubrik "New this season" / "Säsongens nyheter", fyra foton i 2 × 2 som fyller sidan (ml-105, ml-108, ml-107, ml-106), inga priser. Bildtext "Just the news, photos only" / "Bara nyheterna, bara bilder", underrad "For your agent · 4 new products · no prices" / "Till din agent · 4 nya produkter · inga priser".
+3. Kort 3 = dagens kort 2 (Hotell Strand, 4 produkter, EUR, orderantal), oförändrat.
+4. Brödtexten: "Your products live in one place instead of a spreadsheet. Each catalog is a pick from them: other products, another currency, or just the photos." / "Dina produkter finns på ett ställe i stället för i ett kalkylark. Varje katalog är ett urval ur dem: andra produkter, en annan valuta eller bara bilderna."
+5. Kortet "En egen linje" (`CustomLine`) lämnar remsan och blir raden i kort `landing-custom-row`. Byggs det här kortet före det: låt `CustomLine` ligga kvar som fjärde kort tills raden finns, ta inte bort custom från sidan.
+6. `tests/e2e/landing.spec.js`: `data-example` får nycklarna collection · news · selection.
+
+**Klart när:** tre kort, tre olika ändringar, ordet valuta står en gång i brödtexten. Calle provar på localhost:5003 före push (dator + 390 px).
+- Kaisa: inget nytt ställe i appen, ingen registerpost.
+
+---
+id: landing-custom-row
+status: todo
+priority: P2
+tags: [landing, custom, wow, growth, ui]
+created: 2026-11-18
+---
+## Custom får en egen rad på startsidan: ett produktfoto, tre kunder att peka på, loggan byts på plagget (väntar på Calles ja på förslaget)
+
+**Varför (Calle 2026-11-18, Fable-dom):** Calle frågade om Custom ska bli en tredje knapprad i hjälten bredvid Innehåll och Layout, eller en egen sektion. Dom: egen rad. Innehåll och Layout ändrar katalogen, Custom ändrar produkten: en tredje rad ser likadan ut men betyder något annat. Hjältens varv är redan 7 steg på 28 s, ett åttonde ses av få. Och custom-skisser per kund är den enda förmåga någon sagt sig ha ont av (`specs/anvandarfeedback-gustav-goatlane-2026-09-11.md`), den förtjänar mer än en knapp.
+**WOW-grinden:** raden ERSÄTTER exempelkortet "En egen linje" (tre kort blir tre kort + en rad, custom syns på ett ställe, inte två). Sidans enda promotade handling är fortfarande adressfältet; radens länk är en viskning.
+**Förslag ritat:** https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM (artboards 2026-11-18, nedre sektionen; kundknapparna går att trycka på). **Bygg inte före Calles ja.**
+
+**Fix (ny `src/components/auth/CustomRow.jsx`, in i `LandingPage.jsx` mellan `ExampleCatalogs` och `EndCta`):**
+1. Vänster: rubrik "Their logo on your product." / "Deras logga på din produkt.", en rad "Make a sketch for each customer on your own product photo, and send it as a link." / "Gör en skiss per kund på ditt eget produktfoto och skicka den som en länk.", etiketten "Made for" / "Gjord för" och tre knappar med kundnamn.
+2. Höger: en katalogsida (samma `Page` som exemplen, större) med förklädet. Hovra eller klicka på en kund: loggan på bröstet, sidans rubrik ("Strand × Maja") och kundnamnet uppe till höger byts. Samma gest som hjältens knappar: hover visar, klick låser, på telefon tryck.
+3. Bilderna ska vara RIKTIGA skisser ur studion (tre exporter av Hanna Apron med var sin logga, sparade i `public/demo-assets/maja/custom/`), inte en CSS-ritad logga ovanpå fotot som i förslaget och i dagens kort. Kundnamnen i förslaget (Hotel Strand, Café Ek, Solvik Golf Club) är påhittade; Calle väljer.
+4. Viskande länk "Try it on a photo →" / "Prova på ett foto →" till `/demo/custom`. Ingen `pl-cta-acid` (hero-url-door-testet räknar promotade handlingar i hjälten, håll samma regel här).
+5. Telefon: rubrik, bild, knappar, länk i den ordningen; knapparna minst 44 px höga.
+6. e2e i `landing.spec.js`: raden finns, tre kunder, klick byter `data-custom-customer`, länken går till studion, inget sidledsflöde på 390 px.
+
+**Öppet (Calles beslut):** egen rad som ritat, eller hellre en fjärde knapp i hjältens Innehåll-rad ("+ egen linje", lägger custom-raden först i katalogen, sant i appen sedan `custom edition = produktrad`)? Domen ovan säger raden; knappen kan komma senare utan att raden ändras.
+- Kaisa: inget nytt ställe i appen, ingen registerpost.
 ---
 id: tbl-reimport-shows-the-difference
 status: done
@@ -249,12 +298,20 @@ Dömt: `specs/kaisa-roll-2026-11-16.md`. Tre roller i ordning: peka rätt (`kais
 **End user:** när hon frågar Kaisa om något hon ser i appen i dag får hon ett svar som stämmer med det hon ser.
 ---
 id: kaisa-knowledge-from-registry
-status: todo
+status: doing
 priority: P2
 tags: [kaisa, agent, eval, plg, custom, catalog]
 created: 2026-11-16
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-17 13:55
 ---
 ## Kaisa pekar rätt på varje sida: det hon vet läses ur samma register som ytan, och ett test faller när de glider isär
+
+### Läge 2026-11-17 (Opus, lokalt committat, ej pushat, edge-funktionen ej deployad)
+Byggt: `tourTargets.js` är platsregistret, 26 ställen (var 7) med synlig etikett sv/en, vad den gör, nyckelord och sida, inklusive studion (Verktyg, Lager, Kunden, Gör den riktig, Dela, Till katalogen, Mina skisser), Format, Mallens/Varumärkets, Produktinfo/Gruppera efter, Produkter, Sidor, Framsida, flikarna Produkter/Katalog, Bilder › Produkter och Hämta från din sajt. `data-tour` satt på varje kontroll. AI-routern får `route` + `targets` ur registret (prompt v11, ingen egen lista; regel 19: i studion föreslår hon aldrig katalogändringar och ritar inte). Regelroutern (`matchHelpTopic`) och hjälpens FAQ läser samma register; FAQ:n sa "Öppna Tabeller" och "Design-läget". Allmänna verb ("ändra") vinner bara när inget annat ställe träffar ("hur ändrar jag mallen?" gick förut till tabellen).
+Mätt: eval 50/50 grön på v11 (25 gamla + 22 nya, varav 8 i studion, + 3 med en klient från före v11). En regression hittades och rättades: listan sist i kontexten fick Haiku att tappa produktkandidater, så den ligger nu först. `golden-namnkolumn-svenska-rubriker` faller ibland på både v10 och v11 (1 av 6 och 1 av 4), så det är inte nytt. Grindar: `tests/unit/tourTargets.test.js` (ankare och etikett finns i koden, 25 tester) och `tests/e2e/kaisa-anchors.spec.js` (ankarna finns på sina sidor; mutationsprovad). PLG-grinden har fått sin femte fråga.
+Kvar: Calle säger ja till `supabase functions deploy agent-route` (v11 fungerar med den gamla klienten), provar lokalt, sedan hela sviten och push.
+Rör: src/components/layout/tourTargets.js, src/agent/agentContext.js, src/components/layout/helperContent.js, src/agent/commandRules.js, supabase/functions/agent-route/*, evals/agent-route/*, tests/e2e/kaisa-*
 
 **Dom:** `specs/kaisa-roll-2026-11-16.md`, roll 1. **Mätt:** prompten v10 från 10 juli, 7 handskrivna ställen att peka på, 0 om custom-studion, 225 commits i katalog/custom sedan regelroutern senast rördes.
 **Fix (hypotes, mät först):**
