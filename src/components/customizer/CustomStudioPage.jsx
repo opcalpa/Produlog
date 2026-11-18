@@ -18,7 +18,7 @@ import {
 } from '../../lib/customizer/compose';
 import { keyOutBackground, trimTransparent, logoPalette } from '../../lib/customizer/logo';
 import { LAYOUTS, GENERIC_TILES, LINE_TILES, genericTileSvg } from '../../lib/customizer/pattern';
-import { exampleRecipe } from './example';
+import { exampleRecipe, EXAMPLE_RECIPE } from './example';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useDemoMode } from '../demo/DemoContext';
 import useTableStore from '../../store/useTableStore';
@@ -555,6 +555,29 @@ const KNOB_PX = 22; // the turn knob sits this many SCREEN px above the logo
 // (kort custom-area-shape-sliders: focus stayed on the slider and ⌘Z did nothing).
 const NO_TYPING = /^(range|checkbox|radio|color|button)$/;
 const isField = (t) => !!t && (t.isContentEditable || /^(TEXTAREA|SELECT)$/.test(t.tagName) || (t.tagName === 'INPUT' && !NO_TYPING.test(t.type)));
+
+/**
+ * Calle 2026-11-18: a guest with no brand (the blank sandbox a landing link opens) has only the
+ * sandbox's hidden sample table, products without a photo, so every pick was a dead end. They get
+ * the two examples instead, each a working design.
+ */
+function ExamplePicker({ s, onPick }) {
+  const items = [
+    { id: 'apron', name: s.exampleApron, photo: '/demo-assets/maja/custom/apron-base.jpg' },
+    { id: 'shoe', name: s.exampleShoe, photo: EXAMPLE_RECIPE.photo },
+  ];
+  return (
+    <div className="w-full flex flex-col text-left" data-custom-example-picker>
+      {items.map((it) => (
+        <button key={it.id} type="button" onClick={() => onPick(it.id)} data-custom-example={it.id}
+          className="flex items-center gap-2 px-2 py-1.5 rounded text-left hover:bg-[var(--bg-3)]">
+          <img src={it.photo} alt="" className="w-9 h-9 object-cover rounded bg-white border border-[var(--line)] shrink-0" />
+          <span className="flex-1 min-w-0 text-[12px] text-[var(--fg)] truncate">{it.name}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** Search the table's products; a click opens that product in the studio. */
 function ProductPicker({ s, onPick, autoFocus = false }) {
@@ -2725,6 +2748,11 @@ export default function CustomStudioPage() {
   const urlParam = searchParams.get('url');
   // Kort `landing-custom-row`: startsidans länk ber om förklädet den visade.
   const exampleParam = searchParams.get('example');
+  // A guest with neither an imported shop nor a picked demo brand (see ExamplePicker).
+  const [guestBlank] = useState(() => {
+    if (!isDemo || getGuestWorkspaceId()) return false;
+    try { return !sessionStorage.getItem('produlog-demo-brand'); } catch { return true; }
+  });
   const guestStartRef = useRef(false);
   useEffect(() => {
     if (guestStartRef.current || !isDemo || rowParam || draftParam) return;
@@ -3673,7 +3701,9 @@ export default function CustomStudioPage() {
               <p className="text-[15px] font-semibold text-[var(--fg)] mb-2">{s.emptyTitle}</p>
               <p className="text-[12px] text-[var(--fg-3)] mb-4">{s.emptyBody}</p>
               {/* EN promotad handling: välj ur sortimentet. Resten viskar. */}
-              <ProductPicker s={s} onPick={pickRow} autoFocus />
+              {guestBlank
+                ? <ExamplePicker s={s} onPick={(which) => loadExample(which)} />
+                : <ProductPicker s={s} onPick={pickRow} autoFocus />}
               <div className="flex flex-col gap-1.5 items-center mt-4 text-[12px] text-[var(--fg-2)]">
                 <label className="underline cursor-pointer">
                   {s.orUpload}
@@ -3688,7 +3718,7 @@ export default function CustomStudioPage() {
                 ) : (
                   <button type="button" className="underline" onClick={() => setUrlOpen(true)} data-custom-url-open>{s.orUrl}</button>
                 )}
-                <button type="button" className="underline text-[var(--fg-3)]" onClick={loadExample}>{s.tryExample}</button>
+                {!guestBlank && <button type="button" className="underline text-[var(--fg-3)]" onClick={loadExample}>{s.tryExample}</button>}
                 {picking && <button type="button" className="mt-2 text-[var(--fg-3)]" onClick={() => setPicking(false)}>✕ {s.doneZone}</button>}
               </div>
             </div>

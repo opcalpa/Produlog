@@ -151,3 +151,22 @@ test('länken från custom-raden öppnar förklädet i studion', async ({ page }
     .filter((k) => k.includes('pl-custom-studio-v1'))
     .some((k) => (localStorage.getItem(k) || '').includes('apron-base'))), { timeout: 20_000 }).toBe(true);
 });
+
+// Calle 2026-11-18: en gäst utan varumärke fick sandlådans dolda tabell
+// (handtvålar utan bild) i "Välj ur sortimentet", och varje val var tomt.
+// Hen får de två exemplen, och båda öppnar ett foto.
+test('en gäst utan varumärke väljer bland exempel som fungerar', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* storage blocked */ } });
+  await page.goto('/demo/custom?example=apron&via=landing');
+  const open = page.locator('[data-custom-open-picker]');
+  await expect.poll(async () => {
+    if (await open.isVisible()) return true;
+    await page.getByText(/^(Product|Produkten)$/).first().click().catch(() => {});
+    return open.isVisible();
+  }, { timeout: 20_000 }).toBe(true);
+  await open.click();
+  await expect(page.locator('[data-custom-example]')).toHaveCount(2);
+  await expect(page.locator('[data-custom-picker]')).toHaveCount(0);
+  await page.locator('[data-custom-example="shoe"]').click();
+  await expect(page.locator('[data-custom-example-picker]')).toHaveCount(0);
+});
