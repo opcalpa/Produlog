@@ -434,12 +434,20 @@ created: 2026-11-13
 
 ---
 id: custom-last-step-two-outcomes
-status: todo
+status: doing
 priority: P1
 tags: [custom, studio, ux, goatlane, fabian, catalog, share]
 created: 2026-11-18
+owner: produlog-e6 [7431d3]
+claimed: 2026-11-18 16:49
 ---
 ## Studions sista steg frågar vad skissen ska bli: en sida till en kund, eller ett blad med flera skisser. Att den sparas som produkt sker av sig självt
+
+### Läge 2026-11-18 (Opus, lokalt committat, ej pushat): skiva a1 byggd
+Byggt: studions sista sektion heter **Visa för kunden** och har EN primär knapp "Skapa förslag till <kund>" (`createProposal` i `CustomStudioPage.jsx`): sparar skissen som custom-produkt (samma `saveAsProduct`) och öppnar Katalog i Uppslaget med filtret Custom = kunden. Inloggad: en katalog per kund (`kind: 'custom-proposal'`, `customer` på posten, `findProposal`/`proposalDocument` i `customLine.js` + 4 enhetstester), skapas första gången och öppnas sedan. Demot: formen och filtret läggs på den enda katalogen. "Spara bara bland custom-produkterna" står kvar som länk under. Kaisas registerpost `studio-to-catalog` heter Visa för kunden. Exempelförklädet har Majas produktnamn (Hanna Apron · ML-103). e2e `custom-proposal.spec.js` + studion 28/28.
+**Mätt på vägen:** Uppslaget i motorn lägger bilden ÖVERST (65 %) och texten under, inte bredvid som `dispositions.js` beskriver. Förslaget blir alltså en stående sida med skissen överst, namn och fält under.
+**Kvar (a2):** meddelandet på sidan och Svara-objektet (domens punkt 5), katalogens namn i demot ("Namnge din katalog"), sedan b (telefonvyn) och c (Dela pekar hit).
+Rör: src/components/customizer/CustomStudioPage.jsx, src/components/customizer/strings.js, src/lib/customizer/customLine.js, src/lib/customizer/proposal.js, src/stores/useCatalogsStore.js, tests/e2e/custom-proposal.spec.js
 
 **Calle 2026-11-18:** "Customs sista steg är Into the catalogue, vad händer då? … vad för katalog?! eller om vi mer tydligt ska styra in till en one pager? kanske ska det finnas några val här … sista steget ska vara enkelt och tydligt för användare som kanske använder Custom inte för en typisk Produlog-katalog utan mer som Gustav, one/two-pagers att maila ut eller visa på mässor."
 

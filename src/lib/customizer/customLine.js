@@ -48,3 +48,42 @@ export function customLineDocument(headerId) {
   }
   return { specialPages: defaultSpecialPages(), pageOrder: defaultPageOrder(), _nextId: 1, documentStyles };
 }
+
+// ── Förslaget (kort custom-last-step-two-outcomes, Calle 2026-11-18) ────────────────────────────
+// Studions sista steg är EN knapp: "Skapa förslag till <kund>". Förslaget är en vanlig katalog på
+// varumärket i upplägget Uppslaget (en produkt per sida, bild vänster, text höger), filtrerad på
+// kolumnen Custom = kunden. Det är samma ritare, samma redigering, samma Kopiera länk och Ladda
+// ner PDF som alla kataloger. En kund = ett förslag; fler skisser till samma kund hamnar i det.
+
+export const PROPOSAL_KIND = 'custom-proposal';
+
+/** Förslaget till den här kunden, eller null. Kunden jämförs utan skiftläge och kantblanksteg. */
+export function findProposal(catalogs = [], customer = '') {
+  const want = String(customer || '').trim().toLowerCase();
+  if (!want) return null;
+  return (catalogs || []).find((c) => c?.kind === PROPOSAL_KIND && String(c.customer || '').trim().toLowerCase() === want) || null;
+}
+
+/**
+ * Det förslaget sätter på en katalogs documentStyles: Uppslagets form och filtret på kunden.
+ * Utan kolumnen Custom eller utan kund: bara formen (hellre alla produkter än ingen).
+ */
+export function proposalStyles(current = {}, headerId, customer, spreadForm = {}) {
+  const name = String(customer || '').trim();
+  const out = { ...spreadForm, dispositionId: 'spread' };
+  if (headerId && name) {
+    const cur = current?.productFilter || {};
+    out.productFilter = {
+      collections: null, excluded: [], ...cur, present: [],
+      categories: { ...(cur.categories || {}), [headerId]: [name] },
+    };
+  }
+  return out;
+}
+
+/** Dokumentet ett nytt förslag börjar med: varumärkets nolläge plus proposalStyles. */
+export function proposalDocument(headerId, customer, spreadForm = {}) {
+  const doc = customLineDocument(null);
+  doc.documentStyles = { ...doc.documentStyles, ...proposalStyles(doc.documentStyles, headerId, customer, spreadForm) };
+  return doc;
+}

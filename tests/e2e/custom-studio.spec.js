@@ -178,7 +178,7 @@ test('högerklick på en produkt → custom edition → ny produkt i tabellen oc
   await panel.getByRole('menuitem', { name: /^\+ (Färg|Colour)$/ }).click();
 
   await (await customerField(page)).fill('Hotel Lilla');
-  await page.locator('[data-custom-save-product] button').click();
+  await page.locator('[data-custom-save-product] button[data-custom-save-mode]').click();
   await expect(page.locator('[data-custom-saved]')).toContainText('Hotel Lilla');
 
   await page.locator('[data-custom-saved]').getByRole('button', { name: /katalogen|catalog/ }).click();
@@ -908,7 +908,8 @@ test('AI-förslagen ligger kvar som en remsa: Prova igen skriver inte över, kli
   await expect(page.locator('[data-custom-polish-strip] [data-custom-polish-pick]:not([data-custom-polish-pick="mine"])')).toHaveCount(2);
   await expect.poll(print).not.toBe(p1);
   const p2 = await print();
-  await page.getByRole('button', { name: /^(Till katalogen|Into the catalogue)/ }).first().click();
+  // Kort custom-last-step-two-outcomes: sektionen heter Visa för kunden sedan 2026-11-18.
+  await page.getByRole('button', { name: /^(Visa för kunden|Show the customer)/ }).first().click();
   await expect(page.locator('[data-custom-save-picked]')).toHaveText(/AI-förslag 2|AI proposal 2/);
 
   // Förslag 1 finns kvar: klick visar exakt den bilden igen, utan ny AI-körning.

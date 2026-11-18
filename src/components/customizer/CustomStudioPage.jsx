@@ -50,7 +50,8 @@ import PresentationView from '../share/PresentationView';
 import useGuestModal from '../../store/useGuestModal';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useCatalogsStore from '../../store/useCatalogsStore';
-import { findCustomLine, customHeaderId, customLineDocument, CUSTOM_LINE_KIND } from '../../lib/customizer/customLine';
+import { findCustomLine, customHeaderId, customLineDocument, CUSTOM_LINE_KIND, PROPOSAL_KIND, findProposal, proposalStyles, proposalDocument } from '../../lib/customizer/customLine';
+import { dispositionById } from '../../data/dispositions';
 import { supabase } from '../../lib/supabase';
 import { customTitle, pageLook, mailtoHref, parseDetails, swatchChoices, pageSwatches } from '../../lib/customizer/presentation';
 import { replyAddress, contactOf, withContact } from '../../lib/brandContacts';
@@ -3045,7 +3046,37 @@ export default function CustomStudioPage() {
       setSaved(res);
       trackActivation(FUNNEL.CUSTOM_EDITION_SAVED, { fromRow: !!recipe.origin?.rowId, layers: recipe.layers.length, picked: aiVisible ? `ai-${polish.n}` : 'mine', proposals: polishes.length });
       setStatus('');
-    } catch { setStatus(s.saveFailed); }
+      return res;
+    } catch { setStatus(s.saveFailed); return null; }
+  };
+
+  // Kort custom-last-step-two-outcomes (Calle 2026-11-18): the last step is ONE button. It saves
+  // the design as a custom product (as "Lägg i katalogen" did) and opens the customer's proposal:
+  // a catalog in the Spread layout filtered to Custom = this customer, with every catalog control,
+  // Kopiera länk and Ladda ner PDF. Signed in: one catalog per customer, made the first time and
+  // opened after that. The demo has one catalog, so the form and the filter go on it.
+  const createProposal = async () => {
+    const name = customerName.trim();
+    const res = await saveAsProduct();
+    if (!res || !name) return;
+    const headerId = customHeaderId(useTableStore.getState().headers);
+    const spread = dispositionById('spread')?.form || {};
+    trackActivation(FUNNEL.CUSTOM_LINE_OPENED, { demo: !!isDemo, filtered: !!headerId, proposal: true });
+    const path = `${base}/catalog`;
+    if (isDemo || !headerId) {
+      const cur = useCatalogPageStore.getState().documentStyles || {};
+      useCatalogPageStore.getState().setDocumentStyle(proposalStyles(cur, headerId, name, spread));
+      navigate(path);
+      return;
+    }
+    const cats = useCatalogsStore.getState();
+    const found = findProposal(cats.catalogs, name);
+    if (!found) {
+      await cats.createCatalog(`${s.proposalName} · ${name}`, { kind: PROPOSAL_KIND, customer: name, document: proposalDocument(headerId, name, spread), path });
+      return;
+    }
+    if (found.id === cats.activeId) { navigate(path); return; }
+    await cats.openCatalog(found.id, path);
   };
 
   /** Kort custom-export-quick: what is on screen (the AI version when it is shown), as a file, on the clipboard, or shared. */
@@ -4236,7 +4267,11 @@ export default function CustomStudioPage() {
                 ? s.savingAs.replace('{0}', [recipe.origin?.name, customerName.trim()].filter(Boolean).join(' · '))
                 : <button type="button" className="underline" onClick={() => { setOpenSecs((o) => ({ ...o, logo: true })); setTimeout(() => customerInputRef.current?.focus(), 60); }}>{s.customerWrite}</button>}
             </p>
-            <button type="button" className="pl-btn pl-btn-sm pl-btn-line" disabled={!recipe.photo || !customerName.trim()} onClick={saveAsProduct} data-custom-save-mode={editingEdition ? 'update' : 'new'}>{editingEdition ? s.updateCatalog : s.toCatalog}</button>
+            <button type="button" className="pl-btn pl-btn-sm pl-btn-acid w-full text-left" disabled={!recipe.photo || !customerName.trim()} onClick={createProposal} data-custom-proposal>
+              {customerName.trim() ? s.proposalBtn.replace('{0}', customerName.trim()) : s.proposalBtnNoName}
+            </button>
+            <p className="mt-1 text-[11px] text-[var(--fg-3)] leading-snug">{s.proposalHint}</p>
+            <button type="button" className="mt-2 underline text-[11px] text-[var(--fg-3)] disabled:opacity-50" disabled={!recipe.photo || !customerName.trim()} onClick={saveAsProduct} data-custom-save-mode={editingEdition ? 'update' : 'new'}>{editingEdition ? s.updateCatalog : s.toCatalog}</button>
             {editingEdition && !saved && <p className="mt-1 text-[11px] text-[var(--fg-3)] leading-snug" data-custom-editing-edition>{s.editingEdition}</p>}
             {polishes.length > 0 && (
               <p className="mt-1 text-[11px] text-[var(--fg-3)] leading-snug" data-custom-save-picked>{aiVisible ? s.savePickedAi.replace('{0}', polish.n) : s.savePickedMine}</p>

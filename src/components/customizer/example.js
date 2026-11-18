@@ -56,6 +56,8 @@ export const APRON_LOGO_ID = 'logo-example-strand';
 
 export const APRON_RECIPE = {
   photo: '/demo-assets/maja/custom/apron-base.jpg',
+  // Majas produkt: en sparad skiss heter "Hanna Apron · <kund>", inte bara kundens namn.
+  origin: { name: 'Hanna Apron', sku: 'ML-103' },
   logos: {
     [APRON_LOGO_ID]: {
       name: 'Hotel Strand (exempel)',

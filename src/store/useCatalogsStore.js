@@ -145,7 +145,7 @@ const useCatalogsStore = create((set, get) => ({
       try { localStorage.setItem(key, JSON.stringify(opts.document)); } catch { /* ignore */ }
       saveStore(key, opts.document);
     }
-    const entry = { id, name: (name || '').trim(), updatedAt: Date.now(), ...(opts.kind ? { kind: opts.kind } : {}) };
+    const entry = { id, name: (name || '').trim(), updatedAt: Date.now(), ...(opts.kind ? { kind: opts.kind } : {}), ...(opts.customer ? { customer: String(opts.customer).trim() } : {}) };
     await flushPendingSaves();
     writePointer(id);
     set({ catalogs: [...get().catalogs, entry], activeId: id });
