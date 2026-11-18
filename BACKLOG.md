@@ -162,6 +162,21 @@ Rör: src/components/auth/ExampleCatalogs.jsx, src/components/auth/landingCopy.j
 - Kaisa: inget nytt ställe i appen, ingen registerpost.
 
 ---
+id: demo-switch-from-own-shop-loses-images
+status: todo
+priority: P2
+tags: [demo, guest, custom, images, bug]
+created: 2026-11-18
+---
+## Byter en gäst från sin egen butik till ett demovarumärke saknar studion bilderna: "ingen bild" på varje produkt och en tom ruta när man väljer en
+
+**Sett av Calle 2026-11-18 (skärmbilder):** gästen har läst in sin egen butik (Goatlane, "Your shop · goatlane" i demovarumärkesmenyn), byter till Maja Linen Studio och öppnar Custom editions. Produktlistan visar Majas namn och SKU men "no picture" på alla, och valet av en produkt ger en tom vit ruta i stället för fotot.
+**Mätt samma dag i en ren webbläsare (inget eget butiksutrymme):** Maja i studion visar alla åtta bilder och Hanna Apron öppnas med sitt foto. Felet sitter alltså i bytet från det egna utrymmet, inte i Majas data.
+**Hypotes (mät först):** `rowPhoto` hittar bilden via bildbiblioteket (`useImageStore.folders`, länkat på SKU). Efter `leaveGuestBrand` + reload med `produlog-demo-brand=maja` och `keepExistingWork: true` hydreras tabellen men inte bildbiblioteket (eller så ligger gästbutikens tomma bibliotek kvar). Kolla `useImageStore.getState().folders` efter bytet.
+**Reproducera:** ren webbläsare, /demo, läs in en butik, byt till Maja i menyn, Custom editions.
+**Klart när:** samma steg ger Majas bilder i listan och fotot på duken, och ett e2e-test gör bytet.
+- Kaisa: ingen ändring.
+---
 id: landing-custom-row
 status: doing
 priority: P2
@@ -173,6 +188,7 @@ claimed: 2026-11-18 14:08
 ## Custom får en egen rad på startsidan: ett produktfoto, tre kunder att peka på, loggan byts på plagget (väntar på Calles ja på förslaget)
 
 ### Läge 2026-11-18 (Opus, lokalt committat, ej pushat)
+Tillägg samma dag: länken "Prova på ett foto" öppnar `/demo/custom?example=apron&via=landing`, ett andra exempel i `customizer/example.js` (`APRON_RECIPE`: det tomma förklädet `apron-base.jpg`, Strands monogram på bröstet, ytan Bröstet). Utan det landade en ny besökare på exempelskon. Används en gång (adressen rensas), och ett öppet arbete ersätts aldrig. e2e grön.
 Byggt: `CustomRow.jsx` mellan exemplen och avslutet. Bilderna `public/demo-assets/maja/custom/apron-{strand,ek,solvik}.jpg`: grundfoto av Majas förkläde gjort med gpt-image-2 (edit på ml-103), tre loggor ritade som SVG (monogram, eklöv, golfvapen), lagda på bröstet och putsade med studions `custom-polish` (fal Nano Banana Pro, broderi / screentryck / vävt märke). Ek kördes två gånger (första gav BRÓD). Bilden zoomad 1,45× mot bröstet. e2e: tre kunder, klick byter, valet står kvar, bilderna laddar, ingen `pl-cta-acid`, inget sidledsflöde på 390. Väntar: Calles lokala prov.
 Rör: src/components/auth/CustomRow.jsx, src/components/auth/ExampleCatalogs.jsx, src/components/auth/landingCopy.js, src/components/auth/LandingPage.jsx, public/demo-assets/maja/custom/, tests/e2e/landing.spec.js
 
