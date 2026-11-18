@@ -441,7 +441,27 @@ created: 2026-11-18
 owner: produlog-e6 [7431d3]
 claimed: 2026-11-18 16:49
 ---
-## Studions sista steg frågar vad skissen ska bli: en sida till en kund, eller ett blad med flera skisser. Att den sparas som produkt sker av sig självt
+## Studions sista steg är en knapp, Skapa förslag: en färdig sida (egen sidtyp i Katalog) med kundens namn, märke, pris och varumärket ifyllt, för en till sex skisser
+
+### FJÄRDE DOMEN 2026-11-18 (Fable): förslaget är en egen SIDTYP, inte en produktsida. Den kommer ifylld
+**Calle (skärmbild av skiva a1):** "är inte detta en ganska fattig template … bara bilden med titel!? Produlog ska vara betydligt mer guidande och hålla handen … helt kompletta snygga docs färdiga att skicka med så lite effort som möjligt." Och: "vi jobbar alltså mot ett one-pager-liknande template, som oftast öppnas via Custom-verktyget."
+**Mätt:** a1 lät produktsidans Uppslag rita förslaget: bild, namn, artikelnummer. Dagens säljsida har sju saker (till/från, rubrik, meddelande, kundens färg, villkor, svar, varumärket), Gustavs one-pager har dem plus vapnet per sko och vapenväggen. a1 är alltså sämre än det som är live. Katalogmotorn har redan mönstret för sidor som inte är produktsidor: fem specialsidor (`front`, `toc`, `back`, `brand`, `season`), var och en med egen innehållskomponent, `coverFields` och platshållare som bara syns i editorn (`CoverContactBlock.jsx:38`). Sparade kunder med logga finns (`useCustomStore.customers`).
+
+**Dom:**
+1. **En sjätte specialsida, `proposal` ("Förslag"), med fasta platser.** Uppifrån: remsan (varumärkets logga · "Till <kund>" · datum) → rubriken → meddelandet → skisserna → villkorsraden → svar och kontakt. En till sex skisser på samma sida: 1 = stor bild med detaljer bredvid; 2–3 = en rad; 4–6 = 3 × 2 med kundens märke ovanför varje (Gustavs sida 2). Vapenväggen "Gjord för" visas när varumärket har tre sparade kunder eller fler. Skisserna är katalogens filtrerade rader; sidan har ingen egen produktlista.
+2. **Allt som går att veta fylls i av sig självt.** Kundens namn och märke (studion), produktens namn och pris (raden skissen gjordes av), tekniken per skiss ur lagrets material ("Broderi", "Tryck"), varumärkets logga, färger, typsnitt, e-post och webb (Varumärket är minnet), datum. Rubrikens förval: "<Produkt> × <Kund>" för en skiss, "Custom för <kund>" för flera.
+3. **Det bara användaren vet står som exempeltext hon skriver över:** meddelandet ("Hej [namn]! Här är <produkten> med ert märke, som vi pratade om.") och villkoren (Minsta order, Leverans). **Exempeltext är grå i editorn, märkt "exempel, skriv över", och följer ALDRIG med i länk eller PDF.** Exportera säger rakt ut om något står kvar: "2 exempeltexter är inte ifyllda. De visas inte för kunden." Ingen "Lorem ipsum" kan skickas av misstag.
+4. **Villkoren minns varumärket.** Det hon skriver som minsta order och leveranstid sparas i varumärket och står ifyllt i nästa förslag (går att ändra per förslag). Andra förslaget kräver då bara meddelandet.
+5. **Tre vägar in, samma sida:** studions knapp (vanligast), "+ sida → Förslag" i Katalog, och kortet i mallgalleriets rad (`tpl-gallery-by-purpose`: tredje sorten heter Förslag, inte Custom-blad).
+6. **Handarbetsgrinden:** varje plats är ett objekt med synlig kontroll (visa/dölj, text på canvasen), som omslagets. Svara är ett sådant objekt (knapp i länken, e-postrad i PDF).
+7. **a1 behålls men byter innehåll:** knappen och katalogen per kund står kvar; katalogen får sidan Förslag påslagen och produktsidorna avslagna i stället för Uppslaget. **a1 pushas inte förrän sidan finns** (resultatet är sämre än dagens Dela).
+
+**Ordning (ersätter a–d):**
+1. Rita sidan på canvasen (en skiss, tre skisser, sex skisser; ifylld och med exempeltext) → Calles ja.
+2. Sidtypen för EN skiss med alla platser, exempeltext-regeln och studions knapp → lokalt prov → push tillsammans med a1.
+3. Två till sex skisser + vapenväggen = Gustavs one-pager (`ur-goatlane-collab-one-pager` stängs av detta) → gör hans blad och skicka.
+4. Villkoren i varumärket. 5. Telefonvyn för länken (förra domens b). 6. Dela pekar hit (c).
+**End user:** du trycker på knappen och får en färdig sida med kundens namn, märke, pris och ditt varumärke på plats. Du skriver en hälsning och trycker Exportera.
 
 ### Läge 2026-11-18 (Opus, lokalt committat, ej pushat): skiva a1 byggd
 Byggt: studions sista sektion heter **Visa för kunden** och har EN primär knapp "Skapa förslag till <kund>" (`createProposal` i `CustomStudioPage.jsx`): sparar skissen som custom-produkt (samma `saveAsProduct`) och öppnar Katalog i Uppslaget med filtret Custom = kunden. Inloggad: en katalog per kund (`kind: 'custom-proposal'`, `customer` på posten, `findProposal`/`proposalDocument` i `customLine.js` + 4 enhetstester), skapas första gången och öppnas sedan. Demot: formen och filtret läggs på den enda katalogen. "Spara bara bland custom-produkterna" står kvar som länk under. Kaisas registerpost `studio-to-catalog` heter Visa för kunden. Exempelförklädet har Majas produktnamn (Hanna Apron · ML-103). e2e `custom-proposal.spec.js` + studion 28/28.
