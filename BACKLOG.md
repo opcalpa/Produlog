@@ -17652,3 +17652,85 @@ Selen KLAR i f0afe1e: `node evals/custom-real/run.mjs` (blind parvis, båda ordn
 ### Läge 2026-11-08
 Fem fall till, Gemini- och fal.ai-varianter, Calles egna domar
 
+
+## Cowork-triage 2026-11-23
+Triagerat av cowork-vakten ur `2026-11-23-rapport-kansla-tabell.md` — persona Vanessa med
+kalkylarkshänder, fokus Produkttabellen i /demo (Maja Linen Studio): står tabellen still under 20
+Sheets-gester, och klarar hon en fri uppgift (pris +10 % i en kategori, samma beskrivning på tre
+produkter)? Mot getprodulog.com/demo. Verdict: tangentbordet beter sig som Sheets (skriva, Enter,
+Tab, Esc, pilar, Cmd+Z/Shift+Z, Cmd+C/V, Delete, Cmd+D), men markeringen syns inte och tabellen
+flyttar sig under musen — Vanessa klickar fel och raderar mer än hon tror. Ej triagerat av Calle.
+
+## Markerad yta syns inte, men Delete tömmer hela den osynligt markerade ytan (Cowork-fynd, allvarligt)
+Shift-klick, Cmd-klick och drag markerar ett område utan synlig highlight (bara sista cellen får en
+ram) — men Delete tömmer allt, bekräftat av toaster ("CLEARED 9/6/2/3 CELL(S)"), och efter ett drag
+stod den gröna ramen kvar på en helt annan cell än den som tömdes. Cmd+D fyllde också ett osynligt
+område. Cmd+Z ångrade varje tömning, men ingen visuell täckning varnar innan Delete slår till.
+REPRO: /demo → Maja Linen Studio → klicka en cell → Shift-klicka två rader ned och två kolumner till
+höger → (inget område syns) → Delete.
+NÄSTA: rendera ett tonat markeringsområde (som i Sheets) för Shift-klick, Cmd-klick och drag, innan
+Delete/Cmd+D tillåts verka på det.
+
+## Tabellen hoppar under musen vid varje markering, så nästa klick träffar fel rad (Cowork-fynd, allvarligt)
+Klick på en cell, en radruta eller ett kolumnhuvud trycker ihop kolumnerna (~80 px) och flyttar
+rader/rubrikrad 32–56 px när sidopanelen eller markeringsraden öppnas/stängs. Ett dubbelklick siktat
+på en rad landade på raden under i stället (Ebba→Kerstin), och en högerklicksmeny öppnades över fel
+rad (Astrid i stället för Ebba) efter samma hopp.
+REPRO: /demo → Maja → klicka en rads kryssruta eller ett kolumnhuvud, se hoppet, klicka direkt igen
+på vad som såg ut som samma rad precis innan.
+NÄSTA: lås rad-/kolumngeometrin medan markering/paneler växlar, eller reservera utrymmet i förväg så
+ingenting hoppar under pekaren.
+
+## Dubbelklick på kolumnkanten låser hela rubrikraden i redigeringsläge utan utväg (Cowork-fynd, allvarligt)
+Dubbelklick på kanten mellan två kolumnhuvuden gör varje rubrik till ett namnfält med typlista och en
+röd "Remove column" ("Subcategor" klipptes av i processen). Esc och klick på en cell lämnade inte
+läget — enda vägen ut var att ladda om sidan. "Rename column" i kolumnmenyn öppnar samma helradsläge.
+REPRO: /demo → Maja → dubbelklicka kanten mellan två kolumnrubriker (t.ex. Fabric/Color).
+NÄSTA: ge redigeringsläget en synlig Klar-knapp och koppla Esc/klick-utanför till att stänga det.
+
+## Namnbyte på en kolumn kan skriva texten i en pris-cell istället (Cowork-fynd, allvarligt)
+Högerklick → Rename column → trippelklick i namnfältet markerade kolumnen i stället för fältet, så
+tabellen hoppade 32 px; nästa försök (klick i fältet, Cmd+A, skriv) stängde fältet och skrev texten i
+Saga Tea Towels pris-cell (den då aktiva cellen) i stället. Cmd+Z räddade priset, men kolumnen heter
+fortfarande "Column 8" — namnbytet gick aldrig igenom.
+REPRO: /demo → Maja → "+" → Text (ny kolumn) → högerklick → Rename column → trippelklicka i
+namnfältet → skriv ett namn.
+NÄSTA: se till att fokus stannar i namnfältet oavsett klickmönster, så inmatning aldrig läcker till
+en cell bakom dialogen.
+
+## Formler i pris-celler sparas som text, inte beräknas (Cowork-fynd, skav)
+"=59*1.1" + Enter i en pris-cell blev kvar som literalen "=59*1.1" och valutasuffixet "kr" försvann.
+Price-kolumnen har kolumntypen "Text" i menyn (Number finns bara när man lägger till en helt ny
+kolumn) — manuellt inskrivna tal blir korrekt formaterade ("64,90 kr").
+REPRO: /demo → Maja → klicka en pris-cell → skriv "=59*1.1" → Enter.
+NÄSTA: antingen stöd enkla formler i pris-celler, eller sätt kolumntypen Number som standard för
+Price så feltypad formel syns direkt som fel istället för text.
+
+## Högerklick på en cell ger bara en radmeny — ingen Kopiera/Klistra in/Infoga (Cowork-fynd, skav)
+Cellens kontextmeny har bara Edit, Duplicate, "Make a custom edition of this…", Hide row och Delete.
+Grundläggande kalkylarksgester saknas helt: Klipp ut, Kopiera, Klistra in, Infoga rad ovanför/nedanför,
+Infoga kolumn, Ta bort innehåll, Sortera område, Länk, Kommentar.
+REPRO: /demo → Maja → högerklicka på en cell (inte rubriken).
+NÄSTA: avgör om cellmenyn ska byggas ut mot Sheets-paritet, eller om de redan fungerande
+tangentbordsgenvägarna räcker och menyn bara behöver nämna dem.
+
+## En öppen kolumnmeny sitter kvar efter klick utanför den (Cowork-fynd, skav)
+Efter att ett filter rensats satt Category-menyn kvar öppen; ett klick på tom yta stängde bara
+sidopanelen, inte menyn — det krävdes ett andra Esc för att stänga den.
+REPRO: /demo → Maja → öppna en kolumnmeny, filtrera, klicka Clear, klicka på tom yta.
+NÄSTA: stäng kolumnmenyn på samma klick-utanför-handler som redan stänger sidopanelen.
+
+## Att bredda en kolumn klämmer ihop alla andra, och bredden glöms vid omladdning (Cowork-fynd, skav)
+Att dra Category bredare (175→264 px) krympte Name, SKU, Color, Price och Subcategory i stället för
+att ta utrymme från tabellens totala bredd. Bredden fanns inte kvar efter en omladdning (oklart om
+den aldrig sparas eller om demot återställer den).
+REPRO: /demo → Maja → dra en kolumnkant för att bredda en kolumn → ladda om sidan.
+NÄSTA: utreda om kolumnbredd ska sparas per vy, och om tabellen kan få sidledsskroll i stället för
+att tvångskrympa grannkolumnerna.
+
+## Radflytt via gripverktyget gick inte att utlösa (Cowork-fynd, idé/osäkert)
+Greppet (6 px) syns vid x≈9 när musen hovrar över en rad, men två dragförsök flyttade inte raden
+(samma verktyg på ett kolumnhuvud fungerade direkt). Okänt om radflytt saknas helt eller bara kräver
+en långsammare rörelse än testverktyget gjorde.
+REPRO: /demo → Maja → hovra strax vänster om en rad tills greppet syns → dra uppåt/nedåt.
+NÄSTA: testa med en mänsklig mus (långsammare drag) innan slutsatsen "funktionen saknas" dras.

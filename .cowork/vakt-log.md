@@ -17,3 +17,4 @@ Läses i live-session vid "hej". Vakten lägger fynden i BACKLOG.md; denna fil =
 - 2026-11-12 UX-rond (inte vakten): 2026-11-12-rapport-kansla-custom-studio.md dömd av Fable i live-session, 5 kort under "UX-rond custom-studion 2026-11-12". Hoppa över rapporten.
 
 - 2026-11-12 (produlog-e6): 2026-11-12-rapport-kansla-skicka.md struken av ux-ronden — domen görs av omdömesmodellen på kort `ux-rond-2026-11-12-skicka-dom`, inte av vakten.
+- 2026-11-23 triagerade `2026-11-23-rapport-kansla-tabell.md`: 9 fynd (4 allvarligt, 4 skav, 1 idé/osäkert). Tangentbordet beter sig som Sheets, men markeringen syns inte och tabellen flyttar sig under musen, så Vanessa klickar fel och raderar mer än hon tror.
