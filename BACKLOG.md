@@ -196,6 +196,52 @@ created: 2026-11-23
 **Klart när:** e2e grupperar två kolumner, dubbelklickar på rubriken, skriver "Prices", laddar om, och rubriken heter Prices medan båda kolumnerna behåller sina namn.
 - Kaisa: registret får en plats för grupprubriken så hon kan peka dit.
 ---
+id: column-group-collapse-hides-all
+status: todo
+priority: P2
+tags: [table, columns, bug, sheets-feel]
+created: 2026-11-23
+---
+## Att fälla ihop en kolumngrupp döljer hela gruppen, inte bara kolumnerna till höger om den första
+
+**Calle 2026-11-23:** "När jag döljer gruppen (genom att klicka på den idag), så döljs bara de senare kolumnerna till höger om den första kolumnen i gruppen, men alla ska ju döljas."
+**Orsak (läst i koden):** rubriken anropar `setColumnsHidden(g.variantIndexes, …)` (`DataTable.jsx:1343`), och `variantIndexes` är medlemmarna UTOM första kolumnen (`buildColumnGroups`, `src/utils/langVariants.js:50`). Det byggdes för språk, där originalet skulle stå kvar. För en grupp som "Prices" är det fel.
+**Som i Sheets:** en ihopfälld grupp blir en smal remsa (ungefär 20 px) med rubrikens namn lodrätt eller ett ▸, och ett klick fäller ut den igen. Allt i gruppen döljs: `setColumnsHidden(g.memberIndexes, true)`. Remsan behövs, annars försvinner gruppen och går inte att få tillbaka.
+**Att bestämma vid bygget:** gäller det även språkgrupper (där originalet i dag står kvar)? Förslag: ja, samma beteende överallt, en mekanism per betydelse (ui-proffs).
+**Klart när:** e2e grupperar tre kolumner, klickar på rubriken, och ingen av dem syns medan remsan syns. Klick på remsan ger alla tre tillbaka i samma ordning.
+- Kaisa: ingen ändring.
+---
+id: column-group-drag-in-out
+status: todo
+priority: P2
+tags: [table, columns, drag, sheets-feel]
+created: 2026-11-23
+---
+## Dra en kolumn in i en grupp för att lägga till den, och ut ur gruppen för att ta bort den
+
+**Calle 2026-11-23:** "Vill kunna drag och droppa fler kolumner som då inkluderas i samma grupp, eller vice versa dra ut kolumner från gruppen."
+**Läget i dag:** kolumner går redan att dra för att flytta. Grupper skapas bara via högerklick, "Gruppera N markerade under X", och en kolumn lämnar gruppen bara via högerklick, "Ta bort ur gruppen".
+**Regeln (som i Sheets och Airtable):** platsen avgör. Släpps kolumnen mellan två kolumner i samma grupp, eller precis till höger om gruppens sista, blir den medlem (`groupOf` = gruppens förälder). Släpps den utanför gruppens spann lämnar den gruppen. Under draget lyser grupprubriken när kolumnen kommer att hamna i gruppen, så man ser utfallet innan man släpper.
+**Kanter:** gruppens förälder (första kolumnen) får man inte dra ut utan att gruppen löses upp. Visa i så fall att gruppen följer med, eller flytta hela gruppen. Språkvarianter (`variantOf`) kan inte lämna sitt original.
+**Hör ihop med:** `column-group-tab-own-name`. Med ett eget gruppnamn spelar det ingen roll vilken kolumn som står först.
+**Klart när:** e2e drar en kolumn in i en grupp (rubrikens antal ökar) och en annan ut (antalet minskar), och båda överlever omladdning.
+- Kaisa: ingen ändring.
+---
+id: tbl-select-no-layout-shift
+status: todo
+priority: P1
+tags: [table, ui, sheets-feel, layout-shift]
+created: 2026-11-23
+---
+## Att markera en rad får inte flytta något: inga nya rader eller hjälptexter som knuffar tabellen
+
+**Calle 2026-11-23 (två skärmbilder):** bockar man i rutan längst till vänster dyker en grön textrad upp ("1 row selected · type a value in a column below to set it on all selected rows · Clear") och en rad FILL med sökrutor under kolumnhuvudena. Tabellen knuffas nedåt och den markerade raden blir högre. "Lite störigt. Vill att vi strävar efter invanda app-beteenden och intuitivitet så mycket det bara går innan vi aktiverar massa hjälptexter."
+**Var:** FILL-raden i thead (`DataTable.jsx`, `bulkFillTag`, cirka rad 1630) och textraden ovanför. Mät först varför den markerade raden blir högre: troligen bryts "Stonewashed linen 165g" i två rader när kolumnerna smalnar, men kontrollera.
+**Som i Sheets:** markering är en färg, inget mer. Inget flyttar sig, ingen text dyker upp. Att fylla många rader samtidigt gör man genom att skriva i en cell när flera är markerade (Enter fyller alla, som Ctrl+Enter i Excel), eller via inspektorn till höger som redan visar markeringen.
+**Beslut före bygget (omdömesmodellen):** var bulkfyllningen bor i stället. Förslag: (1) skriv i en markerad cell, Ctrl/Cmd+Enter fyller alla markerade rader, (2) inspektorn visar "N rader markerade" med fälten, (3) FILL-raden och textraden tas bort helt. Inget raderas förrän (1) och (2) fungerar (skyddsräcke 1).
+**Klart när:** att bocka i och ur en rad ändrar ingen rads `getBoundingClientRect().top` eller höjd (mätt i e2e), och bulkfyllning går fortfarande att göra.
+- Kaisa: registret pekar i dag på FILL-raden om hon förklarar bulkfyllning. Ändra pekaren samtidigt.
+---
 id: tbl-mobile-toolbar-lift
 status: todo
 priority: P2
