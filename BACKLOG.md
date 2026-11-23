@@ -251,6 +251,110 @@ created: 2026-11-23
 **Och kolumnmenyn (högerklick på ett kolumnhuvud) är högre än ett lågt fönster:** i 520 px höjd hamnar "Gruppera N markerade" under skärmkanten och går inte att nå. Menyn ska rulla inom sig eller öppnas uppåt.
 **Klart när:** att bocka i och ur en rad ändrar ingen rads `getBoundingClientRect().top` eller höjd (mätt i e2e), och bulkfyllning går fortfarande att göra.
 - Kaisa: registret pekar i dag på FILL-raden om hon förklarar bulkfyllning. Ändra pekaren samtidigt.
+
+### Dom 2026-11-23 (ux-rond tabellen, omdömesmodellen)
+**Mätt i prod (/demo, Maja, 1440×900) och sett av testaren (bild B02–B04, B07, B34):** fyra källor flyttar tabellen.
+1. Radmarkeringens rad (`DataTable.jsx:1256`, "Bulk edit bar") plus FYLL-raden i thead (`:1617`): rubrikraden 32–42 px ned, första raden 42–56 px.
+2. Kolumnmarkeringens rad (`:1287`): 32 px till. Esc, högerklick på en cell och skroll tar bort den, så allt hoppar upp igen. Två av testarens klick träffade fel rad.
+3. Ett klick på en cell öppnar panelen till höger, och tabellen (`w-full`, automatisk kolumnbredd, `:1312`) räknar om alla bredder: 65–80 px i sidled.
+4. Att börja skriva gör raden 6 px högre och flyttar kolumnerna 10 px. Orsaken är en hypotes (redigeringsfältets höjd och bredd); mät fältets ruta mot cellens innan något ändras.
+
+**Beslut (var bulkfyllningen bor):** en svävande markeringsrad längst ned i tabellytan, ovanpå innehållet, som i Notion, Airtable och Google Foto. Den flyttar ingenting. Innehåll: "3 markerade · Sätt värde · Dölj · Ta bort · ✕". "Sätt värde" öppnar en liten ruta: välj kolumn, skriv värdet, Enter verkställer. Samma rad används för kolumner ("3 kolumner · Gruppera · Dölj · Ta bort · ✕"), aldrig två rader samtidigt. Raden ovanför tabellen, FYLL-raden och de två hjälpmeningarna ("skriv ett värde i en kolumn nedan…", "Shift-click for a range…") utgår när den svävande raden gör samma jobb (skyddsräcke 1: inget tas bort förrän ersättaren fungerar).
+**Beslut (panelen till höger):** panelen är ett läge man väljer, inte en följd av ett klick. Den står öppen eller stängd som användaren lämnade den (minns valet, öppen som förval från 1280 px bredd), och ett klick på en cell varken öppnar eller stänger den. Är den öppen följer den markeringen.
+**Beslut (bredder):** tabellen får fasta kolumnbredder (`table-layout: fixed`, bredderna mäts en gång vid inläsning och sparas som i dag vid drag). Då ändrar varken panelen, skrivandet eller en bredare grannkolumn någon annan kolumn; tabellen rullar i sidled i stället.
+**Ordning:** (a) fasta bredder, (b) panelen som läge, (c) svävande raden. Varje steg går att släppa för sig.
+**Klart när (skärpt):** e2e mäter första radens `top` och tredje kolumnens `left` före och efter: klick på cell, bock i rad, klick på kolumnhuvud, Esc, dubbelklick + en bokstav, Esc. Alla skillnader är 0 px. Mätskriptet finns: scratchpad `rond-mat.mjs` (gesterna och `geo()` går att lyfta in i en spec).
+---
+id: tbl-cell-range-visible
+status: todo
+priority: P1
+tags: [table, ui, sheets-feel, bug, ux-rond-2026-11-23]
+created: 2026-11-23
+---
+## Ett markerat område syns inte, men Delete tömmer det: markeringen och kolumnfärgen ritas aldrig ut i cellerna
+
+**Sett (ux-rond 2026-11-23, bild B10, B21, B24; mätt av domaren i prod):** Shift-klick, Cmd-klick och drag markerar flera celler, men bara den sista får en ram. Delete tömde ändå nio celler ("CLEARED 9 CELL(S)"). Cmd+D fyller på samma sätt ett område man inte ser. Cmd+Z räddar det, om man märker det.
+**Orsak (mätt):** `TableRow.jsx:289–290` sätter markeringens ton som inline-bakgrund, men `.pl-data-grid tbody td { background: var(--bg) !important }` (`src/styles/produlog-system.css:419`, sedan 18 maj) vinner över all inline-bakgrund. Uträknad bakgrund på markerade celler är `rgb(250, 250, 247)`, samma som omarkerade. Samma regel släcker kolumnfärgen (`TableRow.jsx:287`): en kolumn eller grupp med färg får färgen i rubriken men aldrig i cellerna (mätt lokalt: inline `color-mix(… #b9a3d9 10% …)`, uträknat `rgb(250, 250, 247)`).
+**Exakt ändring:** tillstånd blir klasser i samma lager som `pl-col-sel` (som fungerar): `pl-cell-sel` = `color-mix(in srgb, var(--accent) 22%, var(--bg)) !important`, `pl-cell-active` = ram + 10 %. Kolumnfärgen går via en CSS-variabel på cellen (`style={{ '--col-tint': c }}` + `td[data-tint] { background: color-mix(in srgb, var(--col-tint) 10%, var(--bg)) !important }`). Blanda alltid mot `--bg`, aldrig mot transparent (den låsta kolumnen måste vara ogenomskinlig). Lägg dessutom en 1 px ram runt hela områdets ytterkant, som i Sheets, och låt Shift+pil växa området (testaren: gör inget i dag, B19).
+**Klart när:** e2e klickar en cell, Shift-klickar två rader ned och två kolumner bort, och de nio cellernas uträknade bakgrund skiljer sig från en omarkerad cells. En färgad kolumns celler har en annan bakgrund än en ofärgad. Båda i ljust och mörkt tema.
+**End user:** hon ser vad Delete och Cmd+D kommer att ta innan hon trycker. En färgad grupp syns hela vägen ned genom tabellen, inte bara i rubriken.
+- Kaisa: ingen ändring.
+---
+id: tbl-header-rename-in-place
+status: todo
+priority: P1
+tags: [table, ui, sheets-feel, bug, ux-rond-2026-11-23]
+created: 2026-11-23
+---
+## Dubbelklick på ett kolumnhuvud låser hela rubrikraden i ett läge utan utgång, och ett namnbyte hamnade i en priscell
+
+**Sett (ux-rond 2026-11-23, bild B27, B40, B41; mätt av domaren i prod):** dubbelklick på ett kolumnhuvud eller på kanten mellan två gör om ALLA rubriker till namnfält med typlista och en röd "-" (ta bort kolumn). Esc och klick på en cell lämnar inte läget (7 fält före, 7 efter). Den röda "-" sitter cirka 9 px från kanten man drar i. "Byt namn" i kolumnmenyn öppnar samma läge utan att sätta markören i fältet: testaren skrev "Description" och texten hamnade i den aktiva cellen, Saga Tea Towels pris.
+**Orsak:** läget är ETT gemensamt tillstånd, `editingTitle` (`DataTable.jsx:435`), som växlas av `onDoubleClick` på varje kolumnhuvud (`:1421`). Enda utgången är ett dubbelklick till (mätt). Att texten hamnar i cellen är en hypotes: tabellens tangentlyssnare skriver i aktiv cell när fokus inte står i ett fält. Mät `document.activeElement` direkt efter "Byt namn" innan något ändras.
+**Exakt ändring (samma gester som grupprubriken fick i `column-group-tab-own-name`):** dubbelklick på NAMNET byter namn på den kolumnen, på plats: Enter sparar, Esc ångrar, klick utanför sparar, markören står i fältet och texten är markerad. "Byt namn" i menyn gör samma sak. Dubbelklick på KANTEN passar bredden till innehållet, som i Sheets (kantens handtag stoppar dubbelklicket från att nå rubriken). Typ och Ta bort finns redan i kolumnmenyn, så helradsläget behövs inte som väg dit; det ligger kvar bakom Ordna tills någon saknar det. En ny kolumn föds med namnfältet öppet, så "Column 8" aldrig blir stående.
+**Klart när:** e2e: dubbelklick på "Fabric" ger ETT fält med fokus, "Material" + Enter byter namnet och inget annat huvud har ett fält. Esc i fältet ångrar. Dubbelklick på kanten ändrar kolumnens bredd och öppnar inget fält. "Byt namn" i menyn + skriv + Enter ändrar rubriken och ingen cell.
+**End user:** hon byter namn på en kolumn som hon byter namn på en fil. Hon kan inte råka ta bort en kolumn när hon drar i en kant.
+- Kaisa: ingen ändring.
+---
+id: tbl-cell-menu-like-sheets
+status: todo
+priority: P2
+tags: [table, ui, sheets-feel, ux-rond-2026-11-23]
+created: 2026-11-23
+---
+## Högerklick på en cell ger en radmeny: kopiera, klistra in, töm och infoga rad saknas
+
+**Sett (ux-rond 2026-11-23, bild B34):** menyn har Redigera, Duplicera, Gör en custom edition, Dölj rad och Ta bort. Det är radens meny. Den som högerklickar i ett kalkylark letar efter Klipp ut, Kopiera, Klistra in, Töm och Infoga rad ovanför/nedanför. Allt det finns redan på tangentbordet (Cmd+C/V/X, Delete), men inte i menyn.
+**Exakt ändring:** samma meny, ny ordning. Överst cellens val med kortkommandot till höger: Klipp ut ⌘X · Kopiera ⌘C · Klistra in ⌘V · Töm ⌫. Sedan raden: Infoga rad ovanför · Infoga rad nedanför · Duplicera · Dölj · Ta bort. Sist "Gör en custom edition". Högerklick på en cell i ett markerat område verkar på området (i dag flyttas markeringen). Menyn anropar samma funktioner som tangenterna (`DataTable.jsx`, cell-ops kring rad 950–1060), ingen ny logik.
+**Klart när:** e2e markerar två celler, högerklickar, väljer Kopiera, högerklickar en annan cell, väljer Klistra in, och värdena står där. Infoga rad ovanför ger en tom rad på rätt plats och ett ångra-steg.
+**End user:** hon hittar det hon redan kan från Excel där hon letar, och ser kortkommandona en gång så att hon slipper menyn nästa gång.
+- Kaisa: ingen ändring.
+---
+id: tbl-price-does-arithmetic
+status: todo
+priority: P3
+tags: [table, idea, ux-rond-2026-11-23]
+created: 2026-11-23
+---
+## "=59*1.1" sparas som text: en prishöjning på tio procent kräver ett handskrivet tal per produkt
+
+**Sett (ux-rond 2026-11-23, bild B36, B37):** testaren skulle höja priset 10 % i en kategori. Filtret hittade raderna på två klick, men "=59*1.1" blev text och varje pris fick räknas i huvudet. Med 40 produkter är det 40 tal.
+**Dom:** det här är en ny förmåga, inte ett fel, och lägesanalysen (`specs/lagesanalys-traction-2026-11-11.md`) säger att flaskhalsen är utskick, inte funktioner. Byggs först när en riktig användare ber om det. Minsta skivan om det blir av: en cell som börjar med "=" och bara innehåller tal och + − * / räknas ut vid Enter och sparas som värdet (ingen formel sparas, inga cellreferenser). Det räcker för "=59*1.1" och kostar ingen ny datamodell.
+**Klart när:** "=59*1.1" + Enter i en priscell visar 64,90 kr, och "=hej" lämnas som text.
+- Kaisa: hon kan redan räkna om priser på kommando ("höj alla priser i Kitchen med 10 %")? Mät det innan skivan byggs: fungerar det är Kaisa svaret och kortet stryks.
+---
+id: tbl-ux-rond-2026-11-23-smaskav
+status: todo
+priority: P3
+tags: [table, ui, sheets-feel, ux-rond-2026-11-23]
+created: 2026-11-23
+---
+## Småskav från tabellronden 23 november (nio punkter, ingen egen dag var)
+
+1. **Kolumnmenyn ryms inte i ett lågt fönster (mätt):** 469 px hög, 14 val, rullar inte. Vid 520 px fönsterhöjd ligger Byt namn, Dölj kolumn och Ta bort kolumn under kanten; vid 720 px ryms allt. Ge menyn `max-height: calc(100vh - 16px)`, egen rullning och samma inom-skärmen-räkning som `GroupMenu` i `ColumnGroupTab.jsx`.
+2. **Kolumnmenyn satt kvar efter klick utanför (sett, ingen bild):** efter Rensa i filtret stängde ett klick utanför panelen men inte menyn. Hypotes: fokus i filterfältet äter första klicket.
+3. **Engelska strängar i svenskt gränssnitt (mätt, `DataTable.jsx:1262–1265`):** "1 row selected", "rows", "Clear" är hårdkodade, och "1 columns selected" böjs inte. Försvinner med den svävande raden i `tbl-select-no-layout-shift`; rättas annars där.
+4. **Att dra en kolumn bredare trycker ihop de andra (sett, B26)** och bredden fanns inte kvar efter omladdning (hypotes: demot läses in rent). Löses av fasta bredder i `tbl-select-no-layout-shift`; kontrollera sparandet på ett eget varumärke.
+5. **Dubbelklick på en cell markerar hela ordet (sett, B08):** nästa bokstav ersätter texten. I Sheets hamnar markören i texten vid dubbelklick, och skriver man direkt på en markerad cell ersätts den. Följ det.
+6. **Kvittot ("UNDONE", "PASTED") ligger över kategoritabellens text (sett, B17).** Engelska i svenskt läge här också (hypotes: kontrollera språket). Flytta kvittot till tabellytans nederkant, samma plats som den svävande raden.
+7. **Ångra flyttar inte markeringen till cellen som ändrades (sett, B16).** I Sheets hoppar markeringen dit, så man ser vad som kom tillbaka.
+8. **Radflytt med drag gick inte för testaren (osäkert, B29):** greppet syns vid hovring men raden rörde sig inte. Bara Calles hand kan döma: dra en rad i /demo och säg om den följer med.
+9. **Fart med stora kataloger (mätt lokalt i utvecklingsläge, värsta fall):** alla rader ritas ut samtidigt. 500 rader: klick 0,1 s, 20 ms per tangent. 2 000 rader: klick 0,4 s, 54 ms per tangent, inläsning 0,9 s. Skroll jämn i båda. Ingen kund har så många i dag. Mät om i ett prod-bygge när första katalogen över 500 rader dyker upp; först då är rad-virtualisering värd sitt pris.
+**Fungerade bra (ska inte röras):** skriva direkt, Enter, Tab, Esc, piltangenter, Cmd+Z/Shift+Z, Cmd+C/V, Delete, Cmd+D, kolumndrag, sortering som tal, fast rubrikrad vid skroll, filtret som filtrerar medan man skriver. 13 av 20 gester som i Sheets.
+---
+id: column-group-what-more
+status: todo
+priority: P3
+tags: [table, columns, groups, reflektion]
+created: 2026-11-23
+---
+## Kolumngrupper, "vad mer?": fyra idéer i ordning, dömda 23 november
+
+**Calles fråga 2026-11-23:** "några andra funktioner du tror kan vara omtyckta kopplat till detta?" Dömt efter ronden, i den ordning jag skulle bygga dem:
+1. **Importen föreslår grupperna.** När en butik eller fil läses in och det finns tre priskolumner, flera kategorinivåer eller språkvarianter, föds de grupperade ("Priser", "Kategorier", "Beskrivningar") med ett kvitto och Ångra. Det är den här produktens riktning (agenten bygger, människan regisserar), och då möter en ny användare en lugn tabell i stället för femton kolumner. Språkvarianter grupperas redan; pris och kategori är nästa steg. Mät först hur många importerade butiker som har tre eller fler kolumner av samma slag.
+2. **En ihopfälld grupp säger vad den är.** I dag blir det en smal remsa med ▸. Skriv gruppens namn lodrätt i remsan, eller visa det vid hovring, så man vet vad som ligger där utan att fälla ut.
+3. **Dra in och ut** (finns som `column-group-drag-in-out`).
+4. **Gruppen som enhet i katalogen:** "visa priserna" som ett val i stället för tre. Väntar tills någon ber om det; i dag väljer katalogen kolumner en och en och det räcker.
+**Inte värt att bygga:** grupper i grupper, summarader per grupp, och låsta grupper. Ingen har bett om dem och varje ny nivå är en ny sak att förklara.
 ---
 id: tbl-mobile-toolbar-lift
 status: todo
