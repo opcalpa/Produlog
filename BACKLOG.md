@@ -180,6 +180,51 @@ Uppdateraren körs inte när musen rör sig utan när React renderar nästa gån
 **Att tänka på vid push:** main ligger åtta commits före origin (sidan Förslag, rutan för antal) som väntar på Calles lokala prov. Den här fixen syns inte och får gå före: lägg den på en gren från `origin/main` eller fråga Calle om allt får gå samtidigt.
 - Kaisa: ingen ändring.
 ---
+id: tbl-mobile-toolbar-lift
+status: todo
+priority: P2
+tags: [table, mobile, ui, wow]
+created: 2026-11-23
+---
+## På telefon ligger sökfält och fem reglage före första produkten: behövs alla där, och hur ser tabellen ut på telefon?
+
+**Sett av Calle 2026-11-07 i prod (skärmbild, Brave på iPhone, gäst):** "Behövs alla knapparna?! Celler sv o på etc måste lyfta hela mobil UI UX". Ovanför tabellen: sökfältet, sedan Skriv i cellerna: Av · Läs in / Spara · Ordna · Täta rader · vyväxeln tabell/kort, på två rader. Ungefär en fjärdedel av skärmen går åt innan första raden syns. Kort vidarebefordrat av renofine-40 2026-11-23.
+**Bild:** `~/Library/Mobile Documents/com~apple~CloudDocs/Documents/AI iCloud/Screenshots Produlog/Behövs alla knapparna?! Celler sv o på etc måste lyfta hela mobil UI UX.png`
+**Fråga att döma (omdömesmodellen, ui-proffs + wow-grinden):** vad gör man med en produkttabell på telefonen? Troligen läser man och rättar en cell, man ordnar inte kolumner. Kandidater: korten som förval på telefon, ett enda reglage synligt och resten bakom "⋯", och skrivläget som följer av att man trycker i en cell.
+**Ny uppbyggnad av en vy:** ritas först som förslag i 390 px-ram på canvasen "Produlog – förslag" (https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM). Bygget börjar på Calles ja. Gör `tbl-mobile-arrange-menu-offscreen` och `tbl-mobile-kaisa-strip` i samma pass.
+**Klart när:** första produktraden syns på telefon utan att man scrollar förbi verktyg, och inget reglage har försvunnit från datorn.
+- Kaisa: tourTargets-registret pekar på reglagen. Flyttas något på telefon ska hennes pekare följa med.
+---
+id: tbl-mobile-arrange-menu-offscreen
+status: todo
+priority: P2
+tags: [table, mobile, bug]
+created: 2026-11-23
+---
+## Menyn Ordna hamnar utanför skärmens vänsterkant på telefon när tabellen är rullad i sidled
+
+**Sett av Calle 2026-11-07 i prod (skärmbild):** menyn öppnas, men bara radernas slut syns ("…KU:er av", "…er"), resten ligger utanför skärmen. Tabellen var rullad åt höger, så menyn verkar räkna sin plats i det rullade innehållet i stället för från knappen. Vidarebefordrat av renofine-40 2026-11-23.
+**Bild:** `…/Screenshots Produlog/Ordna meny fel utanför skärm .png` (samma mapp som ovan)
+**Var:** knappen `tblTools` i `src/components/table/TablePage.jsx:667`. Mät först (kortet är en hypotes): öppna Ordna i 390 px bredd efter sidledsrullning och läs menyns `getBoundingClientRect().left`.
+**Fix-riktning:** menyn placeras mot knappens rektangel i viewporten och hålls inom 8 px från skärmkanten.
+**Klart när:** e2e i 390 px bredd rullar tabellen i sidled, öppnar Ordna, och menyn ligger helt inom skärmen.
+- Kaisa: ingen ändring.
+---
+id: tbl-mobile-kaisa-strip
+status: todo
+priority: P3
+tags: [table, mobile, ui, kaisa]
+created: 2026-11-23
+---
+## En tom remsa över hela bredden mellan tabellen och bottenmenyn på telefon, bara för Kaisas knapp
+
+**Sett av Calle 2026-11-07 i prod (skärmbild, inringad i gult):** "Onödigt white space bar för kaisa knapp". Tabellen klipps ungefär 80 px ovanför bottenmenyn. I remsan ligger bara Kaisas runda knapp. Vidarebefordrat av renofine-40 2026-11-23.
+**Bild:** `…/Screenshots Produlog/Onödigt white space bar för kaisa knapp.png`
+**Var (hypotes, mät först):** sidan är `height: calc(100dvh - 57px)` (`TablePage.jsx:591`) medan bottenmenyn är `fixed` (`src/components/layout/Navigation.jsx:233`). Remsan kan komma av att höjden räknas mot fel sak, inte av Kaisa. Mät var tabellens rutnät slutar mot bottenmenyns överkant.
+**Fix-riktning:** tabellen går ända ner till bottenmenyn och Kaisas knapp flyter ovanpå, med egen bakgrundsskugga, som på datorn.
+**Klart när:** i 390 px bredd slutar rutnätet inom 4 px från bottenmenyns överkant, och knappen döljer ingen cell man måste nå (sista raden kan scrollas fram).
+- Kaisa: knappens plats ändras, inte hennes beteende.
+---
 id: demo-switch-from-own-shop-loses-images
 status: todo
 priority: P2
