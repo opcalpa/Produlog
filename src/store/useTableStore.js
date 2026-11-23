@@ -373,10 +373,40 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
   dissolveGroup(parentIndex) {
     const parent = get().headers[parentIndex];
     if (!parent) return;
-    const nextHeaders = get().headers.map((h) => {
+    const nextHeaders = get().headers.map((h, i) => {
+      // Gruppens eget namn och färg bor på föräldern och följer med bort.
+      if (i === parentIndex) {
+        const { groupName: _n, groupColor: _c, ...rest } = h;
+        return rest;
+      }
       if (h.groupOf !== parent.id) return h;
       const { groupOf: _drop, ...rest } = h;
       return rest;
+    });
+    set({ headers: nextHeaders });
+    persist(get);
+  },
+
+  // Kort `column-group-tab-own-name`: gruppen får ett EGET namn och en egen
+  // färg, skilda från första kolumnens. De bor på föräldern (`groupName`,
+  // `groupColor`), så kolumnen "Price SEK" kan ligga under rubriken "Prices"
+  // utan att datafältet byter namn. Tomt namn = rubriken heter som kolumnen.
+  setGroupName(parentIndex, name) {
+    const nextHeaders = get().headers.map((h, i) => {
+      if (i !== parentIndex) return h;
+      const { groupName: _drop, ...rest } = h;
+      const clean = String(name ?? '').trim();
+      return clean && clean !== h.name ? { ...rest, groupName: clean } : rest;
+    });
+    set({ headers: nextHeaders });
+    persist(get);
+  },
+
+  setGroupColor(parentIndex, color) {
+    const nextHeaders = get().headers.map((h, i) => {
+      if (i !== parentIndex) return h;
+      const { groupColor: _drop, ...rest } = h;
+      return color ? { ...rest, groupColor: color } : rest;
     });
     set({ headers: nextHeaders });
     persist(get);

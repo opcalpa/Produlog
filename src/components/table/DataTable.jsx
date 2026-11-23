@@ -11,6 +11,7 @@ import UploadAndCreateColumnModal from './UploadAndCreateColumnModal';
 import { useT } from '../../i18n/useI18n';
 import { parseNumeric, parseDate, isNumericType } from '../../utils/formatCell';
 import { buildColumnGroups } from '../../utils/langVariants';
+import ColumnGroupTab from './ColumnGroupTab';
 import { tableHealth, rowMissingImage, mainImageColumnIndex, FILTER_EMPTY, FILTER_LONG, FILTER_MISSING_IMAGE, LONG_DESCRIPTION_CHARS } from '../../lib/tableHealth';
 import TableHealthStrip from './TableHealthStrip';
 import { collectAllFolders, collectAllImagesFlat, imagesForColumn } from '../../lib/libraryImages';
@@ -418,7 +419,7 @@ export default function DataTable({
   onVisibleRowsChange,
 }) {
   const t = useT();
-  const { headers, rows, addColumn, addCategoryColumn, addCollectionColumn, addAccessoryColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn, setColumnsHidden, removeColumns, moveColumns, setRowsHidden, moveRows, setCells, groupColumns } = useTableStore();
+  const { headers, rows, addColumn, addCategoryColumn, addCollectionColumn, addAccessoryColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn, setColumnsHidden, removeColumns, moveColumns, setRowsHidden, moveRows, setCells, groupColumns, setGroupName, setGroupColor, dissolveGroup } = useTableStore();
   const folders = useImageStore((s) => s.folders);
 
   // Track which folder IDs are already added as image-library columns
@@ -1338,45 +1339,19 @@ export default function DataTable({
                   }
                   // Ihopfälld = HELA gruppen dold, även första kolumnen (kort
                   // column-group-collapse-hides-all). Den dolda körningen ritas
-                  // som en smal ‹›-markör under rubriken; klick fäller ut allt.
+                  // som en smal ‹›-markör under rubriken.
                   const collapsed = g.memberIndexes.every((mi) => headers[mi]?.hidden);
-                  // Grupp-fliken ärver basens kolumnfärg (skiva 3) — gruppen
-                  // läses som EN färgad enhet när basen är markerad.
-                  const gc = headers[g.baseIndex]?.color;
                   cells.push(
-                    <th
+                    <ColumnGroupTab
                       key={`gt-${g.baseIndex}`}
-                      colSpan={slots}
-                      onClick={() => setColumnsHidden(g.memberIndexes, !collapsed)}
-                      data-column-group={g.name}
-                      data-collapsed={collapsed ? 'true' : 'false'}
-                      title={collapsed ? t('columnGroupExpand', g.name) : t('columnGroupCollapse', g.name)}
-                      className="border-0 sticky top-0 z-20 cursor-pointer select-none group/cg"
-                      style={{ padding: '0 0 2px', background: 'var(--bg-2)' }}
-                    >
-                      <div
-                        className="pl-mono pl-caps"
-                        style={{
-                          display: 'flex', alignItems: 'center', gap: 5, justifyContent: 'center',
-                          fontSize: 8.5, letterSpacing: '0.06em',
-                          color: gc ? `color-mix(in srgb, ${gc} 60%, var(--fg))` : 'var(--fg-3)',
-                          padding: '2px 6px', margin: '0 2px',
-                          borderTop: `1px solid ${gc || 'var(--rule-2)'}`,
-                          borderLeft: `1px solid ${gc || 'var(--rule-2)'}`,
-                          borderRight: `1px solid ${gc || 'var(--rule-2)'}`,
-                          borderTopLeftRadius: 3, borderTopRightRadius: 3,
-                          background: gc ? `color-mix(in srgb, ${gc} 18%, var(--bg-3))` : 'var(--bg-3)',
-                        }}
-                      >
-                        <span style={{ fontSize: 8 }}>{collapsed ? '▸' : '▾'}</span>
-                        {!collapsed && (
-                          <>
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.name}</span>
-                            <span style={{ color: 'var(--fg-4)' }}>{g.variantIndexes.length + 1}</span>
-                          </>
-                        )}
-                      </div>
-                    </th>
+                      group={g}
+                      slots={slots}
+                      collapsed={collapsed}
+                      onToggle={() => setColumnsHidden(g.memberIndexes, !collapsed)}
+                      onRename={(name) => setGroupName(g.baseIndex, name)}
+                      onSetColor={(c) => setGroupColor(g.baseIndex, c)}
+                      onDissolve={() => dissolveGroup(g.baseIndex)}
+                    />
                   );
                   i = k;
                 }

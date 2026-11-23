@@ -195,6 +195,10 @@ created: 2026-11-23
 **PLG:** att gruppen går att döpa om måste synas på rubriken (hover-penna eller title-text). Calle visste inte att grupper fanns, alltså är upptäckten en del av kortet (plg-grinden).
 **Klart när:** e2e grupperar två kolumner, dubbelklickar på rubriken, skriver "Prices", laddar om, och rubriken heter Prices medan båda kolumnerna behåller sina namn.
 - Kaisa: registret får en plats för grupprubriken så hon kan peka dit.
+
+### Läge 2026-11-23
+Byggt och committat lokalt (namn, färg, meny, pilen fäller ihop), väntar på Calles prov på localhost:5003 innan push. Gruppnamnet och färgen bor på föräldern: groupName, groupColor.
+
 ---
 id: column-group-collapse-hides-all
 status: todo

@@ -62,7 +62,9 @@ export function buildColumnGroups(headers) {
     if (variantIndexes.length) {
       groups.push({
         baseIndex: i,
-        name: base.name,
+        // Gruppens eget namn (kort column-group-tab-own-name), annars kolumnens.
+        name: base.groupName || base.name,
+        color: base.groupColor || base.color || null,
         variantIndexes,
         memberIndexes: [i, ...variantIndexes],
         span: variantIndexes.length + 1,
@@ -79,10 +81,12 @@ export function buildColumnGroups(headers) {
 export function effectiveColumnColor(headers, header) {
   if (!header) return null;
   if (header.color) return header.color;
+  // Föräldern tonas av gruppens färg när den har en egen.
+  if (header.groupColor) return header.groupColor;
   const pid = groupParentId(header);
   if (pid) {
     const base = (headers || []).find((h) => h?.id === pid);
-    return base?.color || null;
+    return base?.groupColor || base?.color || null;
   }
   return null;
 }
