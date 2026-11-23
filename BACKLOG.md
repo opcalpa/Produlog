@@ -180,6 +180,22 @@ Uppdateraren körs inte när musen rör sig utan när React renderar nästa gån
 **Att tänka på vid push:** main ligger åtta commits före origin (sidan Förslag, rutan för antal) som väntar på Calles lokala prov. Den här fixen syns inte och får gå före: lägg den på en gren från `origin/main` eller fråga Calle om allt får gå samtidigt.
 - Kaisa: ingen ändring.
 ---
+id: column-group-tab-own-name
+status: todo
+priority: P2
+tags: [table, columns, ui, plg]
+created: 2026-11-23
+---
+## Grupprubriken ovanför kolumnerna går att döpa om och färga direkt: dubbelklick = byt namn, högerklick = meny med namn och färg
+
+**Calle 2026-11-23:** "När jag skapat en sådan parent, hur byter jag namn på den? Vill kunna dubbelklicka på den och byta namn, högerklicka och Change name och byta färg." Exempel: alla priskolumner under "Prices", Main/Sub under "Categories", alla språk under "Descriptions".
+**Läget i dag (läst i koden):** grupprubriken (`DataTable.jsx:1340`) har bara en gest: klick = fäll ihop/fäll ut. Namnet ÄR första kolumnens namn (`buildColumnGroups` i `src/utils/langVariants.js`) och färgen ÄR första kolumnens färg. För att byta namn måste man alltså byta namn på kolumnen "Price SEK" till "Prices", och då heter datafältet fel.
+**Beslut som bygget kräver (omdömesmodellen dömer före första kodraden):** gruppen får ett EGET namn och en egen färg på föräldern (`header.groupName`, `header.groupColor`, eller en egen lista över grupper), skilt från kolumnens. Det är kortets "namngiven parent utan egen datakolumn" i `column-groups`. Utan namn faller rubriken tillbaka på kolumnens namn som i dag, så befintliga grupper rör sig inte.
+**Gester (Calles önskemål):** dubbelklick på rubriken = byt namn på plats. Högerklick = meny med Byt namn · Färg (samma sex toner som kolumnmenyn) · Fäll ihop · Lös upp gruppen. Klick = fäll ihop, som i dag.
+**PLG:** att gruppen går att döpa om måste synas på rubriken (hover-penna eller title-text). Calle visste inte att grupper fanns, alltså är upptäckten en del av kortet (plg-grinden).
+**Klart när:** e2e grupperar två kolumner, dubbelklickar på rubriken, skriver "Prices", laddar om, och rubriken heter Prices medan båda kolumnerna behåller sina namn.
+- Kaisa: registret får en plats för grupprubriken så hon kan peka dit.
+---
 id: tbl-mobile-toolbar-lift
 status: todo
 priority: P2
