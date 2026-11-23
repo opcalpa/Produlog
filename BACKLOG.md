@@ -162,6 +162,25 @@ Rör: src/components/auth/ExampleCatalogs.jsx, src/components/auth/landingCopy.j
 - Kaisa: inget nytt ställe i appen, ingen registerpost.
 
 ---
+id: tbl-column-resize-crash
+status: todo
+priority: P1
+tags: [table, bug, crash]
+created: 2026-11-23
+---
+## Dra i en kolumnkant kan krascha hela tabellen: "This panel hit an error" i stället för produkterna
+
+**Sett av Calle 2026-11-23 i prod (skärmbild + konsol):** gäst med Goatlane inläst, drar ut kolumnbredder på Products. Tabellen ersätts av felrutan. Konsol: `TypeError: Cannot read properties of null (reading 'colIndex')` inne i en `useState`-uppdaterare.
+**Orsak (läst i koden, inte reproducerad i webbläsare):** `src/components/table/DataTable.jsx:460`, i `handleResizeStart`:
+`setColumnWidths((prev) => ({ ...prev, [resizingRef.current.colIndex]: newWidth }))`.
+Uppdateraren körs inte när musen rör sig utan när React renderar nästa gång. Släpper man musknappen däremellan har `onMouseUp` (rad 463) redan satt `resizingRef.current = null`, och uppdateraren läser `.colIndex` på null. Vakten på rad 457 hjälper inte, den körs före. Det är en kapplöpning: märks mest vid snabba drag och när tabellen är tung att rita om (78 rader med bilder).
+**Fix (en rad):** läs inte ref:en i uppdateraren. `colIndex` finns redan som argument i samma funktion:
+`setColumnWidths((prev) => ({ ...prev, [colIndex]: newWidth }))`.
+**Test:** enhetstest eller e2e som gör mousedown på en kolumnkant, mousemove och mouseup i samma tick och sedan väntar in renderingen: tabellen står kvar och kolumnen har ny bredd. Finns inget test för kolumnbredd i dag.
+**Klart när:** testet är grönt och tio snabba drag i demot med Goatlane inläst inte ger felrutan.
+**Att tänka på vid push:** main ligger åtta commits före origin (sidan Förslag, rutan för antal) som väntar på Calles lokala prov. Den här fixen syns inte och får gå före: lägg den på en gren från `origin/main` eller fråga Calle om allt får gå samtidigt.
+- Kaisa: ingen ändring.
+---
 id: demo-switch-from-own-shop-loses-images
 status: todo
 priority: P2
