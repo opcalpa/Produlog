@@ -93,11 +93,25 @@ function CellDraftInput({ header, compact, initial, seed, onCommit, onCancel }) 
   );
 }
 
-export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, compact, columnWidths, pinnedColumn, selectedColumns, colAbsorbed, onPreviewImage, selected, onToggleSelect, onHide, hideCount = 1, activeCell, onCellActivate, onModifierSelect, selectedCells, onCellMouseDown, onCellMouseEnter, editLock = false, cellEdit = null, onCellEditStart, onCellEditClose, onDragStartRow, onDragOverRow, onDropRow, onDragEndRow, isDragOverRow }) {
+export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, compact, columnWidths, pinnedColumn, selectedColumns, colAbsorbed, onPreviewImage, selected, onToggleSelect, onHide, hideCount = 1, activeCell, onCellActivate, onModifierSelect, selectedCells, onCellMouseDown, onCellMouseEnter, editLock = false, cellEdit = null, onCellEditStart, onCellEditClose, onDragStartRow, onDragOverRow, onDropRow, onDragEndRow, isDragOverRow, prevRowId = null, nextRowId = null }) {
   const t = useT();
   const navigate = useNavigate();
   const isDemo = useDemoMode();
   const { updateCell, removeRow, duplicateRow, toggleRowHidden } = useTableStore();
+  // Kanterna i ett markerat område: en linje där grannen inte är markerad.
+  const visibleCols = headers.map((h, i) => (h.hidden ? -1 : i)).filter((i) => i >= 0);
+  function rangeEdges(ci) {
+    const has = (rid, c) => rid != null && c != null && selectedCells?.has(`${rid}:${c}`);
+    const k = visibleCols.indexOf(ci);
+    const left = visibleCols[k - 1];
+    const right = visibleCols[k + 1];
+    const edges = [];
+    if (!has(prevRowId, ci)) edges.push('inset 0 1px 0 0 var(--accent)');
+    if (!has(nextRowId, ci)) edges.push('inset 0 -1px 0 0 var(--accent)');
+    if (!has(row.id, left)) edges.push('inset 1px 0 0 0 var(--accent)');
+    if (!has(row.id, right)) edges.push('inset -1px 0 0 0 var(--accent)');
+    return edges.join(', ') || undefined;
+  }
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const rowRef = useRef(null);
@@ -277,19 +291,24 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
         return (
           <td
             key={header.id}
-            className={`border ${compact ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm'} ${isPinned ? 'z-10' : ''}${isColSelected ? ' pl-col-sel' : ''} relative group/cell`}
+            className={`border ${compact ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm'} ${isPinned ? 'z-10' : ''}${isColSelected ? ' pl-col-sel' : ''}${isCellSelected && !isActiveCell ? ' pl-cell-sel' : ''}${isActiveCell ? ' pl-cell-active' : ''} relative group/cell`}
             style={{
               ...(hasWidth ? { maxWidth: hasWidth, width: hasWidth } : {}),
               ...(isPinned ? { position: 'sticky', left: 0, backgroundColor: 'var(--app-bg, var(--bg-2))' } : {}),
               // Kolumnfärg (column-groups skiva 3): mycket lätt ton så datat
               // läses obehindrat. Språkvarianter ärver basens färg (gruppen
               // tonas som EN enhet). Selection/active-states nedan vinner.
-              ...((() => { const c = effectiveColumnColor(headers, header); return c ? { background: `color-mix(in srgb, ${c} 10%, transparent)` } : {}; })()),
-              // Multi-cell selection tint sits under the active-cell border.
-              ...(isCellSelected && !isActiveCell ? { background: 'color-mix(in srgb, var(--accent) 16%, transparent)' } : {}),
-              ...(isActiveCell ? { boxShadow: 'inset 0 0 0 1px var(--accent)', background: 'color-mix(in srgb, var(--accent) 8%, transparent)' } : {}),
+              // 🔑 Bakgrunder sätts via KLASSER (pl-cell-sel/-active, data-tint),
+              // aldrig inline: `.pl-data-grid tbody td { background … !important }`
+              // målade över all inline-bakgrund, så markeringen och kolumnfärgen
+              // syntes aldrig medan Delete tömde det osynliga området (ux-rond
+              // 2026-11-23, kort tbl-cell-range-visible).
+              ...((() => { const c = effectiveColumnColor(headers, header); return c ? { '--col-tint': c } : {}; })()),
+              // Ytterkanten runt ett område med flera celler, som i Sheets.
+              ...(isCellSelected && !isActiveCell && selectedCells.size > 1 ? { boxShadow: rangeEdges(ci) } : {}),
               ...(!editing ? { userSelect: 'none' } : {}),
             }}
+            data-tint={effectiveColumnColor(headers, header) ? '' : undefined}
             onClick={() => onCellActivate?.(ci)}
             // Skip the selection mousedown when clicking into an open editor —
             // its preventDefault would block caret placement in the input.

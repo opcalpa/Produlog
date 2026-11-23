@@ -822,6 +822,8 @@ export default function DataTable({
     [filteredAndSortedRows]
   );
   const cellKey = (rowId, ci) => `${rowId}:${ci}`;
+  // Grannraderna i synlig ordning, så en cell vet om området fortsätter över/under den.
+  const rowNeighbors = useMemo(() => new Map(rowOrderIds.map((id, i) => [id, [rowOrderIds[i - 1] ?? null, rowOrderIds[i + 1] ?? null]])), [rowOrderIds]);
 
   function rectBetween(a, f) {
     return rectSet(rowOrderIds, selectableColIndexes, a, f);
@@ -1695,6 +1697,8 @@ export default function DataTable({
               <TableRow key={seg.row.id} row={seg.row} headers={headers} skuColumnIndex={skuColumnIndex} duplicateSkus={duplicateSkus} compact={compact} columnWidths={columnWidths} pinnedColumn={pinnedColumn} selectedColumns={selectedColumns} colAbsorbed={colAbsorbed} onPreviewImage={setPreviewImage} selected={selectedRows.has(seg.row.id)} onToggleSelect={() => toggleSelectRow(seg.row.id)} activeCell={activeCell} onCellActivate={setActiveCell ? (ci) => setActiveCell({ rowId: seg.row.id, colIndex: ci }) : undefined}
                 onModifierSelect={(e) => handleRowSelect(e, seg.row.id)}
                 selectedCells={selectedCells}
+                prevRowId={rowNeighbors.get(seg.row.id)?.[0] ?? null}
+                nextRowId={rowNeighbors.get(seg.row.id)?.[1] ?? null}
                 onCellMouseDown={handleCellMouseDown}
                 onCellMouseEnter={handleCellMouseEnter}
                 editLock={editLock}

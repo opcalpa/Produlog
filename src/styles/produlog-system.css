@@ -428,6 +428,16 @@
 .pl-data-grid tbody td.pl-col-sel { background: color-mix(in srgb, var(--accent) 22%, var(--bg)) !important; }
 /* Row∩column intersection reads a step stronger. */
 .pl-data-grid tbody tr.pl-row-sel td.pl-col-sel { background: color-mix(in srgb, var(--accent) 38%, var(--bg)) !important; }
+/* Kolumnfärg och cellmarkering (kort tbl-cell-range-visible, 2026-11-23).
+   Klasser, inte inline-stil: regeln `tbody td { background … !important }`
+   ovan vinner annars över allt som sätts på cellen. Ordning = styrka:
+   färgton < hover < markerat område < aktiv cell. `tr` i väljaren gör dem
+   minst lika starka som hover-regeln. Blanda mot --bg (ogenomskinligt), så
+   den låsta kolumnen täcker det som rullar under den. */
+.pl-data-grid tbody td[data-tint] { background: color-mix(in srgb, var(--col-tint) 12%, var(--bg)) !important; }
+.pl-data-grid tbody tr:hover td[data-tint] { background: color-mix(in srgb, var(--col-tint) 16%, var(--bg)) !important; }
+.pl-data-grid tbody tr td.pl-cell-sel { background: color-mix(in srgb, var(--accent) 18%, var(--bg)) !important; }
+.pl-data-grid tbody tr td.pl-cell-active { background: color-mix(in srgb, var(--accent) 8%, var(--bg)) !important; box-shadow: inset 0 0 0 2px var(--accent); }
 .pl-data-grid tbody tr.pl-row-sel td:first-child { box-shadow: inset 3px 0 0 0 var(--accent); }
 .pl-data-grid tbody td:focus-within { box-shadow: inset 0 0 0 1px var(--accent); }
 
