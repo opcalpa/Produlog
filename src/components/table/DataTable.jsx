@@ -432,7 +432,8 @@ export default function DataTable({
   const [openFlyout, setOpenFlyout] = useState(null); // 'number' | 'category' | 'image' | null
   const customRoles = useImageStore((s) => s.customRoles);
   const skuColIndex = useMemo(() => headers.findIndex((h) => /^(sku|artikelnr)$/i.test(h.name)), [headers]);
-  const [editingTitle, setEditingTitle] = useState(false);
+  // Kolumnen vars namn skrivs om just nu (en i taget), eller null.
+  const [editingCol, setEditingCol] = useState(null);
   const addMenuRef = useRef(null);
   const [previewImage, setPreviewImage] = useState(null);
   // Selection is lifted to TablePage (chunk 5.3) so the right Inspector +
@@ -467,6 +468,27 @@ export default function DataTable({
     }
     document.addEventListener('mousemove', onMouseMove);
     document.addEventListener('mouseup', onMouseUp);
+  }
+
+  // Dubbelklick på kolumnkanten: bredden passas till det bredaste innehållet,
+  // som i Sheets. Mäts med cellernas och rubrikens egna typsnitt.
+  function autoFitColumn(ci) {
+    const table = document.querySelector('.pl-data-grid table');
+    const td = table?.querySelector('tbody td:not([colspan])');
+    const th = table?.querySelector('tr[data-tour="column-header"] th:nth-child(2)'); // bara för typsnittet
+    if (!td || !th) return;
+    const ctx = document.createElement('canvas').getContext('2d');
+    const width = (font, text) => { ctx.font = font; return ctx.measureText(text).width; };
+    const tdStyle = getComputedStyle(td);
+    const thStyle = getComputedStyle(th);
+    const cellFont = `${tdStyle.fontWeight} ${tdStyle.fontSize} ${tdStyle.fontFamily}`;
+    const headFont = `${thStyle.fontWeight} ${thStyle.fontSize} ${thStyle.fontFamily}`;
+    let w = width(headFont, String(headers[ci]?.name || '').toUpperCase()) * 1.1 + 56; // glyf + ⋯ + luft
+    for (const r of rows) {
+      const v = r.cells?.[ci];
+      if (v != null && v !== '') w = Math.max(w, width(cellFont, String(v)) + 28);
+    }
+    setColumnWidths((prev) => ({ ...prev, [ci]: Math.round(Math.min(Math.max(w, 60), 480)) }));
   }
 
   // Close add menu on outside click
@@ -1400,7 +1422,7 @@ export default function DataTable({
                   key={header.id}
                   header={header}
                   colIndex={i}
-                  editingTitle={editingTitle}
+                  editingTitle={editingCol === i}
                   compact={compact}
                   width={columnWidths[i]}
                   sortDirection={sortConfig.colIndex === i ? sortConfig.direction : null}
@@ -1420,7 +1442,9 @@ export default function DataTable({
                   onDrop={() => handleDrop(i)}
                   onDragEnd={handleDragEnd}
                   pinStyle={isPinned ? { position: 'sticky', left: 0, zIndex: 30, backgroundColor: 'var(--app-header-bg, var(--bg-2))' } : undefined}
-                  onDoubleClick={() => setEditingTitle(!editingTitle)}
+                  onDoubleClick={() => setEditingCol(i)}
+                  onEditDone={() => setEditingCol((c) => (c === i ? null : c))}
+                  onAutoFit={() => autoFitColumn(i)}
                   onFileDrop={(ci, files) => setUploadModalFiles(files)}
                   canGroupSelection={selectedColumns.has(i) && selectedColumns.size >= 2 ? selectedColumns.size - 1 : 0}
                   onGroupSelected={() => { groupColumns(i, [...selectedColumns].filter((c) => c !== i)); clearColSelection(); }}
@@ -1480,7 +1504,7 @@ export default function DataTable({
                         glyph="T"
                         label={t('columnTypeText')}
                         onHover={() => setOpenFlyout(null)}
-                        onClick={() => { addColumn(); setShowAddMenu(false); }}
+                        onClick={() => { const n = headers.length; addColumn(); setShowAddMenu(false); setEditingCol(n); }}
                       />
 
                       {/* Number ▸ Siffra / Belopp */}
@@ -1491,14 +1515,14 @@ export default function DataTable({
                         onHover={() => setOpenFlyout('number')}
                       >
                         <button
-                          onClick={() => { addColumnOfType('number'); setShowAddMenu(false); }}
+                          onClick={() => { const n = headers.length; addColumnOfType('number'); setShowAddMenu(false); setEditingCol(n); }}
                           className="w-full text-left px-3 py-2 hover:bg-gray-50"
                         >
                           <div className="text-sm text-gray-700">{t('numberPlain')}</div>
                           <div className="text-[10px] text-gray-400">{t('numberPlainHint')}</div>
                         </button>
                         <button
-                          onClick={() => { addColumnOfType('price', { currency: 'kr' }); setShowAddMenu(false); }}
+                          onClick={() => { const n = headers.length; addColumnOfType('price', { currency: 'kr' }); setShowAddMenu(false); setEditingCol(n); }}
                           className="w-full text-left px-3 py-2 hover:bg-gray-50"
                         >
                           <div className="text-sm text-gray-700">{t('numberAmount')}</div>
@@ -1604,7 +1628,7 @@ export default function DataTable({
                         glyph="◔"
                         label={t('columnTypeDate')}
                         onHover={() => setOpenFlyout(null)}
-                        onClick={() => { addColumnOfType('date'); setShowAddMenu(false); }}
+                        onClick={() => { const n = headers.length; addColumnOfType('date'); setShowAddMenu(false); setEditingCol(n); }}
                       />
                     </div>
                   )}

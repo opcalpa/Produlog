@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import useTableStore from '../../store/useTableStore';
 import { useT } from '../../i18n/useI18n';
 import ColumnHeaderMenu from './ColumnHeaderMenu';
@@ -49,6 +49,8 @@ export default function TableHeader({
   onDragEnd,
   pinStyle,
   onDoubleClick,
+  onEditDone,
+  onAutoFit,
   onFileDrop,
   // column-groups skiva 4
   canGroupSelection = 0,
@@ -97,12 +99,24 @@ export default function TableHeader({
   const isCatCol = isCategoryRole(header.role);
   const displayName = header.name || (isCatCol ? categoryColumnName(levelOfRole(header.role)) : '');
 
+  // Namnbyte på plats (kort tbl-header-rename-in-place, ux-rond 2026-11-23):
+  // EN kolumn i taget, markören i fältet, Enter sparar, Esc ångrar, klick
+  // utanför sparar. Förr växlade dubbelklick ALLA rubriker till ett läge med
+  // typlista och en röd "-" bredvid kanten, utan utgång, och "Byt namn" i
+  // menyn satte aldrig markören i fältet: texten hamnade i aktiv cell.
+  const cancelRef = useRef(false);
+  const clickTimer = useRef(null);
+  useEffect(() => () => clearTimeout(clickTimer.current), []);
+  useEffect(() => {
+    if (editingTitle) { setName(header.name); cancelRef.current = false; }
+  }, [editingTitle]); // eslint-disable-line react-hooks/exhaustive-deps
   function handleBlur() {
-    if (name.trim() && name !== header.name) {
+    if (!cancelRef.current && name.trim() && name.trim() !== header.name) {
       updateHeader(colIndex, name.trim());
     } else {
       setName(header.name);
     }
+    onEditDone?.();
   }
 
   const arrow =
@@ -138,7 +152,14 @@ export default function TableHeader({
         onDrop?.();
       }}
       onDragEnd={onDragEnd}
-      onDoubleClick={onDoubleClick}
+      onDoubleClick={(e) => {
+        // Dubbelklick på KANTEN passar bredden till innehållet (Sheets);
+        // på namnet byter det namn. Menyknappen och fältet själv gör inget.
+        if (e.target.closest('.pl-resize-handle')) { onAutoFit?.(); return; }
+        if (editingTitle || e.target.closest('[data-col-menu-btn]')) return;
+        clearTimeout(clickTimer.current);
+        onDoubleClick?.();
+      }}
       onContextMenu={(e) => {
         e.preventDefault();
         setMenuPosition({ x: e.clientX, y: e.clientY });
@@ -162,15 +183,35 @@ export default function TableHeader({
         {editingTitle ? (
           <input
             type="text"
+            autoFocus
+            data-col-name-input
             value={name}
             onChange={(e) => setName(e.target.value)}
+            onFocus={(e) => e.target.select()}
             onBlur={handleBlur}
-            onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              // Tangenterna stannar i fältet: tabellens Delete/pilar/skriv-i-cell
+              // får aldrig se dem medan namnet skrivs.
+              e.stopPropagation();
+              if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+              if (e.key === 'Escape') { e.preventDefault(); cancelRef.current = true; e.target.blur(); }
+            }}
             className="pl-mono px-1 py-0.5 text-sm w-full min-w-[60px]"
+            style={{ background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--accent)', textTransform: 'none' }}
           />
         ) : (
           <button
-            onClick={(e) => onSort?.(e)}
+            onClick={(e) => {
+              // 🔑 Markeringen väntar 250 ms så att ett dubbelklick (namnbyte)
+              // hinner före: markeringsraden ovanför tabellen knuffar annars ner
+              // rubriken mellan klicken och andra klicket missar (mätt i e2e).
+              // Tas bort när `tbl-select-no-layout-shift` gjort raden svävande.
+              clearTimeout(clickTimer.current);
+              if (e.detail > 1) return;
+              const ev = { shiftKey: e.shiftKey, metaKey: e.metaKey, ctrlKey: e.ctrlKey, preventDefault() {}, stopPropagation() {} };
+              clickTimer.current = setTimeout(() => onSort?.(ev), 250);
+            }}
             className="pl-mono cursor-pointer select-none truncate flex-1 text-left"
             title={t('clickToSelectCol')}
             style={{ color: 'inherit' }}
@@ -181,27 +222,8 @@ export default function TableHeader({
             )}
           </button>
         )}
-        {editingTitle ? (
-          <>
-            <select
-              value={header.type}
-              onChange={(e) => updateHeaderType(colIndex, e.target.value)}
-              className="text-xs px-1 py-0.5"
-              style={{ background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}
-            >
-              <option value="text">Text</option>
-              <option value="image">Image</option>
-            </select>
-            <button
-              onClick={() => setConfirmDelete(true)}
-              className="text-xs font-bold ml-1"
-              style={{ color: 'var(--warn)' }}
-              title={t('removeColumn')}
-            >
-              -
-            </button>
-          </>
-        ) : (
+        {/* Typ och Ta bort bor i kolumnmenyn (högerklick eller ⋯). */}
+        {editingTitle ? null : (
           <div className="flex items-center gap-1 flex-shrink-0">
             {/* State indicators — show active filter / lock without opening the
                 menu. Non-interactive; the ⋯ button below owns the actions. */}
@@ -226,6 +248,7 @@ export default function TableHeader({
               className={`p-0.5 rounded transition-opacity ${menuPosition ? '' : 'opacity-0 group-hover:opacity-100'}`}
               style={{ color: 'var(--fg-3)' }}
               title={t('columnOptions')}
+              data-col-menu-btn
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                 <circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" />
