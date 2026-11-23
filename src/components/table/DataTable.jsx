@@ -673,6 +673,16 @@ export default function DataTable({
     return segs;
   }, [filteredAndSortedRows]);
 
+  // column-groups: a base column + its variant columns (today: language
+  // variants, inserted right after their base so the group is contiguous).
+  // groupByIndex lets the header tab layer span a group in one cell.
+  const { columnGroups, groupByIndex } = useMemo(() => {
+    const groups = buildColumnGroups(headers);
+    const byIndex = new Map();
+    for (const g of groups) for (const i of g.memberIndexes) byIndex.set(i, g);
+    return { columnGroups: groups, groupByIndex: byIndex };
+  }, [headers]);
+
   // For columns: the run's marker lives at its first index; every later index
   // in the run is "absorbed" (rendered as nothing by EVERY row type so column
   // alignment never drifts). colRunOf maps a run-start index → its full run.
@@ -683,22 +693,16 @@ export default function DataTable({
       if (!headers[i].hidden) continue;
       const run = [i];
       let j = i + 1;
-      while (j < headers.length && headers[j].hidden) { run.push(j); absorbed.add(j); j++; }
+      // En dold körning bryts vid en gruppgräns, så en ihopfälld grupp blir
+      // EN egen markör under sin egen grupprubrik och aldrig smälter ihop med
+      // en dold kolumn bredvid (då tappade rubriken sin plats, colSpan 0).
+      const g = groupByIndex.get(i);
+      while (j < headers.length && headers[j].hidden && groupByIndex.get(j) === g) { run.push(j); absorbed.add(j); j++; }
       runOf.set(i, run);
       i = j - 1;
     }
     return { colAbsorbed: absorbed, colRunOf: runOf };
-  }, [headers]);
-
-  // column-groups: a base column + its variant columns (today: language
-  // variants, inserted right after their base so the group is contiguous).
-  // groupByIndex lets the header tab layer span a group in one cell.
-  const { columnGroups, groupByIndex } = useMemo(() => {
-    const groups = buildColumnGroups(headers);
-    const byIndex = new Map();
-    for (const g of groups) for (const i of g.memberIndexes) byIndex.set(i, g);
-    return { columnGroups: groups, groupByIndex: byIndex };
-  }, [headers]);
+  }, [headers, groupByIndex]);
 
   function handleDragStart(colIndex) {
     dragFromIndex.current = colIndex;
@@ -1332,7 +1336,10 @@ export default function DataTable({
                     if (!colAbsorbed.has(k)) slots += 1;
                     k += 1;
                   }
-                  const collapsed = g.variantIndexes.every((vi) => headers[vi]?.hidden);
+                  // Ihopfälld = HELA gruppen dold, även första kolumnen (kort
+                  // column-group-collapse-hides-all). Den dolda körningen ritas
+                  // som en smal ‹›-markör under rubriken; klick fäller ut allt.
+                  const collapsed = g.memberIndexes.every((mi) => headers[mi]?.hidden);
                   // Grupp-fliken ärver basens kolumnfärg (skiva 3) — gruppen
                   // läses som EN färgad enhet när basen är markerad.
                   const gc = headers[g.baseIndex]?.color;
@@ -1340,7 +1347,9 @@ export default function DataTable({
                     <th
                       key={`gt-${g.baseIndex}`}
                       colSpan={slots}
-                      onClick={() => setColumnsHidden(g.variantIndexes, !collapsed)}
+                      onClick={() => setColumnsHidden(g.memberIndexes, !collapsed)}
+                      data-column-group={g.name}
+                      data-collapsed={collapsed ? 'true' : 'false'}
                       title={collapsed ? t('columnGroupExpand', g.name) : t('columnGroupCollapse', g.name)}
                       className="border-0 sticky top-0 z-20 cursor-pointer select-none group/cg"
                       style={{ padding: '0 0 2px', background: 'var(--bg-2)' }}
@@ -1360,8 +1369,12 @@ export default function DataTable({
                         }}
                       >
                         <span style={{ fontSize: 8 }}>{collapsed ? '▸' : '▾'}</span>
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.name}</span>
-                        <span style={{ color: 'var(--fg-4)' }}>{g.variantIndexes.length + 1}</span>
+                        {!collapsed && (
+                          <>
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.name}</span>
+                            <span style={{ color: 'var(--fg-4)' }}>{g.variantIndexes.length + 1}</span>
+                          </>
+                        )}
                       </div>
                     </th>
                   );

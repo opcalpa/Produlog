@@ -210,6 +210,10 @@ created: 2026-11-23
 **Att bestämma vid bygget:** gäller det även språkgrupper (där originalet i dag står kvar)? Förslag: ja, samma beteende överallt, en mekanism per betydelse (ui-proffs).
 **Klart när:** e2e grupperar tre kolumner, klickar på rubriken, och ingen av dem syns medan remsan syns. Klick på remsan ger alla tre tillbaka i samma ordning.
 - Kaisa: ingen ändring.
+
+### Läge 2026-11-23
+Byggt och committat lokalt, väntar på Calles prov på localhost:5003 innan push.
+
 ---
 id: column-group-drag-in-out
 status: todo
