@@ -163,7 +163,7 @@ Rör: src/components/auth/ExampleCatalogs.jsx, src/components/auth/landingCopy.j
 
 ---
 id: tbl-column-resize-crash
-status: todo
+status: done
 priority: P1
 tags: [table, bug, crash]
 created: 2026-11-23

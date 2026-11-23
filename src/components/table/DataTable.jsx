@@ -457,7 +457,7 @@ export default function DataTable({
       if (!resizingRef.current) return;
       const diff = ev.clientX - resizingRef.current.startX;
       const newWidth = Math.max(50, resizingRef.current.startWidth + diff);
-      setColumnWidths((prev) => ({ ...prev, [resizingRef.current.colIndex]: newWidth }));
+      setColumnWidths((prev) => ({ ...prev, [colIndex]: newWidth }));
     }
     function onMouseUp() {
       resizingRef.current = null;
