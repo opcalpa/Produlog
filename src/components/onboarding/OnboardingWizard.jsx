@@ -747,11 +747,13 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
     const host = hostOf(cap);
     const fallbackName = (host.split('.')[0] || '').replace(/^./, (c) => c.toUpperCase());
     setReserve({ url: cap, host, name: fallbackName, ready: false });
+    setLogoRead('loading');
     (floorDesign ? Promise.resolve(floorDesign) : captureSiteDesign(cap, { skipVlm: true })).then((design) => {
       if (!design?.spec) { setReserve((r) => (r && r.url === cap ? { ...r, ready: true } : r)); return; }
       setSiteIdentity({ logo: design.spec.logo || '', spec: design.spec, url: cap });
       const name = design.listing?.siteName || fallbackName;
       setReserve((r) => (r && r.url === cap ? { ...r, name, ready: true, logo: !!design.spec.logo } : r));
+      setLogoRead(design.spec.logo ? 'found' : 'none');
     }).catch(() => setReserve((r) => (r && r.url === cap ? { ...r, ready: true } : r)));
   }, []);
 
@@ -1103,9 +1105,10 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
             {feedMeta ? (
               <div style={{ textAlign: 'center' }}>
                 <div className="pl-mono" style={{ fontSize: 16, marginBottom: 6, color: 'var(--accent)' }}>✓</div>
-                <div style={{ fontSize: 13 }}><span className="pl-acid">{feedMeta.label}</span></div>
+                <div style={{ fontSize: 13 }}><span className="pl-acid">{reserveActive ? (reserveActive.name || reserveActive.host) : feedMeta.label}</span></div>
                 {/* Egen sträng, inte obCsvSuccess: den slutar på "klicka för
                     att välja en annan FIL", och en feed är ingen fil. */}
+                {!reserveActive && (
                 <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>
                   {feedMeta.listing
                     ? (feedMeta.listing.chapter
@@ -1115,6 +1118,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                       ? t('obStoreSuccessPartial', feedMeta.rows, feedMeta.total)
                       : t('obFeedSuccess', feedMeta.rows, feedMeta.cols)}
                 </div>
+                )}
                 {/* 🔑 INGEN kalkylarksknapp här (Calle 2026-11-03: "vilseledande
                     när fokus ska vara Generera"). WOW-grinden: EN promotad
                     handling före första resultatet. Kvittot säger ärligt att

@@ -25,7 +25,10 @@ test('en butik som inte går att läsa ger en exempelkatalog i hennes stil, mär
   await expect(cta).toBeEnabled({ timeout: 30_000 });
   await expect(page.locator('[data-import-reserve]')).toContainText(/logga och dina färger|logo and your colours/);
   await cta.click();
-  await expect(page.locator('[data-reserve-receipt]')).toContainText(/Reservbutiken/, { timeout: 20_000 });
+  await expect(page.locator('[data-reserve-receipt]')).toContainText(/Exempelprodukter i din stil|Sample products in your style/, { timeout: 20_000 });
+  // Rubriken är butikens namn, inte vår exempelfil, och ingen rad påstår att produkterna kom ur hennes feed.
+  await expect(page.getByText('Reservbutiken', { exact: true })).toBeVisible();
+  await expect(page.getByText(/sample-feed\.xml|straight from your feed|direkt från din feed/i)).toHaveCount(0);
   await page.getByRole('button', { name: /Generera min katalog|Generate my catalog/i }).first().click();
   await page.waitForURL(/\/catalog/, { timeout: 30_000 });
   await expect(page.getByText(/Exempel i din stil|Sample in your style/i).first()).toBeVisible({ timeout: 20_000 });
