@@ -299,12 +299,12 @@ created: 2026-11-26
 - **Plan B:** under 5 → LinkedIn läggs ned som kanal, tillbaka till direkta utskick med mottagarens egen katalog. Inlägget ersätter aldrig de fem oskickade utkasten.
 
 ### Läge 2026-11-26 (produlog-9d)
-Byggt LOKALT (5f900a7 verktyg, 023f765 rättningar), väntar Calles prov före push:
+LIVE 2f245c6 (Calles ok 26 nov; 245 e2e gröna, ci/edge-guards/conductor/Pages gröna, verifierat mot getprodulog.com med import-preview: kort i dator och mobil). Byggt:
 1. Butiksimporten landar i kort (var tabell för Tokyo-sajter; förinställningen skrev över planen). Tunna kapitel försvinner av sig själva för kort. Löser även SKU-med-webbadress och dubbla bildkolumner, som bara fanns i tabellen.
 2. Ett fel lämnar ingen Generera-knapp kvar.
 3. Mobilkontroll gjord med `tools/import-preview.mjs` (390 px, sidväljaren): fungerar, och korten är läsbara där tabellen inte var det.
 Rättas INTE (butikens egen data): kampanjbilder och "Kampanj!"-namn (Johan & Nyström), upprepade namn för färgvarianter (Our Legacy).
-Kvar efter push: Calle provar tre butiker han känner, en i telefonen. Inläggstexten skrivs på omdömesmodellen.
+KVAR: Calle provar tre butiker han känner, en i telefonen. Inläggstexten skrivs på omdömesmodellen.
 
 ---
 id: tbl-selected-to-catalog
