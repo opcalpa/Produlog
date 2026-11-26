@@ -283,6 +283,30 @@ Byggt och pushat: (a) fasta bredder per kolumn-ID, (c) handlingarna i verktygsra
 - **Kortet bygger bara det som ersätter något som finns:** Sätt värde (ersätter FYLL-raden), Dölj, Ta bort, Gruppera. Inget nytt.
 - **Parkerat tills ett samtal ber om det:** custom-skiss av de markerade (studion per klubb), be Kaisa skriva/översätta för de markerade.
 ---
+id: traction-linkedin-store-import
+status: doing
+priority: P1
+tags: [traction, growth, ingest, linkedin]
+created: 2026-11-26
+---
+## LinkedIn-inlägg som bjuder in Shopify-butiker att klistra in sin adress
+
+**Dom 2026-11-26 (omdömesmodellen, efter mätning):** ja, efter en dag rättningar och en mobilkontroll, riktat till Shopify. Flaskhalsen är räckvidd (2–22 besökare/vecka), importen kraschar inte och ljuger inte (14/18 butiker, under 15 s, ärligt fel med nästa steg), omslaget håller. Det som fällde: sidan EFTER omslaget var en prislista i två av tre fall, oläslig i mobilen. Mätningen: `~/PA/Documents/Projekt/Produlog/Tester/matning-url-import-2026-11-26/matning.md`.
+- **Action:** rättningarna nedan, sedan ett inlägg ("Har du en Shopify-butik? Klistra in adressen") som visar resultatet först, aldrig en riktig butik utan ägarens ja.
+- **Goal:** butiksägare utanför Calles mejlade lista provar med sin egen butik och ser en katalog de vill visa upp.
+- **Evidence:** uppmätt 26 nov; att sida två avgör intrycket är en bedömning.
+- **Measure:** PostHog veckan efter inlägget: minst 5 importer från okända personer, minst 1 som sparar eller delar.
+- **Plan B:** under 5 → LinkedIn läggs ned som kanal, tillbaka till direkta utskick med mottagarens egen katalog. Inlägget ersätter aldrig de fem oskickade utkasten.
+
+### Läge 2026-11-26 (produlog-9d)
+Byggt LOKALT (5f900a7 verktyg, 023f765 rättningar), väntar Calles prov före push:
+1. Butiksimporten landar i kort (var tabell för Tokyo-sajter; förinställningen skrev över planen). Tunna kapitel försvinner av sig själva för kort. Löser även SKU-med-webbadress och dubbla bildkolumner, som bara fanns i tabellen.
+2. Ett fel lämnar ingen Generera-knapp kvar.
+3. Mobilkontroll gjord med `tools/import-preview.mjs` (390 px, sidväljaren): fungerar, och korten är läsbara där tabellen inte var det.
+Rättas INTE (butikens egen data): kampanjbilder och "Kampanj!"-namn (Johan & Nyström), upprepade namn för färgvarianter (Our Legacy).
+Kvar efter push: Calle provar tre butiker han känner, en i telefonen. Inläggstexten skrivs på omdömesmodellen.
+
+---
 id: tbl-selected-to-catalog
 status: todo
 priority: P2
