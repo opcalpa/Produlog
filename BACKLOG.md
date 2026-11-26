@@ -308,9 +308,13 @@ KVAR: Calle provar tre butiker han känner, en i telefonen. Inläggstexten skriv
 
 ### Läge 2026-11-26 em (produlog-9d): varför butiker misslyckas + reserven
 **Mätt, 30 butiker** (probe + golvet i prod + lokalt, detaljer i matning.md §6): Shopify och WooCommerce 11/11 fulla. Utan dörr (ritas i webbläsaren): golvet räddar 7 av 8 med 7–12 produkter. Orsaker till det som återstår: landsväljare (Djerf, nu fixad via hreflang-landsadress), betyg lästa som namn (Granit, fixad), molnwebbläsaren blockeras (Svenskt Tenn: går lokalt, inte i prod, vi kringgår inte botskydd), sajten svarar inte (Hasbeens), varuhus med meny i flera led (Bodystore), parkerad/felskriven domän (idawarg.com, estelleandthild.com: mina fel i urvalet).
-**Byggt LOKALT, väntar Calles prov:** fd2a164 golvet (betyg, landsväljare), 57c5b40 verktyget, cf4fc93 betyget + reserven (färre än 4 produkter med bild = för tunt; vid fel/tunt: hennes logga/färger/namn på exempelkatalogen, märkt "Exempel i din stil"; mätning store-import outcome).
-**OBS:** golvets två rättningar (capture-site) syns först efter deploy; lokalt proxas /api till prod. Verifierade med tools/listing-probe.mjs.
-**Inte gjort:** omslaget i reserven är typografiskt när mallen väljer `type-led` (samma som en vanlig import utan miljöbilder), inte ett reservfel.
+**LIVE ddbb661 (26 nov em, 247 e2e gröna, ci/edge-guards/Pages gröna):**
+- Golvet: Djerf Avenue läses via /sv-se/ (11 egna produkter med pris och bilder, verifierat på getprodulog.com), Granit får riktiga namn.
+- Betyget: färre än 4 produkter med bild = ärligt besked + kalkylarket, ingen Generera mot en trasig katalog.
+- Färgerna: sajtens palett vinner över förinställningens (L:a Bruket var rosaröd, J&N:s gröna var Tokyo-röd).
+- Mätning: PostHog `onboarding_step` step=store-import, outcome full / floor / thin / failed.
+- **Reservkatalogen (exempelprodukter under hennes logga) provades och FÄLLDES** (Calle + omdömesmodellen): inte on brand, sämre än en ärlig felrad. Den riktiga reserven är `ingest-brand-book-floor` och byggs bara om PostHog visar att fler än var tionde import misslyckas efter inlägget.
+- Kvar utan väg runt (3/30): botskydd mot molnwebbläsaren (Svenskt Tenn), sajt som inte svarar (Hasbeens), varuhus (Bodystore).
 
 ---
 id: tbl-selected-to-catalog
