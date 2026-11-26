@@ -66,8 +66,14 @@ async function shoot(browser, site, payload, { width, height, tag }) {
   await page.waitForFunction(() => !/HÄMTAR…|FETCHING…/i.test(document.body.innerText), null, { timeout: 60_000 });
   // Loggan och färgerna läses efter produkterna; ge dem en chans som en besökare.
   await page.waitForFunction(() => !/Läser av din logga|Reading your logo/i.test(document.body.innerText), null, { timeout: 45_000 }).catch(() => {});
+  // Ett felsvar från butiksdörren är inte slutet: golvet (en riktig webbläsare
+  // via /api/capture-site) provar då själv. Utfallet är det besökaren ser.
+  await page.waitForFunction(
+    () => /GENERERA MIN KATALOG|GENERATE MY CATALOG/i.test(document.body.innerText) || /Inget fel på länken|Nothing wrong with your link|kunde inte|couldn't/i.test(document.body.innerText),
+    null, { timeout: 90_000 },
+  ).catch(() => {});
   const receipt = (await page.locator('body').innerText()).match(/(?:\d+ av \d+|\d+ of \d+)[\s\S]{0,300}?(?=GENERERA|GENERATE)/i)?.[0] || '';
-  const failed = payload.status !== 200;
+  const failed = !(await gen.first().isVisible().catch(() => false));
   await page.screenshot({ path: join(OUT, `${host(site)}-${tag}-0-kvitto.png`), fullPage: false });
   if (failed) { await ctx.close(); return { receipt, failed }; }
   await gen.click();
@@ -110,7 +116,7 @@ for (const site of sites) {
     try {
       const r = await shoot(browser, site, payload, v);
       summary.push({ site, view: v.tag, products: payload.body.count ?? 0, ...r });
-      console.error(`${site.padEnd(22)} ${v.tag.padEnd(6)} ${payload.body.count ?? 0} produkter ${r.failed ? 'FEL ' + payload.body.reason : 'ok'}`);
+      console.error(`${site.padEnd(22)} ${v.tag.padEnd(6)} dörren: ${payload.body.count ?? 0} produkter${payload.status !== 200 ? ' (' + payload.body.reason + ')' : ''} · besökaren: ${r.failed ? 'FELRAD' : 'katalog'} · ${(r.receipt || '').replace(/\s+/g, ' ').slice(0, 90)}`);
     } catch (e) {
       summary.push({ site, view: v.tag, error: String(e.message).slice(0, 160) });
       console.error(`${site.padEnd(22)} ${v.tag.padEnd(6)} FEL I FLÖDET: ${String(e.message).slice(0, 120)}`);
