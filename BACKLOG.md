@@ -279,6 +279,10 @@ created: 2026-11-23
 **Klart när:** e2e klickar en cell, Shift-klickar två rader ned och två kolumner bort, och de nio cellernas uträknade bakgrund skiljer sig från en omarkerad cells. En färgad kolumns celler har en annan bakgrund än en ofärgad. Båda i ljust och mörkt tema.
 **End user:** hon ser vad Delete och Cmd+D kommer att ta innan hon trycker. En färgad grupp syns hela vägen ned genom tabellen, inte bara i rubriken.
 - Kaisa: ingen ändring.
+
+### Läge 2026-11-23
+Byggt lokalt (commit ovan), väntar på Calles prov på localhost:5003 före push.
+
 ---
 id: tbl-header-rename-in-place
 status: todo
@@ -294,6 +298,10 @@ created: 2026-11-23
 **Klart när:** e2e: dubbelklick på "Fabric" ger ETT fält med fokus, "Material" + Enter byter namnet och inget annat huvud har ett fält. Esc i fältet ångrar. Dubbelklick på kanten ändrar kolumnens bredd och öppnar inget fält. "Byt namn" i menyn + skriv + Enter ändrar rubriken och ingen cell.
 **End user:** hon byter namn på en kolumn som hon byter namn på en fil. Hon kan inte råka ta bort en kolumn när hon drar i en kant.
 - Kaisa: ingen ändring.
+
+### Läge 2026-11-23
+Byggt lokalt, väntar på Calles prov på localhost:5003 före push. 250 ms-fördröjningen på rubrikklick tas bort med tbl-select-no-layout-shift.
+
 ---
 id: tbl-cell-menu-like-sheets
 status: todo
