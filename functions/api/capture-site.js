@@ -742,6 +742,9 @@ const MAX_NAV_TRIES = 2;
 export const TILE_PROBE = `(() => {
   const PRICE = /^(?:fr(?:ån|om)?\\.?\\s*)?(?:[A-Z]{0,2}[$€£]\\s?\\d[\\d\\s.,\\u00a0]*|\\d[\\d\\s.,\\u00a0]*\\s?(?:kr|SEK|EUR|USD|GBP|NOK|DKK|AUD|CAD|CHF|€|\\$|£))(?:\\s*(?:SEK|EUR|USD|GBP))?$/i;
   const BADGE = /^(new|nyhet|nytt|sale|rea|bestseller|best seller|-?\\d+\\s?%|sold out|slutsåld|online exclusive|show inside|quick ?(view|add)|add to (cart|bag)|köp|lägg i varukorgen)$/i;
+  // Betyg och recensioner läses aldrig som namn (granit.com 2026-11-26: alla
+  // tolv produkter hette "Betyg: 4.5 utav 5 stjärnor").
+  const RATING = /^(?:(?:betyg|rating|rated)\\s*:?\\s*)?\\d(?:[.,]\\d+)?\\s*(?:utav|av|out of|of|\\/)\\s*5(?:[.,]0)?\\s*(?:stjärnor|stjärna|stars?)?$|^\\(?\\d+\\)?\\s*(?:recensioner|recension|omdömen|omdöme|reviews?|betyg)$|^[★☆\\s]+$|^(?:betyg|rating|omdöme|reviews?)\\s*:?$/i;
   const bigImgs = (el) => [...el.querySelectorAll('img')].filter((i) => i.getBoundingClientRect().width >= 120 || (i.naturalWidth || 0) >= 200);
   const keyOf = (h) => h.split('#')[0].split('?')[0];
   // Elementet självt räknas med: på vanbruun ÄR kortet länken.
@@ -766,7 +769,7 @@ export const TILE_PROBE = `(() => {
     while ((x = w.nextNode())) {
       const s = (x.textContent || '').replace(/\\s+/g, ' ').trim();
       const pe = x.parentElement;
-      if (!s || BADGE.test(s) || PRICE.test(s)) continue;
+      if (!s || BADGE.test(s) || RATING.test(s) || PRICE.test(s)) continue;
       if (pe && pe.closest('[hidden],[aria-hidden="true"]')) continue;
       parts.push(s);
     }
@@ -776,13 +779,13 @@ export const TILE_PROBE = `(() => {
     for (const a of el.querySelectorAll('a[href]')) {
       if (keyOf(a.href) !== href) continue;
       const t = textOf(a);
-      if (t && /[a-zåäöæøü]{2}/i.test(t) && !PRICE.test(t) && !BADGE.test(t) && t.length <= 90) return t;
+      if (t && /[a-zåäöæøü]{2}/i.test(t) && !PRICE.test(t) && !BADGE.test(t) && !RATING.test(t) && t.length <= 90) return t;
     }
     const h = el.querySelector('h1,h2,h3,h4,h5,[class*="title" i],[class*="name" i]');
     const ht = h ? (h.innerText || '').replace(/\\s+/g, ' ').trim() : '';
-    if (ht && !PRICE.test(ht) && !BADGE.test(ht) && ht.length <= 90) return ht;
+    if (ht && !PRICE.test(ht) && !BADGE.test(ht) && !RATING.test(ht) && ht.length <= 90) return ht;
     const lines = (el.innerText || '').split('\\n').map((s) => s.trim()).filter(Boolean);
-    return lines.find((l) => /[a-zåäöæøü]{2}/i.test(l) && !PRICE.test(l) && !BADGE.test(l) && l.length <= 90) || '';
+    return lines.find((l) => /[a-zåäöæøü]{2}/i.test(l) && !PRICE.test(l) && !BADGE.test(l) && !RATING.test(l) && l.length <= 90) || '';
   };
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const tiles = new Map();
@@ -1029,7 +1032,19 @@ export async function readListing(page, pageUrl) {
   return { ...result, siteName: cleanSiteName(siteName) };
 }
 
-async function readListingInner(page, pageUrl) {
+// Butikens landsadresser ur sidans hreflang-länkar, svensk först. Används när
+// startsidan står bakom en landsväljare (djerfavenue.com 2026-11-26: "Select
+// Region / Delivery Country" över hela sidan gav noll kort; /en-se/ gav tio).
+const LOCALE_PROBE = `(() => {
+  const alts = [...document.querySelectorAll('link[rel="alternate"][hreflang]')]
+    .map((l) => ({ lang: (l.getAttribute('hreflang') || '').toLowerCase(), href: l.href }))
+    .filter((a) => a.href && a.lang && a.lang !== 'x-default');
+  const here = location.href.replace(/\\/$/, '');
+  const pick = ['sv-se', 'en-se', 'sv', 'en-gb', 'en-eu', 'en'].map((k) => alts.find((a) => a.lang === k)).find(Boolean) || alts[0];
+  return pick && pick.href.replace(/\\/$/, '') !== here ? pick.href : '';
+})()`;
+
+async function readListingInner(page, pageUrl, viaLocale = false) {
   await scrollForTiles(page);
   const here = await page.evaluate(TILE_PROBE).catch(() => null);
   const hereCount = here?.tiles?.length || 0;
@@ -1052,6 +1067,19 @@ async function readListingInner(page, pageUrl) {
     }
   }
   if (hereCount >= MIN_TILES) return finish(here.tiles, cleanTileName(here.heading) || '', pageUrl, 'page');
+  // Sista försöket, EN gång: en landsadress förbi landsväljaren.
+  if (!viaLocale && isRootPath(pageUrl)) {
+    if (tries.length) {
+      await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => null);
+    }
+    const alt = await page.evaluate(LOCALE_PROBE).catch(() => '');
+    if (alt) {
+      await page.goto(alt, { waitUntil: 'networkidle0', timeout: 20000 })
+        .catch(() => page.goto(alt, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => null));
+      const viaAlt = await readListingInner(page, alt, true);
+      if (viaAlt.products?.length) return { ...viaAlt, from: `locale-${viaAlt.from}` };
+    }
+  }
   return { products: [], total: 0, chapter: '', url: '', from: 'none', tried: tries.length };
 
   function finish(tiles, chapter, url, from) {

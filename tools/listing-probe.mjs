@@ -16,7 +16,11 @@ import { readListing, upgradeImages } from '../functions/api/capture-site.js';
 const FLOORS = {
   'vanbruun.com/sv-se': { min: 12, name: 'Celeste' },
   'bellroy.com': { min: 12, name: 'Hide & Seek RFID safe' },
-  'happysocks.com': { min: 12 },
+  // 12 → 7 2026-11-26: samma 7 med och utan dagens ändring (A/B) och i prod,
+  // alltså butiken som ändrats, inte läsaren.
+  'happysocks.com': { min: 7 },
+  // Betyget lästes som namn ("Betyg: 4.5 utav 5 stjärnor") på alla tolv.
+  'granit.com': { min: 12, name: 'Sidobord Metall 30x45cm Rostfritt stål' },
   'stutterheim.com': { min: 8 },
   'troubadourgoods.com': { min: 9 },
 };
