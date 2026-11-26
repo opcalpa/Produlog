@@ -57,7 +57,8 @@ test('Cmd+Z ångrar en raderad kolumn, en cellredigering och en radering av rade
   const boxes = page.locator('tbody tr input[type="checkbox"]');
   await boxes.nth(0).check();
   await boxes.nth(1).check();
-  await page.getByRole('button', { name: /^Delete selected$/ }).first().click();
+  // Ta bort ligger i verktygsraden när rader är markerade (kort tbl-select-no-layout-shift).
+  await page.locator('[data-tbl-sel-bar]').getByRole('button', { name: /^(Delete|Ta bort)$/ }).click();
   await expect.poll(async () => (await tableState(page)).rows).toBe(start.rows - 2);
   await page.getByRole('button', { name: /⌘Z (Ångra|Undo)/ }).click();
   await expect.poll(async () => (await tableState(page)).rows).toBe(start.rows);

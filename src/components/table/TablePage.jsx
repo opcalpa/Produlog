@@ -353,6 +353,8 @@ function DataStatusFooter({ visibleRows, total, headers, selectedRows }) {
     <div style={{ height: 30, flexShrink: 0, background: 'var(--bg-2)', borderTop: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 14px', fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--fg-3)', gap: 12 }}>
       <span className="pl-dot" />
       <span>{selectedRows.size} of {total} selected</span>
+      {/* En markerad kolumn: DataTable skriver "Color · 8 ifyllda · 0 tomma" hit. */}
+      <span data-tbl-footer-sel style={{ display: 'contents' }} />
       {priceIdx >= 0 && (
         <>
           <span style={{ color: 'var(--fg-4)' }}>·</span>
@@ -592,7 +594,11 @@ export default function TablePage() {
       {/* Direction B — Data mode SecondaryBar (chunk 5.1; grid below stays
           light until 5.2). Every handler preserved 1:1. */}
       {showProducts && (
-        <div data-tbl-toolbar style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '0 14px', minHeight: 42, position: 'sticky', top: 0, zIndex: 30 }}>
+        <div data-tbl-toolbar style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '0 14px', minHeight: 42, position: 'sticky', top: 0, zIndex: 40 }}>
+          {/* Vänstra delen är platsen där markeringens handlingar läggs OVANPÅ
+              (DataTable portalar dit), så raden aldrig byter höjd och tabellen
+              aldrig knuffas (kort tbl-select-no-layout-shift). */}
+          <div data-tbl-sel-slot style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, position: 'relative', alignSelf: 'stretch' }}>
           {/* Click the title to collapse the grid below, keeping this bar. */}
           <button
             onClick={() => setProductsCollapsed((c) => !c)}
@@ -617,8 +623,7 @@ export default function TablePage() {
               style={{ background: 'transparent', border: 0, outline: 'none', fontSize: 11, color: 'var(--fg)', flex: 1, width: '100%' }}
             />
           </div>
-
-          <span style={{ flex: 1 }} />
+          </div>
 
           {/* Edit lock: ON = cells read-only until opened via pencil/Edit row;
               OFF (default) = type straight into cells, Sheets-style. */}

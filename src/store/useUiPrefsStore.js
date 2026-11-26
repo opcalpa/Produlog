@@ -32,6 +32,10 @@ const useUiPrefsStore = create((set, get) => ({
   // Edit lock: ON = cells are read-only until explicitly opened for editing
   // (pencil / Edit row). OFF (default) = Sheets-style direct typing in cells.
   tableEditLock: stored?.tableEditLock ?? false,
+  // Kolumnbredder per kolumn-ID (kort tbl-select-no-layout-shift): fasta,
+  // så att en panel, ett skrivfält eller en bredare granne aldrig flyttar
+  // någon annan kolumn. Följer kolumnen när den flyttas och överlever omladdning.
+  tableColumnWidths: stored?.tableColumnWidths ?? {},
 
   // Catalog preferences
   catalogSelectedColumns: stored?.catalogSelectedColumns ?? null, // null = auto-detect, or array of indices

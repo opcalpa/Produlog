@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import useTableStore from '../../store/useTableStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useImageStore, { IMAGE_ROLES } from '../../store/useImageStore';
@@ -12,6 +13,7 @@ import { useT } from '../../i18n/useI18n';
 import { parseNumeric, parseDate, isNumericType } from '../../utils/formatCell';
 import { buildColumnGroups } from '../../utils/langVariants';
 import ColumnGroupTab from './ColumnGroupTab';
+import { defaultColumnWidth } from './columnWidth';
 import { tableHealth, rowMissingImage, mainImageColumnIndex, FILTER_EMPTY, FILTER_LONG, FILTER_MISSING_IMAGE, LONG_DESCRIPTION_CHARS } from '../../lib/tableHealth';
 import TableHealthStrip from './TableHealthStrip';
 import { collectAllFolders, collectAllImagesFlat, imagesForColumn } from '../../lib/libraryImages';
@@ -408,6 +410,59 @@ function rectSet(ord, cols, a, f) {
   return s;
 }
 
+// Knapparna i markeringsraden: text, ingen ram, samma höjd som verktygsraden.
+const SEL_BTN = { background: 'transparent', border: 0, borderRadius: 4, height: 28, padding: '0 10px', cursor: 'pointer', fontSize: 12, fontWeight: 500, color: 'var(--fg)', whiteSpace: 'nowrap' };
+
+// "Sätt värde ▾": välj kolumn, skriv värdet, Enter sätter det på alla
+// markerade produkter i ETT ångra-steg. Ersätter FYLL-raden i tabellhuvudet.
+function SetValuePopover({ headers, count, t, onApply, onClose }) {
+  const editable = headers
+    .map((h, i) => ({ h, i }))
+    .filter(({ h }) => !h.hidden && !['image', 'image-library'].includes(h.type));
+  const [ci, setCi] = useState(editable[0]?.i ?? 0);
+  const [value, setValue] = useState('');
+  const ref = useRef(null);
+  useEffect(() => {
+    const onDown = (e) => { if (ref.current && !ref.current.contains(e.target)) onClose(); };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [onClose]);
+  const apply = () => { if (value !== '') onApply(ci, value); };
+  return (
+    <div
+      ref={ref}
+      data-tbl-set-value
+      style={{ position: 'absolute', top: 34, left: 0, zIndex: 60, width: 280, background: 'var(--bg)', border: '1px solid var(--rule-2)', borderRadius: 6, boxShadow: '0 8px 24px rgba(0,0,0,0.18)', padding: 12, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12 }}
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
+    >
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 4, color: 'var(--fg-3)' }}>
+        {t('selSetColumn')}
+        <select value={ci} onChange={(e) => setCi(Number(e.target.value))} style={{ height: 30, background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--rule-2)', borderRadius: 3, padding: '0 6px', font: 'inherit' }}>
+          {editable.map(({ h, i }) => <option key={h.id} value={i}>{h.name}</option>)}
+        </select>
+      </label>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 4, color: 'var(--fg-3)' }}>
+        {t('selSetValueLabel')}
+        <input
+          autoFocus
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') apply(); }}
+          style={{ height: 30, background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--rule-2)', borderRadius: 3, padding: '0 8px', font: 'inherit' }}
+        />
+      </label>
+      <button
+        type="button"
+        onClick={apply}
+        disabled={value === ''}
+        style={{ height: 32, border: 0, borderRadius: 4, background: 'var(--accent)', color: 'var(--bg)', fontWeight: 600, cursor: value === '' ? 'default' : 'pointer', opacity: value === '' ? 0.5 : 1 }}
+      >
+        {count === 1 ? t('selSetApplyOne') : t('selSetApply', count)}
+      </button>
+    </div>
+  );
+}
+
 export default function DataTable({
   searchQuery = '',
   compact,
@@ -441,8 +496,49 @@ export default function DataTable({
   const [selectedRowsLocal, setSelectedRowsLocal] = useState(new Set());
   const selectedRows = selectedRowsProp ?? selectedRowsLocal;
   const setSelectedRows = setSelectedRowsProp ?? setSelectedRowsLocal;
-  const [bulkValues, setBulkValues] = useState({});
-  const [columnWidths, setColumnWidths] = useState({});
+  const [setValueOpen, setSetValueOpen] = useState(false);
+  // Platserna i TablePage där markeringens handlingar och kolumnfakta ritas.
+  const [selSlot, setSelSlot] = useState(null);
+  const [footerSlot, setFooterSlot] = useState(null);
+  useEffect(() => {
+    setSelSlot(document.querySelector('[data-tbl-sel-slot]'));
+    setFooterSlot(document.querySelector('[data-tbl-footer-sel]'));
+  }, []);
+  // Fasta kolumnbredder (kort tbl-select-no-layout-shift, steg a): varje
+  // kolumn har en bredd i px, sparad per kolumn-ID. Tabellen räknar aldrig om
+  // bredderna när panelen öppnas, någon skriver eller en granne blir bredare;
+  // den rullar i sidled i stället. En ny kolumn mäts EN gång och sparas.
+  const savedWidths = useUiPrefsStore((s) => s.tableColumnWidths);
+  const [dragWidth, setDragWidth] = useState(null); // { id, w } medan kanten dras
+  const measuredRef = useRef(new Map());
+  const columnWidths = useMemo(() => {
+    const out = {};
+    headers.forEach((h, i) => {
+      if (dragWidth && dragWidth.id === h.id) { out[i] = dragWidth.w; return; }
+      let w = savedWidths?.[h.id];
+      if (!w) {
+        w = measuredRef.current.get(h.id);
+        if (!w) { w = defaultColumnWidth(h, rows, i); measuredRef.current.set(h.id, w); }
+      }
+      out[i] = w;
+    });
+    return out;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- rows läses bara för NYA kolumner (mäts en gång)
+  }, [headers, savedWidths, dragWidth]);
+  // Nyuppmätta bredder sparas, så de står still även efter omladdning.
+  useEffect(() => {
+    const fresh = {};
+    for (const h of headers) {
+      if (!savedWidths?.[h.id] && measuredRef.current.has(h.id)) fresh[h.id] = measuredRef.current.get(h.id);
+    }
+    if (Object.keys(fresh).length) useUiPrefsStore.getState().setPref('tableColumnWidths', { ...(savedWidths || {}), ...fresh });
+  }, [headers, savedWidths]);
+  const setColumnWidth = (ci, w) => {
+    const id = headers[ci]?.id;
+    if (!id) return;
+    const cur = useUiPrefsStore.getState().tableColumnWidths || {};
+    useUiPrefsStore.getState().setPref('tableColumnWidths', { ...cur, [id]: Math.round(w) });
+  };
   const [pinnedColumn, setPinnedColumn] = useState(0); // default: first data column (Name)
   const resizingRef = useRef(null);
 
@@ -453,16 +549,21 @@ export default function DataTable({
     const startX = e.clientX;
     const th = e.target.parentElement;
     const startWidth = th.getBoundingClientRect().width;
-    resizingRef.current = { colIndex, startX, startWidth };
+    const id = headers[colIndex]?.id;
+    resizingRef.current = { colIndex, startX, startWidth, w: startWidth };
 
     function onMouseMove(ev) {
       if (!resizingRef.current) return;
       const diff = ev.clientX - resizingRef.current.startX;
       const newWidth = Math.max(50, resizingRef.current.startWidth + diff);
-      setColumnWidths((prev) => ({ ...prev, [colIndex]: newWidth }));
+      resizingRef.current.w = newWidth;
+      setDragWidth({ id, w: newWidth });
     }
     function onMouseUp() {
+      // Sparas EN gång när kanten släpps, inte för varje musrörelse.
+      if (resizingRef.current) setColumnWidth(colIndex, resizingRef.current.w);
       resizingRef.current = null;
+      setDragWidth(null);
       document.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('mouseup', onMouseUp);
     }
@@ -488,7 +589,7 @@ export default function DataTable({
       const v = r.cells?.[ci];
       if (v != null && v !== '') w = Math.max(w, width(cellFont, String(v)) + 28);
     }
-    setColumnWidths((prev) => ({ ...prev, [ci]: Math.round(Math.min(Math.max(w, 60), 480)) }));
+    setColumnWidth(ci, Math.min(Math.max(w, 60), 480));
   }
 
   // Close add menu on outside click
@@ -726,6 +827,18 @@ export default function DataTable({
     }
     return { colAbsorbed: absorbed, colRunOf: runOf };
   }, [headers, groupByIndex]);
+
+  // En <col> per ritad kolumn, i samma ordning som rubrikraden: en dold
+  // körning är EN smal markör (18 px), absorberade index ritas inte.
+  const colSlots = useMemo(() => {
+    const out = [];
+    headers.forEach((h, i) => {
+      if (colAbsorbed.has(i)) return;
+      out.push({ key: h.id, w: h.hidden ? 18 : columnWidths[i] });
+    });
+    return out;
+  }, [headers, colAbsorbed, columnWidths]);
+  const tableMinWidth = 36 + colSlots.reduce((a, s) => a + s.w, 0) + 44;
 
   function handleDragStart(colIndex) {
     dragFromIndex.current = colIndex;
@@ -1229,20 +1342,18 @@ export default function DataTable({
     });
   }
 
-  function applyBulkEdit(colIndex) {
-    const value = bulkValues[colIndex];
-    if (value === undefined || value === '') return;
-    const { updateCell } = useTableStore.getState();
-    for (const rowId of selectedRows) {
-      updateCell(rowId, colIndex, value);
-    }
-    setBulkValues((prev) => { const next = { ...prev }; delete next[colIndex]; return next; });
-  }
-
   function clearSelection() {
     setSelectedRows(new Set());
-    setBulkValues({});
+    setSetValueOpen(false);
   }
+
+  // En markerad kolumn: fakta längst ned i stället för en rad ovanför tabellen.
+  const colStatsLine = (() => {
+    if (selectedColumns.size !== 1) return '';
+    const ci = [...selectedColumns][0];
+    const filled = rows.filter((r) => String(r.cells?.[ci] ?? '').trim() !== '').length;
+    return t('selColStats', headers[ci]?.name || '', filled, rows.length - filled);
+  })();
 
   return (
     <div className="pl-data-grid" style={{ overscrollBehaviorX: 'contain' }}>
@@ -1290,50 +1401,92 @@ export default function DataTable({
           window.dispatchEvent(new CustomEvent('produlog:kaisa-ask', { detail: { text: t('assistantPresetShortenCmd') } }));
         }}
       />
-      {/* Bulk edit bar */}
-      {someSelected && (
+      {/* Markeringens handlingar läggs OVANPÅ verktygsradens vänstra del
+          (TablePage, data-tbl-sel-slot) i stället för som egna rader ovanför
+          tabellen: inget byter höjd, inget knuffas (kort
+          tbl-select-no-layout-shift, Calle 2026-11-23 och 26). Inga
+          hjälpmeningar; förklaringen bor i hovringen. En ENDA markerad kolumn
+          ger ingen rad alls (allt finns i kolumnens meny), bara fakta längst ned. */}
+      {selSlot && (someSelected || selectedColumns.size > 1) && createPortal(
         <div
-          className="pl-mono flex items-center gap-3 px-4 py-2 mb-2 text-xs"
-          style={{ background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}
+          data-tbl-sel-bar
+          style={{ position: 'absolute', inset: 0, zIndex: 3, display: 'flex', alignItems: 'center', gap: 2, background: 'var(--bg-2)' }}
         >
-          <span style={{ color: 'var(--accent)' }}>{selectedRows.size} {selectedRows.size === 1 ? 'row' : 'rows'} selected</span>
-          <span style={{ color: 'var(--fg-3)' }}>{t('bulkSelectionHint')}</span>
-          <button onClick={clearSelection} className="transition-colors" style={{ color: 'var(--fg-3)' }}>
-            Clear
-          </button>
-          <div className="flex-1" />
-          <button onClick={hideSelectedRows} className="transition-colors" style={{ color: 'var(--fg-2)' }}>{t('hideSelected')}</button>
           <button
-            onClick={() => {
-              // EN handling = ETT ångra-steg (inte en per rad), och ingen grå
-              // systemruta: raderingen går att ångra direkt i flash-raden.
-              const n = selectedRows.size;
-              const { rows: all, setRows } = useTableStore.getState();
-              setRows(all.filter((r) => !selectedRows.has(r.id)));
-              clearSelection();
-              flashCells(t('tableRowsDeleted', n), true);
-            }}
-            className="transition-colors"
-            style={{ color: 'var(--warn)' }}
+            type="button"
+            onClick={() => { if (someSelected) clearSelection(); else clearColSelection(); setSetValueOpen(false); }}
+            aria-label={t('selClear')}
+            title={t('selClear')}
+            style={SEL_BTN}
           >
-            {t('tblDeleteSelected')}
+            ✕
           </button>
-        </div>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent)', padding: '0 10px 0 2px', whiteSpace: 'nowrap' }}>
+            {someSelected
+              ? (selectedRows.size === 1 ? t('tblSelProduct') : t('tblSelProducts', selectedRows.size))
+              : t('selColumns', selectedColumns.size)}
+          </span>
+          {someSelected ? (
+            <>
+              <span style={{ position: 'relative' }}>
+                <button type="button" onClick={() => setSetValueOpen((o) => !o)} title={t('selSetValueTitle')} aria-expanded={setValueOpen} style={SEL_BTN}>
+                  {t('selSetValue')} ▾
+                </button>
+                {setValueOpen && (
+                  <SetValuePopover
+                    headers={headers}
+                    count={selectedRows.size}
+                    t={t}
+                    onApply={(ci, value) => {
+                      setCells([...selectedRows].map((rowId) => ({ rowId, colIndex: ci, value })));
+                      flashCells(t('selSetDone', selectedRows.size), true);
+                      setSetValueOpen(false);
+                    }}
+                    onClose={() => setSetValueOpen(false)}
+                  />
+                )}
+              </span>
+              <button type="button" onClick={hideSelectedRows} title={t('selHideRowsTitle')} style={SEL_BTN}>{t('selHide')}</button>
+              <button
+                type="button"
+                title={t('selDeleteRowsTitle')}
+                onClick={() => {
+                  // EN handling = ETT ångra-steg (inte en per rad), och ingen grå
+                  // systemruta: raderingen går att ångra direkt i flash-raden.
+                  const n = selectedRows.size;
+                  const { rows: all, setRows } = useTableStore.getState();
+                  setRows(all.filter((r) => !selectedRows.has(r.id)));
+                  clearSelection();
+                  flashCells(t('tableRowsDeleted', n), true);
+                }}
+                style={{ ...SEL_BTN, color: 'var(--warn)' }}
+              >
+                {t('selDelete')}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                title={t('selGroupTitle')}
+                onClick={() => { const [first, ...rest] = [...selectedColumns].sort((a, b) => a - b); groupColumns(first, rest); clearColSelection(); }}
+                style={SEL_BTN}
+              >
+                {t('selGroup')}
+              </button>
+              <button type="button" onClick={hideSelectedColumns} title={t('selHideColsTitle')} style={SEL_BTN}>{t('selHide')}</button>
+              <button type="button" onClick={() => setConfirmDeleteCols(true)} title={t('selDeleteColsTitle')} style={{ ...SEL_BTN, color: 'var(--warn)' }}>{t('selDelete')}</button>
+            </>
+          )}
+        </div>,
+        selSlot,
       )}
-
-      {/* Column multi-selection bar — group hide / delete / move-hint */}
-      {selectedColumns.size > 0 && (
-        <div
-          className="pl-mono flex items-center gap-3 px-4 py-2 mb-2 text-xs"
-          style={{ background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}
-        >
-          <span style={{ color: 'var(--accent)' }}>{t('columnsSelectedLabel', selectedColumns.size)}</span>
-          <span style={{ color: 'var(--fg-3)' }}>{t('multiSelectHint')}</span>
-          <button onClick={clearColSelection} className="transition-colors" style={{ color: 'var(--fg-3)' }}>{t('tblClear')}</button>
-          <div className="flex-1" />
-          <button onClick={hideSelectedColumns} className="transition-colors" style={{ color: 'var(--fg-2)' }}>{t('hideSelected')}</button>
-          <button onClick={() => setConfirmDeleteCols(true)} className="transition-colors" style={{ color: 'var(--warn)' }}>{t('deleteAction')}</button>
-        </div>
+      {footerSlot && selectedColumns.size === 1 && !someSelected && createPortal(
+        <>
+          <span style={{ color: 'var(--fg-4)' }}>·</span>
+          <span data-tbl-col-stats>{colStatsLine}</span>
+        </>,
+        footerSlot,
       )}
 
       {confirmDeleteCols && (
@@ -1347,7 +1500,16 @@ export default function DataTable({
         />
       )}
 
-      <table className={`app-themed border-collapse border ${compact ? 'table-fixed' : 'w-full'}`} style={compact ? { width: 'max-content', minWidth: '100%' } : undefined}>
+      {/* Fasta bredder via <colgroup>: varje kolumn har sin px-bredd, den sista
+          (+) tar resten. Tabellen fyller ytan men en kolumn ändrar aldrig bredd
+          av att panelen öppnas eller någon skriver; blir ytan för smal rullar
+          tabellen i sidled (minWidth). */}
+      <table className="app-themed border-collapse border" style={{ tableLayout: 'fixed', width: '100%', minWidth: tableMinWidth }}>
+        <colgroup>
+          <col style={{ width: 36 }} />
+          {colSlots.map((s) => <col key={s.key} style={{ width: s.w }} />)}
+          <col />
+        </colgroup>
         <thead>
           {/* column-groups tab layer — a thin row above the headers that spans a
               base column and its variants (e.g. Beskrivning + its translations),
@@ -1652,47 +1814,6 @@ export default function DataTable({
           </tr>
         </thead>
         <tbody>
-          {/* Bulk edit row — shown when rows are selected */}
-          {someSelected && (
-            <tr style={{ background: 'rgba(212,237,31,0.05)' }}>
-              <td className="border px-2 py-1 text-center" title={t('bulkFillHint')}>
-                <span className="pl-mono text-[9px] uppercase tracking-wider font-semibold" style={{ color: 'var(--accent)' }}>{t('bulkFillTag')}</span>
-              </td>
-              {headers.map((header, ci) => (
-                // Absorbed run member → nothing (keeps alignment with the header).
-                colAbsorbed.has(ci) ? null :
-                // Collapse hidden columns here too, else the full-width input
-                // forces the whole column wide under auto table-layout.
-                header.hidden ? (
-                  <td key={header.id} className="border" style={{ width: 18, minWidth: 18, padding: 0, background: 'var(--bg-2)' }} />
-                ) : (
-                <td key={header.id} className="border px-1 py-1">
-                  {header.type === 'text' && (
-                    <div className="flex gap-1">
-                      <input
-                        type="text"
-                        value={bulkValues[ci] ?? ''}
-                        onChange={(e) => setBulkValues((prev) => ({ ...prev, [ci]: e.target.value }))}
-                        placeholder={t('tblAllOf', header.name)}
-                        className="flex-1 px-1.5 py-0.5 text-xs outline-none min-w-0"
-                      />
-                      {bulkValues[ci] && (
-                        <button
-                          onClick={() => applyBulkEdit(ci)}
-                          className="pl-mono text-[9px] uppercase tracking-wider px-2 py-0.5 font-medium shrink-0"
-                          style={{ background: 'var(--accent)', color: 'var(--bg)' }}
-                        >
-                          {t('tblApply')}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </td>
-                )
-              ))}
-              <td className="border" />
-            </tr>
-          )}
           {rowSegments.map((seg) => (
             seg.kind === 'hidden' ? (
               // Run of CONSECUTIVE hidden rows → one very thin Excel-style sliver
