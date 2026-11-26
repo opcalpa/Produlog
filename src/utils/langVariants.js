@@ -74,6 +74,9 @@ export function buildColumnGroups(headers) {
   return groups;
 }
 
+// Anropas en gång per cell; grupperna räknas en gång per headers-array.
+const tintCache = new WeakMap();
+
 // Effective marker color for a column (skiva 3): its own color, else — for any
 // group member (language variant OR manually grouped) — the base column's
 // color, so a colored group tints its children without each member needing its
@@ -81,14 +84,94 @@ export function buildColumnGroups(headers) {
 export function effectiveColumnColor(headers, header) {
   if (!header) return null;
   if (header.color) return header.color;
-  // Föräldern tonas av gruppens färg när den har en egen.
-  if (header.groupColor) return header.groupColor;
-  const pid = groupParentId(header);
-  if (pid) {
-    const base = (headers || []).find((h) => h?.id === pid);
-    return base?.groupColor || base?.color || null;
+  // Tonen följer GRUPPEN som syns, inte en minnesrad (Calle 2026-11-26): en
+  // kolumn som hamnat utanför sin grupps obrutna följd har ingen flik att
+  // nollställa färgen från, så den tonas inte heller.
+  const list = headers || [];
+  let byId = tintCache.get(list);
+  if (!byId) {
+    byId = new Map();
+    for (const g of buildColumnGroups(list)) {
+      const base = list[g.baseIndex];
+      const c = base?.groupColor || base?.color || null;
+      for (const i of g.memberIndexes) byId.set(list[i]?.id, c);
+    }
+    tintCache.set(list, byId);
   }
-  return null;
+  return byId.get(header.id) ?? null;
+}
+
+// Gruppen är en OBRUTEN följd (Calle 2026-11-26: "man ska väl kunna dra in nya
+// kolumner till en grupp, och dra ut dem"). Körs efter varje flytt, insättning
+// och borttagning, så medlemskapet alltid följer var kolumnen STÅR:
+//   1. Dras in: en kolumn som står mellan två kolumner i samma grupp går med.
+//   2. Dras ut: en manuell medlem som inte längre står i sin grupps följd
+//      lämnar gruppen.
+//   3. Föräldern dras bort: står två eller fler medlemmar kvar ihop blir den
+//      första ny förälder och tar med gruppens namn och färg.
+//   4. Namn och färg på en kolumn som inte längre leder en grupp tas bort.
+// Språkvarianter (variantOf) är en datarelation och ändras aldrig.
+// `movedIds` = kolumnerna användaren just flyttade. Bara de kan gå MED i en
+// grupp: i "P X A" går det annars inte att säga om X drogs in eller A drogs ut.
+// Returnerar samma array när inget ändrats.
+export function normalizeColumnGroups(headers, movedIds = []) {
+  const src = headers || [];
+  const out = [...src];
+  const keyOf = (h) => (h ? groupParentId(h) || h.id : null);
+  const moved = new Set(movedIds);
+
+  // 1. Dras in: en följd flyttade kolumner mellan två ur samma grupp.
+  for (let i = 1; i < out.length - 1; i += 1) {
+    if (!moved.has(out[i]?.id)) continue;
+    let j = i;
+    while (j < out.length && moved.has(out[j]?.id)) j += 1;
+    const nextPid = groupParentId(out[j]);
+    if (nextPid && nextPid === keyOf(out[i - 1])) {
+      for (let k = i; k < j; k += 1) {
+        if (!out[k].variantOf && out[k].groupOf !== nextPid) out[k] = { ...out[k], groupOf: nextPid };
+      }
+    }
+    i = j - 1;
+  }
+
+  // 2 + 3. Lösa följder av manuella medlemmar.
+  const carry = new Map(); // gammal förälder-id → { name, color } som ny förälder tagit över
+  for (let i = 0; i < out.length; i += 1) {
+    const g = out[i]?.groupOf;
+    if (!g) continue;
+    const prev = out[i - 1];
+    if (prev && (prev.id === g || groupParentId(prev) === g)) continue;
+    let j = i;
+    while (j < out.length && out[j]?.groupOf === g) j += 1;
+    const pIdx = out.findIndex((h) => h?.id === g);
+    const parentHasRun = pIdx >= 0 && groupParentId(out[pIdx + 1]) === g;
+    if (!parentHasRun && j - i >= 2 && !carry.has(g)) {
+      const parent = pIdx >= 0 ? out[pIdx] : null;
+      const { groupOf: _o, ...lead } = out[i];
+      if (parent?.groupName) lead.groupName = parent.groupName;
+      if (parent?.groupColor) lead.groupColor = parent.groupColor;
+      carry.set(g, true);
+      out[i] = lead;
+      for (let k = i + 1; k < j; k += 1) out[k] = { ...out[k], groupOf: lead.id };
+    } else {
+      for (let k = i; k < j; k += 1) {
+        const { groupOf: _o, ...rest } = out[k];
+        out[k] = rest;
+      }
+    }
+    i = j - 1;
+  }
+
+  // 4. Namn och färg bara på den som leder en grupp.
+  const bases = new Set(buildColumnGroups(out).map((g) => out[g.baseIndex].id));
+  for (let i = 0; i < out.length; i += 1) {
+    const h = out[i];
+    if (!h || bases.has(h.id) || (h.groupName == null && h.groupColor == null)) continue;
+    const { groupName: _n, groupColor: _c, ...rest } = h;
+    out[i] = rest;
+  }
+
+  return out.every((h, i) => h === src[i]) ? src : out;
 }
 
 // Distinct languages available for the catalog switcher = base (source) + every

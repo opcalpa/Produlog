@@ -745,7 +745,21 @@ export default function DataTable({
         moveColumns([...selectedColumns], colIndex);
         clearColSelection(); // indices shift after the move — drop stale selection
       } else {
+        // Släpps kolumnen PÅ en kolumn i en grupp går den med i gruppen, även
+        // när den hamnar i gruppens kant (Calle 2026-11-26). Mitt i en grupp
+        // sköter storen det själv (normalizeColumnGroups).
+        const target = groupByIndex.get(colIndex);
+        const baseId = target ? headers[target.baseIndex]?.id : null;
+        const movedId = headers[from]?.id;
         reorderColumn(from, colIndex);
+        if (baseId && movedId && movedId !== baseId) {
+          const now = useTableStore.getState().headers;
+          const inGroup = buildColumnGroups(now).some((g) => now[g.baseIndex]?.id === baseId
+            && g.memberIndexes.some((i) => now[i]?.id === movedId));
+          if (!inGroup && !now.find((h) => h.id === movedId)?.variantOf) {
+            groupColumns(now.findIndex((h) => h.id === baseId), [now.findIndex((h) => h.id === movedId)]);
+          }
+        }
       }
     }
     dragFromIndex.current = null;

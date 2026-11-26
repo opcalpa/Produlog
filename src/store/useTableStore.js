@@ -8,6 +8,7 @@ import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 import useWorkspaceStore from './useWorkspaceStore';
 import { markGuestWork } from '../lib/guestClaim';
+import { normalizeColumnGroups, groupParentId } from '../utils/langVariants';
 import usePlgStore from './usePlgStore';
 import useCatalogPageStore from './useCatalogPageStore';
 import useImageStore from './useImageStore';
@@ -344,7 +345,7 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
 
     const nextHeaders = newOrder.map((i) => nextHeadersRaw[i]);
     const nextRows = rows.map((r) => ({ ...r, cells: newOrder.map((i) => r.cells[i]) }));
-    set({ headers: nextHeaders, rows: nextRows });
+    set({ headers: normalizeColumnGroups(nextHeaders), rows: nextRows });
     try {
       const prefs = useUiPrefsStore.getState();
       const sel = prefs.catalogSelectedColumns;
@@ -358,13 +359,20 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
 
   // Ta bort EN kolumn ur sin (manuella) grupp. Språkvarianter berörs inte —
   // deras variantOf är en datarelation, inte en visuell gruppering.
+  // Kolumnen flyttas till platsen direkt efter gruppen, annars bryter den
+  // gruppen mitt itu (Calle 2026-11-26).
   ungroupColumn(colIndex) {
-    const nextHeaders = get().headers.map((h, i) => {
-      if (i !== colIndex || !h.groupOf) return h;
-      const { groupOf: _drop, ...rest } = h;
-      return rest;
-    });
-    set({ headers: nextHeaders });
+    const { headers, rows } = get();
+    const h = headers[colIndex];
+    if (!h?.groupOf) return;
+    let end = colIndex + 1;
+    while (end < headers.length && groupParentId(headers[end]) === h.groupOf) end += 1;
+    const { groupOf: _drop, ...rest } = h;
+    const order = headers.map((_, i) => i).filter((i) => i !== colIndex);
+    order.splice(end - 1, 0, colIndex);
+    const nextHeaders = order.map((i) => (i === colIndex ? rest : headers[i]));
+    const nextRows = rows.map((r) => ({ ...r, cells: order.map((i) => r.cells[i]) }));
+    set({ headers: normalizeColumnGroups(nextHeaders), rows: nextRows });
     persist(get);
   },
 
@@ -595,7 +603,7 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
       ...r,
       cells: r.cells.filter((_, i) => i !== colIndex),
     }));
-    set({ headers: nextHeaders, rows: nextRows });
+    set({ headers: normalizeColumnGroups(nextHeaders), rows: nextRows });
     persist(get);
   },
 
@@ -626,7 +634,7 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
     const { headers, rows } = get();
     const nextHeaders = headers.filter((_, i) => !drop.has(i));
     const nextRows = rows.map((r) => ({ ...r, cells: r.cells.filter((_, i) => !drop.has(i)) }));
-    set({ headers: nextHeaders, rows: nextRows });
+    set({ headers: normalizeColumnGroups(nextHeaders), rows: nextRows });
     persist(get);
   },
 
@@ -645,7 +653,7 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
     const newOrder = [...remaining.slice(0, insertAt), ...moving, ...remaining.slice(insertAt)];
     const nextHeaders = newOrder.map((i) => headers[i]);
     const nextRows = rows.map((r) => ({ ...r, cells: newOrder.map((i) => r.cells[i]) }));
-    set({ headers: nextHeaders, rows: nextRows });
+    set({ headers: normalizeColumnGroups(nextHeaders, moving.map((i) => headers[i]?.id)), rows: nextRows });
     persist(get);
   },
 
@@ -661,7 +669,7 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
       cells.splice(toIndex, 0, movedCell);
       return { ...r, cells };
     });
-    set({ headers: nextHeaders, rows: nextRows });
+    set({ headers: normalizeColumnGroups(nextHeaders, [moved?.id]), rows: nextRows });
     persist(get);
   },
 
