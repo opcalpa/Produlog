@@ -236,12 +236,15 @@ created: 2026-11-23
 - Kaisa: ingen ändring.
 ---
 id: tbl-select-no-layout-shift
-status: todo
+status: doing
 priority: P1
 tags: [table, ui, sheets-feel, layout-shift]
 created: 2026-11-23
+owner: produlog-9d [4161a9]
+claimed: 2026-11-26 10:27
 ---
 ## Att markera en rad får inte flytta något: inga nya rader eller hjälptexter som knuffar tabellen
+Rör: src/components/table/DataTable.jsx, TableHeader.jsx, TableRow.jsx, produlog-system.css, tests/e2e
 
 **Calle 2026-11-23 (två skärmbilder):** bockar man i rutan längst till vänster dyker en grön textrad upp ("1 row selected · type a value in a column below to set it on all selected rows · Clear") och en rad FILL med sökrutor under kolumnhuvudena. Tabellen knuffas nedåt och den markerade raden blir högre. "Lite störigt. Vill att vi strävar efter invanda app-beteenden och intuitivitet så mycket det bara går innan vi aktiverar massa hjälptexter."
 **Var:** FILL-raden i thead (`DataTable.jsx`, `bulkFillTag`, cirka rad 1630) och textraden ovanför. Mät först varför den markerade raden blir högre: troligen bryts "Stonewashed linen 165g" i två rader när kolumnerna smalnar, men kontrollera.
@@ -18005,6 +18008,8 @@ Sheets-gester, och klarar hon en fri uppgift (pris +10 % i en kategori, samma be
 produkter)? Mot getprodulog.com/demo. Verdict: tangentbordet beter sig som Sheets (skriva, Enter,
 Tab, Esc, pilar, Cmd+Z/Shift+Z, Cmd+C/V, Delete, Cmd+D), men markeringen syns inte och tabellen
 flyttar sig under musen — Vanessa klickar fel och raderar mer än hon tror. Ej triagerat av Calle.
+
+**DUBBLETT (produlog-9d 2026-11-26):** samma rapport dömdes i huvudsessionen 23 nov (vaktens överhoppningsrad hade inte pushats). Fynden ägs av korten `tbl-cell-range-visible` (klar), `tbl-select-no-layout-shift` (pågår), `tbl-header-rename-in-place` (klar, täcker rubrikläget och namnbytet i pris-cellen), `tbl-cell-menu-like-sheets` och småskav-kortet. Bygg inget härifrån.
 
 ## Markerad yta syns inte, men Delete tömmer hela den osynligt markerade ytan (Cowork-fynd, allvarligt)
 Shift-klick, Cmd-klick och drag markerar ett område utan synlig highlight (bara sista cellen får en
