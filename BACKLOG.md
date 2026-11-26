@@ -264,6 +264,16 @@ created: 2026-11-23
 **Beslut (bredder):** tabellen får fasta kolumnbredder (`table-layout: fixed`, bredderna mäts en gång vid inläsning och sparas som i dag vid drag). Då ändrar varken panelen, skrivandet eller en bredare grannkolumn någon annan kolumn; tabellen rullar i sidled i stället.
 **Ordning:** (a) fasta bredder, (b) panelen som läge, (c) svävande raden. Varje steg går att släppa för sig.
 **Klart när (skärpt):** e2e mäter första radens `top` och tredje kolumnens `left` före och efter: klick på cell, bock i rad, klick på kolumnhuvud, Esc, dubbelklick + en bokstav, Esc. Alla skillnader är 0 px. Mätskriptet finns: scratchpad `rond-mat.mjs` (gesterna och `geo()` går att lyfta in i en spec).
+
+### Beslut 2026-11-26 (Calle + omdömesmodellen): handlingar i verktygsraden, inga hjälptexter
+**Calle 26 nov (skärmbild):** "så fort man klickar på en kolumn dyker denna hjälprad upp, som trycker ned hela tabellen … måste vi ha sådana hjälptexter? skulle en verklig app ha sådana?"
+**Ändrar domen 23 nov på en punkt:** i stället för en svävande rad längst ned byter TABELLENS EGEN VERKTYGSRAD innehåll medan något är markerat ("PRODUKTER / 8 RADER" + sök ersätts), som i Drive och Gmail. Ingen ny rad, inget täcks; längst ned bor redan statusraden och Kaisa-knappen. Pris: sökrutan är dold medan något är markerat.
+- **En kolumn:** ingen rad alls (allt finns i kolumnens meny). Statusraden visar "Color · 8 värden · 0 tomma" (Price: + summa).
+- **Flera kolumner:** "✕ 3 kolumner · Gruppera · Dölj · Ta bort".
+- **Rader:** "✕ 2 rader · Sätt värde ▾ · Ny lista av de markerade · Dölj · Ta bort". Sätt värde = liten ruta (kolumn, värde, "Sätt på 2 rader"); ersätter FYLL-raden. "Ny lista" är ett antagande, kontrollera listorna i koden först.
+- **Cellområde:** ingen rad; statusraden visar summa/medel/antal som Sheets.
+- **Hjälptexter:** inga meningar i ytan. Förklaringen bor i knappens hovring (title) och som kortkommando i menyerna; uppslag i "Kortkommandon och knep" under Hjälp & feedback + Kaisa. INGEN av/på-inställning för hjälp (två lägen att underhålla, nybörjaren hittar den ändå inte). Engångstips via `capabilities.js` bara när en ux-rond sett någon missa en förmåga; börja med noll.
+**Ritat:** Produlog – förslag, artboard "2026-11-26 · Tabellen: markera utan att något flyttar sig" (går att klicka). Bygget börjar på Calles ja. Ordningen (a) fasta bredder (b) panelen som läge står kvar; (c) är nu verktygsraden.
 ---
 id: tbl-cell-range-visible
 status: todo
