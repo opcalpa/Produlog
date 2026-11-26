@@ -236,15 +236,12 @@ created: 2026-11-23
 - Kaisa: ingen ändring.
 ---
 id: tbl-select-no-layout-shift
-status: doing
+status: done
 priority: P1
 tags: [table, ui, sheets-feel, layout-shift]
 created: 2026-11-23
-owner: produlog-9d [4161a9]
-claimed: 2026-11-26 10:27
 ---
 ## Att markera en rad får inte flytta något: inga nya rader eller hjälptexter som knuffar tabellen
-Rör: src/components/table/DataTable.jsx, TableHeader.jsx, TableRow.jsx, produlog-system.css, tests/e2e
 
 **Calle 2026-11-23 (två skärmbilder):** bockar man i rutan längst till vänster dyker en grön textrad upp ("1 row selected · type a value in a column below to set it on all selected rows · Clear") och en rad FILL med sökrutor under kolumnhuvudena. Tabellen knuffas nedåt och den markerade raden blir högre. "Lite störigt. Vill att vi strävar efter invanda app-beteenden och intuitivitet så mycket det bara går innan vi aktiverar massa hjälptexter."
 **Var:** FILL-raden i thead (`DataTable.jsx`, `bulkFillTag`, cirka rad 1630) och textraden ovanför. Mät först varför den markerade raden blir högre: troligen bryts "Stonewashed linen 165g" i två rader när kolumnerna smalnar, men kontrollera.
@@ -276,6 +273,9 @@ Rör: src/components/table/DataTable.jsx, TableHeader.jsx, TableRow.jsx, produlo
 - **Rader:** "✕ 2 rader · Sätt värde ▾ · Dölj · Ta bort". Sätt värde = liten ruta (kolumn, värde, "Sätt på 2 rader"); ersätter FYLL-raden. "Ny katalog av de markerade" är ritad men är ett EGET kort (`tbl-selected-to-catalog`), inte del av det här.
 - **Cellområde:** ingen rad; statusraden visar summa/medel/antal som Sheets.
 - **Hjälptexter:** inga meningar i ytan. Förklaringen bor i knappens hovring (title) och som kortkommando i menyerna; uppslag i "Kortkommandon och knep" under Hjälp & feedback + Kaisa. INGEN av/på-inställning för hjälp (två lägen att underhålla, nybörjaren hittar den ändå inte). Engångstips via `capabilities.js` bara när en ux-rond sett någon missa en förmåga; börja med noll.
+### Läge 2026-11-26 (produlog-9d)
+Byggt och pushat: (a) fasta bredder per kolumn-ID, (c) handlingarna i verktygsraden + Sätt värde, FYLL-raden och hjälpmeningarna borta. e2e `table-select-no-shift` mäter 0 px. (b) panelen som läge byggs INTE: Calles beslut 16 nov (panelen bara vid markering) står kvar, och med fasta bredder flyttar panelen inga kolumner. Kvar: Shift-klick på radrutan för intervall (inte kontrollerat), engångstips via capabilities (noll tills en rond ser någon missa).
+
 **Ritat:** Produlog – förslag, artboard "2026-11-26 · Tabellen: markera utan att något flyttar sig" (går att klicka). Bygget börjar på Calles ja. Ordningen (a) fasta bredder (b) panelen som läge står kvar; (c) är nu verktygsraden.
 **Beslut 2026-11-26, andra rundan (Calle + omdömesmodellen):**
 - **Rutan först på raden behålls, inget Sheets-läge bredvid.** En rad i Produlog är en produkt (ett objekt, som i Airtable, Notion, Gmail, Shopify), inte en cellrad. Rutan kräver ingen tangent, fungerar på pekskärm och överlever ett klick någon annanstans. Två sätt att markera samma sak bryter "en mekanism per betydelse". Lånas från Sheets: Shift-klick på en ruta markerar intervallet (kontrollera om det redan fungerar).
