@@ -1310,7 +1310,10 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
           </>)}
           {/* Knappen står här bara när kvittot INTE bär den (ingen feed ännu,
               eller ett släppt kalkylark). EN knapp på ytan, aldrig två. */}
-          {!feedMeta && generateButton}
+          {/* Har butiken just sagt nej (felraden ovan med sitt nästa steg) är
+              en urtonad Generera bara en återvändsgränd till (mätt 2026-11-26,
+              djerfavenue.com). Den kommer tillbaka när hon provar igen. */}
+          {!feedMeta && !feedState?.error && generateButton}
         </div>
       </div>
       <input ref={fileRef} type="file" accept=".csv,text/csv" style={{ display: 'none' }} onChange={(e) => { readFile(e.target.files?.[0]); e.target.value = ''; }} />
@@ -1965,6 +1968,13 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
       // curated palette AFTER the engine's vibe pick (the preset is the explicit
       // choice → it wins). Same public engine as the manual Design panel.
       if (effPreset) applyStylePreset(effPreset);
+      // En butiksimport landar i KORT även när förinställningen ur sajten
+      // (t.ex. Tokyo → tabell) lagts på ovan (mätt 2026-11-26: prislista med
+      // frimärksbilder, oläslig i mobilen). Har hon själv valt en stil gäller
+      // hennes val; planen räknade kapitlen för kort (buildCatalogPlan 4b).
+      if (siteIdentity?.url && !stylePreset && useCatalogPageStore.getState().documentStyles?.layout === 'table') {
+        useCatalogPageStore.getState().setDocumentStyle({ layout: 'cards' });
+      }
       // ── BUTIKENS EGNA ORD OCH UPPGIFTER (Calles beslut 2026-09-07: gästen
       // ska få samma katalog som den inloggade) ──────────────────────────────
       //

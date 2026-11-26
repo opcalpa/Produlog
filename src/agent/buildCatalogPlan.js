@@ -119,6 +119,16 @@ export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe
   // 4. Brand.
   const brand = normalizeBrand(brandProfile);
 
+  // 4b. En BUTIKSIMPORT landar alltid i kort, bild först (mätt 2026-11-26 inför
+  //     LinkedIn). Mallar som `tokyo-precision` har tabell, och en butik vars
+  //     sajt läses som "precis" fick en prislista med frimärksstora bilder:
+  //     oläslig i mobilen (390 px) och inget WOW efter omslaget. Det är butikens
+  //     BILDER som är smakprovet. Mallens övriga form (typsnitt, färger, linjer)
+  //     står kvar, och tabellen är ett klick bort i Layout. CSV och den inbyggda
+  //     dirigenten (designExistingCatalog) berörs inte: de saknar siteUrl.
+  const storeImport = !!brand.siteUrl;
+  if (storeImport && documentStyles.layout === 'table') documentStyles.layout = 'cards';
+
   // 5. Härled grupperingsstrategi ur kategorikolumnerna (implicit i appen).
   let groupBy = finalHeaders
     .filter((h) => h.type === 'category')
