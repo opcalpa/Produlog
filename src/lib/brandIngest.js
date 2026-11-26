@@ -546,7 +546,10 @@ export async function importWithFloor(url, door, { source = 'unknown', onPhase, 
   try { onPhase?.('render'); } catch { /* UI-återkoppling får aldrig fälla importen */ }
   const design = await captureSiteDesign(cap, { skipVlm: true, listing: true }).catch(() => null);
   const floor = listingAsTable(design?.listing, cap);
-  if (!floor) return out;
+  // Inga produkter, men avläsningen bär ändå logga, färger och butikens NAMN:
+  // reserven (exempelkatalogen i hennes stil) använder den i stället för att
+  // starta en andra webbläsare och gissa namnet ur adressen (2026-11-26).
+  if (!floor) return design?.spec ? { ...out, floorDesign: design } : out;
   trackActivation(FUNNEL.GUEST_IMPORT_FLOOR, {
     source, host: floor.host || hostFromInput(cap), products: floor.rows.length, total: floor.total,
     from: floor.listing.from, chapter: floor.listing.chapter, images: floor.listing.images,
