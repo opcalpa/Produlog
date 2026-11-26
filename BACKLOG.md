@@ -306,6 +306,12 @@ LIVE 2f245c6 (Calles ok 26 nov; 245 e2e gröna, ci/edge-guards/conductor/Pages g
 Rättas INTE (butikens egen data): kampanjbilder och "Kampanj!"-namn (Johan & Nyström), upprepade namn för färgvarianter (Our Legacy).
 KVAR: Calle provar tre butiker han känner, en i telefonen. Inläggstexten skrivs på omdömesmodellen.
 
+### Läge 2026-11-26 em (produlog-9d): varför butiker misslyckas + reserven
+**Mätt, 30 butiker** (probe + golvet i prod + lokalt, detaljer i matning.md §6): Shopify och WooCommerce 11/11 fulla. Utan dörr (ritas i webbläsaren): golvet räddar 7 av 8 med 7–12 produkter. Orsaker till det som återstår: landsväljare (Djerf, nu fixad via hreflang-landsadress), betyg lästa som namn (Granit, fixad), molnwebbläsaren blockeras (Svenskt Tenn: går lokalt, inte i prod, vi kringgår inte botskydd), sajten svarar inte (Hasbeens), varuhus med meny i flera led (Bodystore), parkerad/felskriven domän (idawarg.com, estelleandthild.com: mina fel i urvalet).
+**Byggt LOKALT, väntar Calles prov:** fd2a164 golvet (betyg, landsväljare), 57c5b40 verktyget, cf4fc93 betyget + reserven (färre än 4 produkter med bild = för tunt; vid fel/tunt: hennes logga/färger/namn på exempelkatalogen, märkt "Exempel i din stil"; mätning store-import outcome).
+**OBS:** golvets två rättningar (capture-site) syns först efter deploy; lokalt proxas /api till prod. Verifierade med tools/listing-probe.mjs.
+**Inte gjort:** omslaget i reserven är typografiskt när mallen väljer `type-led` (samma som en vanlig import utan miljöbilder), inte ett reservfel.
+
 ---
 id: tbl-selected-to-catalog
 status: todo
