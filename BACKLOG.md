@@ -270,10 +270,36 @@ created: 2026-11-23
 **Ändrar domen 23 nov på en punkt:** i stället för en svävande rad längst ned byter TABELLENS EGEN VERKTYGSRAD innehåll medan något är markerat ("PRODUKTER / 8 RADER" + sök ersätts), som i Drive och Gmail. Ingen ny rad, inget täcks; längst ned bor redan statusraden och Kaisa-knappen. Pris: sökrutan är dold medan något är markerat.
 - **En kolumn:** ingen rad alls (allt finns i kolumnens meny). Statusraden visar "Color · 8 värden · 0 tomma" (Price: + summa).
 - **Flera kolumner:** "✕ 3 kolumner · Gruppera · Dölj · Ta bort".
-- **Rader:** "✕ 2 rader · Sätt värde ▾ · Ny lista av de markerade · Dölj · Ta bort". Sätt värde = liten ruta (kolumn, värde, "Sätt på 2 rader"); ersätter FYLL-raden. "Ny lista" är ett antagande, kontrollera listorna i koden först.
+- **Rader:** "✕ 2 rader · Sätt värde ▾ · Dölj · Ta bort". Sätt värde = liten ruta (kolumn, värde, "Sätt på 2 rader"); ersätter FYLL-raden. "Ny katalog av de markerade" är ritad men är ett EGET kort (`tbl-selected-to-catalog`), inte del av det här.
 - **Cellområde:** ingen rad; statusraden visar summa/medel/antal som Sheets.
 - **Hjälptexter:** inga meningar i ytan. Förklaringen bor i knappens hovring (title) och som kortkommando i menyerna; uppslag i "Kortkommandon och knep" under Hjälp & feedback + Kaisa. INGEN av/på-inställning för hjälp (två lägen att underhålla, nybörjaren hittar den ändå inte). Engångstips via `capabilities.js` bara när en ux-rond sett någon missa en förmåga; börja med noll.
 **Ritat:** Produlog – förslag, artboard "2026-11-26 · Tabellen: markera utan att något flyttar sig" (går att klicka). Bygget börjar på Calles ja. Ordningen (a) fasta bredder (b) panelen som läge står kvar; (c) är nu verktygsraden.
+**Beslut 2026-11-26, andra rundan (Calle + omdömesmodellen):**
+- **Rutan först på raden behålls, inget Sheets-läge bredvid.** En rad i Produlog är en produkt (ett objekt, som i Airtable, Notion, Gmail, Shopify), inte en cellrad. Rutan kräver ingen tangent, fungerar på pekskärm och överlever ett klick någon annanstans. Två sätt att markera samma sak bryter "en mekanism per betydelse". Lånas från Sheets: Shift-klick på en ruta markerar intervallet (kontrollera om det redan fungerar).
+- **Markeringskolumnen är så smal som rutan** (36 px i ritningen, ~40 px i dag med dragreglaget ⠿).
+- **Kortet bygger bara det som ersätter något som finns:** Sätt värde (ersätter FYLL-raden), Dölj, Ta bort, Gruppera. Inget nytt.
+- **Parkerat tills ett samtal ber om det:** custom-skiss av de markerade (studion per klubb), be Kaisa skriva/översätta för de markerade.
+---
+id: tbl-selected-to-catalog
+status: todo
+priority: P2
+tags: [table, catalog, user-research, sheets-feel]
+created: 2026-11-26
+---
+## Ny katalog av de markerade: bocka i tolv produkter och få en katalog med bara dem
+
+**Calle + omdömesmodellen 2026-11-26:** att markera flera rader är bara värt något genom vad det leder till. Av allt man kan göra med markerade produkter är det här det enda som går rakt mot vad Produlog lovar, en katalog för varje kund.
+- **Action:** knappen "Ny katalog av de markerade" i verktygsraden när rader är markerade (ritad på Produlog – förslag, artboard 2026-11-26).
+- **Goal:** säljaren väljer ut produkterna till en viss kund i tabellen och får en katalog med bara dem, utan att dölja eller ta bort något i huvudkatalogen.
+- **Evidence:** sett i koden: ett varumärke har flera kataloger (`useCatalogsStore.createCatalog`) och katalogen har ett `productFilter` i `documentStyles` (`useCatalogPageStore.js:467`). INTE kontrollerat: om filtret kan hålla enskilda produkter (radid) eller bara kategorier. Att det är så kunden väljer produkter är ett antagande.
+- **Measure:** Gustav (eller nästa samtal) säger ja till frågan "hur väljer du vilka produkter en viss kund får se?", och första riktiga användningen syns i PostHog.
+- **Plan B:** säger samtalen nej, eller väljer de per kategori: bygg inte knappen; filtret per kategori finns redan.
+
+**Före första kodraden (mät, kortet är en hypotes):**
+1. Läs `productFilter`: vilka former tar det (kategori, kollektion, radid)? Klarar det en lista radid utan ny datamodell (skyddsräcke 1)?
+2. Fråga Gustav i nästa samtal. Ingen kod utan ett ja.
+
+**Grindar:** PLG-grinden (ny förmåga: yta = verktygsraden, gest = bock + knapp, tillstånd = den nya katalogen öppnas, mätning = event). Kräver `tbl-select-no-layout-shift` (verktygsraden) först.
 ---
 id: tbl-cell-range-visible
 status: todo
