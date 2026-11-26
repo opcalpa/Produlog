@@ -414,6 +414,9 @@
   font-weight: 500;
 }
 .pl-data-grid thead th:hover { background: var(--bg-3) !important; }
+/* Kolumnens eller gruppens färg i rubriken: tydligare ton än cellerna + färgad underkant. */
+.pl-data-grid thead th[data-tint] { background: color-mix(in srgb, var(--col-tint) 30%, var(--bg-2)) !important; box-shadow: inset 0 -2px 0 0 var(--col-tint); }
+.pl-data-grid thead th[data-tint]:hover { background: color-mix(in srgb, var(--col-tint) 38%, var(--bg-2)) !important; }
 
 .pl-data-grid tbody td { background: var(--bg) !important; color: var(--fg-2); font-size: 12px; }
 /* Hover tint must stay OPAQUE (mixed against --bg, not transparent): the

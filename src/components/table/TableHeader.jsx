@@ -7,6 +7,7 @@ import useImageStore from '../../store/useImageStore';
 import { SKU_PATTERNS } from '../../utils/cardColumns';
 import { isCategoryRole, categoryColumnName, levelOfRole } from '../../lib/categoryLevels';
 import { notice } from '../../lib/notice';
+import { effectiveColumnColor } from '../../utils/langVariants';
 
 function ColTypeGlyph({ type, role }) {
   // A category role wins the glyph — category is a tag on a (text) column now,
@@ -124,8 +125,14 @@ export default function TableHeader({
 
   const hasFilter = filterValue && filterValue.trim();
 
+  // Rubriken tonas som sina celler: egen färg, annars gruppens (Calle 2026-11-26).
+  // Via data-tint + CSS, eftersom `thead th { background: … !important }`
+  // målar över en inline-bakgrund.
+  const tint = effectiveColumnColor(headers, header);
+
   return (
     <th
+      data-tint={tint && !selected && !fileDropHover ? '' : undefined}
       draggable={!editingTitle}
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = 'move';
@@ -172,7 +179,7 @@ export default function TableHeader({
         ...(pinStyle || {}),
         // Kolumnfärg (column-groups skiva 3): en tydlig ton i huvudet +
         // en färgad underkant. Selection/drop-states vinner över färgen.
-        ...(header.color ? { background: `color-mix(in srgb, ${header.color} 30%, var(--bg-2))`, boxShadow: `inset 0 -2px 0 0 ${header.color}` } : {}),
+        ...(tint ? { '--col-tint': tint } : {}),
         ...(isDragOver ? { boxShadow: 'inset 2px 0 0 0 var(--accent)' } : {}),
         ...(selected ? { background: 'color-mix(in srgb, var(--accent) 45%, var(--bg))', boxShadow: 'inset 0 -2px 0 0 var(--accent), inset 0 0 0 1px var(--accent)' } : {}),
         ...(fileDropHover ? { boxShadow: 'inset 0 0 0 2px var(--accent)', background: 'var(--accent-tint)' } : {}),
