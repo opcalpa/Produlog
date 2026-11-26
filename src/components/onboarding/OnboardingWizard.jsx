@@ -6,6 +6,7 @@ import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
+import { mapPaletteToTemplate } from '../../lib/paletteMapping';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
 import { templatePreviewStyles } from '../catalog/templatePreview';
 import { trackActivation, FUNNEL } from '../../lib/activation';
@@ -75,7 +76,7 @@ function hostOf(url) {
 }
 
 // Betyget (2026-11-26): under THIN_MIN produkter MED BILD är importen för tunn
-// för en katalog och reserven erbjuds i stället. Stutterheim (6 av 6, hela
+// för en katalog och ges ett ärligt besked i stället. Stutterheim (6 av 6, hela
 // sortimentet) klarar sig; en parkerad domän med 1 produkt utan bild gör det inte.
 const THIN_MIN = 4;
 function rowsWithImage(headers, rows) {
@@ -657,13 +658,6 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   // Butikens avlästa identitet (logga + färger ur DOM:en) — hämtas efter
   // produktsvaret och SPENDERAS av runGenerate. null = inget kom (helt okej).
   const [siteIdentity, setSiteIdentity] = useState(null);
-  // RESERVEN (Calle + omdömesmodellen 2026-11-26): går butiken inte att läsa,
-  // eller blir det för tunt, får hon hennes logga och färger på vår
-  // exempelkatalog i stället för en återvändsgränd. `reserve` = erbjudandet
-  // ({ url, host, name }), `reserveActive` = hon tackade ja (exempeldatat är
-  // laddat och ska märkas som exempel i kvitto och på omslaget).
-  const [reserve, setReserve] = useState(null);
-  const [reserveActive, setReserveActive] = useState(null);
   // Loggans avläsning som TILLSTÅND, inte som tystnad. Före 2026-09-02 såg
   // "hittade ingen", "hann inte" och "föll" exakt likadana ut — som ingenting —
   // och hon hann döma omslaget innan loggan ens landat.
@@ -740,29 +734,10 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   // hämtas same-origin, rör aldrig edge-funktionen och kan därför inte gå
   // sönder för att någon annans server är nere eller för att gästtaket är slut.
   // Det är vad som gör den delbara länken värd att skicka till en främling.
-  // Reserven erbjuds: butikens identitet läses ändå (logga, färger, namn), så
-  // exempelkatalogen kan bära HENNES varumärke. Golvets avläsning återanvänds.
-  const offerReserve = useCallback((value, floorDesign) => {
-    const cap = String(value).startsWith('http') ? value : `https://${value}`;
-    const host = hostOf(cap);
-    const fallbackName = (host.split('.')[0] || '').replace(/^./, (c) => c.toUpperCase());
-    setReserve({ url: cap, host, name: fallbackName, ready: false });
-    setLogoRead('loading');
-    (floorDesign ? Promise.resolve(floorDesign) : captureSiteDesign(cap, { skipVlm: true })).then((design) => {
-      if (!design?.spec) { setReserve((r) => (r && r.url === cap ? { ...r, ready: true } : r)); return; }
-      setSiteIdentity({ logo: design.spec.logo || '', spec: design.spec, url: cap });
-      const name = design.listing?.siteName || fallbackName;
-      setReserve((r) => (r && r.url === cap ? { ...r, name, ready: true, logo: !!design.spec.logo } : r));
-      setLogoRead(design.spec.logo ? 'found' : 'none');
-    }).catch(() => setReserve((r) => (r && r.url === cap ? { ...r, ready: true } : r)));
-  }, []);
-
   const fetchFeed = useCallback(async (raw) => {
     const value = String(raw || '').trim();
     if (!value) return;
     setFeedState({ loading: true, error: '' });
-    // En ny butik nollar reserven; exempelfeeden gör det inte (den ÄR reserven).
-    if (value !== 'sample') { setReserve(null); setReserveActive(null); }
     // Satt när golvet läste butiken: avläsningen återanvänds för logga/färger.
     let floorDesign = null;
     try {
@@ -807,17 +782,16 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       // `ingest-store-shell-honest-answer`).
       if (table.error) {
         setFeedState({ loading: false, error: importErrorText(table, t), sheet: table.reason === 'client-rendered' || table.reason === 'blocked' });
-        offerReserve(value, table.floorDesign);
         trackActivation(FUNNEL.ONBOARDING_STEP, { step: 'store-import', outcome: 'failed', reason: table.reason || 'error', demo: demoMode });
         return;
       }
       // BETYGET: för få produkter MED BILD är ingen katalog (mätt 2026-11-26:
       // en parkerad domän gav 1 produkt utan bild och kvittot sa ✓). Ärligt
-      // besked + reserven i stället för en katalog som ser trasig ut.
+      // besked i stället för en katalog som ser trasig ut. (En exempelkatalog
+      // med hennes logga provades 26 nov och fälldes: inte on brand.)
       const withImage = value === 'sample' ? table.rows.length : rowsWithImage(table.headers, table.rows);
       if (withImage < THIN_MIN) {
         setFeedState({ loading: false, error: t('obThinShop', withImage), sheet: true });
-        offerReserve(value, table.floorDesign);
         trackActivation(FUNNEL.ONBOARDING_STEP, { step: 'store-import', outcome: 'thin', products: table.rows.length, withImage, demo: demoMode });
         return;
       }
@@ -939,18 +913,8 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
     } catch {
       setFeedState({ loading: false, error: t('obFeedFailed') });
     }
-  }, [t, brandName, demoMode, offerReserve]);
+  }, [t, brandName, demoMode]);
 
-  // Hon tackar ja till reserven: exempelfeeden laddas, HENNES namn och
-  // identitet står kvar (siteIdentity lästes i offerReserve).
-  const acceptReserve = async () => {
-    const r = reserve;
-    if (!r) return;
-    await fetchFeed('sample');
-    setReserveActive(r);
-    if (r.name) { setBrandName(r.name); autoBrandRef.current = r.name; }
-    trackActivation(FUNNEL.ONBOARDING_STEP, { step: 'store-import', outcome: 'reserve-shown', demo: demoMode });
-  };
 
 
   // Delbar demolänk: /demo/onboarding?feed=sample (exempelfeeden) eller
@@ -970,7 +934,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
     if (!hasData || busy) return;
     setBusy(true);
     // Deterministic (0 credits) — defer a tick so the button state paints first.
-    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest, preset, feedTable, siteIdentity, ownHost, siteStoryRef.current, reserveActive), 30);
+    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest, preset, feedTable, siteIdentity, ownHost, siteStoryRef.current), 30);
   };
 
   // Demo shortcut: load a canned CSV + image set (some filenames lack the SKU)
@@ -1105,10 +1069,9 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
             {feedMeta ? (
               <div style={{ textAlign: 'center' }}>
                 <div className="pl-mono" style={{ fontSize: 16, marginBottom: 6, color: 'var(--accent)' }}>✓</div>
-                <div style={{ fontSize: 13 }}><span className="pl-acid">{reserveActive ? (reserveActive.name || reserveActive.host) : feedMeta.label}</span></div>
+                <div style={{ fontSize: 13 }}><span className="pl-acid">{feedMeta.label}</span></div>
                 {/* Egen sträng, inte obCsvSuccess: den slutar på "klicka för
                     att välja en annan FIL", och en feed är ingen fil. */}
-                {!reserveActive && (
                 <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>
                   {feedMeta.listing
                     ? (feedMeta.listing.chapter
@@ -1118,16 +1081,10 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                       ? t('obStoreSuccessPartial', feedMeta.rows, feedMeta.total)
                       : t('obFeedSuccess', feedMeta.rows, feedMeta.cols)}
                 </div>
-                )}
                 {/* 🔑 INGEN kalkylarksknapp här (Calle 2026-11-03: "vilseledande
                     när fokus ska vara Generera"). WOW-grinden: EN promotad
                     handling före första resultatet. Kvittot säger ärligt att
                     resten finns; uppmaningen kommer EFTER katalogen. */}
-                {reserveActive && (
-                  <div className="pl-fg-3" data-reserve-receipt style={{ fontSize: 11, marginTop: 2 }}>
-                    {t('obReserveReceipt', reserveActive.name || reserveActive.host)}
-                  </div>
-                )}
                 {feedMeta.listing && (
                   <div className="pl-fg-3" data-listing-rest style={{ fontSize: 11, marginTop: 2 }}>
                     {t('obListingRestLater')}
@@ -1241,25 +1198,6 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                       </>
                     )}
                   </p>
-                )}
-                {/* RESERVEN: EN promotad handling i stället för den döda
-                    Generera-knappen (WOW-grinden: den ERSÄTTER, lägger inte
-                    till). Hennes logga och färger, våra exempelprodukter. */}
-                {feedState.error && reserve && !feedState.loading && (
-                  <div data-import-reserve style={{ marginTop: 14 }}>
-                    <button
-                      type="button"
-                      onClick={acceptReserve}
-                      disabled={!reserve.ready}
-                      className="pl-btn pl-btn-acid pl-btn-caps pl-btn-lg"
-                      style={{ width: '100%', opacity: reserve.ready ? 1 : 0.72 }}
-                    >
-                      {t('obReserveCta')}
-                    </button>
-                    <p className="pl-fg-3" style={{ fontSize: 11, marginTop: 6, lineHeight: 1.5 }}>
-                      {!reserve.ready ? t('obReserveReading') : (reserve.logo ? t('obReserveBody') : t('obReserveBodyNoLogo'))}
-                    </p>
-                  </div>
                 )}
                 {/* Taket är inget FEL — därför accentfärg och inte röd. Och
                     exempelfeeden ligger kvar ovanför, så det finns en väg
@@ -1900,7 +1838,7 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
 
   // "Generate from a spreadsheet" path — runs the deterministic conductor
   // (0 credits) end-to-end, then lands the user in the finished catalog.
-  const runGenerate = useCallback((csvText, vibe, brandNameInput, imageManifest, stylePreset, feedTable, siteIdentity, ownHost, siteStory, reserveActive) => {
+  const runGenerate = useCallback((csvText, vibe, brandNameInput, imageManifest, stylePreset, feedTable, siteIdentity, ownHost, siteStory) => {
     try {
       // 🔑 HENNES ARBETE MÅSTE HAMNA DÄR DET INTE RADERAS (kort
       // `demo-save-loses-the-work`, Calle 2026-09-04: "borde finnas tydlig
@@ -2068,10 +2006,19 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
       if (siteIdentity?.url && !stylePreset && useCatalogPageStore.getState().documentStyles?.layout === 'table') {
         useCatalogPageStore.getState().setDocumentStyle({ layout: 'cards' });
       }
-      // Reservens katalog bär HENNES logga men VÅRA produkter: omslaget säger
-      // det rakt ut, så exemplen aldrig kan läsas som hennes sortiment.
-      if (reserveActive) {
-        try { useCatalogPageStore.getState().setPageColors('page_front', { frontEyebrow: t('obReserveEyebrow') }); } catch { /* märkningen finns ändå i kvittot */ }
+      // HENNES FÄRGER, inte förinställningens (mätt 2026-11-26: kvittot sa
+      // "dina färger följde med ✓" men L:a Brukets svartvita sajt fick
+      // rosaröda priser, #c44556, ur Tokyo-paletten som lades på ovan).
+      // Förinställningen kom ur sajten, inte ur hennes val, så sajtens palett
+      // vinner. Samma mappning som den inbyggda dirigenten (designExistingCatalog).
+      if (siteIdentity?.spec?.accentColor && !stylePreset) {
+        try {
+          const bc = useProfileStore.getState().brandColors;
+          if (Array.isArray(bc) && bc.length) {
+            const mapped = mapPaletteToTemplate(bc, useCatalogPageStore.getState().documentStyles);
+            if (mapped.patch && Object.keys(mapped.patch).length) useCatalogPageStore.getState().setDocumentStyle(mapped.patch);
+          }
+        } catch { /* färgerna är en förbättring, aldrig ett villkor */ }
       }
       // ── BUTIKENS EGNA ORD OCH UPPGIFTER (Calles beslut 2026-09-07: gästen
       // ska få samma katalog som den inloggade) ──────────────────────────────
