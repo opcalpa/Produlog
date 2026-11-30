@@ -39,6 +39,8 @@ const MOOD_HINT_RE = /lifestyle|campaign|editorial|moodboard|mood[-_]|model|hero
 
 const MAX_SITEMAPS = 3;
 const CONCURRENCY = 6;
+// Så många hämtade sidor utan en enda produkt räcker för domen "tomt skal".
+const EMPTY_SHELL_STOP = 6;
 const PAGE_TIMEOUT_MS = 8_000;
 // Hur många avdelningar som provas när urvalet inte VET var produkterna bor,
 // och hur många adresser som provas i varje. Hårt tak: 5 × 2 = 10 hämtningar,
@@ -435,6 +437,10 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
   let cursor = 0;
   async function worker() {
     while (cursor < productUrls.length && timeLeft() > 3_000) {
+      // Ett tomt skal är ett tomt skal: har de första sidorna varken produkt
+      // eller lista bär de övriga det inte heller (careofcarl.se 2026-11-30:
+      // 24 av 24 tomma, 13 s innan golvet fick börja). Golvet tar över.
+      if (pagesOk >= EMPTY_SHELL_STOP && !items.length && !pool.length) break;
       const u = productUrls[cursor++];
       const r = await fetchText(u, { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_PAGE_BYTES, accept: 'text/html' });
       if (!r.ok) { pagesFailed++; continue; }
