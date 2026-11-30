@@ -3986,6 +3986,10 @@ created: 2026-11-30
 ### Calles val 2026-11-30 sent: B, huvudmeny som i en stor app
 Produkter, Katalog, Bilder och Custom på samma yta, en meny längst till vänster där loggan stod. Knappen visar platsen man är på ("Katalog ▾"), hover (och klick) öppnar fyra rader med ikon + en rad om vad platsen är, och "Till startsidan" sist. Loggan tas bort ur editorn. Ritad, väntar Calles ja på helheten.
 
+### Parkerat till omdömesmodellen 2026-11-30 sent (två frågor från Calle, påverkar huvudmenyn och inspektorn)
+1. **Kategorier och Kollektioner som egna platser i huvudmenyn** ("ifall man vill se dom tabellerna"), och regeln: de syns bara där användaren har några, men det är tydligt hur man skapar dem. Mätt: de har inga egna tabeller i dag (kolumner i produkttabellen, kollektioner kommaseparerade i en cell), alltså nya vyer.
+2. **Inspektorns rot:** ska Varumärke ligga under Layout, och ska allt som styr Hela katalogen (Mall, Layout, Varumärke, Format) flytta upp till toppen så att inspektorn bara visar markerade detaljer? Står mot domen 6 nov (insp-root-design: roten = Hela katalogen, Mall enda promotade) och punkt 9 i domen ovan.
+
 **Plan B:** hittar Calle inte Kapitel eller Visning i ritningen ändras ritningen, inget byggs. Faller Bilder-fliken (för bred vid 1280) står den kvar som ikon men flyttar intill flikarna.
 
 **Väg:** omdömesmodellen mäter dagens två rader (knappar, ord, höjder, vad som används i PostHog), dömer punkt 1–9 med ui-proffs/wow-grinden, ritar EN helhet på förslagscanvasen (dator 1280 + 1440). Bygget börjar på Calles ja. Rör `EditorAppBar.jsx`, `PreviewToolbar.jsx`, `ToolbarContent.jsx`, `PageRail.jsx`, inspektorns rubrik.
