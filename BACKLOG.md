@@ -3957,6 +3957,25 @@ created: 2026-11-30
 
 **Redan gjort samma kväll (arbetshästen):** Granska stängs med ett andra klick, Play fungerar från Granska.
 
+### Dom 2026-11-30 (omdömesmodellen, produlog-9d). Väntar ritning (arbetshästen) och Calles ja
+**Mätt i debug-Chrome, 1280 px, demo:** huvudraden 48 px hög, 13 klickbara i NIO olika höjder (17–47 px). Verktygsraden 33 px, 7 klickbara. Panelrubrikerna SIDOR och HELA KATALOGEN ligger på SAMMA rad som verktygsraden (top 86, h 33), de är dess ändar, ingen egen rad: att ta bort dem ger noll höjd. Inte mätt: hur ofta zoom/marginaler används (PostHog spårar dem inte).
+
+**Bärande idé:** tre ytor, tre jobb. Rad 1 = var är jag + skicka ut (lika på alla sidor). Rad 2 = den här katalogen (urval, lägg till, ångra, visning). Inspektorn = inställningar för det markerade. En knapp som inte hör till radens jobb flyttar eller samlas.
+
+1. **Namn och Filter-förälder: nej till båda, ja till renare.** Products står kvar (flikens och startsidans ord, kundens ord; Items är bredare men säger mindre). En Filter-förälder gömmer läget bakom ett klick och Product info är mer än filter (ordning, namn, etiketter). I stället: bara ordet + pil, ingen ikon, och siffran visas BARA när urvalet är beskuret ("Products · 5 av 8" i accentfärg). Ofiltrerat = tyst. Product info tappar siffran helt. Stänger `design-name-products-vs-items`.
+2. **Visning: ja.** EN knapp längst till höger i rad 2, etiketten är zoomtalet ("100% ▾"): zooma, passa bredd/sida, visa marginaler, rutnät. Marginal-ikonen och "Page 1 of 4" (sidremsan visar redan sidan) försvinner ur raden.
+3. **Tjocklekar: ja.** En kontrollhöjd (28 px) i båda raderna, tre knappslag: ikon 28×28, text 28 hög, EN fylld (Exportera).
+4. **Ikon i stället för ord: delvis.** Exportera behåller ordet (enda promotade handlingen). Granska behåller ordet (ögat bredvid ▶ blir två "titta"-ikoner ingen skiljer). Spara som mall flyttar in i katalogens meny. Hjälp, mörkt/ljust, språk samlas under EN ⋯ (inloggad: profillådan).
+5. **Växlare Produkter ↔ Katalog i en rullgardin: nej. Loggan bort: ja. Bilder till flikarna: ja.** Två synliga flikar ÄR produktens karta (data in, katalog ut); en rullgardin gömmer halva. Loggan krymper till märket (hem). Bilder blir tredje ordet bland platserna (Products · Images · Catalog ▾) i stället för en ikon bland inställningarna; Custom editions ligger redan under Catalog ▾.
+6. **"Sidor" bort: ja.** Plus-knappen för ny sida tar platsen.
+7. **Raden tvärs över: finns inte som egen rad** (se mätningen). HELA KATALOGEN står kvar: den är brödsmulans rot (klick = avmarkera), redan överst i inspektorn. Slå ihop rad 1 och 2 till en: nej, rad 2 bär redigeringsreglagen (typsnitt, storlek, färg) när ett fritt objekt är markerat och behöver sin bredd.
+8. **Group by: egen tredje knapp i urvalsgruppen, och heter Kapitel.** "Chapters · Category ▾" / "Kapitel · inga". Gruppering delar katalogen i kapitel (spec kapitel-som-ankare), Calle har letat efter den två gånger (5 nov, 30 nov), och Fields · Filter · Group är syskon i förlagan. Ordet säger vad som händer. En Present/Options-förälder blir en skräplåda: nej. Raden i Product info tas bort (en plats), inspektorns grupp under Produktsidor står kvar (bildvalen per nivå).
+9. **Mallen upp som rullgardin: nej.** Mallen är Hela katalogens inställning och enda promotade raden i inspektorns rot, som är startläget. Två hem = drift, och flytten tömmer roten.
+
+**Slutbild.** Rad 1: märke · Products · Images · Catalog ▾ · katalogens namn ……… sparat · Granska · ▶ · [Exportera] · ⋯ · Logga in. Rad 2: + (ny sida) | Products ▾ · Product info ▾ · Chapters ▾ | + Add | ↶ ↷ ……… 100% ▾ | Hela katalogen. Klickbara 20 → 17, höjder 9 → 2. Vinsten är ordning och enhetlighet, inte antal: sägs rakt ut.
+
+**Plan B:** hittar Calle inte Kapitel eller Visning i ritningen ändras ritningen, inget byggs. Faller Bilder-fliken (för bred vid 1280) står den kvar som ikon men flyttar intill flikarna.
+
 **Väg:** omdömesmodellen mäter dagens två rader (knappar, ord, höjder, vad som används i PostHog), dömer punkt 1–9 med ui-proffs/wow-grinden, ritar EN helhet på förslagscanvasen (dator 1280 + 1440). Bygget börjar på Calles ja. Rör `EditorAppBar.jsx`, `PreviewToolbar.jsx`, `ToolbarContent.jsx`, `PageRail.jsx`, inspektorns rubrik.
 
 **End user:** färre knappar att läsa innan man hittar det man söker, och mer plats åt katalogen.
