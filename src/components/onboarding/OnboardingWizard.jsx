@@ -622,6 +622,43 @@ function ModeFork({ onManual, onGenerate, onFolder, onSkip, onBack }) {
   );
 }
 
+// 🔑 DEN TÄNKANDE SKÄRMEN (kort onboarding-thinking-screen, Calle 2026-11-30:
+// "var nära på att börja klicka runt på den knappen, även fast den jobbade").
+// Medan en inklistrad BUTIK läses och katalogen byggs finns ingen rubrik, ingen
+// ruta och ingen knapp som ser ut att vänta på henne: butikens adress och tre
+// verkliga steg som bockas av. Ingen procentsiffra, vi känner den inte. Stegen
+// är också kvittot. Bara Avbryt. Fel visar adressfältet med felraden igen.
+function ThinkingScreen({ host, steps, onCancel, t }) {
+  return (
+    <div className="pl-root" data-thinking-screen style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column', background: 'var(--bg)', cursor: 'progress' }}>
+      <div style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 28px', borderBottom: '1px solid var(--rule)' }}>
+        <span className="pl-mono" style={{ fontSize: 13, fontWeight: 500, borderLeft: '3px solid var(--accent)', borderRight: '3px solid var(--accent)', padding: '2px 8px' }}>produlog</span>
+      </div>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <div role="status" aria-live="polite" style={{ width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 28 }}>
+          <div style={{ fontSize: 15, color: 'var(--fg-2)' }}>{host}</div>
+          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {steps.map((st) => (
+              <div key={st.key} data-thinking-step={st.key} data-state={st.state} style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 15, color: st.state === 'waiting' ? 'var(--fg-3)' : 'var(--fg)' }}>
+                <span style={{ width: 18, flex: '0 0 18px', display: 'flex', justifyContent: 'center' }} aria-hidden="true">
+                  {st.state === 'done' && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>}
+                  {st.state === 'active' && <span style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid var(--rule-2)', borderTopColor: 'var(--accent)', animation: 'pl-spin .9s linear infinite', boxSizing: 'border-box' }} />}
+                  {st.state === 'waiting' && <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--rule-2)' }} />}
+                </span>
+                <span style={{ flex: 1 }}>{st.label}</span>
+                {st.detail && <span className="pl-mono" style={{ fontSize: 12, color: 'var(--fg-3)' }}>{st.detail}</span>}
+              </div>
+            ))}
+          </div>
+          <button type="button" onClick={onCancel} data-thinking-cancel style={{ background: 'none', border: 0, padding: 6, font: 'inherit', fontSize: 13, color: 'var(--fg-3)', textDecoration: 'underline', cursor: 'pointer' }}>
+            {t('obThinkCancel')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   const t = useT();
   const [csvText, setCsvText] = useState('');
@@ -632,6 +669,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   const autoBrandRef = useRef('');
   // Katalogen är byggd: den sena bindningen lägger då färgerna på mallen också.
   const generatedRef = useRef(false);
+  const fetchToken = useRef(0);
   const [preset, setPreset] = useState(null); // onboarding-visual-style-presets
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -746,6 +784,9 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   const fetchFeed = useCallback(async (raw) => {
     const value = String(raw || '').trim();
     if (!value) return;
+    // Avbryt på den tänkande skärmen räknar upp token: ett svar som kommer
+    // efter avbrottet får inte starta katalogen ändå.
+    const myFetch = ++fetchToken.current;
     setFeedState({ loading: true, error: '' });
     // Satt när golvet läste butiken: avläsningen återanvänds för logga/färger.
     let floorDesign = null;
@@ -770,6 +811,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
         // stället för att starta en andra webbläsare.
         if (table.floorDesign) floorDesign = table.floorDesign;
       }
+      if (myFetch !== fetchToken.current) return;
       if (table.needsSignup) {
         // 🔑 MODALEN ENSAM RÄCKER INTE HÄR. GuestSignupModal monteras i DemoPage,
         // men GenerateFlow är själv `position: fixed; z-index: 9999` och lägger
@@ -1082,6 +1124,38 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       ))}
     </div>
   );
+
+  // Den tänkande skärmen: bara för en inklistrad BUTIK (inte kalkylark,
+  // bildmapp eller exempeldata), och aldrig när något gått fel.
+  const shopTyped = /^https?:\/\/|^[a-z0-9-]+\.[a-z]/i.test(String(feedUrl || '').trim());
+  const thinking = !feedState.error && !feedState.signup && (
+    (feedState.loading && shopTyped) || autoPending || (busy && !!ownHost)
+  );
+  if (thinking) {
+    const identityDone = !!feedMeta && !!logoRead && logoRead !== 'loading';
+    const thinkSteps = [
+      {
+        key: 'products', label: t('obThinkProducts'),
+        state: feedMeta ? 'done' : 'active',
+        detail: feedMeta ? t('obThinkCount', feedMeta.rows, feedMeta.total || feedMeta.listing?.total || feedMeta.rows) : '',
+      },
+      {
+        key: 'identity', label: t('obThinkIdentity'),
+        state: !feedMeta ? 'waiting' : ((identityDone || busy) ? 'done' : 'active'),
+        detail: busy && !identityDone ? t('obThinkLater') : '',
+      },
+      { key: 'building', label: t('obThinkBuilding'), state: busy ? 'active' : 'waiting', detail: '' },
+    ];
+    const cancel = () => {
+      fetchToken.current += 1;
+      autoGen.current = true;
+      setFeedTable(null); setFeedMeta(null);
+      setFeedState({ loading: false, error: '' });
+      if (demoMode) { window.location.assign('/'); return; }
+      autoGen.current = false;
+    };
+    return <ThinkingScreen host={hostOf(String(feedUrl).startsWith('http') ? feedUrl : `https://${feedUrl}`)} steps={thinkSteps} onCancel={cancel} t={t} />;
+  }
 
   return (
     <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column' }}>
