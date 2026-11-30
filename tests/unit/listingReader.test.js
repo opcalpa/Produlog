@@ -3,7 +3,7 @@
 
 import { describe, it, expect } from 'vitest';
 import {
-  pickChapterLinks, cleanTileName, parsePriceText, imageUpgradeCandidates,
+  pickChapterLinks, cleanTileName, parsePriceText, imageUpgradeCandidates, PRICE_RE,
   tilesToProducts, isRootPath, cleanSiteName,
 } from '../../functions/api/capture-site.js';
 
@@ -40,6 +40,8 @@ describe('cleanTileName', () => {
     ['Pajala Parka', 'Pajala Parka'],
     ['from Neo Backpack', 'Neo Backpack'],
     ['iPhone 18 Pro Case', 'iPhone 18 Pro Case'],
+    ['Hemd kr 499,-', 'Hemd'],
+    ['Vas €29 – €49', 'Vas'],
   ])('%s → %s', (raw, want) => expect(cleanTileName(raw)).toBe(want));
 });
 
@@ -53,6 +55,38 @@ describe('parsePriceText', () => {
   ])('%s', (raw, want) => expect(parsePriceText(raw)).toEqual(want));
 
   it('ingen siffra → null', () => expect(parsePriceText('Slutsåld')).toBe(null));
+
+  // Mätt 2026-11-30: Norge och Danmark gav noll produkter, valutakod före
+  // beloppet och ¥ ₹ ₩ zł Kč Ft lästes inte alls.
+  it.each([
+    ['kr 499,-', 'https://butik.no/', { price: '499', currency: 'NOK' }],
+    ['kr. 1.299', 'https://butik.dk/', { price: '1299', currency: 'DKK' }],
+    ['2 499:-', 'https://www.careofcarl.se/sv', { price: '2499', currency: 'SEK' }],
+    ['499 kr', '', { price: '499', currency: 'SEK' }],
+    ['CHF 89.00', '', { price: '89.00', currency: 'CHF' }],
+    ['Fr. 89.–', '', { price: '89', currency: 'CHF' }],
+    ['1 299 Kč', '', { price: '1299', currency: 'CZK' }],
+    ['¥12,000', '', { price: '12000', currency: 'JPY' }],
+    ['R$ 199,90', '', { price: '199.90', currency: 'BRL' }],
+    ['499 kr 399 kr', '', { price: '399', currency: 'SEK' }],
+    ['€29 – €49', '', { price: '29', currency: 'EUR' }],
+  ])('%s (%s)', (raw, hint, want) => expect(parsePriceText(raw, hint)).toEqual(want));
+});
+
+describe('PRICE_RE — kortet hittas via sitt pris, i alla länders form', () => {
+  it.each([
+    '499 kr', '1 299 kr', '2 499:-', 'Från 199 kr', 'SEK 499', '499 SEK', '499,00 kr',
+    'kr 499', 'kr 499,-', '499,-', 'NOK 499', '499 kr.', 'DKK 1.299,00', 'kr. 1.299',
+    '49,95 €', '€49.95', '€ 49,95', 'EUR 49,95', '£45', '$120.00', 'US$ 120', '$120 USD', 'From £45', 'CA$ 89',
+    'CHF 89.00', '89.00 CHF', "CHF 1'299.00", 'Fr. 89.–', '199 zł', '1 299 Kč', '12 990 Ft', 'ab 49,95 €',
+    '¥12,000', '₹1,999', 'R$ 199,90', 'A$89', '₩45,000', '12 000 ₽',
+    '499 kr 399 kr', '€29 – €49', 'Rea 399 kr',
+  ])('pris: %s', (s) => expect(PRICE_RE.test(s)).toBe(true));
+
+  it.each([
+    '3 pcs', '100 ml', '42', 'Size 42', '2026', '4.5 av 5', 'Kaffe 1', '-20%', '12 st',
+    '50 cl', '1 kg', 'EU 42', 'Pack of 3', '1 299', 'Nyhet', 'No. 5', 'iPhone 18 Pro',
+  ])('inte pris: %s', (s) => expect(PRICE_RE.test(s)).toBe(false));
 });
 
 describe('imageUpgradeCandidates — storleken bor i adressen', () => {

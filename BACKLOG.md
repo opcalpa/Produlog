@@ -18136,3 +18136,20 @@ Greppet (6 px) syns vid x≈9 när musen hovrar över en rad, men två dragförs
 en långsammare rörelse än testverktyget gjorde.
 REPRO: /demo → Maja → hovra strax vänster om en rad tills greppet syns → dra uppåt/nedåt.
 NÄSTA: testa med en mänsklig mus (långsammare drag) innan slutsatsen "funktionen saknas" dras.
+
+---
+id: floor-no-price-tiles
+status: todo
+priority: P3
+tags: [ingest, floor, import]
+created: 2026-11-30
+---
+## Golvet: butiker utan pris i listan, och startsidor utan produkter
+
+**Läge 2026-11-30:** golvet hittar ett produktkort via sitt pris. Prisformaten är nu allmänna (alla länders valutor, "kr 499,-", "CHF 89.00", ¥ ₹ zł, rea och intervall; testet i `tests/unit/listingReader.test.js`), och kort med en länk per färg ges inte längre upp (Norrøna 0 → 12). Kvar, mätt samma dag:
+- **Ingen prislapp i listan** (lyx, "pris på förfrågan", B2B): noll kort. Väg: känn igen produktlänkarnas form (/product/, /p/, /products/) eller sidans dolda produktmärkning (`itemprop="price"`, `data-product-id`) som ankare i stället för priset.
+- **Startsida utan produkter och menyn bakom en knapp** (holzweileroslo.com: kakruta + lookbook, 0 prisrader på sidan): navigationsläsaren ser inga kapitel.
+- **Action / Goal:** fler butiker ger en katalog på första försöket, i stället för felraden.
+- **Evidence:** antagande; ingen sådan butik har ännu försökt i prod (läs `onboarding_step` store-import outcome=failed per värd innan bygget).
+- **Measure:** `npm run probe:floor` med en sådan butik i panelen.
+- **Plan B:** visar loggen att ingen sådan butik försöker: stäng kortet.

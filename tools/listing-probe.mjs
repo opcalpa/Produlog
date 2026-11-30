@@ -26,6 +26,12 @@ const FLOORS = {
   'www.careofcarl.se/sv/klader': { min: 12 },
   'stutterheim.com': { min: 8 },
   'troubadourgoods.com': { min: 9 },
+  // Utanför Sverige (2026-11-30): priserna läses i alla länders form.
+  // Norrøna gav 0 före, 12 efter: korten bär en länk per färg (fler än tre). Manufactum (EUR) och
+  // Ganni (dansk butik) gav samma före och efter: de vaktar att det håller.
+  'norrona.com/nb-no': { min: 8 },
+  'manufactum.de': { min: 8 },
+  'ganni.com/dk': { min: 6 },
 };
 const check = process.argv.includes('--check');
 const sites = check ? Object.keys(FLOORS) : process.argv.slice(2).filter((a) => !a.startsWith('--'));

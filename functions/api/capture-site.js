@@ -732,6 +732,27 @@ const RICH_PAGE = 8;
 // Hur många navigationslänkar vi högst provar.
 const MAX_NAV_TRIES = 2;
 
+// ── Priser i alla länders form (2026-11-30) ──
+// Kortet hittas via sitt pris, så ett pris läsaren inte känner igen är en
+// produkt som inte finns. Mätt 2026-11-30 mot 40 riktiga format: Norge och
+// Danmark gav NOLL ("kr 499,-", "499,-", "kr. 1.299"), liksom valutakod före
+// beloppet ("SEK 499", "CHF 89.00") och ¥ ₹ ₩ zł Kč Ft. Listan är testet
+// (tests/unit/listingReader.test.js), inte en gissning.
+const CUR_CODES = 'SEK|NOK|DKK|ISK|EUR|USD|GBP|CHF|PLN|CZK|HUF|RON|BGN|HRK|JPY|CNY|INR|KRW|RUB|AUD|CAD|NZD|BRL|MXN|ZAR|TRY|ILS|AED|SGD|HKD';
+const CUR_SIGNS = '$€£¥₹₩₽₺₪฿';
+const CUR_SIGN = `[A-Z]{0,2}[${CUR_SIGNS}]`;
+const CUR_WORD = `kr\\.?|zł|Kč|Ft|kn|lei|Fr\\.|${CUR_CODES}`;
+const AMOUNT = "\\d[\\d\\s.,'\\u00a0\\u202f]*";
+// "499,-" (Norge, Danmark), "89.–" (Schweiz), "2 499:-" (Sverige).
+const DASH_END = '(?:[.,]\\s?[-–—]|:-)';
+const PRICE_PREFIX = "(?:(?:fr(?:ån|om|a)?\\.?|ab|alk\\.?|desde|vanaf|dès|à partir de|starting at|now|nu|nå|rea|sale|pris|price|preis)\\s*:?\\s*)?";
+const ONE_PRICE = `(?:(?:${CUR_SIGN}|(?:${CUR_WORD})\\s?)\\s?${AMOUNT}${DASH_END}?|${AMOUNT}(?:${DASH_END}|\\s?(?:[${CUR_SIGNS}]|${CUR_WORD})))(?:\\s?(?:${CUR_CODES}))?`;
+/** Ett pris, eller två (rea: "499 kr 399 kr", intervall: "€29 – €49"). */
+export const PRICE_RE = new RegExp(`^${PRICE_PREFIX}${ONE_PRICE}(?:\\s*[–-]?\\s*${PRICE_PREFIX}${ONE_PRICE})?$`, 'i');
+/** Bara ett belopp: valutan står i en egen nod och läses ur föräldern. */
+export const AMOUNT_ONLY_RE = new RegExp(`^${PRICE_PREFIX}${AMOUNT}${DASH_END}?$`, 'i');
+const TRAILING_PRICE_RE = new RegExp(`\\s*${ONE_PRICE}(?:\\s*[–-]?\\s*${PRICE_PREFIX}${ONE_PRICE})?\\s*$`, 'i');
+
 /**
  * Körs I sidan (page.evaluate). Pris först: hitta korta pristexter, klättra
  * till närmaste element med EN produktlänk och en stor bild. Det klarar fler
@@ -742,7 +763,9 @@ const MAX_NAV_TRIES = 2;
 export const TILE_PROBE = `(() => {
   // "2 499:-" är det svenska sättet att skriva ett pris (careofcarl.se
   // 2026-11-30: inga kort alls hittades, priset var hela vägen in till kortet).
-  const PRICE = /^(?:fr(?:ån|om)?\\.?\\s*)?(?:[A-Z]{0,2}[$€£]\\s?\\d[\\d\\s.,\\u00a0]*|\\d[\\d\\s.,\\u00a0]*\\s?(?:kr|SEK|EUR|USD|GBP|NOK|DKK|AUD|CAD|CHF|€|\\$|£|:-))(?:\\s*(?:SEK|EUR|USD|GBP))?$/i;
+  // Samma regel som enhetstestet prövar (PRICE_RE ovan, alla länders form).
+  const PRICE = new RegExp(${JSON.stringify(PRICE_RE.source)}, 'i');
+  const AMOUNT_ONLY = new RegExp(${JSON.stringify(AMOUNT_ONLY_RE.source)}, 'i');
   const BADGE = /^(new|nyhet|nytt|sale|rea|bestseller|best seller|-?\\d+\\s?%|sold out|slutsåld|online exclusive|show inside|quick ?(view|add)|add to (cart|bag)|köp|lägg i varukorgen)$/i;
   // Betyg och recensioner läses aldrig som namn (granit.com 2026-11-26: alla
   // tolv produkter hette "Betyg: 4.5 utav 5 stjärnor").
@@ -804,7 +827,7 @@ export const TILE_PROBE = `(() => {
     // Belopp och valuta i olika noder ("9 900" + "SEK", vanbruun): pröva
     // förälderns sammanlagda text, högst två nivåer upp.
     if (!PRICE.test(t)) {
-      if (!/^(?:fr(?:ån|om)?\\.?\\s*)?\\d[\\d\\s.,\\u00a0]*$/i.test(t)) continue;
+      if (!AMOUNT_ONLY.test(t)) continue;
       let found = '';
       for (let k = 0, p = el; k < 2 && p; k++, p = p.parentElement) {
         const pt = norm(p.textContent);
@@ -820,9 +843,12 @@ export const TILE_PROBE = `(() => {
       // 2026-11-30: bild → produkt, märke → /sv/jlindeberg, namn → produkt).
       // Med högst tre länkar väljs den som omsluter produktbilden; fler än så
       // är ett rutnät med flera produkter, och då ges upp som förut.
-      if (hs.size > 3 || imgs.length > 6) break;
-      const imgLink = imgs[0] && imgs[0].closest('a[href]');
-      const picked = hs.size === 1 ? [...hs][0] : (imgLink ? keyOf(imgLink.href) : '');
+      // Rutnät känns igen på att flera PRODUKTBILDER länkar olika ställen, inte
+      // på antalet länkar: färgprickar är en länk per variant (fem färger =
+      // sex länkar på ETT kort) och ska inte få kortet att ges upp.
+      const imgLinks = new Set(imgs.map((i) => i.closest('a[href]')).filter(Boolean).map((a) => keyOf(a.href)).filter((h) => h !== HERE));
+      if (imgLinks.size > 1 || hs.size > 15 || imgs.length > 6) break;
+      const picked = imgLinks.size === 1 ? [...imgLinks][0] : (hs.size === 1 ? [...hs][0] : '');
       if (imgs.length >= 1 && picked && hs.has(picked)) {
         const href = picked;
         if (tiles.has(href)) break;
@@ -905,7 +931,7 @@ export function cleanTileName(raw) {
   s = s.replace(/\s*(?:fr(?:ån|om)?\.?|starting at|ab)\s*$/i, '').replace(/^(?:fr(?:ån|om)?\.?|from)\s+/i, '');
   // Upprepat: ett rea-kort bär två priser ("Raincoat 2 600 SEK 1 950 SEK", stutterheim).
   for (let k = 0; k < 3; k++) {
-    const next = s.replace(/\s*[$€£]?\s?\d[\d\s.,]*\s?(?:kr|SEK|EUR|USD|GBP|NOK|DKK|€|\$|£)?\s*$/i, '').trim();
+    const next = s.replace(TRAILING_PRICE_RE, '').trim();
     if (next === s) break;
     s = next;
   }
@@ -913,20 +939,44 @@ export function cleanTileName(raw) {
   return s;
 }
 
-/** "9 900 SEK", "€59", "fr. 1 400 kr" → { price: '9900', currency: 'SEK' }. */
-export function parsePriceText(raw) {
-  const s = String(raw || '').replace(/\u00a0/g, ' ');
-  const sym = { '€': 'EUR', $: 'USD', '£': 'GBP', kr: 'SEK' };
-  const code = (s.match(/\b(SEK|EUR|USD|GBP|NOK|DKK|AUD|CAD|CHF)\b/i) || [])[1];
-  const symbol = (s.match(/(€|\$|£|\bkr\b)/i) || [])[1];
-  const m = s.match(/\d[\d\s.,]*/);
-  if (!m) return null;
-  let n = m[0].replace(/\s/g, '');
+// Tecken och ord → valutakod. "kr" är svensk, norsk eller dansk: sajtens
+// landsdomän avgör (hint), annars SEK.
+const SIGN_TO_CODE = [
+  [/US\$/i, 'USD'], [/CA\$/i, 'CAD'], [/A\$/i, 'AUD'], [/R\$/i, 'BRL'],
+  [/€/, 'EUR'], [/£/, 'GBP'], [/\$/, 'USD'], [/¥/, 'JPY'], [/₹/, 'INR'], [/₩/, 'KRW'], [/₽/, 'RUB'],
+  [/₺/, 'TRY'], [/₪/, 'ILS'], [/฿/, 'THB'], [/zł/i, 'PLN'], [/Kč/i, 'CZK'], [/\bFt\b/, 'HUF'], [/\blei\b/i, 'RON'],
+  [/\bFr\./, 'CHF'],
+];
+const KR_BY_TLD = { no: 'NOK', dk: 'DKK', is: 'ISK', se: 'SEK' };
+
+/** Ett belopp i valfri form → '1299.00'-sträng, eller null. */
+function normAmount(raw) {
+  let n = raw.replace(/[\s'  ]/g, '').replace(/(?:[.,][-–—]|:-)$/, '').replace(/[.,]$/, '');
   if (/,\d{1,2}$/.test(n)) n = n.replace(/\./g, '').replace(',', '.');
   else if (/\.\d{1,2}$/.test(n)) n = n.replace(/,/g, '');
   else n = n.replace(/[.,]/g, '');
-  if (!(Number(n) > 0)) return null;
-  return { price: n, currency: code ? code.toUpperCase() : (symbol ? sym[symbol.toLowerCase()] || sym[symbol] || '' : '') };
+  return Number(n) > 0 ? n : null;
+}
+
+/**
+ * "9 900 SEK", "€59", "kr 499,-", "CHF 89.00" → { price: '9900', currency: 'SEK' }.
+ * Två belopp (rea "499 kr 399 kr", intervall "€29 – €49") → det lägsta: det
+ * hon betalar i dag, eller där intervallet börjar.
+ */
+export function parsePriceText(raw, hint = '') {
+  const s = String(raw || '').replace(/ /g, ' ');
+  const amounts = [...s.matchAll(/\d[\d\s.,' ]*(?:[.,]\s?[-–—]|:-)?/g)].map((m) => normAmount(m[0])).filter(Boolean);
+  if (!amounts.length) return null;
+  const n = amounts.reduce((a, b) => (Number(b) < Number(a) ? b : a));
+  const code = (s.match(new RegExp(`\\b(${CUR_CODES})\\b`, 'i')) || [])[1];
+  let currency = code ? code.toUpperCase() : '';
+  if (!currency) currency = (SIGN_TO_CODE.find(([re]) => re.test(s)) || [])[1] || '';
+  if (!currency && (/\bkr\b/i.test(s) || /[.,]\s?[-–—]|:-/.test(s))) {
+    let tld = '';
+    try { tld = new URL(hint).hostname.split('.').pop(); } catch { /* ingen adress */ }
+    currency = KR_BY_TLD[tld] || 'SEK';
+  }
+  return { price: n, currency };
 }
 
 /**
@@ -959,7 +1009,7 @@ export function imageUpgradeCandidates(raw) {
 }
 
 /** Kort → produkter i JSON-LD-form (samma normaliserare som dörr 3). */
-export function tilesToProducts(tiles, chapter) {
+export function tilesToProducts(tiles, chapter, pageUrl = '') {
   const out = [];
   const seen = new Set();
   for (const t of tiles || []) {
@@ -969,7 +1019,7 @@ export function tilesToProducts(tiles, chapter) {
     if (seen.has(key)) continue;
     seen.add(key);
     const p = { '@type': 'Product', name, image: [t.image], url: t.href };
-    const price = parsePriceText(t.price);
+    const price = parsePriceText(t.price, t.href || pageUrl);
     if (price) p.offers = { price: price.price, priceCurrency: price.currency };
     if (chapter) p.category = chapter;
     out.push(p);
@@ -1095,7 +1145,7 @@ async function readListingInner(page, pageUrl, viaLocale = false) {
   return { products: [], total: 0, chapter: '', url: '', from: 'none', tried: tries.length };
 
   function finish(tiles, chapter, url, from) {
-    const all = tilesToProducts(tiles, chapter);
+    const all = tilesToProducts(tiles, chapter, url);
     return { products: all.slice(0, MAX_TILES), total: all.length, chapter, url, from };
   }
 }
