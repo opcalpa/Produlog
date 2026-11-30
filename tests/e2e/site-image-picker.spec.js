@@ -89,7 +89,7 @@ test('raden öppnar rutan, avbockat utesluts, resten hamnar i biblioteket', asyn
   await openAddMenu(page);
   await page.keyboard.press('Escape');
   const before = await baseline(page);
-  await openAddMenu(page);
+  await page.locator('[data-add-menu-trigger]').click();
 
   // Ingången är EN tyst rad, inte en tredje knapp bredvid Upload/Pixabay.
   const entry = page.locator('[data-site-images-entry]');
@@ -136,7 +136,7 @@ test('rutan är ingen grind — "Inte nu" stänger den utan att lägga till någ
   await openAddMenu(page);
   await page.keyboard.press('Escape');
   const before = await baseline(page);
-  await openAddMenu(page);
+  await page.locator('[data-add-menu-trigger]').click();
   await page.locator('[data-site-images-entry]').click();
   const box = page.locator('[data-site-image-picker]');
   await expect(box).toBeVisible();

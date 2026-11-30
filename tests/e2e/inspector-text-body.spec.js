@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { openContentPopover } from './contentPopover';
 
 // Vakten för inspektorns textkropp (kort `insp-text-body-declutter` +
 // `insp-scope-one-line`, Calle 2026-11-05: "inspektorn har såå mycket detaljer").
@@ -119,8 +120,11 @@ test('Kortets texter är hopfälld, summaryn säger läget, och allt finns kvar 
 test('en vald kategorirubrik ger en kort kropp: hopfällda grupper, inga stycken', async ({ page }) => {
   await openDemoCatalog(page);
   const select = page.locator('[data-group-by-select]');
+  await openContentPopover(page, 'info');
   await expect(select).toBeVisible({ timeout: 15_000 });
   await select.selectOption(await select.locator('option').nth(1).getAttribute('value'));
+  // Stäng rutan: den hänger över katalogen där kapitelrubriken ska klickas.
+  await page.keyboard.press('Escape');
   const band = page.locator('[data-page] [data-role="sectionTitle"]').first();
   await expect(band).toBeVisible({ timeout: 30_000 });
   await band.scrollIntoViewIfNeeded();

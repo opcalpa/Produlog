@@ -19,10 +19,10 @@ async function openCatalog(page) {
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await page.goto('/demo/catalog');
   await expect.poll(() => page.locator('[data-page]').count(), { timeout: 45_000 }).toBeGreaterThan(1);
-  await expect.poll(() => page.locator(TITLES).count(), { timeout: 20_000 }).toBe(3);
+  await expect.poll(() => page.locator(TITLES).count(), { timeout: 20_000 }).toBe(2);
 }
 
-test('de tre panelrubrikerna ligger på samma höjd och i samma stil', async ({ page }) => {
+test('panelrubrikerna ligger på samma höjd och i samma stil', async ({ page }) => {
   await openCatalog(page);
 
   const rows = await page.evaluate((sel) => [...document.querySelectorAll(sel)].map((el) => {
@@ -51,7 +51,8 @@ test('de tre panelrubrikerna ligger på samma höjd och i samma stil', async ({ 
     };
   }), TITLES);
 
-  expect(rows.map((r) => r.name)).toEqual(['pages', 'catalog', 'selection']);
+  // Vänstermenyns rubrik försvann med menyn 2026-11-30 (kort insp-insert-from-library).
+  expect(rows.map((r) => r.name)).toEqual(['pages', 'selection']);
 
   // Samma vertikala höjd — det var hela poängen med att kopiera PAGES.
   const tops = rows.map((r) => r.top);
@@ -68,8 +69,6 @@ test('de tre panelrubrikerna ligger på samma höjd och i samma stil', async ({ 
   // justerarlinjens bredd emellan (Calle: "endast bryts av bredd justerar
   // linjen"). Mitten är canvasen — den mäts inte, men kanterna ska mötas.
   const rail = rows[0];
-  const catalog = rows[1];
-  expect(catalog.left - (rail.left + rail.w), 'glapp mellan PAGES och CATALOG').toBeLessThanOrEqual(7);
 
   // Toolbaren över canvasen ligger på SAMMA rad med SAMMA höjd — "allt ska
   // kännas som en rät linje över hela Design-fönstret". Förut var den 44 px
@@ -100,8 +99,7 @@ test('de tre panelrubrikerna ligger på samma höjd och i samma stil', async ({ 
   // Och de säger vad panelen ÄR. Markeringsraden får bära vad som är markerat
   // efter prefixet — en produktsida auto-markerar sig vid montering, så den är
   // sällan bara "Markering".
-  expect(rows[1].text).toMatch(/^(Catalog|Katalog)$/i);
-  expect(rows[2].text).toMatch(/^(Whole catalog|Hela katalogen)(\s›|$)/i);
+  expect(rows[1].text).toMatch(/^(Whole catalog|Hela katalogen)(\s›|$)/i);
 });
 
 test('rubriken börjar alltid med Hela katalogen — tom som fylld, och ledet tar en dit', async ({ page }) => {
@@ -127,7 +125,7 @@ test('rubriken börjar alltid med Hela katalogen — tom som fylld, och ledet ta
   expect(await page.locator('body').innerText()).not.toMatch(/^\s*Inspector\s*$/im);
 });
 
-test('tipset talar inte längre om "global stil" — det ordet ägs av vänstermenyn', async ({ page }) => {
+test('tipset talar inte längre om "global stil"', async ({ page }) => {
   await openCatalog(page);
   const body = await page.locator('body').innerText();
   expect(body).not.toMatch(/global style|globala stilen/i);
