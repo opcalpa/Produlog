@@ -119,3 +119,21 @@ test('Hämta från sajten: fyndet visas först, ifyllt fält ersätts inte utan 
   await expect(page.locator('[data-profile-logo] img')).toHaveCount(0);
   await expect(page.locator('[data-profile-row="channels"] .pl-pd-row-sum')).toHaveText(/Lägg till|Add/);
 });
+
+// Calle 2026-11-30: "ska inte Sign out stå bredvid Delete account?" Logga ut
+// låg bara bakom ⋯ och hittades inte. Nu en rad bland kontots rader, före och
+// skild från Radera konto, och inte längre i ⋯-menyn.
+test('Logga ut står bland kontots rader, före Radera konto, och inte i ⋯', async ({ page }) => {
+  await fresh(page);
+  await page.goto('/demo/custom');
+  await expect(page.locator('[data-custom-canvas]')).toBeVisible({ timeout: 20_000 });
+  await openDrawer(page);
+  const signout = page.locator('[data-profile-row="signout"] [data-profile-signout]');
+  await expect(signout).toBeVisible();
+  await expect(signout).toHaveText(/Sign out|Logga ut/);
+  const order = await page.evaluate(() => [...document.querySelectorAll('[data-profile-row]')].map((r) => r.getAttribute('data-profile-row')));
+  expect(order.indexOf('signout')).toBeGreaterThan(order.indexOf('team'));
+  expect(order.indexOf('signout')).toBeLessThan(order.indexOf('delete'));
+  await page.locator('[data-profile-more]').click();
+  await expect(page.locator('[role="menu"] [data-profile-signout]')).toHaveCount(0);
+});

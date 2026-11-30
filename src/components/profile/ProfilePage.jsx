@@ -136,8 +136,6 @@ function ProfileHead({ onClose }) {
         {menu && (
           <div role="menu" className="pl-pd-menu">
             <button role="menuitem" type="button" onClick={() => { setMenu(false); setLang(lang === 'en' ? 'sv' : 'en'); }}>{t('pdLanguage')}</button>
-            <div className="pl-pd-menu-rule" />
-            <button role="menuitem" type="button" data-profile-signout onClick={() => { setMenu(false); supabase.auth.signOut(); }}>{t('pdSignOut')}</button>
           </div>
         )}
       </div>
@@ -533,6 +531,15 @@ export default function ProfilePage({ onClose }) {
           <Row id="team" title={t('pdTeam')} summary={teamCount ? String(teamCount) : t('teamComingSoon')} open={!!open.team} onToggle={() => toggle('team')}>
             <div style={{ fontSize: 12, color: 'var(--fg-3)' }}>{t('teamComingSoon')}</div>
           </Row>
+          {/* Logga ut där man letar efter den: bland kontots rader, ett klick,
+              ingen bekräftelse (det går att logga in igen). Låg tidigare bara
+              bakom ⋯ och hittades inte (Calle 2026-11-30). Hålls isär från
+              Radera konto nedan, som inte går att ångra. */}
+          <div className="pl-pd-row" data-profile-row="signout">
+            <button type="button" className="pl-pd-row-head" data-profile-signout onClick={() => supabase.auth.signOut()}>
+              <span className="pl-pd-row-title">{t('pdSignOut')}</span>
+            </button>
+          </div>
         </div>
         <div style={{ padding: '16px 0 32px' }}>
           <Row id="delete" title={<span style={{ color: 'var(--fg-3)', fontWeight: 400 }}>{t('pdDelete')}</span>} summary="" open={!!open.delete} onToggle={() => toggle('delete')}>
