@@ -3999,6 +3999,22 @@ created: 2026-11-06
 ### Läge 2026-11-07 (Opus, produlog-4c): stoppat på en designfråga, inget byggt
 Mätt i koden: Innehåll har tre kopplingar som kortet inte nämner. (1) **Canvas → meny** (`src/lib/selectionToMenu.js`, CatalogPage.jsx:452/1785, Calle 2026-08-26): klick på en cell/kolumnrubrik/kortdel öppnar Innehåll med Produkter + Produktinfo uppfällda och fältet markerat ("var ändrar jag det här?"), medan inspektorn samtidigt visar det markerade. Flyttar Innehåll in under scope Produktsidor finns inget mål kvar: inspektorn visar då cellen, inte Produktsidor. (2) Rundturen/Kaisa öppnar sektioner via `produlog:sidebar-tab`. (3) e2e `template-writes-panel.spec.js:66` siktar på `[data-sidebar-section="content"]`. **Fråga till omdömesmodellen:** ska ett klick på ett fält (a) visa fältets rad i inspektorns cellvy (Visa/Dölj, rubrik, etikett, alltså Produktinfo-raden för just det fältet), (b) hoppa scopet till Produktsidor med raden markerad (tappar cellens egna inställningar), eller (c) behålla en smal Innehåll-väg? Hänger ihop med den öppna frågan från insp-root-design om roten ska vara editorns startläge. `insp-insert-from-library` beror på det här kortet och väntar också.
 
+### Läge 2026-11-30 (omdömesmodellen, produlog-9d): ny dom, VÄNTAR Calles ja och ett ritat förslag. Inget byggt
+**Calle 2026-11-30:** osäker på om vänstermenyn är klar. Tre vägar: menyn svävar, rullgardiner i toppraden bredvid + Add (en bredare Add: Products, Product info, Objects/Assets), eller hela menyn bort eftersom sidremsan redan finns.
+
+**Dom: toppraden, inte inspektorn. Det här kortets fix (Produkter och Produktinfo under scope Produktsidor) stryks.** Skäl:
+1. Vilka produkter och vilka fält som är med är inte en inställning på något man markerar, det är katalogens URVAL. Det ska gå att nå utan markering. Mätt två gånger: Gruppera efter flyttade in bakom en markering och Calle saknade den (kort 2026-11-05), och det här kortet har stått stilla sedan 7 nov på just den krocken (cellen markerad → Produktsidor-scopet borta).
+2. Listorna ryms inte i inspektorn: Produktinfo är drag-ordning, byt namn, rolltagg, bildkolumner, mappar, Gruppera efter, antalsrutan (ColumnFilter.jsx 769 rader); Produkter är en lista per kategori. Inspektorns gräns är 20 rader per scope.
+3. Förlagan är tabellverktygens vyrad (Airtable: Hide fields · Filter · Group; Notion: Properties · Filter), inte Slides Infoga. Katalogen är en vy av produkttabellen.
+
+**Ritat 2026-11-30:** https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Vanstermenyn-2026-11-30 (Play: bocka i rutorna, klicka ett produktnamn). **Form (hypotes, väntar Calles ja på ritningen):** två tysta knappar i toppraden bredvid + Add, som bär läget i etiketten: **Products · 24 of 60** och **Product info · 6**. Klick öppnar en ruta under knappen (~380 px, sök överst, samma komponenter som i dag, flyttade inte kopierade). Gruppera efter stannar i Product info-rutan (dom 2026-11-05). + Add förblir "lägg något på sidan" och får Bild från biblioteket enligt `insp-insert-from-library`, oförändrat. Inte allt under + Add: att bocka ur ett fält är inte att lägga till, och läget (24 of 60) syns inte i en undermeny.
+
+**Svar på frågan från 7 nov:** (a). Klick på ett fält visar fältet i inspektorn. "Var ändrar jag det?" besvaras av att knapparna alltid syns; `selectionToMenu` behålls som ren funktion och markerar raden när rutan öppnas, den öppnar inget själv.
+
+**Vald bort:** svävande vänstermeny (byter utseende, kvar står två vänsterkolumner och canvasen vinner inget).
+
+**Mät först (Opus):** toppradens bredd vid 1280 px med två nya knappar; antal rader i Produkter för en import på 60; PostHog 30 dagar: hur ofta öppnas Innehåll och Resurser i editorn. **Grindar:** WOW (en kolumn ersätts av två tysta knappar, + Add förblir enda promotade), PLG (yta toppraden · gest klick · mätning `content_popover_opened {which}`), skyddsräcke 1 (bara monteringsplats byter). Rundturen/Kaisa (`produlog:sidebar-tab`, tourTargets) och e2e `[data-sidebar-section="content"]` pekas om. Mobil rörs inte.
+
 
 ---
 id: insp-insert-from-library
