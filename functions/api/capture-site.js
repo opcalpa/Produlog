@@ -740,15 +740,21 @@ const MAX_NAV_TRIES = 2;
  * första textraden (bellroys första rad är knappen "SHOW INSIDE").
  */
 export const TILE_PROBE = `(() => {
-  const PRICE = /^(?:fr(?:ån|om)?\\.?\\s*)?(?:[A-Z]{0,2}[$€£]\\s?\\d[\\d\\s.,\\u00a0]*|\\d[\\d\\s.,\\u00a0]*\\s?(?:kr|SEK|EUR|USD|GBP|NOK|DKK|AUD|CAD|CHF|€|\\$|£))(?:\\s*(?:SEK|EUR|USD|GBP))?$/i;
+  // "2 499:-" är det svenska sättet att skriva ett pris (careofcarl.se
+  // 2026-11-30: inga kort alls hittades, priset var hela vägen in till kortet).
+  const PRICE = /^(?:fr(?:ån|om)?\\.?\\s*)?(?:[A-Z]{0,2}[$€£]\\s?\\d[\\d\\s.,\\u00a0]*|\\d[\\d\\s.,\\u00a0]*\\s?(?:kr|SEK|EUR|USD|GBP|NOK|DKK|AUD|CAD|CHF|€|\\$|£|:-))(?:\\s*(?:SEK|EUR|USD|GBP))?$/i;
   const BADGE = /^(new|nyhet|nytt|sale|rea|bestseller|best seller|-?\\d+\\s?%|sold out|slutsåld|online exclusive|show inside|quick ?(view|add)|add to (cart|bag)|köp|lägg i varukorgen)$/i;
   // Betyg och recensioner läses aldrig som namn (granit.com 2026-11-26: alla
   // tolv produkter hette "Betyg: 4.5 utav 5 stjärnor").
   const RATING = /^(?:(?:betyg|rating|rated)\\s*:?\\s*)?\\d(?:[.,]\\d+)?\\s*(?:utav|av|out of|of|\\/)\\s*5(?:[.,]0)?\\s*(?:stjärnor|stjärna|stars?)?$|^\\(?\\d+\\)?\\s*(?:recensioner|recension|omdömen|omdöme|reviews?|betyg)$|^[★☆\\s]+$|^(?:betyg|rating|omdöme|reviews?)\\s*:?$/i;
   const bigImgs = (el) => [...el.querySelectorAll('img')].filter((i) => i.getBoundingClientRect().width >= 120 || (i.naturalWidth || 0) >= 200);
   const keyOf = (h) => h.split('#')[0].split('?')[0];
+  // En länk tillbaka till sidan man står på är ingen produkt (careofcarl.se
+  // 2026-11-30: varje kort länkade även till /sv/klader, så alla kort räknades
+  // som två länkar och gavs upp).
+  const HERE = keyOf(location.href);
   // Elementet självt räknas med: på vanbruun ÄR kortet länken.
-  const hrefs = (el) => new Set([...(el.matches('a[href]') ? [el] : []), ...el.querySelectorAll('a[href]')].map((a) => keyOf(a.href)).filter((h) => !/\\/(cart|account|login|wishlist|search)/i.test(h)));
+  const hrefs = (el) => new Set([...(el.matches('a[href]') ? [el] : []), ...el.querySelectorAll('a[href]')].map((a) => keyOf(a.href)).filter((h) => h !== HERE && !/\\/(cart|account|login|wishlist|search)/i.test(h)));
   const bestSrc = (img) => {
     const set = img.getAttribute('srcset') || img.getAttribute('data-srcset') || '';
     let best = img.currentSrc || img.src || '', bw = 0;
@@ -810,9 +816,15 @@ export const TILE_PROBE = `(() => {
     for (let up = 0; el && up < 8; up++, el = el.parentElement) {
       const imgs = bigImgs(el);
       const hs = hrefs(el);
-      if (hs.size > 1 || imgs.length > 6) break;
-      if (imgs.length >= 1 && hs.size === 1) {
-        const href = [...hs][0];
+      // Ett kort kan bära fler länkar än produktens: varumärket (careofcarl.se
+      // 2026-11-30: bild → produkt, märke → /sv/jlindeberg, namn → produkt).
+      // Med högst tre länkar väljs den som omsluter produktbilden; fler än så
+      // är ett rutnät med flera produkter, och då ges upp som förut.
+      if (hs.size > 3 || imgs.length > 6) break;
+      const imgLink = imgs[0] && imgs[0].closest('a[href]');
+      const picked = hs.size === 1 ? [...hs][0] : (imgLink ? keyOf(imgLink.href) : '');
+      if (imgs.length >= 1 && picked && hs.has(picked)) {
+        const href = picked;
         if (tiles.has(href)) break;
         const img = imgs[0];
         tiles.set(href, { name: nameIn(el, href) || img.alt || '', price: t, image: bestSrc(img), href });

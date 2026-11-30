@@ -20,7 +20,10 @@ const FLOORS = {
   // alltså butiken som ändrats, inte läsaren.
   'happysocks.com': { min: 7 },
   // Betyget lästes som namn ("Betyg: 4.5 utav 5 stjärnor") på alla tolv.
-  'granit.com': { min: 12, name: 'Sidobord Metall 30x45cm Rostfritt stål' },
+  'granit.com': { min: 12, name: 'Elljusstake Träd 7 Ljus Trä' },
+  // Priset skrivs "2 499:-" och varje kort länkar även till märkets sida
+  // (2026-11-30). Båda gav noll kort; startsidan och /sv/klader ger nu 12.
+  'www.careofcarl.se/sv/klader': { min: 12 },
   'stutterheim.com': { min: 8 },
   'troubadourgoods.com': { min: 9 },
 };
