@@ -316,9 +316,13 @@ KVAR: Calle provar tre butiker han känner, en i telefonen. Inläggstexten skriv
 - **Reservkatalogen (exempelprodukter under hennes logga) provades och FÄLLDES** (Calle + omdömesmodellen): inte on brand, sämre än en ärlig felrad. Den riktiga reserven är `ingest-brand-book-floor` och byggs bara om PostHog visar att fler än var tionde import misslyckas efter inlägget.
 - Kvar utan väg runt (3/30): botskydd mot molnwebbläsaren (Svenskt Tenn), sajt som inte svarar (Hasbeens), varuhus (Bodystore).
 
+### Läge 2026-11-30 (produlog-9d)
+LIVE ef3a57d (251 e2e, 1 685 enhet, ci/edge-guards/Pages gröna; ingest-store deployad): direkt till katalogen med kvittot i katalogens rad, en tänkande skärm under läsningen (kort `onboarding-thinking-screen`), golvet läser priser i alla länders form (Norrøna 0→18), och en startsida ger upp till 24 produkter ur tre kategorier. Care of Carl mätt i prod: snabbläsaren 13,1 → 6,9 s, golvet 12,9 s med 24 produkter ur Kläder, Skor och Accessoarer. Golvpanelen `node tools/listing-probe.mjs --check`: 11/11.
+KVAR: Calle provar tre butiker (en i telefonen) och careofcarl.se i prod, sedan inläggstexten på omdömesmodellen; logga postdatum här.
+
 ---
 id: onboarding-thinking-screen
-status: todo
+status: done
 priority: P1
 tags: [onboarding, ingest, wow, ui, linkedin]
 created: 2026-11-30
@@ -333,6 +337,9 @@ created: 2026-11-30
 - **Measure:** Calle provar tre butiker utan att vilja klicka; nästa ux-rond tittar på klicken under väntan.
 - **Plan B:** känns den tom under 12 s → visa butikens första produktbilder medan de läses.
 - Beror på 5396306 (direkt till katalogen), som hålls opushad tills den här är byggd.
+
+### Läge 2026-11-30
+LIVE 2bdb59f (pushad med 5396306 i ef3a57d-pushen) efter Calles prov på localhost. Kvar: Measure (tre butiker utan att vilja klicka).
 
 ---
 id: tbl-selected-to-catalog
