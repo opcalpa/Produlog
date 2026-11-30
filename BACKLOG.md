@@ -3990,6 +3990,21 @@ Produkter, Katalog, Bilder och Custom på samma yta, en meny längst till vänst
 1. **Kategorier och Kollektioner som egna platser i huvudmenyn** ("ifall man vill se dom tabellerna"), och regeln: de syns bara där användaren har några, men det är tydligt hur man skapar dem. Mätt: de har inga egna tabeller i dag (kolumner i produkttabellen, kollektioner kommaseparerade i en cell), alltså nya vyer.
 2. **Inspektorns rot:** ska Varumärke ligga under Layout, och ska allt som styr Hela katalogen (Mall, Layout, Varumärke, Format) flytta upp till toppen så att inspektorn bara visar markerade detaljer? Står mot domen 6 nov (insp-root-design: roten = Hela katalogen, Mall enda promotade) och punkt 9 i domen ovan.
 
+### Dom över de två parkerade frågorna, 2026-11-30 sent (omdömesmodellen)
+**Rättelse av mätningen ovan:** kategorierna HAR en egen tabell i dag (vyn `categories`, `navCategoryTable` i SectionRail, där kapitlets bild och beskrivning skrivs). Kollektionerna har ingen.
+
+**1. Kategorier och Kollektioner i huvudmenyn.**
+- **Kategorier: ja, som indragen rad UNDER Produkter** ("Kategorier · 4"), inte som femte plats. Den är en deltabell till produkterna, och platserna ska förbli fyra.
+- **Kollektioner: ingen tabell byggs nu.** Ingen har bett om den, och lägesdomen (specs/lagesanalys-traction-2026-11-11) säger inga nya förmågor före läsdatumet 2026-12-27. De filtreras under Filter som i dag.
+- **Regeln (gäller alla ytor): finns det, visa det. Finns det inte, visa inte gruppen, men ha EN rad där den skapas.** Aldrig ett tomt, dött alternativ på flera ställen. Skapelseplatsen är kolumnrubrikens meny i produkttabellen (märk kolumnen som kategori/kollektion, finns), och i katalogen raden Kapitel under Filter, som alltid finns och listar kolumnerna att dela efter. Koden följer redan regeln i filtren (`hasCollections &&`, `catColumns`); menyn och Kapitel ska följa den.
+
+**2. Inspektorn och det som styr Hela katalogen.**
+- **Varumärke under Layout: nej.** Layout är upplägget i EN katalog, varumärket är identiteten över ALLA kataloger (bestående princip: identitet vs form; "Varumärket är minnet"). Olika räckvidd, inte förälder och barn. Däremot ordningen: Mall · Varumärke · Layout · Format (Mall och Varumärke samspelar via Mallens/Varumärkets).
+- **Flytta upp Mall m.fl. till toppen: ja till DÖRREN, nej till panelerna. Ändrar punkt 9.** Calles skäl håller och är samma som bar Filter-flytten: det som gäller hela katalogen ska nås utan att man först avmarkerar. Men mallgalleriet och varumärkeshubben (logga, färger, typsnitt) är för stora och har egna utfällningar för en ruta som hänger i en hovermeny. Alltså: en knapp **Design ▾** bredvid Filter i rad 2 (Mall · Nordic / Varumärke / Layout · Kort / Format); klick på en rad öppnar SAMMA panel till höger (avmarkerar, fäller upp sektionen, befintligt event `produlog:inspector-root`). En dörr till, inte ett andra hem. Rad 2 läser då: Filter (vad som är med) · Design (hur det ser ut) | + Add.
+- **Inspektorn "bara för markerat": nästan.** Tom markering visar fortfarande Hela katalogen (panelen måste visa något, och Mall är första vyns hävstång), men man behöver inte längre veta att brödsmulan är vägen dit.
+
+**Sagt rakt ut:** kvällens toppstädning är puts. Lägesdomen mätte flaskhalsen till utskick (3 skickade, 0 svar, 7 utkast oskickade). Bygget av toppen bör vara EN sammanhållen leverans, sedan LinkedIn-inlägget.
+
 **Plan B:** hittar Calle inte Kapitel eller Visning i ritningen ändras ritningen, inget byggs. Faller Bilder-fliken (för bred vid 1280) står den kvar som ikon men flyttar intill flikarna.
 
 **Väg:** omdömesmodellen mäter dagens två rader (knappar, ord, höjder, vad som används i PostHog), dömer punkt 1–9 med ui-proffs/wow-grinden, ritar EN helhet på förslagscanvasen (dator 1280 + 1440). Bygget börjar på Calles ja. Rör `EditorAppBar.jsx`, `PreviewToolbar.jsx`, `ToolbarContent.jsx`, `PageRail.jsx`, inspektorns rubrik.
