@@ -317,6 +317,24 @@ KVAR: Calle provar tre butiker han känner, en i telefonen. Inläggstexten skriv
 - Kvar utan väg runt (3/30): botskydd mot molnwebbläsaren (Svenskt Tenn), sajt som inte svarar (Hasbeens), varuhus (Bodystore).
 
 ---
+id: onboarding-thinking-screen
+status: todo
+priority: P1
+tags: [onboarding, ingest, wow, ui, linkedin]
+created: 2026-11-30
+---
+## Adress in, katalog ut: en tänkande skärm i stället för mellansidan
+
+**Calle 2026-11-30:** efter att Generera-steget togs bort (5396306) "var jag nära på att börja klicka runt på den knappen, även fast den jobbade… ska man ens ha en mellansida?"
+**Dom (omdömesmodellen):** mellansidan blir en ren tänkande skärm, centrerad: butikens adress, tre steg som bockas av (Produkterna 24 av 50 · Loggan och färgerna · Bygger katalogen), bara "Avbryt" som textlänk, muspekaren `progress`. Ingen rubrik, ingen ruta, ingen knapp. Ingen procentsiffra (vi känner den inte; stegen är verkliga och är samtidigt kvittot). Fel eller för tunt: adressfältet tillbaka med felraden. Kalkylark, bildmapp och exempeldata behåller dagens sida med knappen.
+**Inte i katalogsidan** (redigerarens komplexitet syns före resultatet, demots Maja-katalog ligger bakom, ett fel har ingenstans att stå) och **inte kvar på startsidan** (importlogiken bor i OnboardingWizard, >2 000 rader; flytten är en risk före LinkedIn-inlägget).
+**Ritat:** Produlog – förslag, tre ytor "2026-11-30 · Butiken läses…" (dator, mobil, fel). Bygget börjar på Calles ja.
+- **Action / Goal:** en skärm som arbetar utan att se ut att vänta på henne → ingen klickar på något som redan jobbar; vägen känns som ett steg.
+- **Measure:** Calle provar tre butiker utan att vilja klicka; nästa ux-rond tittar på klicken under väntan.
+- **Plan B:** känns den tom under 12 s → visa butikens första produktbilder medan de läses.
+- Beror på 5396306 (direkt till katalogen), som hålls opushad tills den här är byggd.
+
+---
 id: tbl-selected-to-catalog
 status: todo
 priority: P2
