@@ -123,8 +123,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     // Best-effort load; a slow/blocked site shouldn't hang the function.
-    await page.goto(target.toString(), { waitUntil: 'networkidle0', timeout: 30000 })
-      .catch(() => page.goto(target.toString(), { waitUntil: 'domcontentloaded', timeout: 20000 }));
+    await gotoSettled(page, target.toString(), MAIN_SETTLE_MS);
     // Let webfonts settle so computed font-family reflects the real face.
     await page.evaluate(() => (document.fonts && document.fonts.ready) ? document.fonts.ready : null).catch(() => {});
 
@@ -725,10 +724,20 @@ function json(obj, status = 200) {
 
 // Minst så många kort för att en sida ska räknas som en listning.
 const MIN_TILES = 3;
-// Hur många vi lämnar tillbaka. Intryck, inte täckning: ett kapitel räcker.
-const MAX_TILES = 12;
-// En startsida med så många kort räcker; färre och vi provar navigationen.
-const RICH_PAGE = 8;
+// Hur många vi lämnar tillbaka. Intryck, inte täckning, men en fyllig
+// katalog: upp till 24, spridda över kategorierna (2026-11-30, var 12 ur ett kapitel).
+const MAX_TILES = 24;
+// Så många kategorier ur menyn läses samtidigt, och så många produkter ur var och en.
+const CHAPTERS = 3;
+const PER_CHAPTER = 8;
+// Så många menylänkar är kandidater (kategorier först, kampanjer sist).
+const NAV_CANDIDATES = 6;
+// Väntan: sidan får högst så lång tid att bli lugn, och korten så lång tid att
+// visa sina priser. Spårare och annonser som aldrig blir klara väntas inte ut
+// (careofcarl.se 2026-11-30: 18 s på startsidan, 6 s på en kategori).
+const MAIN_SETTLE_MS = 8_000;
+const NAV_SETTLE_MS = 4_000;
+const PRICE_WAIT_MS = 6_000;
 // Hur många navigationslänkar vi högst provar.
 const MAX_NAV_TRIES = 2;
 
@@ -878,7 +887,7 @@ export const NAV_PROBE = `(() => {
   return out;
 })()`;
 
-const NOT_A_CHAPTER = /\b(account|konto|login|logga|sign ?in|register|cart|varukorg|bag|wishlist|search|sök|help|hjälp|support|kundtjänst|faq|contact|kontakt|about|om oss|story|journal|blog|news|press|stores?|butiker|stockists|återförsäljare|booking|boka|konsultation|consultation|offert|quote|gift ?card|presentkort|hur det fungerar|how it works|care|sustainab|hållbar|careers|jobb|newsletter|instagram|facebook|tiktok|youtube|pinterest|language|currency|country|terms|villkor|privacy|integritet|cookie|returns?|retur|shipping|frakt|size ?guide|storleksguide)\b/i;
+const NOT_A_CHAPTER = /\b(account|konto|login|logga|sign ?in|register|cart|varukorg|kassa|checkout|inspiration|bag|wishlist|search|sök|help|hjälp|support|kundtjänst|faq|contact|kontakt|about|om oss|story|journal|blog|news|press|stores?|butiker|stockists|återförsäljare|booking|boka|konsultation|consultation|offert|quote|gift ?card|presentkort|hur det fungerar|how it works|care|sustainab|hållbar|careers|jobb|newsletter|instagram|facebook|tiktok|youtube|pinterest|language|currency|country|terms|villkor|privacy|integritet|cookie|returns?|retur|shipping|frakt|size ?guide|storleksguide)\b/i;
 const ALL_PRODUCTS = /\b(all|alla|shop all|view all|se alla|visa alla)\b/i;
 
 /**
@@ -1058,6 +1067,44 @@ export async function upgradeImages(products) {
   return cands.length ? 'kept' : 'none';
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Öppna en adress och vänta tills den är lugn, men högst `maxMs`. Ersätter
+ * `networkidle0` med 30 s tak: en sida med spårare blir aldrig helt tyst, och
+ * när taket slog i laddades sidan dessutom OM från början.
+ */
+export async function gotoSettled(page, url, maxMs) {
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20_000 });
+  const idle = page.waitForNetworkIdle
+    ? page.waitForNetworkIdle({ idleTime: 500, timeout: maxMs })
+    : page.waitForLoadState('networkidle', { timeout: maxMs });
+  await Promise.race([idle.catch(() => {}), sleep(maxMs)]);
+}
+
+/** Körs I sidan: hur många korta texter som är priser (högst 3 räknas). */
+const PRICE_COUNT_PROBE = `(() => {
+  const re = new RegExp(${JSON.stringify(PRICE_RE.source)}, 'i');
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n, c = 0;
+  while ((n = w.nextNode())) {
+    const t = (n.textContent || '').replace(/\\s+/g, ' ').trim();
+    if (t && t.length <= 40 && re.test(t) && ++c >= 3) break;
+  }
+  return c;
+})()`;
+
+/** Vänta tills produktkorten visar priser (MIN_TILES st), högst `maxMs`. */
+async function waitForPrices(page, maxMs) {
+  const end = Date.now() + maxMs;
+  while (Date.now() < end) {
+    const c = await page.evaluate(PRICE_COUNT_PROBE).catch(() => 0);
+    if (c >= MIN_TILES) return true;
+    await sleep(300);
+  }
+  return false;
+}
+
 async function scrollForTiles(page) {
   await page.evaluate(`(async () => {
     const step = Math.round(window.innerHeight * 0.9);
@@ -1083,9 +1130,12 @@ export function cleanSiteName(raw) {
 }
 
 /**
- * Listningssteget. Läser den sida som redan är öppen; räcker inte korten
- * följs högst MAX_NAV_TRIES navigationslänkar. Svaret säger alltid VAR det
- * kom ifrån (`from`), så kvittot kan vara ärligt om vad vi tog.
+ * Listningssteget. Läser den sida som redan är öppen. En inklistrad undersida
+ * är en avsikt och läses ensam; en startsida ger en katalog SPRIDD över
+ * butikens kategorier (Calle 2026-11-30: "hyfsat många spritt över hyfsat
+ * antal kategorier"): upp till CHAPTERS kategorier ur menyn läses samtidigt,
+ * PER_CHAPTER produkter ur var och en, med kategorin som kapitel. Svaret
+ * säger alltid VAR det kom ifrån (`from`), så kvittot kan vara ärligt.
  */
 export async function readListing(page, pageUrl) {
   // Butikens namn läses på HENNES sida, före all navigering.
@@ -1106,46 +1156,152 @@ const LOCALE_PROBE = `(() => {
   return pick && pick.href.replace(/\\/$/, '') !== here ? pick.href : '';
 })()`;
 
+// Kampanjer och "nytt" är inga kategorier: de läses bara om inget annat finns
+// (swims.com 2026-11-30: kapitlet blev "Cyber Week").
+const CAMPAIGN = /\b(new\b|nya|christmas|xmas|holiday|jul\b|shop now|nyheter|nytt|nyhet|senast inkommet|just in|latest|sale|rea|outlet|black ?friday|cyber|week|deals?|erbjudanden?|kampanj|bestsellers?|bästsäljare|gifts?|gåvor|presenter|julklapp)/i;
+
+const SEE_ALL = /^(?:se alla|visa alla|shop all|view all|see all|all|alla)\s+/i;
+const JUST_ALL = /^(?:produkter|products|items|varor)$/i;
+
+/**
+ * Riktiga kategorier först, sedan "Alla produkter", sist kampanjer.
+ * "Se alla kläder" är kategorin Kläder, inte hela butiken (careofcarl.se).
+ */
+export function chapterOrder(links) {
+  links = links.map((l) => {
+    const rest = l.label.replace(SEE_ALL, '').trim();
+    if (rest === l.label.trim() || !rest || JUST_ALL.test(rest)) return l;
+    return { ...l, label: rest.charAt(0).toUpperCase() + rest.slice(1), all: false };
+  });
+  // Samma sida med en annan sortering är samma kategori (?sort=date).
+  // Samma namn två gånger (stutterheim: "Coats & Jackets" för dam och herr) likaså.
+  const seen = new Set();
+  links = links.filter((l) => {
+    const k = l.href.split('?')[0].replace(/\/$/, '');
+    const name = 'n:' + l.label.toLowerCase();
+    if (seen.has(k) || seen.has(name)) return false;
+    seen.add(k); seen.add(name);
+    return true;
+  });
+  const camp = (l) => CAMPAIGN.test(l.label);
+  return [
+    ...links.filter((l) => !l.all && !camp(l)),
+    ...links.filter((l) => l.all && !camp(l)),
+    ...links.filter((l) => camp(l)),
+  ];
+}
+
+/**
+ * Kapitlens kort → produkter, jämnt fördelade: PER_CHAPTER ur var och en
+ * (alla MAX_TILES om bara ett kapitel), samma produkt bara en gång.
+ */
+export function spreadChapters(chapters) {
+  const seen = new Set();
+  const per = chapters.length <= 1 ? MAX_TILES : Math.max(PER_CHAPTER, Math.floor(MAX_TILES / chapters.length));
+  const products = [];
+  let total = 0;
+  for (const c of chapters) {
+    const fresh = tilesToProducts(c.tiles, c.label, c.href).filter((p) => !seen.has(p.name.toLowerCase()));
+    for (const p of fresh) seen.add(p.name.toLowerCase());
+    total += fresh.length;
+    products.push(...fresh.slice(0, per));
+  }
+  return { products: products.slice(0, MAX_TILES), total };
+}
+
+// En flik till, i samma webbläsare (Cloudflare: puppeteer; lokalt: Playwright).
+async function openTab(page) {
+  const owner = typeof page.context === 'function' ? page.context() : page.browser();
+  const tab = await owner.newPage();
+  if (tab.setViewport) await tab.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 }).catch(() => {});
+  else if (tab.setViewportSize) await tab.setViewportSize({ width: 1280, height: 900 }).catch(() => {});
+  return tab;
+}
+
+async function readTab(page, href) {
+  const tab = await openTab(page).catch(() => null);
+  if (!tab) return null;
+  try {
+    // Ingen väntan på lugn här: kategorisidan är klar när priserna syns.
+    await tab.goto(href, { waitUntil: 'domcontentloaded', timeout: 20_000 });
+    await waitForPrices(tab, PRICE_WAIT_MS);
+    await scrollForTiles(tab);
+    return await tab.evaluate(TILE_PROBE).catch(() => null);
+  } catch {
+    return null;
+  } finally {
+    await tab.close().catch(() => {});
+  }
+}
+
+/** Kapitlets namn: länkens text, annars adressens sista del (ganni.com: "."). */
+export function chapterLabel(link) {
+  const t = cleanTileName(link.label);
+  if (/\p{L}{2}/u.test(t)) return t;
+  let seg = '';
+  try { seg = decodeURIComponent(new URL(link.href).pathname.split('/').filter(Boolean).pop() || ''); } catch { /* ingen adress */ }
+  seg = seg.replace(/\.[a-z]+$/i, '').replace(/[-_]+/g, ' ').trim();
+  return seg ? seg.charAt(0).toUpperCase() + seg.slice(1) : '';
+}
+
+/**
+ * Upp till CHAPTERS kategorier ur menyn, i egna flikar samtidigt. Ger första
+ * omgången färre provas nästa länkar en gång till.
+ */
+async function readChapters(page, pageUrl) {
+  const links = await page.evaluate(NAV_PROBE).catch(() => []);
+  const tries = chapterOrder(pickChapterLinks(links, pageUrl, NAV_CANDIDATES));
+  const chapters = [];
+  let next = 0;
+  for (let round = 0; round < 2 && next < tries.length && chapters.length < CHAPTERS; round++) {
+    const batch = tries.slice(next, next + (CHAPTERS - chapters.length));
+    next += batch.length;
+    const got = await Promise.all(batch.map((l) => readTab(page, l.href)));
+    got.forEach((g, k) => {
+      if (g && g.tiles.length >= MIN_TILES) chapters.push({ label: chapterLabel(batch[k]), href: batch[k].href, tiles: g.tiles });
+    });
+  }
+  return { chapters, tried: tries.length };
+}
+
 async function readListingInner(page, pageUrl, viaLocale = false) {
+  const root = isRootPath(pageUrl);
+  // Startsidan: kategorierna ur menyn läses i egna flikar SAMTIDIGT som
+  // startsidans egna kort (careofcarl.se 2026-11-30: 24 s efter varandra).
+  // Menyn finns redan när sidan öppnats; korten kan behöva vänta på priserna.
+  const chaptersP = root ? readChapters(page, pageUrl) : null;
+  await waitForPrices(page, PRICE_WAIT_MS);
   await scrollForTiles(page);
   const here = await page.evaluate(TILE_PROBE).catch(() => null);
-  const hereCount = here?.tiles?.length || 0;
-  // 🔑 En inklistrad UNDERSIDA är en avsikt: räcker korten där vinner den
-  // alltid. En STARTSIDA bär ofta bara ett fåtal utvalda kort (bellroy: 3 på
-  // startsidan, 44 bakom "Shop All Products"), så där följs navigationen när
-  // startsidan har färre än RICH_PAGE kort, och den rikaste källan vinner.
-  if (hereCount >= MIN_TILES && (!isRootPath(pageUrl) || hereCount >= RICH_PAGE)) {
-    return finish(here.tiles, cleanTileName(here.heading) || '', pageUrl, 'page');
+  const hereTiles = here?.tiles || [];
+  const hereChapter = cleanTileName(here?.heading) || '';
+  // 🔑 En inklistrad UNDERSIDA är en avsikt: räcker korten där vinner den alltid.
+  if (hereTiles.length >= MIN_TILES && !root) return finish([{ label: hereChapter, href: pageUrl, tiles: hereTiles }], 'page');
+  // En undersida utan kort (en kampanjsida, en artikel) följer menyn som förut.
+  const { chapters, tried } = root ? await chaptersP : await readChapters(page, pageUrl);
+  // Kategorierna vinner när de ger minst lika mycket som startsidans utvalda
+  // kort, eller när minst två kategorier fyllde ett kapitel; annars startsidan
+  const spread = chapters.length ? spreadChapters(chapters) : { products: [] };
+  // (troubadourgoods.com: ett kapitel med 8 förlorade mot startsidans 11).
+  const n = spread.products.length;
+  if (n >= MIN_TILES && (n >= hereTiles.length || (chapters.length >= 2 && n >= PER_CHAPTER))) {
+    return finish(chapters, 'nav');
   }
-  const links = await page.evaluate(NAV_PROBE).catch(() => []);
-  const tries = pickChapterLinks(links, pageUrl);
-  for (const link of tries) {
-    await page.goto(link.href, { waitUntil: 'networkidle0', timeout: 20000 })
-      .catch(() => page.goto(link.href, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => null));
-    await scrollForTiles(page);
-    const got = await page.evaluate(TILE_PROBE).catch(() => null);
-    if (got && got.tiles.length >= MIN_TILES && got.tiles.length >= hereCount) {
-      return finish(got.tiles, cleanTileName(link.label), link.href, 'nav');
-    }
-  }
-  if (hereCount >= MIN_TILES) return finish(here.tiles, cleanTileName(here.heading) || '', pageUrl, 'page');
+  if (hereTiles.length >= MIN_TILES) return finish([{ label: hereChapter, href: pageUrl, tiles: hereTiles }], 'page');
   // Sista försöket, EN gång: en landsadress förbi landsväljaren.
   if (!viaLocale && isRootPath(pageUrl)) {
-    if (tries.length) {
-      await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => null);
-    }
     const alt = await page.evaluate(LOCALE_PROBE).catch(() => '');
     if (alt) {
-      await page.goto(alt, { waitUntil: 'networkidle0', timeout: 20000 })
-        .catch(() => page.goto(alt, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => null));
+      await gotoSettled(page, alt, NAV_SETTLE_MS).catch(() => null);
       const viaAlt = await readListingInner(page, alt, true);
       if (viaAlt.products?.length) return { ...viaAlt, from: `locale-${viaAlt.from}` };
     }
   }
-  return { products: [], total: 0, chapter: '', url: '', from: 'none', tried: tries.length };
+  return { products: [], total: 0, chapter: '', chapters: [], url: '', from: 'none', tried };
 
-  function finish(tiles, chapter, url, from) {
-    const all = tilesToProducts(tiles, chapter, url);
-    return { products: all.slice(0, MAX_TILES), total: all.length, chapter, url, from };
+  function finish(chs, from) {
+    const { products, total } = spreadChapters(chs);
+    const labels = chs.map((c) => c.label).filter(Boolean);
+    return { products, total, chapter: labels[0] || '', chapters: labels, url: chs[0].href, from };
   }
 }

@@ -2146,6 +2146,8 @@ export const translations = {
     // Kvittot i katalogens rad efter en butiksimport (2026-11-30).
     genImportLabel: 'Your shop',
     genImportCount: '{0} of {1} products',
+    genImportCountFrom: '{0} of {1} products from {2}',
+    genImportAnd: 'and',
     genImportLogo: 'logo ✓',
     genImportColors: 'colours ✓',
     genImportRest: 'The rest comes in with your spreadsheet.',
@@ -4332,6 +4334,8 @@ export const translations = {
     obGenerateCta: 'Generera min katalog →',
     genImportLabel: 'Din butik',
     genImportCount: '{0} av {1} produkter',
+    genImportCountFrom: '{0} av {1} produkter ur {2}',
+    genImportAnd: 'och',
     genImportLogo: 'logga ✓',
     genImportColors: 'färger ✓',
     genImportRest: 'Resten kommer med ditt kalkylark.',

@@ -2176,7 +2176,10 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
         if (!feedTable?.rows?.length || !(siteIdentity?.url || ownHost)) return null;
         const n = feedTable.rows.length;
         const total = feedTable.listing?.total || feedTable.total || n;
-        const parts = [t('genImportCount', n, Math.max(total, n))];
+        // Golvet läser upp till tre kategorier: kvittot säger vilka (2026-11-30).
+        const chs = feedTable.listing?.chapters || [];
+        const chList = chs.length > 1 ? `${chs.slice(0, -1).join(', ')} ${t('genImportAnd')} ${chs[chs.length - 1]}` : '';
+        const parts = [chList ? t('genImportCountFrom', n, Math.max(total, n), chList) : t('genImportCount', n, Math.max(total, n))];
         if (siteIdentity?.logo) parts.push(t('genImportLogo'));
         if (siteIdentity?.spec?.accentColor) parts.push(t('genImportColors'));
         return { key: 'import', label: t('genImportLabel'), value: parts.join(' · '), reason: total > n ? t('genImportRest') : '' };

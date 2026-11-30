@@ -276,7 +276,7 @@ export function listingAsTable(listing, pageUrl) {
     // Butikens namn: sajtens eget (og:site_name/titel, läst av capture-site),
     // annars värdnamnet. Utan det ärvde omslaget förra butikens namn.
     shopName: listing.siteName || shopNameFromHost(origin),
-    listing: { chapter: listing.chapter || '', from: listing.from || '', url: listing.url || '', images: listing.images || '', count: rows.length, total },
+    listing: { chapter: listing.chapter || '', chapters: Array.isArray(listing.chapters) ? listing.chapters.filter(Boolean) : [], from: listing.from || '', url: listing.url || '', images: listing.images || '', count: rows.length, total },
   };
 }
 

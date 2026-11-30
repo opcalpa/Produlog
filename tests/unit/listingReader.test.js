@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   pickChapterLinks, cleanTileName, parsePriceText, imageUpgradeCandidates, PRICE_RE,
+  chapterOrder, spreadChapters, chapterLabel,
   tilesToProducts, isRootPath, cleanSiteName,
 } from '../../functions/api/capture-site.js';
 
@@ -141,4 +142,49 @@ describe('cleanSiteName', () => {
     ['Köp exklusiva smycken och diamanter online', ''],
     ['', ''],
   ])('%s → %s', (raw, want) => expect(cleanSiteName(raw)).toBe(want));
+});
+
+// 2026-11-30: en startsida ger en katalog spridd över butikens kategorier.
+describe('chapterOrder — kategorier först, kampanjer sist', () => {
+  it('"Se alla kläder" är kategorin Kläder; kampanjer och samma sida sorterad annorlunda sist eller bort', () => {
+    const out = chapterOrder([
+      { label: 'Se alla nyheter', href: 'https://c.se/sv/senast-inkommet', all: true },
+      { label: 'Se alla kläder', href: 'https://c.se/sv/klader', all: true },
+      { label: 'Black Friday', href: 'https://c.se/sv/bf', all: false },
+      { label: 'Skor', href: 'https://c.se/sv/skor', all: false },
+      { label: 'Kläder', href: 'https://c.se/sv/klader?sort=date', all: false },
+      { label: 'Shop all', href: 'https://c.se/all', all: true },
+    ]);
+    expect(out.map((l) => l.label)).toEqual(['Kläder', 'Skor', 'Shop all', 'Nyheter', 'Black Friday']);
+  });
+});
+
+describe('spreadChapters — jämnt ur varje kapitel, högst 24', () => {
+  const tiles = (pre, n) => Array.from({ length: n }, (_, i) => ({ name: `${pre} ${i + 1}`, price: '100 kr', image: `https://x.se/${pre}${i}.jpg`, href: `https://x.se/${pre}/${i}` }));
+  it('tre kapitel → 8 ur var och en, kapitlet som kategori', () => {
+    const { products, total } = spreadChapters([
+      { label: 'Kläder', href: 'https://x.se/k', tiles: tiles('Jacka', 40) },
+      { label: 'Skor', href: 'https://x.se/s', tiles: tiles('Sko', 40) },
+      { label: 'Väskor', href: 'https://x.se/v', tiles: tiles('Väska', 5) },
+    ]);
+    expect(products).toHaveLength(21);
+    expect(products.filter((p) => p.category === 'Kläder')).toHaveLength(8);
+    expect(products.filter((p) => p.category === 'Väskor')).toHaveLength(5);
+    expect(total).toBe(85);
+  });
+  it('ett kapitel → upp till 24; samma produkt i två kapitel bara en gång', () => {
+    expect(spreadChapters([{ label: 'A', href: 'https://x.se/a', tiles: tiles('A', 40) }]).products).toHaveLength(24);
+    const twice = spreadChapters([
+      { label: 'A', href: 'https://x.se/a', tiles: tiles('Delad', 3) },
+      { label: 'B', href: 'https://x.se/b', tiles: tiles('Delad', 3) },
+    ]);
+    expect(twice.products).toHaveLength(3);
+  });
+});
+
+describe('chapterLabel', () => {
+  it.each([
+    [{ label: 'Kläder', href: 'https://x.se/klader' }, 'Kläder'],
+    [{ label: '.', href: 'https://www.ganni.com/dk/ganni-favourites' }, 'Ganni favourites'],
+  ])('%o → %s', (link, want) => expect(chapterLabel(link)).toBe(want));
 });
