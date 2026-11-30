@@ -152,6 +152,10 @@ export const translations = {
     editorSecInfo: 'Product info',
     editorSecProducts: 'Products',
     editorClickCollapse: 'click to collapse',
+    // Toppradens urvalsknappar (insp-root-content 2026-11-30): läget står i etiketten.
+    tbProductsCount: '{0} of {1}',
+    tbProductsTitle: 'Choose which products are in this catalog',
+    tbInfoTitle: "Choose what's shown about each product",
     // Editor inspector (editor-i18n skiva 2: LayoutPanel + DocumentStylePanel + EditorInspector)
     inspLayout: 'Layout',
     inspPerRow: 'Per row',
@@ -2381,6 +2385,9 @@ export const translations = {
     editorSecInfo: 'Produktinfo',
     editorSecProducts: 'Produkter',
     editorClickCollapse: 'klicka för att fälla ihop',
+    tbProductsCount: '{0} av {1}',
+    tbProductsTitle: 'Välj vilka produkter som är med i katalogen',
+    tbInfoTitle: 'Välj vad som visas om varje produkt',
     // Editor-inspektor (editor-i18n skiva 2)
     inspLayout: 'Layout',
     inspPerRow: 'Per rad',

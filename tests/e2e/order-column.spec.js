@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { openContentPopover } from './contentPopover';
 
 // Ruta för antal som en kolumn bland de andra (kort `tpl-gallery-by-purpose`,
 // Calle 2026-11-18: "Order Antal är bara en sorts kolumn man kan aktivera på
@@ -17,8 +18,8 @@ test('rutan för antal slås på i Produktinfo och syns på varje produkt', asyn
   await expect.poll(() => page.locator('[data-page]').count(), { timeout: 45_000 }).toBeGreaterThan(0);
 
   const box = page.locator('[data-toggle="order-column"]');
-  // Produktinfo kan stå hopfälld; öppna den som en hand gör.
-  await page.locator('[data-tour="group-by"]').getByText(/^(Product info|Produktinfo)$/).first().click();
+  // Produktinfo är en knapp i raden ovanför katalogen; öppna den som en hand gör.
+  await openContentPopover(page, 'info');
   await expect(box, 'raden står i Produktinfo').toBeVisible({ timeout: 15_000 });
   await expect(box).not.toBeChecked();
   const productsBefore = await page.locator('[data-page] [data-order-line]').count();

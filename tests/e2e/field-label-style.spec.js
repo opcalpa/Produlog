@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { openContentPopover } from './contentPopover';
 
 // Calle 2026-08-27, på Maja-mallen: "om jag klickar på 'Name:' så kan jag
 // ändra size, men det är bara på själva name värdet som ändras då, inte själva
@@ -7,7 +8,7 @@ import { test, expect } from './fixtures';
 // Mätt och sant: etiketten ("NAME:", "SKU:") läste dokumentets rubrikstil,
 // värdet läste rollens. Inspektorn skrev rollen. Nu har fältets etikett ett
 // eget val — Rubrik (som förut) · Som värdet · Egen — som sedan 2026-11-05 bor
-// bredvid knappen som slår på etiketterna (Innehåll → Produktinfo).
+// bredvid knappen som slår på etiketterna (knappen Produktinfo ovanför katalogen).
 
 const CARD = '[data-page] [data-role="productCard"]';
 
@@ -33,10 +34,10 @@ async function openCatalog(page) {
   await expect(page.locator(CARD).first()).toBeVisible({ timeout: 30_000 });
 
   // 🔑 Etiketterna är AV som standard (`hideColumnHeaders: true` i storen) och
-  // slås på i Innehåll → Produktinfo. Calles katalog hade dem på; ett första
+  // slås på i Produktinfo. Calles katalog hade dem på; ett första
   // utkast av testet hoppade därför över sig självt på alla elva mallar
   // ("labels=0" på varenda en). Gör som han: slå på dem.
-  await page.locator(`${CARD} [data-role="productName"]`).first().click(); // öppnar Produktinfo
+  await openContentPopover(page, 'info');
   const toggle = page.locator('[data-toggle="hide-field-labels"]');
   await expect(toggle).toBeVisible({ timeout: 10_000 });
   if (await toggle.isChecked()) await toggle.uncheck();
@@ -64,7 +65,7 @@ test('"Som värdet" gör etiketten identisk med värdet — storlek, vikt och ty
   expect(before.labelSize, 'utgångsläget ska vara det Calle såg — olika').not.toBe(before.valueSize);
 
   // Sedan 2026-11-05 (kort `insp-field-label-next-to-labels`) bor etikettens
-  // stil i Innehåll → Produktinfo, bredvid knappen som slår på etiketterna,
+  // stil i Produktinfo, bredvid knappen som slår på etiketterna,
   // hopfälld. Produktinfo är redan öppen (openCatalog slog på etiketterna där).
   const style = page.locator('[data-field-label-style]');
   await expect(style, 'etikettens stil ska ligga bredvid på/av-knappen').toBeVisible({ timeout: 10_000 });
@@ -94,5 +95,7 @@ test('etikettens stil står inte längre i Inspektorn: den är katalogens, inte 
   await expect(page.locator('[data-panel-title="selection"]')).toBeVisible({ timeout: 10_000 });
   const inspector = page.locator('[data-panel-title="selection"]').locator('xpath=..');
   await expect(inspector.getByRole('button', { name: /^(Same as value|Som värdet)$/ })).toHaveCount(0);
+  // Den står i Produktinfo-rutan, som klicket i katalogen stängde.
+  await openContentPopover(page, 'info');
   await expect(page.locator('[data-field-label-style]')).toHaveCount(1);
 });

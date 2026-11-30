@@ -1,17 +1,15 @@
 import { test, expect } from './fixtures';
+import { openContentPopover } from './contentPopover';
 
-// Klick i katalogen → vänstermenyn visar VAR saken styrs (kort
-// `selection-reveals-left-menu-row`).
+// Klick i katalogen → Produktinfo pekar ut VAR saken styrs (kort
+// `selection-reveals-left-menu-row`, Calle 2026-08-26).
 //
-// Calle 2026-08-26: "klickar man på en column header så kanske det headervärdet
-// ska indikeras diskret i denna Product info-expanderade lista? Samtidigt som
-// Inspectorn kan visa aktuellt selekterat objekts info, så dessa inte krockar
-// med varandra."
-//
-// Tre krav, och det tredje är det som gör att ytorna inte krockar:
-//   1. Innehåll + Produktinfo öppnas av en markering i katalogen.
-//   2. Raden som hör till det markerade pekas ut.
-//   3. Ett sidobjekt (omslag, fri text) rör INTE menyn.
+// Sedan 2026-11-30 (kort insp-root-content, svar (a)) öppnar en markering
+// INGENTING: inspektorn visar det markerade, och Produktinfo är en knapp i
+// raden ovanför katalogen. Öppnar man den är markeringens fält utpekat.
+//   1. En markering öppnar ingen ruta.
+//   2. Öppnar man Produktinfo är raden som hör till det markerade utpekad.
+//   3. Ett sidobjekt (omslag, fri text) pekar inte ut någon rad.
 
 const CARD = '[data-page] [data-role="productCard"]';
 const HIGHLIGHT = '[data-highlighted="true"]';
@@ -24,36 +22,29 @@ async function openCatalog(page) {
   await expect(page.locator(CARD).first()).toBeVisible({ timeout: 30_000 });
 }
 
-test('klick på ett produktnamn pekar ut namnkolumnen i Produktinfo', async ({ page }) => {
+test('klick på ett produktnamn: ingen ruta öppnas, men Produktinfo pekar ut namnkolumnen', async ({ page }) => {
   await openCatalog(page);
-  await expect(page.locator(HIGHLIGHT), 'ingen markering innan man klickat').toHaveCount(0);
 
   const name = page.locator(`${CARD} [data-role="productName"]`).first();
-  const text = (await name.textContent()).trim();
   await name.scrollIntoViewIfNeeded();
   await name.click();
+  await expect(page.locator('[data-content-popover]'), 'markeringen öppnar ingen ruta').toHaveCount(0);
 
-  // Sektionen öppnas av markeringen — inte av att testet klickar på rubriken.
-  const row = page.locator(HIGHLIGHT).first();
+  await openContentPopover(page, 'info');
+  const row = page.locator(`[data-content-popover="info"] ${HIGHLIGHT}`).first();
   await expect(row, 'raden som styr det markerade ska pekas ut').toBeVisible({ timeout: 10_000 });
-
-  // Och det ska vara RÄTT rad: produktnamnets kolumn, inte första bästa.
   const label = (await row.textContent()).trim();
   expect(label.length, 'markerad rad ska ha ett kolumnnamn').toBeGreaterThan(0);
-  expect(text.length).toBeGreaterThan(0);
 });
 
-test('ett sidobjekt rör inte menyn — att öppna Innehåll då vore brus', async ({ page }) => {
+test('ett sidobjekt pekar inte ut någon rad', async ({ page }) => {
   await openCatalog(page);
 
-  // Markera först något som HAR en rad, så vi vet att markeringen fungerar.
   await page.locator(`${CARD} [data-role="productName"]`).first().click();
-  await expect(page.locator(HIGHLIGHT).first()).toBeVisible({ timeout: 10_000 });
-
-  // Klicka sedan på omslaget (en specialsida): markeringen ska släppa.
   const cover = page.locator('[data-page][data-special-page-id="page_front"]').first();
   await cover.scrollIntoViewIfNeeded();
   await cover.click({ position: { x: 40, y: 40 } });
 
-  await expect.poll(() => page.locator(HIGHLIGHT).count(), { timeout: 10_000 }).toBe(0);
+  await openContentPopover(page, 'info');
+  await expect.poll(() => page.locator(`[data-content-popover="info"] ${HIGHLIGHT}`).count(), { timeout: 10_000 }).toBe(0);
 });

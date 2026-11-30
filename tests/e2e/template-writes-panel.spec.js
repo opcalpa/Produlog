@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { openContentPopover } from './contentPopover';
 
 // 🔑 MALLEN SKRIVER PANELEN, DEN SIMULERAR DEN INTE (Calle 2026-08-28).
 //
@@ -61,11 +62,8 @@ function hittable(page, label) {
 
 async function openProductInfo(page) {
   if (await hittable(page, 'Material')) return;
-  // Sidomenyn håller EN sektion öppen i taget, så ett besök i Design stänger
-  // Innehåll. Gå tillbaka dit först.
-  const content = page.locator('[data-sidebar-section="content"]');
-  if ((await content.getAttribute('data-sidebar-open')) !== 'true') await content.click();
-  await page.getByRole('button', { name: /Product info|Produktinfo/ }).first().click();
+  // Produktinfo är en ruta under knappen i raden ovanför katalogen (2026-11-30).
+  await openContentPopover(page, 'info');
   await expect.poll(() => hittable(page, 'Material'), { timeout: 10_000 }).toBe(true);
 }
 

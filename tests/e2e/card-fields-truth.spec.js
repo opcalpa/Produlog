@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { openContentPopover } from './contentPopover';
 
 // Ibockat fält = renderat fält. Alltid. (Kort `card-fields-checkbox-truth`.)
 //
@@ -45,7 +46,7 @@ async function openNordbrennCatalog(page) {
  */
 async function openProductInfo(page) {
   if (await hittableBox(page, 'Material')) return;
-  await page.getByRole('button', { name: /Product info|Produktinfo/ }).first().click();
+  await openContentPopover(page, 'info');
   await expect.poll(() => hittableBox(page, 'Material'), { timeout: 10_000 }).toBe(true);
 }
 

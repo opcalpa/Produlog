@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { openContentPopover } from './contentPopover';
 
 // Kort `catalog-exclude-product-is-document-data` (2026-11-05): produkten man
 // väljer bort i Design → Produkter försvann ur förhandsvisningen men låg kvar i
@@ -14,7 +15,7 @@ test('en bortvald produkt försvinner ur förhandsvisningen och sparas i katalog
   await expect(page.locator('[data-page]').first()).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => page.locator('[data-page]', { hasText: 'Astrid Tablecloth' }).count(), { timeout: 30_000 }).toBeGreaterThan(0);
 
-  await page.locator('button:not([data-rail-word])').filter({ hasText: /^(Products|Produkter)$/ }).first().click();
+  await openContentPopover(page, 'products');
   await page.getByRole('button', { name: /All Products/ }).click();
   await page.locator('label', { hasText: 'Astrid Tablecloth' }).locator('input[type=checkbox]').uncheck();
 

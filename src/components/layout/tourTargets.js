@@ -111,13 +111,13 @@ export const TOUR_TARGETS = {
   'group-by': {
     surface: 'catalog',
     label: { sv: 'Produktinfo', en: 'Product info' },
-    does: { sv: 'Sektionen Produktinfo i katalogens vänsterpanel: välj vilka fält korten visar och, under Gruppera efter, vilken kolumn som delar katalogen i kapitel.', en: "The Product info section in the catalog's left panel: choose which fields the cards show and, under Group by, which column splits the catalog into chapters." },
+    does: { sv: 'Knappen Produktinfo i raden ovanför katalogen: välj vilka fält korten visar och, under Gruppera efter, vilken kolumn som delar katalogen i kapitel.', en: "The Product info button in the bar above the catalog: choose which fields the cards show and, under Group by, which column splits the catalog into chapters." },
     keys: ['gruppera', 'kapitel', 'group by', 'chapter', 'grupp', 'vilka fält', 'which fields', 'visa storlek', 'show size'],
   },
   'catalog-products': {
     surface: 'catalog',
     label: { sv: 'Produkter', en: 'Products' },
-    does: { sv: 'Sektionen Produkter i katalogens vänsterpanel: välj vilka produkter, kategorier eller kollektioner som är med i just den här katalogen.', en: "The Products section in the catalog's left panel: choose which products, categories or collections are in this particular catalog." },
+    does: { sv: 'Knappen Produkter i raden ovanför katalogen: välj vilka produkter, kategorier eller kollektioner som är med i just den här katalogen. Knappen visar hur många som är med.', en: "The Products button in the bar above the catalog: choose which products, categories or collections are in this particular catalog. The button shows how many are in." },
     keys: ['välja bort', 'välj bort', 'väljer bort', 'bort produkt', 'utan produkt', 'without the product', 'ta bort ur katalogen', 'urval', 'vilka produkter', 'exclude', 'leave out', 'which products', 'selection'],
   },
   'page-rail': {

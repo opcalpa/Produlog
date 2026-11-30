@@ -1,83 +1,32 @@
-import { useState, useEffect, useMemo } from 'react';
-import ColumnFilter from './ColumnFilter';
-import { FilterDropdown } from './FilterDropdown';
-import { FIELD } from './panelControls';
+import { useState, useEffect } from 'react';
 import { PANEL_TITLE_STYLE } from './PanelEdge';
-import CollapsibleSection from './CollapsibleSection';
 import CatalogAssetsPanel from './CatalogAssetsPanel';
 import { useT } from '../../i18n/useI18n';
-import { categoryRoleLabel } from '../../lib/categoryLevels';
-import { isCollectionRole, parseCollections } from '../../lib/collectionColumns';
-import { isCustomRole } from '../../lib/customColumn';
-import { categoryColumnsOf } from '../../lib/categoryColumns';
-import {
-  hasActiveImageLibrary,
-  resolveImageRoleColumns,
-  resolveImageRoleColumnPositions,
-} from '../../lib/imageRoleColumns';
 
 // Direction B rail. DESIGN flyttade 2026-11-06 till inspektorns rot
-// (inspector/CatalogRoot.jsx, kort `insp-root-design`); kvar här: Innehåll, Resurser.
+// (inspector/CatalogRoot.jsx, kort `insp-root-design`). INNEHÅLL flyttade
+// 2026-11-30 till toppraden (ToolbarContent.jsx, kort `insp-root-content`).
+// Kvar här: Resurser, tills `insp-insert-from-library` tar bort menyn helt.
 const TABS = [
-  { id: 'content', labelKey: 'editorSideContent', icon: 'M4 6h16M4 12h16M4 18h16' },
   { id: 'assets', labelKey: 'editorSideAssets', icon: 'M4 16l4.586-4.586a2 2 0 0 1 2.828 0L16 16m-2-2l1.586-1.586a2 2 0 0 1 2.828 0L20 14m-6-6h.01M6 20h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z' },
 ];
 
 export default function CatalogSidebar({
-  headers,
-  rows,
-  selectedColumns,
-  onColumnsChange,
-  categoryFilters,
-  onCategoryToggle,
-  collectionValues,
-  collectionFilter,
-  onCollectionToggle,
   width,
   onDragHandle,
   edge,
-  reveal,
-  groupBy = null,
-  onGroupByChange,
-  categoryColumns = [],
-  documentStyles,
-  onDocumentStyleChange,
-  filteredByCategory,
-  excludedProductIds,
-  onExcludedProductsChange,
-  presentFilter = [],
-  onPresentFilterRemove,
-  nameColumnIndex,
-  productImageType,
-  categoryImageType,
-  onProductImageTypeChange,
-  onCategoryImageTypeChange,
-  // P1a images-as-roles-pipeline: surface library roles as catalog columns.
-  // availableRoles is the union of role tags present in selected product
-  // folders, computed in CatalogPage via useImageLookup.
-  availableRoles = [],
   onPlaceAssetOnPage,
   onSetAssetAsBackground,
 }) {
-  // P1a images-as-roles-pipeline: derive role-column state from documentStyles,
-  // honouring the legacy singular fields for BC. See src/lib/imageRoleColumns.js.
-  const hasActiveImages = hasActiveImageLibrary(productImageType, categoryImageType);
-  const imageRoleColumns = resolveImageRoleColumns(documentStyles, hasActiveImages);
-  const imageRoleColumnPositions = resolveImageRoleColumnPositions(documentStyles, imageRoleColumns);
   // Which accordion sections are open — a SET, not one id. Single-open gjorde
   // att INNEHÅLL (vilka fält som är ibockade) och DESIGN (Tabell/Visual) aldrig
   // syntes samtidigt; Calle 2026-08-25: "jobbigt att flippa Tabell vs Visual
   // och sedan inte direkt kunna ändra vilken info som är iklickad, eller bara
   // se detta". Nu stänger en sektion bara sig själv. focusStyleSection och
   // produlog:sidebar-tab ÖPPNAR sin sektion utan att stänga andra.
-  const [openTabs, setOpenTabs] = useState(() => new Set(['content']));
-
-  // Reveal från canvasen: öppna Innehåll, stäng aldrig något. Se
-  // src/lib/selectionToMenu.js för varför markeringen bara ÖPPNAR.
-  useEffect(() => {
-    if (!reveal?.nonce) return;
-    setOpenTabs((prev) => (prev.has('content') ? prev : new Set([...prev, 'content'])));
-  }, [reveal?.nonce]);
+  // Resurser är ensam kvar och står därför öppen från start: en meny med en
+  // enda hopfälld rubrik är en extra klick utan val.
+  const [openTabs, setOpenTabs] = useState(() => new Set(['assets']));
   const isTabOpen = (id) => openTabs.has(id);
   const t = useT();
 
@@ -136,12 +85,6 @@ export default function CatalogSidebar({
     );
   }
 
-
-  // Image-library columns are now first-class column selections — their
-  // cell value (typically a URL) becomes the product's hero image when
-  // checked. Show them alongside text columns in the picker.
-  const displayHeaders = headers;
-
   // Hopfälld vänstermeny = bara kanten, precis som Inspektorn. Panelen renderas
   // inte alls: en 0-bredds-aside med overflow hade fortfarande fångat pekaren
   // och lagt ett osynligt band över canvasens vänsterkant.
@@ -173,69 +116,6 @@ export default function CatalogSidebar({
         {t('hdrCatalogPanel')}
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll flex flex-col">
-        {renderSectionHeader('content')}
-        {isTabOpen('content') && (
-          <div className="pl-panel-dark p-5 flex flex-col gap-5">
-            {/* Products first: you pick WHICH products belong in the catalog
-                before deciding WHAT info to show about them. Filters flattened:
-                each category column gets its own CollapsibleSection. Group by
-                lives under Layout in the Design tab now — grouping is a
-                presentation decision, not a row-inclusion one. */}
-            <ConsolidatedFilters
-              reveal={reveal}
-              headers={headers}
-              rows={rows}
-              categoryFilters={categoryFilters}
-              onCategoryToggle={onCategoryToggle}
-              collectionValues={collectionValues}
-              collectionFilter={collectionFilter}
-              onCollectionToggle={onCollectionToggle}
-              filteredByCategory={filteredByCategory}
-              nameColumnIndex={nameColumnIndex}
-              excludedProductIds={excludedProductIds}
-              onExcludedProductsChange={onExcludedProductsChange}
-              presentFilter={presentFilter}
-              onPresentFilterRemove={onPresentFilterRemove}
-            />
-
-            <CollapsibleSection openNonce={reveal?.target?.columnIndex != null ? reveal.nonce : 0} tour="group-by" title={t('editorSecInfo')} icon="M9 4v16M15 4v16M3 8h18M3 16h18">
-              <ColumnFilter
-                highlightIndex={reveal?.target?.columnIndex ?? null}
-                headers={displayHeaders}
-                allHeaders={headers}
-                selectedColumns={selectedColumns}
-                onToggle={onColumnsChange}
-                hideColumnHeaders={documentStyles?.hideColumnHeaders || false}
-                onHideColumnHeadersChange={(v) => onDocumentStyleChange({ hideColumnHeaders: v })}
-                tableHeaderHidden={documentStyles?.tableHeaderHidden || false}
-                onTableHeaderHiddenChange={(v) => onDocumentStyleChange({ tableHeaderHidden: v })}
-                showOrderColumn={!!documentStyles?.showOrderColumn}
-                onShowOrderColumnChange={(v) => onDocumentStyleChange(v ? { showOrderColumn: true, orderColumnLabel: documentStyles?.orderColumnLabel || t('orderColumnWord') } : { showOrderColumn: false })}
-                hiddenColumnTitles={documentStyles?.hiddenColumnTitles || []}
-                onHiddenColumnTitlesChange={(v) => onDocumentStyleChange({ hiddenColumnTitles: v })}
-                columnTitleOverrides={documentStyles?.columnTitleOverrides || {}}
-                onColumnTitleOverridesChange={(v) => onDocumentStyleChange({ columnTitleOverrides: v })}
-                productImageType={productImageType}
-                onProductImageTypeChange={onProductImageTypeChange}
-                categoryImageType={categoryImageType}
-                onCategoryImageTypeChange={onCategoryImageTypeChange}
-                imageRoleColumns={imageRoleColumns}
-                onImageRoleColumnsChange={(v) => onDocumentStyleChange({ imageRoleColumns: v })}
-                imageRoleColumnPositions={imageRoleColumnPositions}
-                onImageRoleColumnPositionsChange={(v) => onDocumentStyleChange({ imageRoleColumnPositions: v })}
-                availableRoles={availableRoles}
-                showImageColumnTitles={!!documentStyles?.showImageColumnTitles}
-                onShowImageColumnTitlesChange={(v) => onDocumentStyleChange({ showImageColumnTitles: v })}
-                fieldLabelDs={documentStyles || null}
-                onFieldLabelStyleChange={onDocumentStyleChange}
-                groupBy={groupBy}
-                onGroupByChange={onGroupByChange}
-                categoryColumns={categoryColumns}
-              />
-            </CollapsibleSection>
-          </div>
-        )}
-
         {renderSectionHeader('assets')}
         {isTabOpen('assets') && (
           // Single-section panel — the assets library (place on page / set as bg).
@@ -254,302 +134,5 @@ export default function CatalogSidebar({
       )}
 
     </aside>
-  );
-}
-
-// Renders top-level CollapsibleSections — one per category column, plus
-// one for Products. The outer "Filters" wrapper and the per-category
-// "Categories" parent group were removed: Vanessa-IA wants each filter
-// dimension at the same nesting level so the sidebar reads as a flat
-// list of clear choices. role-tagged columns (P1c: category-1 / -2)
-// get a "Main" / "Sub" badge in the section title for orientation.
-function ConsolidatedFilters({
-  reveal,
-  headers, rows, categoryFilters, onCategoryToggle,
-  collectionValues = [], collectionFilter = [], onCollectionToggle,
-  filteredByCategory, nameColumnIndex, excludedProductIds, onExcludedProductsChange,
-  presentFilter = [], onPresentFilterRemove,
-}) {
-  const t = useT();
-  const [colsOpen, setColsOpen] = useState(false);
-  useEffect(() => { if (reveal?.nonce) setColsOpen(true); }, [reveal?.nonce]);
-  const [colSearch, setColSearch] = useState('');
-  const catColumns = categoryColumnsOf(headers);
-
-  const productItems = useMemo(() => {
-    return filteredByCategory.map((row) => ({
-      id: row.id,
-      label: row.cells[nameColumnIndex] ?? `Row ${row.id}`,
-    }));
-  }, [filteredByCategory, nameColumnIndex]);
-
-  const includedProductIds = useMemo(() => {
-    const set = new Set();
-    filteredByCategory.forEach((row) => {
-      if (!excludedProductIds.has(row.id)) set.add(row.id);
-    });
-    return set;
-  }, [filteredByCategory, excludedProductIds]);
-
-  // Värdena OCH deras antal härleds i samma pass ur samma rader, så listan och
-  // siffran omöjligt kan säga olika saker. Siffran beskriver hur stor bunten är
-  // i datat — den ändras alltså inte av vad som just nu är ikryssat, vilket är
-  // poängen: den svarar på "hur mycket får jag om jag väljer den här?".
-  // Övriga kolumner — "alla produkter med storlek 250 ml" är lika mycket en
-  // katalog som "alla i kategorin Bedroom". Kategori var bara det första som
-  // fick en roll, inte det enda som är värt att skära sortimentet på.
-  //
-  // Tröskeln finns för att ett filter över 200 unika fritextvärden är brus,
-  // inte ett val. Kolumner över taket VISAS ändå, dämpade och med förklaring —
-  // att tyst utelämna dem hade sett ut som att appen saknade dem.
-  const MAX_FILTER_VALUES = 30;
-  const catColumnIds = new Set(catColumns.map(({ header }) => header.id));
-  const extraColumns = headers
-    .map((header, index) => ({ header, index }))
-    .filter(({ header, index }) => (
-      !catColumnIds.has(header.id)
-      && index !== nameColumnIndex
-      && !isCollectionRole(header.role)
-      && header.type !== 'image'
-      && header.type !== 'image-library'
-    ))
-    .map(({ header, index }) => {
-      const counts = new Map();
-      for (const r of rows) {
-        const v = String(r.cells[index] ?? '').trim();
-        if (v) counts.set(v, (counts.get(v) || 0) + 1);
-      }
-      return { header, index, counts, tooMany: counts.size > MAX_FILTER_VALUES };
-    })
-    // En kolumn där alla rader har samma värde (eller inget) går inte att
-    // filtrera på — den skulle bara vara en rad som inte gör något.
-    .filter(({ counts }) => counts.size >= 2)
-    // …och en kolumn där VARJE värde är unikt (SKU, artikelnummer) är en
-    // identitet, inte en dimension: den skulle lista lika många rader som det
-    // finns produkter, alla med (1). Exakt Calles skäl att hoppa över All
-    // Products. Kräver några rader innan slutsatsen dras — med tre produkter
-    // i tre färger är unikhet en tillfällighet, inte ett mönster.
-    .filter(({ counts }) => !(rows.length >= 5 && counts.size === rows.length));
-
-  const visibleExtra = colSearch.trim()
-    ? extraColumns.filter(({ header }) => header.name.toLowerCase().includes(colSearch.trim().toLowerCase()))
-    : extraColumns;
-  const activeExtraCount = extraColumns
-    .filter(({ header, counts }) => {
-      const sel = categoryFilters[header.id];
-      return Array.isArray(sel) && sel.length < counts.size;
-    }).length;
-
-  const catData = catColumns.map(({ header, index }) => {
-    const counts = new Map();
-    for (const r of rows) {
-      const v = r.cells[index];
-      if (v) counts.set(v, (counts.get(v) || 0) + 1);
-    }
-    const uniqueValues = [...counts.keys()].sort();
-    const selected = categoryFilters[header.id] ?? uniqueValues;
-    return { header, index, uniqueValues, selected, counts };
-  });
-
-  // Dropdown label derives from the category level (Main / Sub / Level N — the
-  // one unified vocabulary), falling back to the column name for untagged /
-  // legacy catalogs.
-  function dropdownLabel(header) {
-    return categoryRoleLabel(t, header.role) || header.name;
-  }
-
-  // Collection filter (Multi-Collection Fas 1). Mirrors the category dropdown:
-  // `collectionFilter ?? all` so an untouched filter shows every collection
-  // checked. Only rendered when a Collection column has been tagged.
-  const collectionColIndex = headers.findIndex((h) => isCollectionRole(h.role));
-  const collectionCounts = useMemo(() => {
-    const m = new Map();
-    if (collectionColIndex < 0) return m;
-    for (const r of rows) {
-      for (const name of parseCollections(r.cells[collectionColIndex])) {
-        m.set(name, (m.get(name) || 0) + 1);
-      }
-    }
-    return m;
-  }, [rows, collectionColIndex]);
-
-  const hasCollections = collectionValues.length > 0;
-  const collectionSelected = collectionFilter ?? collectionValues;
-  const collectionSelectedSet = new Set(collectionSelected);
-  // Samlingar är komma-separerade i EN cell (en produkt kan höra till flera),
-  // så antalet räknas per parsat namn — inte per rad. Utan detta hade
-  // samlingsraderna varit de enda utan siffra, och en lista där bara vissa
-  // rader har siffror läser som att de andra saknar innehåll.
-  const collectionItems = collectionValues.map((v) => ({
-    id: v, label: v, count: collectionCounts.get(v) ?? 0,
-  }));
-
-  if (catColumns.length === 0 && productItems.length === 0 && !hasCollections) {
-    return null;
-  }
-
-  // One "Products" section wraps all three filter paths (sub-category,
-  // main-category, individual products). Was three separate top-level
-  // collapsibles before — but each section only contained a single
-  // dropdown, so opening it required two clicks for the same choice.
-  return (
-    <CollapsibleSection
-      tour="catalog-products"
-      title={t('editorSecProducts')}
-      icon="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-    >
-      {/* Kort custom-save-points-to-catalog: ett filter "kolumnen har ett värde" (Custom-linjen)
-          syns här, med vad det gör och hur många det släpper igenom, och tas bort med ett klick. */}
-      {presentFilter.map((id) => {
-        const header = headers.find((h) => h.id === id);
-        if (!header) return null;
-        const index = headers.indexOf(header);
-        const n = rows.filter((r) => String(r.cells[index] ?? '').trim() !== '').length;
-        const label = isCustomRole(header.role) ? t('filterPresentCustom', n) : t('filterPresent', header.name, n);
-        return (
-          <div key={id} className="flex flex-col items-start gap-1 mb-2 px-2 py-1.5 rounded border border-[var(--line)] text-[12px]" data-present-filter={id}>
-            <span>{label}</span>
-            <button type="button" className="underline shrink-0" onClick={() => onPresentFilterRemove?.(id)} data-present-filter-remove>{t('filterPresentRemove')}</button>
-          </div>
-        );
-      })}
-      {hasCollections && (
-        <FilterDropdown
-          label={t('filterCollections')}
-          items={collectionItems}
-          selected={collectionSelectedSet}
-          onToggle={(ids, add) => {
-            if (add) {
-              onCollectionToggle([...new Set([...collectionSelected, ...ids])]);
-            } else {
-              onCollectionToggle(collectionSelected.filter((v) => !ids.includes(v)));
-            }
-          }}
-        />
-      )}
-
-      {catData.map(({ header, uniqueValues, selected, counts }) => {
-        const selectedSet = new Set(selected);
-        const items = uniqueValues.map((v) => ({ id: v, label: v, count: counts.get(v) }));
-        return (
-          <FilterDropdown
-            key={header.id}
-            label={dropdownLabel(header)}
-            items={items}
-            selected={selectedSet}
-            onToggle={(ids, add) => {
-              if (add) {
-                onCategoryToggle(header.id, [...new Set([...selected, ...ids])]);
-              } else {
-                onCategoryToggle(header.id, selected.filter((v) => !ids.includes(v)));
-              }
-            }}
-          />
-        );
-      })}
-
-      {/* Kolumner — samma radspråk som Main/Sub, men en nivå ner: en förälder
-          som söker fram VILKEN kolumn man vill filtrera på, så de vanliga två
-          inte drunknar i allt annat. Antalet aktiva filter står på raden även
-          när den är stängd: ett filter man inte ser är en tyst fälla där
-          katalogen är beskuren utan synlig orsak. */}
-      {extraColumns.length > 0 && (
-        <div>
-          <button
-            onClick={() => setColsOpen(!colsOpen)}
-            onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors text-left"
-            style={{ background: 'transparent' }}
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <svg
-                className={`w-3 h-3 shrink-0 transition-transform ${colsOpen ? 'rotate-90' : ''}`}
-                fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"
-                style={{ color: 'var(--fg-3)' }}
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-              </svg>
-              <span className="text-[13px] font-medium truncate" style={{ color: 'var(--fg-2)' }}>
-                {t('filterColumns')}
-              </span>
-            </div>
-            {activeExtraCount > 0 && (
-              <span className="pl-mono shrink-0" style={{
-                fontSize: 9, padding: '2px 6px', borderRadius: 4,
-                background: 'var(--accent-tint)', color: 'var(--accent)',
-              }}>
-                {activeExtraCount}
-              </span>
-            )}
-          </button>
-
-          {colsOpen && (
-            <div className="ml-5">
-              <input
-                type="text"
-                value={colSearch}
-                onChange={(e) => setColSearch(e.target.value)}
-                placeholder={t('filterColumnsSearch')}
-                className="pl-mono w-full"
-                style={{ ...FIELD, padding: '5px 8px', marginBottom: 4 }}
-              />
-              {visibleExtra.map(({ header, counts, tooMany }) => {
-                if (tooMany) {
-                  return (
-                    <div key={header.id} className="px-3 py-2" style={{ opacity: 0.5 }}>
-                      <div className="text-[13px] truncate" style={{ color: 'var(--fg-3)' }}>{header.name}</div>
-                      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)' }}>
-                        {t('filterTooManyValues', counts.size)}
-                      </div>
-                    </div>
-                  );
-                }
-                const values = [...counts.keys()].sort();
-                const selected = categoryFilters[header.id] ?? values;
-                return (
-                  <FilterDropdown
-                    key={header.id}
-                    label={header.name}
-                    items={values.map((v) => ({ id: v, label: v, count: counts.get(v) }))}
-                    selected={new Set(selected)}
-                    onToggle={(ids, add) => {
-                      if (add) {
-                        onCategoryToggle(header.id, [...new Set([...selected, ...ids])]);
-                      } else {
-                        onCategoryToggle(header.id, selected.filter((v) => !ids.includes(v)));
-                      }
-                    }}
-                  />
-                );
-              })}
-              {visibleExtra.length === 0 && (
-                <p className="pl-mono py-2 text-center" style={{ fontSize: 10, color: 'var(--fg-4)' }}>
-                  {t('filterNoColumnMatches')}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      <FilterDropdown
-        label="All Products"
-        items={productItems}
-        selected={includedProductIds}
-        showSearch
-        onToggle={(ids, add) => {
-          const next = new Set(excludedProductIds);
-          ids.forEach((id) => {
-            if (add) {
-              next.delete(id);
-            } else {
-              next.add(id);
-            }
-          });
-          onExcludedProductsChange(next);
-        }}
-      />
-    </CollapsibleSection>
   );
 }

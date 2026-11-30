@@ -41,6 +41,7 @@ import { useT } from '../../i18n/useI18n';
 import useProfileStore from '../../store/useProfileStore';
 import useCatalogsStore from '../../store/useCatalogsStore';
 import CatalogSidebar from './CatalogSidebar';
+import ToolbarContent from './ToolbarContent';
 import EditorAppBar from './EditorAppBar';
 import EditorInspector from './EditorInspector';
 import CatalogRoot from './inspector/CatalogRoot';
@@ -1794,38 +1795,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
       />
       {/* Section menu — accordion of Pages/Content/Design/Assets. */}
       <CatalogSidebar
-        headers={headers}
-        rows={rows}
-        selectedColumns={selectedColumns}
-        onColumnsChange={setSelectedColumns}
-        categoryFilters={categoryFilters}
-        onCategoryToggle={handleCategoryToggle}
-        collectionValues={collectionValues}
-        collectionFilter={collectionFilter}
-        onCollectionToggle={handleCollectionToggle}
-        onPrint={() => window.print()}
         width={sidebarWidth}
         onDragHandle={onSidebarDrag}
         edge={sidebarEdge}
-        reveal={menuReveal}
-        groupBy={groupBy}
-        onGroupByChange={setGroupBy}
-        categoryColumns={categoryColumns}
-        tocCategories={tocCategories}
-        documentStyles={documentStyles}
-        onDocumentStyleChange={setDocumentStyleFromMenu}
-        filteredByCategory={categoryFilteredRows}
-        excludedProductIds={excludedProductIds}
-        onExcludedProductsChange={setExcludedProductIds}
-        presentFilter={presentFilter}
-        onPresentFilterRemove={removePresentFilter}
-        nameColumnIndex={nameColumnIndex}
-        productImageType={productImageType}
-        categoryImageType={categoryImageType}
-        onProductImageTypeChange={setProductImageType}
-        onCategoryImageTypeChange={setCategoryImageType}
-        availableRoles={imageLookup.availableRoles}
-        onScrollToPage={scrollToPageAndAnchor}
         onPlaceAssetOnPage={(image, folderId) => {
           if (!editingPageId) return notice(t('openPageFirst'));
           const addElement = useCatalogPageStore.getState().addElement;
@@ -1857,6 +1829,37 @@ export default function CatalogPage({ forceBare = false } = {}) {
         <ImageRecoveryOverlay dismissed={imgRecoveryOff} onDismiss={() => setImgRecoveryOff(true)} />
         <PreviewToolbar
           zoom={zoom}
+          contentSlot={(
+            <ToolbarContent
+              headers={headers}
+              rows={rows}
+              includedCount={filteredRows.length}
+              selectedColumns={selectedColumns}
+              onColumnsChange={setSelectedColumns}
+              categoryFilters={categoryFilters}
+              onCategoryToggle={handleCategoryToggle}
+              collectionValues={collectionValues}
+              collectionFilter={collectionFilter}
+              onCollectionToggle={handleCollectionToggle}
+              reveal={menuReveal}
+              groupBy={groupBy}
+              onGroupByChange={setGroupBy}
+              categoryColumns={categoryColumns}
+              documentStyles={documentStyles}
+              onDocumentStyleChange={setDocumentStyleFromMenu}
+              filteredByCategory={categoryFilteredRows}
+              excludedProductIds={excludedProductIds}
+              onExcludedProductsChange={setExcludedProductIds}
+              presentFilter={presentFilter}
+              onPresentFilterRemove={removePresentFilter}
+              nameColumnIndex={nameColumnIndex}
+              productImageType={productImageType}
+              categoryImageType={categoryImageType}
+              onProductImageTypeChange={setProductImageType}
+              onCategoryImageTypeChange={setCategoryImageType}
+              availableRoles={imageLookup.availableRoles}
+            />
+          )}
           onInsertElement={handleInsertElement}
           onPickImage={() => setAddImageOpen(true)}
           onZoomIn={zoomIn}

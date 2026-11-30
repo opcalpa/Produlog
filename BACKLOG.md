@@ -3975,12 +3975,15 @@ created: 2026-11-06
 
 ---
 id: insp-root-content
-status: todo
+status: doing
 priority: P2
 tags: [ux, inspector, ia, refactor]
 created: 2026-11-06
+owner: produlog-9d [4161a9]
+claimed: 2026-11-30 20:00
 ---
 ## Steg 2: Produkter och Produktinfo flyttar in under scope Produktsidor; vänstermenyn har bara Bilder kvar
+Rör: CatalogSidebar.jsx, CatalogPage.jsx, PreviewToolbar.jsx, nya toolbar-popovers, selectionToMenu.js, tourTargets.js, e2e-specs mot sidomenyn
 
 **Beror på:** `insp-root-design`.
 
@@ -3998,6 +4001,9 @@ created: 2026-11-06
 
 ### Läge 2026-11-07 (Opus, produlog-4c): stoppat på en designfråga, inget byggt
 Mätt i koden: Innehåll har tre kopplingar som kortet inte nämner. (1) **Canvas → meny** (`src/lib/selectionToMenu.js`, CatalogPage.jsx:452/1785, Calle 2026-08-26): klick på en cell/kolumnrubrik/kortdel öppnar Innehåll med Produkter + Produktinfo uppfällda och fältet markerat ("var ändrar jag det här?"), medan inspektorn samtidigt visar det markerade. Flyttar Innehåll in under scope Produktsidor finns inget mål kvar: inspektorn visar då cellen, inte Produktsidor. (2) Rundturen/Kaisa öppnar sektioner via `produlog:sidebar-tab`. (3) e2e `template-writes-panel.spec.js:66` siktar på `[data-sidebar-section="content"]`. **Fråga till omdömesmodellen:** ska ett klick på ett fält (a) visa fältets rad i inspektorns cellvy (Visa/Dölj, rubrik, etikett, alltså Produktinfo-raden för just det fältet), (b) hoppa scopet till Produktsidor med raden markerad (tappar cellens egna inställningar), eller (c) behålla en smal Innehåll-väg? Hänger ihop med den öppna frågan från insp-root-design om roten ska vara editorns startläge. `insp-insert-from-library` beror på det här kortet och väntar också.
+
+### Läge 2026-11-30 kväll (Opus, produlog-9d): BYGGT LOKALT, väntar Calles prov på localhost:5003
+Calle sa ja på ritningen, med en ändring: + Add står SIST, efter Products och Product info (urvalet används oftare än ett fritt objekt). Byggt: `ToolbarContent.jsx` (knapparna + rutorna, ProductsFilters klippt ur CatalogSidebar), `contentSlot` i PreviewToolbar före + Add, vänstermenyn har bara Resurser kvar (öppen från start). Markering öppnar ingen ruta; Product info pekar ut markeringens fält när den öppnas. Event `produlog:content-popover`, mätning `content_popover_opened {which}`. Kaisas platser säger "knappen ovanför katalogen". e2e: tio specar pekade om via `tests/e2e/contentPopover.js`, `selection-reveal-menu` omskriven för svar (a); 13/13 gröna lokalt. Kvar: steg 3 (`insp-insert-from-library`, Resurser bort; + Add → Image har redan biblioteket via AddImageDialog, mät PostHog för Gör till bakgrund/Studio först). Parkerad reflektion till omdömesmodellen: ska Mall också upp som rullgardin, och något mer?
 
 ### Läge 2026-11-30 (omdömesmodellen, produlog-9d): ny dom, VÄNTAR Calles ja och ett ritat förslag. Inget byggt
 **Calle 2026-11-30:** osäker på om vänstermenyn är klar. Tre vägar: menyn svävar, rullgardiner i toppraden bredvid + Add (en bredare Add: Products, Product info, Objects/Assets), eller hela menyn bort eftersom sidremsan redan finns.

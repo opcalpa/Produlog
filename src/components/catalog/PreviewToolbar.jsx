@@ -220,6 +220,9 @@ function LangSwitcher({ langs, active, onSet, notice }) {
 
 export default function PreviewToolbar({
   zoom,
+  // Katalogens urval (Products · Product info), ToolbarContent.jsx. Står före
+  // + Add: urvalet används oftare än att lägga ett fritt objekt (Calle 2026-11-30).
+  contentSlot,
   onInsertElement,
   onPickImage,
   onZoomIn,
@@ -351,6 +354,8 @@ export default function PreviewToolbar({
           <path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10" />
         </svg>
       </IconBtn>
+
+      {contentSlot && (<>{divider}{contentSlot}</>)}
 
       {/* Insert (modeless) — add a free object onto the page in view */}
       {onInsertElement && (<>{divider}<AddMenu onInsert={onInsertElement} onPickImage={onPickImage} /></>)}

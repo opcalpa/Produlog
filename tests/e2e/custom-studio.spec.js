@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { openContentPopover } from './contentPopover';
 
 // Custom-studion (kort ur-goatlane-custom-proposal-deck): exempelskon ska få
 // sin hälflik omfärgad och loggan på sidan, i webbläsaren, utan nätverk.
@@ -193,8 +194,8 @@ test('högerklick på en produkt → custom edition → ny produkt i tabellen oc
   const cards = page.locator('[data-page] [data-role="productCard"]');
   await expect(cards).toHaveCount(1);
   const chip = page.locator('[data-present-filter]');
-  // Sidomenyns sektion, inte toppfliken som också heter Produkter sedan 2026-11-17.
-  await page.locator('button:not([data-rail-word])').filter({ hasText: /^(Produkter|Products)$/ }).first().click();
+  // Knappen Produkter i raden ovanför katalogen (2026-11-30), inte toppfliken som också heter Produkter.
+  await openContentPopover(page, 'products');
   await expect(chip).toContainText(/custom/i);
   await chip.locator('[data-present-filter-remove]').click();
   await expect(chip).toHaveCount(0);

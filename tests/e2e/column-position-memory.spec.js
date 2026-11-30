@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { openContentPopover } from './contentPopover';
 
 // Kortet `cowork-hidden-field-loses-position` (Coworks fynd 3): "Category låg
 // på plats 4; dölj → bocka i igen → hamnar näst sist."
@@ -31,15 +32,10 @@ function selection(page) {
 test('ett dolt fält kommer tillbaka på SIN plats, inte sist', async ({ page }) => {
   await openCatalog(page);
 
-  // 🔑 Kolumnlistan ligger i en HOPFÄLLD sektion, och ett första utkast av det
-  // här testet föll på "…intercepts pointer events". Att klicka på ett
-  // produktnamn öppnar Innehåll → Produktinfo (kortet
-  // `selection-reveals-left-menu-row`) — alltså exakt den väg en användare tar
-  // dit, i stället för att testet knackar på panelrubriker.
-  const name = page.locator('[data-page] [data-role="productCard"] [data-role="productName"]').first();
-  await expect(name).toBeVisible({ timeout: 30_000 });
-  await name.scrollIntoViewIfNeeded();
-  await name.click();
+  // Kolumnlistan ligger i rutan under knappen Produktinfo i raden ovanför
+  // katalogen (2026-11-30, kort insp-root-content).
+  await expect(page.locator('[data-page] [data-role="productCard"] [data-role="productName"]').first()).toBeVisible({ timeout: 30_000 });
+  await openContentPopover(page, 'info');
 
   // 🔑 KOLUMNRADERNA ADRESSERAS PÅ INDEX, INTE PÅ KRYSSRUTORNAS ORDNINGSTAL.
   // Ett första utkast räknade `input[type=checkbox]:checked` — men listan
