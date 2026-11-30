@@ -3983,6 +3983,9 @@ created: 2026-11-30
 ### Calles beslut 2026-11-30 sent: Filter samlar urvalet
 **Calle:** "dölj både Products och info under Filter, ifall man gör det snyggt och tydligt, så sparar man yta. Låt Group by Kapitel också ha sitt alternativ i dropdown … tänker hover dropdown." Ersätter punkt 1 och 8 i domen. Form (ritad, väntar ja): EN knapp **Filter ▾** i rad 2, hovermeny med tre rader Produkter · alla 8 › / Produktinfo · 3 fält › / Kapitel · Category ›, varje rad fäller ut sina val till höger. Läget bärs i etiketten: "Filter · 6 av 8" i accent när produkter är bortvalda. Klick öppnar också (pekskärm). Grön lapp + A/B för flikarna kvar på ritningen.
 
+### Calles val 2026-11-30 sent: B, huvudmeny som i en stor app
+Produkter, Katalog, Bilder och Custom på samma yta, en meny längst till vänster där loggan stod. Knappen visar platsen man är på ("Katalog ▾"), hover (och klick) öppnar fyra rader med ikon + en rad om vad platsen är, och "Till startsidan" sist. Loggan tas bort ur editorn. Ritad, väntar Calles ja på helheten.
+
 **Plan B:** hittar Calle inte Kapitel eller Visning i ritningen ändras ritningen, inget byggs. Faller Bilder-fliken (för bred vid 1280) står den kvar som ikon men flyttar intill flikarna.
 
 **Väg:** omdömesmodellen mäter dagens två rader (knappar, ord, höjder, vad som används i PostHog), dömer punkt 1–9 med ui-proffs/wow-grinden, ritar EN helhet på förslagscanvasen (dator 1280 + 1440). Bygget börjar på Calles ja. Rör `EditorAppBar.jsx`, `PreviewToolbar.jsx`, `ToolbarContent.jsx`, `PageRail.jsx`, inspektorns rubrik.
