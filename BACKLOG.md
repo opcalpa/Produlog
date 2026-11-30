@@ -4005,6 +4005,16 @@ Produkter, Katalog, Bilder och Custom på samma yta, en meny längst till vänst
 
 **Sagt rakt ut:** kvällens toppstädning är puts. Lägesdomen mätte flaskhalsen till utskick (3 skickade, 0 svar, 7 utkast oskickade). Bygget av toppen bör vara EN sammanhållen leverans, sedan LinkedIn-inlägget.
 
+### Dom 2026-11-30 natt (omdömesmodellen): är inspektorns syfte otydligt, och ska den märkas Global / Selection?
+**Calle:** kanske bra att Mall ligger kvar; frågan är om inspektorn förvirrar (Global Settings eller Selection?), och om det ska märkas "Global Layout" / "Selection Layout", där Layout innefattar Format.
+**Mätt (skärmbild 1280, tom markering):** roten visar SEX saker: fyra inställningsrader (Mall, Layout, Varumärke, Format) · listan "Det här går att välja" (3) · en tipsruta som förklarar panelen · DOKUMENT (Produkter 8, Åsidosättningar 0 aktiva) · TYPOGRAFI hoppa för att redigera (4+ rader) · ännu en tipstext. Roten Layout är EN växel (Tabell/Visuell); Format är textstorlek, sidbakgrund, pappersformat, sidhuvud/sidfot.
+- **Panelen har ETT syfte redan: inställningar för det rubriken säger.** Rubriken är stegen Hela katalogen › Produktsidor › Produktnamn. Förvirringen kommer inte av att roten finns utan av att roten är en blandning: inställningar + innehållsförteckning + bruksanvisning + statistik.
+- **Orden Global / Selection: nej.** Calle fällde själv "Global" 2026-08-27 (ett val med "Alla" är också globalt), och båda är verktygsord. Räckvidden sägs i klartext på EN rad under rubriken, samma rad som redan finns på markeringar (Alla / Bara detta): i roten står "Gäller hela katalogen".
+- **Layout innefattar Format: ja.** Roten blir TRE rader som är den bestående modellen ordagrant: **Mall** (förinställningen) · **Varumärke** (identiteten) · **Layout** (formen: tabell eller kort, pappersformat, textstorlek, sidbakgrund, sidhuvud/sidfot). "Format" som ord försvinner. Design ▾ i toppen får samma tre rader.
+- **Roten städas:** tipsrutan och tipstexten bort (förklaring → ⓘ på rubriken), DOKUMENT-statistiken bort ("Åsidosättningar" är internt ord; avvikelser hör hemma där de uppstår), och de två hopplistorna blir EN hopfälld rad "Välj en del av katalogen ›" (klick i katalogen gör samma sak). Inget raderas ur funktionen: kontrollerna finns kvar, hjälpen blir title/ⓘ.
+- **Mall stannar i panelen** (som Calle lutar åt), med dörren Design ▾ i toppen.
+**Mål, mäts före done:** roten ≤ 6 rader före scroll (i dag ~17), 0 stycken hjälptext, rubrikraden säger räckvidden i varje läge.
+
 **Plan B:** hittar Calle inte Kapitel eller Visning i ritningen ändras ritningen, inget byggs. Faller Bilder-fliken (för bred vid 1280) står den kvar som ikon men flyttar intill flikarna.
 
 **Väg:** omdömesmodellen mäter dagens två rader (knappar, ord, höjder, vad som används i PostHog), dömer punkt 1–9 med ui-proffs/wow-grinden, ritar EN helhet på förslagscanvasen (dator 1280 + 1440). Bygget börjar på Calles ja. Rör `EditorAppBar.jsx`, `PreviewToolbar.jsx`, `ToolbarContent.jsx`, `PageRail.jsx`, inspektorns rubrik.
