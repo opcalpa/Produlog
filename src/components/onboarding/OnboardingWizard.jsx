@@ -20,7 +20,7 @@ import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
 import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable, importErrorText } from '../../lib/feedImport';
 import { captureSiteDesign, importWithFloor, noteImportSource } from '../../lib/brandIngest';
-import { adoptSiteLogo, seedPageHeader, adoptSiteCoverImage, rememberSiteImages, fetchSiteStory, adoptSiteStoryAndContact, releasePreviousImport } from '../../lib/afterImport';
+import { adoptSiteLogo, adoptSiteColours, seedPageHeader, adoptSiteCoverImage, rememberSiteImages, fetchSiteStory, adoptSiteStoryAndContact, releasePreviousImport } from '../../lib/afterImport';
 import useGuestModal from '../../store/useGuestModal';
 import { startOwnStoreBrand } from '../../lib/guestBrands';
 import { specialPageHasContent } from '../../lib/specialPageContent';
@@ -79,6 +79,13 @@ function hostOf(url) {
 // för en katalog och ges ett ärligt besked i stället. Stutterheim (6 av 6, hela
 // sortimentet) klarar sig; en parkerad domän med 1 produkt utan bild gör det inte.
 const THIN_MIN = 4;
+// Hur länge en inklistrad butik väntar på sajtavläsningen innan katalogen
+// öppnas ändå. Mätt 2026-11-30: avläsningen tar 8–35 s (Johan & Nyström ~8,
+// Djerf ~10, L:a Bruket 34). Hinner den: logga, färger OCH stil från start.
+// Hinner den inte: katalogen öppnas, och loggan och färgerna läggs på när de
+// kommer (sen bindning); stilen byts aldrig i efterhand. Under väntan visar
+// rutan ett levande kvitto. 12 s är min bedömning av vad en besökare väntar.
+const AUTO_GENERATE_MAX_WAIT_MS = 12000;
 function rowsWithImage(headers, rows) {
   const cols = (headers || [])
     .map((h, i) => ({ h, i }))
@@ -623,6 +630,8 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   const [brandName, setBrandName] = useState('');
   // Namnet VI förifyllde ur en källa (inte hennes). Se fetchFeed.
   const autoBrandRef = useRef('');
+  // Katalogen är byggd: den sena bindningen lägger då färgerna på mallen också.
+  const generatedRef = useRef(false);
   const [preset, setPreset] = useState(null); // onboarding-visual-style-presets
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -799,7 +808,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       // `coverCandidates` = miljöbilder ur HELA sortimentet, inte bara de
       // importerade raderna (`ur-lifestyle-cut-by-product-cap`). Bärs vidare
       // så generate-vägen får samma omslag som verktygets importdörr.
-      setFeedTable({ headers: table.headers, rows: table.rows, coverCandidates: table.coverCandidates || [], listing: table.listing || null, host: table.host || '' });
+      setFeedTable({ headers: table.headers, rows: table.rows, coverCandidates: table.coverCandidates || [], listing: table.listing || null, host: table.host || '', total: table.total || null });
       setFeedMeta({
         rows: table.rows.length,
         cols: table.headers.length,
@@ -889,6 +898,17 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
           } else {
             setLogoRead('none');
           }
+          // Och FÄRGERNA (2026-11-30): avläsningen tar 10–35 s, och en katalog
+          // som öppnats innan dess stod kvar i platshållarpaletten. Varumärket
+          // får sajtens färger genom samma gardade dörr som verktygets import;
+          // är katalogen redan byggd läggs de på mallen också. Mallen byts aldrig
+          // i efterhand: en katalog som byter form medan hon tittar ser trasig ut.
+          try {
+            if (adoptSiteColours(design.spec, cap) === 'written' && generatedRef.current) {
+              const mapped = mapPaletteToTemplate(useProfileStore.getState().brandColors, useCatalogPageStore.getState().documentStyles);
+              if (mapped.patch && Object.keys(mapped.patch).length) useCatalogPageStore.getState().setDocumentStyle(mapped.patch);
+            }
+          } catch { /* färgerna är en förbättring, aldrig ett villkor */ }
           // Samma sen-bindning för sidhuvudet: löser avläsningen EFTER klicket
           // bar `brandProfile` ingen adress, och då hade katalogen fått loggan
           // men inget sidhuvud. Idempotent, så den gör ingenting när
@@ -933,9 +953,28 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   const run = () => {
     if (!hasData || busy) return;
     setBusy(true);
+    generatedRef.current = true;
     // Deterministic (0 credits) — defer a tick so the button state paints first.
     setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest, preset, feedTable, siteIdentity, ownHost, siteStoryRef.current), 30);
   };
+
+  // 🔑 ADRESS → KATALOG, INGET MELLANSTEG (Calle 2026-11-30: "nu känns det som
+  // två input-steg, URL, sen Generate, men första borde räcka"). En inklistrad
+  // BUTIK (ownHost) genereras av sig själv så snart loggan är läst, eller efter
+  // högst 8 s (sen-bindningen lägger på en logga som kommer efter). Kvittot
+  // står sedan först i katalogens rad. Kalkylark, bildmapp och exempeldata
+  // har inget ownHost och går samma väg som förr, med knappen.
+  const autoGen = useRef(false);
+  const autoPending = !!(feedMeta && feedTable && ownHost) && !busy && !autoGen.current;
+  useEffect(() => {
+    if (!feedMeta) { autoGen.current = false; return undefined; }
+    if (autoGen.current || busy || !feedTable || !ownHost) return undefined;
+    const go = () => { if (!autoGen.current) { autoGen.current = true; run(); } };
+    if (logoRead && logoRead !== 'loading') { go(); return undefined; }
+    const tm = setTimeout(go, AUTO_GENERATE_MAX_WAIT_MS);
+    return () => clearTimeout(tm);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- run läser samma state; effekten styrs av när importen och loggan är klara
+  }, [feedMeta, feedTable, ownHost, logoRead, busy]);
 
   // Demo shortcut: load a canned CSV + image set (some filenames lack the SKU)
   // so Fas 4a/4b are testable without uploading files or an account. 0 credits.
@@ -1016,7 +1055,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       // the primary action, waiting for data.
       style={{ width: '100%', opacity: hasData && !busy ? 1 : 0.72, pointerEvents: hasData && !busy ? 'auto' : 'none', ...(hasData && !busy ? {} : { background: 'var(--bg-2)' }) }}
     >
-      {busy ? t('obBuilding') : t('obGenerateCta')}
+      {busy ? t('obBuilding') : (autoPending ? t('obBuildingFromShop') : t('obGenerateCta'))}
     </button>
   );
 
@@ -2056,7 +2095,19 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
       useCatalogPageStore.getState().pruneEmptySpecialPages((page) => specialPageHasContent(page, useProfileStore.getState()));
       // Hand the conductor's decisions + the vibe to the catalog review rail
       // (the vibe feeds the optional "Refine with AI" action there).
-      useGenerationStore.getState().setDecisions(decisions || [], effVibe || '');
+      // KVITTOT bor här sedan 2026-11-30: en inklistrad adress går direkt till
+      // katalogen (inget mellansteg), så det som stod i rutan före Generera
+      // står först i katalogens rad, utan att täcka katalogen.
+      const importReceipt = (() => {
+        if (!feedTable?.rows?.length || !(siteIdentity?.url || ownHost)) return null;
+        const n = feedTable.rows.length;
+        const total = feedTable.listing?.total || feedTable.total || n;
+        const parts = [t('genImportCount', n, Math.max(total, n))];
+        if (siteIdentity?.logo) parts.push(t('genImportLogo'));
+        if (siteIdentity?.spec?.accentColor) parts.push(t('genImportColors'));
+        return { key: 'import', label: t('genImportLabel'), value: parts.join(' · '), reason: total > n ? t('genImportRest') : '' };
+      })();
+      useGenerationStore.getState().setDecisions(importReceipt ? [importReceipt, ...(decisions || [])] : (decisions || []), effVibe || '');
       // onboarding-image-step: import the dropped product images into the
       // library and link them to products by SKU-in-filename — WITHOUT moving
       // anything and WITHOUT re-synthesizing the table (the CSV is the data

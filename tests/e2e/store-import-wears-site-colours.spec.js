@@ -25,9 +25,10 @@ test('katalogen bär sajtens färger, inte förinställningens', async ({ page }
   await page.goto('/');
   await page.getByPlaceholder(/dittvarumärke|yourbrand/i).filter({ visible: true }).first().fill('grontkaffe.se');
   await page.getByRole('button', { name: /Bygg min katalog|Build my catalog/i }).filter({ visible: true }).first().click();
-  await expect(page.getByText(/färger följde med|colours came along/i)).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('button', { name: /Generera min katalog|Generate my catalog/i }).first().click();
+  // Adress → katalog utan mellansteg (2026-11-30): inget klick på Generera.
   await page.waitForURL(/\/catalog/, { timeout: 30_000 });
+  // Kvittot står först i katalogens rad.
+  await expect(page.getByText(/6 av 6 produkter|6 of 6 products/).first()).toBeVisible({ timeout: 10_000 });
   const accent = await page.evaluate(async () => {
     const u = performance.getEntriesByType('resource').map((e) => e.name).find((n) => /useCatalogPageStore/.test(n));
     return (await import(u)).default.getState().documentStyles.accentColor;

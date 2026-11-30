@@ -448,6 +448,27 @@ export function seedBrandName(name) {
  *
  * @returns {'written'|'already-set'|'owned-by-user'|'empty'|'storage-failed'}
  */
+/**
+ * Sajtens färger in i VARUMÄRKET när ingen valt några (platshållarpaletten, eller
+ * färger som själva kom ur en import). En färg hon satt själv är hennes och
+ * stoppar. Delad av verktygets importdörr och startsidans sena bindning
+ * (2026-11-30: avläsningen tar 10–35 s; katalogen öppnades med platshållarpaletten).
+ * Returnerar 'written' | 'owned-by-user' | 'empty'.
+ */
+export function adoptSiteColours(spec, ref) {
+  const profile = useProfileStore.getState();
+  if (!storeMayWriteColours(profile.brandColors, profile.brandFieldSources || {})) return 'owned-by-user';
+  const picked = [
+    ['paper', 'Background', spec?.bgColor],
+    ['text', 'Text', spec?.textColor],
+    ['accent', 'Accent', spec?.accentColor],
+  ].filter(([, , hex]) => /^#[0-9a-f]{6}$/i.test(String(hex || '')));
+  if (!picked.length) return 'empty';
+  profile.setBrandColors(picked.map(([, name, hex]) => ({ name, hex: hex.toLowerCase() })));
+  profile.recordBrandSource?.(makeSource({ kind: 'url', ref: ref || '', at: Date.now(), values: { brandColors: picked.map(([, , h]) => h) } }), picked.map(([f]) => f));
+  return 'written';
+}
+
 export function adoptSiteLogo(logo, ref) {
   const src = String(logo || '').trim();
   if (!src) return 'empty';
@@ -702,8 +723,6 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = 
     return recordLogoRead(out, 'threw'); // identiteten är en förbättring, aldrig ett villkor
   }
 
-  const profile = useProfileStore.getState();
-
   const logoOutcome = adoptSiteLogo(spec.logo, target);
   out.logo = logoOutcome === 'written';
   // Serverns utgång följer med ända hit. `logoFrom` säger sedan 2026-09-04
@@ -755,18 +774,7 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = 
   // go into the BRAND when nobody chose any (the palette was only filled when EMPTY, and it never is:
   // every profile is born with three placeholders). Still BrandKit material, never a restyle of the
   // catalog: no `setDocumentStyle` here (the templates take it via mapPaletteToTemplate).
-  if (storeMayWriteColours(profile.brandColors, profile.brandFieldSources || {})) {
-    const picked = [
-      ['paper', 'Background', spec.bgColor],
-      ['text', 'Text', spec.textColor],
-      ['accent', 'Accent', spec.accentColor],
-    ].filter(([, , hex]) => /^#[0-9a-f]{6}$/i.test(String(hex || '')));
-    if (picked.length) {
-      profile.setBrandColors(picked.map(([, name, hex]) => ({ name, hex: hex.toLowerCase() })));
-      profile.recordBrandSource?.(makeSource({ kind: 'url', ref: target, at: Date.now(), values: { brandColors: picked.map(([, , h]) => h) } }), picked.map(([f]) => f));
-      out.colors = true;
-    }
-  }
+  if (adoptSiteColours(spec, target) === 'written') out.colors = true;
 
   // "empty" är sant men oanvändbart: det säger att vi inte fick någon logga,
   // inte varför. Fanns en utgång på servern vinner den som förklaring.
