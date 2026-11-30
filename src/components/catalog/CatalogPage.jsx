@@ -40,7 +40,6 @@ import { accessoryColumnIndex, buildAccessoryMap } from '../../lib/accessoryColu
 import { useT } from '../../i18n/useI18n';
 import useProfileStore from '../../store/useProfileStore';
 import useCatalogsStore from '../../store/useCatalogsStore';
-import CatalogSidebar from './CatalogSidebar';
 import ToolbarContent from './ToolbarContent';
 import EditorAppBar from './EditorAppBar';
 import EditorInspector from './EditorInspector';
@@ -72,7 +71,6 @@ import { findFreeElement, rowIdFromElementId, parentOf } from './inspector/helpe
 import { readCardFieldOrder } from '../../lib/cardFieldOrderBus';
 import { CATALOG_TEMPLATES } from '../../data/catalogTemplates';
 import { resolveTemplateCardFields } from '../../lib/templateCardFields';
-import { notice } from '../../lib/notice';
 
 const MM_TO_PX = 3.78;
 // Object roles the right-click context menu acts on.
@@ -602,10 +600,6 @@ export default function CatalogPage({ forceBare = false } = {}) {
   const [presentationMode, setPresentationMode] = useState(false);
   const [spacingMode, setSpacingMode] = useState(false);
   const isMobile = useIsMobile();
-  // Sidebar visibility is internal to <CatalogSidebar> — the dark icon rail
-  // is always rendered; clicking the active section icon (or the bottom
-  // chevron) collapses/expands the child panel. Phones never reach here
-  // (CatalogMobile renders).
   // Auto-detect first product image folder
   const imageFolders = useImageStore((s) => s.folders);
   const productImageType = useUiPrefsStore((s) => s.catalogProductImageType);
@@ -657,7 +651,6 @@ export default function CatalogPage({ forceBare = false } = {}) {
   const { zoom, zoomIn, zoomOut, resetZoom: _resetZoom, setZoom, bindPinchZoom } = useZoom(1.0);
   // Panelkanten gör allt: klick fäller ihop, drag ändrar bredd, och BÅDA
   // sparas (`editorPanels`) så panelerna kommer tillbaka där de lämnades.
-  const sidebarPanel = useResizable({ prefKey: 'sidebar' });
   // SIDOR-listen längst till vänster. Min-bredden är inte godtycklig: 72 px är
   // vad som krävs för att en miniatyr + dess kant ska rymmas, och drar man
   // smalare än så tolkar useResizable det som "bort med den" (SNAP_MARGIN).
@@ -669,24 +662,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
     // klick i katalogen — annars hade en hopfälld panel poppat upp igen direkt.
     onOpenChange: (next) => setDrawer(next ? 'open' : 'closed'),
   });
-  const { width: sidebarWidth, onMouseDown: onSidebarDrag } = sidebarPanel;
-  // Kanten skickas som en NOD in i panelen i stället för att panelen bygger
-  // den själv: då finns exakt en PanelEdge per sida, och den ser likadan ut
-  // vare sig panelen är utfälld eller hopfälld.
-  const sidebarEdge = {
-    open: sidebarPanel.open,
-    node: (
-      <PanelEdge
-        name="sidebar"
-        side="left"
-        open={sidebarPanel.open}
-        onMouseDown={onSidebarDrag}
-        onToggle={sidebarPanel.toggle}
-        onNudge={sidebarPanel.nudge}
-      />
-    ),
-  };
-  // Samma form som sidebarEdge: kanten skickas som en NOD in i panelen, så det
+  // Kanten skickas som en NOD in i panelen, så det
   // finns exakt en PanelEdge per panel och den ser likadan ut utfälld som
   // hopfälld.
   const pageRailEdge = {
@@ -1757,7 +1733,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
         pageCount={pageInfo.total || 0}
         mode={mode}
         onModeChange={handleModeChange}
-        onPresent={() => { if (pageInfo.total > 0) setPresentationMode(true); }}
+        // Play från Granska: presentationen ritas av förhandsvisningen, som bara
+        // finns i Design-läget, så läget byts först (Calle 2026-11-30).
+        onPresent={() => { if (pageInfo.total > 0) { if (mode === 'review') setMode('design'); setPresentationMode(true); } }}
         onExport={() => window.dispatchEvent(new CustomEvent('produlog:open-export'))}
         onSaveTemplate={() => setShowSaveTemplate(true)}
       />
@@ -1793,36 +1771,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
         onScrollToPage={scrollToPageAndAnchor}
         onEditPage={setEditingPageId}
       />
-      {/* Section menu — accordion of Pages/Content/Design/Assets. */}
-      <CatalogSidebar
-        width={sidebarWidth}
-        onDragHandle={onSidebarDrag}
-        edge={sidebarEdge}
-        onPlaceAssetOnPage={(image, folderId) => {
-          if (!editingPageId) return notice(t('openPageFirst'));
-          const addElement = useCatalogPageStore.getState().addElement;
-          addElement(editingPageId, {
-            type: 'image',
-            src: image.src,
-            x: 50,
-            y: 50,
-            width: 200,
-            height: 200,
-            libraryRef: {
-              imageId: image.id,
-              role: image.tags?.roles?.[0] || null,
-              folderId: folderId || image._folderId || null,
-            },
-          });
-        }}
-        onSetAssetAsBackground={(image) => {
-          if (!editingPageId) return notice(t('openPageFirst'));
-          const setPageBackground = useCatalogPageStore.getState().setPageBackground;
-          const img = new Image();
-          img.onload = () => setPageBackground(editingPageId, image.src, img.naturalWidth, img.naturalHeight);
-          img.src = image.src;
-        }}
-      />
+      {/* Vänstermenyn (CatalogSidebar) är borta sedan 2026-11-30: Design bor i
+          inspektorns rot, urvalet i toppraden (ToolbarContent), bilderna under
+          + Add. Till vänster står bara sidremsan. Kort insp-insert-from-library. */}
       {/* `relative` så bild-återhämtningsrutan kan täcka canvasen och bara den —
           verktygsfältet och panelerna ska förbli klickbara. */}
       <div className="flex-1 flex flex-col min-w-0" style={{ position: 'relative' }}>

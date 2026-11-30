@@ -13,9 +13,9 @@ import { test, expect } from './fixtures';
 //   3. Läget överlever en omladdning OCH nästa markering i katalogen.
 
 const EDGE = '[data-panel-edge]';
-// 🔑 Kanterna adresseras på NAMN, inte på ordningstal. Sedan SIDOR-listen fick
-// en egen kant (2026-08-27) finns det tre, och listen ligger FÖRST i DOM:en —
-// ett `.first()` som menade vänstermenyn pekade plötsligt på listen.
+// 🔑 Kanterna adresseras på NAMN, inte på ordningstal. Sedan 2026-11-30 finns
+// två: SIDOR-listen och Inspektorn. Vänstermenyn (och dess kant) är borta,
+// kort insp-insert-from-library.
 const edgeOf = (page, name) => page.locator(`[data-panel-edge="${name}"]`);
 
 async function openCatalog(page) {
@@ -23,7 +23,7 @@ async function openCatalog(page) {
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await page.goto('/demo/catalog');
   await expect.poll(() => page.locator('[data-page]').count(), { timeout: 45_000 }).toBeGreaterThan(1);
-  await expect.poll(() => page.locator(EDGE).count(), { timeout: 20_000 }).toBe(3);
+  await expect.poll(() => page.locator(EDGE).count(), { timeout: 20_000 }).toBe(2);
 }
 
 /** Klick = mousedown + mouseup på samma punkt. Gesten avgörs i mouseup. */
@@ -36,27 +36,11 @@ async function clickEdge(page, name) {
   await page.waitForTimeout(400);
 }
 
-test('klick på kanten fäller ihop panelen — och lämnar bara linjen kvar', async ({ page }) => {
+test('vänstermenyn finns inte längre: till vänster står bara sidremsan', async ({ page }) => {
   await openCatalog(page);
-  const left = edgeOf(page, 'sidebar');
-  await expect(left).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('aside.pl-root')).toBeVisible();
-
-  await clickEdge(page, 'sidebar');
-
-  await expect(left).toHaveAttribute('aria-expanded', 'false');
-  // Panelen renderas INTE. En 0-bredds-aside hade fortfarande legat kvar som ett
-  // osynligt band över canvasens vänsterkant.
+  await expect(edgeOf(page, 'sidebar')).toHaveCount(0);
   await expect(page.locator('aside.pl-root')).toHaveCount(0);
-
-  // Och det som är kvar är smalt. Måttet är kantens egen träffyta (12 px),
-  // inte den 92 px-kolumn Inspektorn brukade lämna efter sig.
-  const box = await left.boundingBox();
-  expect(box.width).toBeLessThanOrEqual(14);
-
-  await clickEdge(page, 'sidebar');
-  await expect(left).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('aside.pl-root')).toBeVisible();
+  await expect(page.locator('[data-page-rail]')).toBeVisible();
 });
 
 test('hopfälld Inspektor lämnar ingen tom spalt, och sidan står stilla i mitten', async ({ page }) => {
@@ -87,9 +71,9 @@ test('hopfälld Inspektor lämnar ingen tom spalt, och sidan står stilla i mitt
 
 test('valet överlever både en markering och en omladdning', async ({ page }) => {
   await openCatalog(page);
-  await clickEdge(page, 'sidebar');
+  await clickEdge(page, 'pageRail');
   await clickEdge(page, 'inspector');
-  await expect(edgeOf(page, 'sidebar')).toHaveAttribute('aria-expanded', 'false');
+  await expect(edgeOf(page, 'pageRail')).toHaveAttribute('aria-expanded', 'false');
   await expect(edgeOf(page, 'inspector')).toHaveAttribute('aria-expanded', 'false');
 
   // En effekt nollställde förut Inspektorns läge vid VARJE markering, så ett
@@ -99,35 +83,9 @@ test('valet överlever både en markering och en omladdning', async ({ page }) =
   await expect(edgeOf(page, 'inspector'), 'en markering får inte fälla ut en panel man stängt').toHaveAttribute('aria-expanded', 'false');
 
   await page.reload();
-  await expect.poll(() => page.locator(EDGE).count(), { timeout: 45_000 }).toBe(3);
-  await expect(edgeOf(page, 'sidebar')).toHaveAttribute('aria-expanded', 'false');
+  await expect.poll(() => page.locator(EDGE).count(), { timeout: 45_000 }).toBe(2);
+  await expect(edgeOf(page, 'pageRail')).toHaveAttribute('aria-expanded', 'false');
   await expect(edgeOf(page, 'inspector')).toHaveAttribute('aria-expanded', 'false');
-});
-
-test('drag ändrar bredden, och drar man tillräckligt långt snäpper panelen ihop', async ({ page }) => {
-  await openCatalog(page);
-  const width = () => page.evaluate(() => Math.round(document.querySelector('aside.pl-root')?.getBoundingClientRect().width || 0));
-  const start = await width();
-
-  const drag = async (dx) => {
-    const box = await edgeOf(page, 'sidebar').boundingBox();
-    const y = box.y + 200;
-    await page.mouse.move(box.x + box.width / 2, y);
-    await page.mouse.down();
-    for (let i = 1; i <= 12; i += 1) {
-      await page.mouse.move(box.x + box.width / 2 + (dx * i) / 12, y);
-    }
-    await page.mouse.up();
-    await page.waitForTimeout(400);
-  };
-
-  await drag(80);
-  expect(await width(), 'dragget ska ändra bredden, inte toggla').toBeGreaterThan(start);
-  await expect(edgeOf(page, 'sidebar')).toHaveAttribute('aria-expanded', 'true');
-
-  // Långt inåt betyder "bort med den", inte "smalast möjliga".
-  await drag(-400);
-  await expect(edgeOf(page, 'sidebar')).toHaveAttribute('aria-expanded', 'false');
 });
 
 // ── SIDOR-listen fick samma kant (Calle 2026-08-27) ────────────────────────
@@ -186,7 +144,7 @@ test('SIDOR-listen går att dra bredare, och bredden överlever en omladdning', 
   expect(thumb, 'miniatyren ska växa med listen').toBeGreaterThan(60);
 
   await page.reload();
-  await expect.poll(() => page.locator(EDGE).count(), { timeout: 45_000 }).toBe(3);
+  await expect.poll(() => page.locator(EDGE).count(), { timeout: 45_000 }).toBe(2);
   expect(Math.abs((await railWidth()) - wider), 'bredden ska överleva en omladdning').toBeLessThanOrEqual(2);
 });
 

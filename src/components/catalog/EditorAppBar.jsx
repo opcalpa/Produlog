@@ -129,9 +129,12 @@ export default function EditorAppBar({
           above absorbs the width, so the toggle stays put. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', borderLeft: '1px solid var(--rule)' }}>
         <SaveStatusIndicator />
-        {/* Review is a mode toggle, placed here as the check-before-output step. */}
+        {/* Review is a mode toggle, placed here as the check-before-output step.
+            Ett andra klick stänger läget (Calle 2026-11-30). */}
         <button
-          onClick={() => onModeChange?.('review')}
+          onClick={() => onModeChange?.(mode === 'review' ? 'design' : 'review')}
+          aria-pressed={mode === 'review'}
+          data-review-toggle
           className="pl-tt"
           data-tt={t('editorReview')}
           style={{

@@ -3933,6 +3933,34 @@ created: 2026-11-06
 
 **End user:** Vanessa skickar en länk till sina återförsäljare och får tillbaka "vi vill ha 24 av den här" i stället för ett tomt "snyggt!". Återförsäljaren slipper leta upp artikelnumret och skriva ett mejl.
 
+## ▶ TOPPEN AV EDITORN: TVÅ RADER, FÖR MÅNGA KNAPPAR — Calles reflektion 2026-11-30, väntar omdömesmodellen
+
+---
+id: editor-top-bars-cleanup
+status: todo
+priority: P2
+tags: [ux, editor, ia, reflektion, fable]
+created: 2026-11-30
+---
+## Toppen av editorn: städa de två raderna, samla under föräldrar, ikoner där ordet inte behövs
+
+**Calle 2026-11-30 (tänker vilt, ska dömas och ritas före bygge):**
+1. Urvalsknapparna: renare, kanske bara ordet som tydlig knapp. Döpa om till **Items / Item info**? (öppen fråga sedan 5 nov, kort `design-name-products-vs-items`.) Kanske båda under EN förälder **Filter**: "det är ju ändå bara olika slags filter, filtrera på produkt/items och på kolumner/info".
+2. **Vy-val samlas:** zoom, Show margins m.fl. under en förälder; folk kör pinch-zoom.
+3. **De två toppraderna** ska kännas städade mot varandra: tjocklekar, marginaler.
+4. **Ord bort, talande ikoner** där det räcker: Exportera, kanske Granska.
+5. **En växlare Produkter ↔ Katalog** längst till vänster där Produlog-loggan står (loggan behövs inte där), med Bilder och Custom Collections i samma rullgardin.
+6. **Ordet "Sidor" bort** ovanför sidremsan.
+7. **Panelrubrikernas rad** (SIDOR · HELA KATALOGEN) som går tvärs över sektionerna: inspektorns brödsmula överst i inspektorn i stället, så raden kan städas bort, och urvalet/Filter kanske upp i huvudmenyn.
+8. **Var hör Group by hemma?** En egen Present/Options-del, eller där den står (Produktinfo)? (fråga 2026-11-30)
+9. **Mallen som rullgardin i toppen?** (fråga 2026-11-30; i dag den enda promotade raden i inspektorns rot.)
+
+**Redan gjort samma kväll (arbetshästen):** Granska stängs med ett andra klick, Play fungerar från Granska.
+
+**Väg:** omdömesmodellen mäter dagens två rader (knappar, ord, höjder, vad som används i PostHog), dömer punkt 1–9 med ui-proffs/wow-grinden, ritar EN helhet på förslagscanvasen (dator 1280 + 1440). Bygget börjar på Calles ja. Rör `EditorAppBar.jsx`, `PreviewToolbar.jsx`, `ToolbarContent.jsx`, `PageRail.jsx`, inspektorns rubrik.
+
+**End user:** färre knappar att läsa innan man hittar det man söker, och mer plats åt katalogen.
+
 ## ▶ INSPEKTORN ÄR HELA HÖGERSIDAN, VÄNSTERMENYN FÖRSVINNER — Fable-dom 2026-11-06, tre kort på arbetshästen
 
 **Calle 2026-11-06:** två parallella vänsterkolumner (SIDOR-remsan + KATALOG-menyn) känns tunga. Två alternativ på bordet: (A) sidremsan som fjärde sektion under Resurser, (B) Google Slides-menyer högst upp.
@@ -4024,12 +4052,15 @@ Calle sa ja på ritningen, med en ändring: + Add står SIST, efter Products och
 
 ---
 id: insp-insert-from-library
-status: todo
+status: doing
 priority: P2
 tags: [ux, inspector, ia, images, insert, refactor]
 created: 2026-11-06
+owner: produlog-9d [4161a9]
+claimed: 2026-11-30 21:22
 ---
 ## Steg 3: "+ Add → Bild" hämtar ur biblioteket; Resurser lämnar vänstermenyn; sidremsan ensam till vänster
+Rör: CatalogSidebar.jsx (raderas), CatalogPage.jsx, PreviewToolbar.jsx, AddImageDialog.jsx, site-image-picker.spec
 
 **Ersätter `insp-root-assets-flyout` (Calle 2026-11-06):** ingen ny flytande panel. Principen: **högerpanelen = inställningar för det markerade (Hela katalogen när inget är markerat); toppraden = handlingar som inte är inställningar** (Infoga, Granska, Exportera), som Slides Infoga-meny. Bildbiblioteket i editorn är en INFOGA-handling, alltså hör det till +-knappen.
 

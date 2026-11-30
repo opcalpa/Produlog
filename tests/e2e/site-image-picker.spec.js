@@ -28,7 +28,7 @@ function srcsOf(page) {
   return PATHS.map((p) => new URL(p, origin).href);
 }
 
-async function openAssetsPanel(page) {
+async function openAddMenu(page) {
   await page.addInitScript((paths) => {
     try {
       localStorage.setItem('pl-analytics-consent', 'denied');
@@ -52,9 +52,8 @@ async function openAssetsPanel(page) {
   await page.goto('/demo/catalog');
   await expect.poll(() => page.locator(VISIBLE_CARD).count(), { timeout: 45_000 }).toBeGreaterThan(1);
 
-  const section = page.locator('[data-sidebar-section="assets"]');
-  if ((await section.getAttribute('data-sidebar-open')) !== 'true') await section.click();
-  await expect(section).toHaveAttribute('data-sidebar-open', 'true');
+  // Raden bor under + Add sedan 2026-11-30 (vänstermenyns Resurser är borta).
+  await page.locator('[data-add-menu-trigger]').click();
 }
 
 /**
@@ -67,11 +66,30 @@ async function openAssetsPanel(page) {
  * användaren ser, och det är påståendet: bilden är valbar där bilder väljs.
  */
 async function panelImageSrcs(page) {
-  return page.locator('[data-assets-panel] img').evaluateAll((els) => els.map((e) => e.src));
+  // Biblioteket nås genom + Add → Image (rutan med bildbiblioteket).
+  if (!(await page.locator('[data-library-picker]').count())) {
+    await page.locator('[data-add-menu-trigger]').click();
+    await page.locator('[data-add-item="image"]').click();
+    await page.locator('[data-library-picker]').waitFor({ state: 'visible', timeout: 10_000 });
+  }
+  return page.locator('[data-library-picker] img').evaluateAll((els) => els.map((e) => e.src));
+}
+
+// Demots bibliotek har redan samma bilder (kandidaterna pekar på demots egna
+// filer), så testet räknar FÖRÄNDRINGEN per adress, inte förekomsten.
+const countOf = (srcs, url) => srcs.filter((s) => s === url).length;
+async function baseline(page) {
+  const srcs = await panelImageSrcs(page);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-library-picker]').waitFor({ state: 'hidden', timeout: 10_000 });
+  return srcs;
 }
 
 test('raden öppnar rutan, avbockat utesluts, resten hamnar i biblioteket', async ({ page }) => {
-  await openAssetsPanel(page);
+  await openAddMenu(page);
+  await page.keyboard.press('Escape');
+  const before = await baseline(page);
+  await openAddMenu(page);
 
   // Ingången är EN tyst rad, inte en tredje knapp bredvid Upload/Pixabay.
   const entry = page.locator('[data-site-images-entry]');
@@ -101,17 +119,24 @@ test('raden öppnar rutan, avbockat utesluts, resten hamnar i biblioteket', asyn
   await expect.poll(async () => {
     const srcs = await panelImageSrcs(page);
     return {
-      kept: srcs.includes(urls[0]) && srcs.includes(urls[2]),
-      dropped: srcs.includes(dropped),
+      kept: countOf(srcs, urls[0]) === countOf(before, urls[0]) + 1 && countOf(srcs, urls[2]) === countOf(before, urls[2]) + 1,
+      dropped: countOf(srcs, dropped) !== countOf(before, dropped),
     };
   }, { timeout: 10_000 }).toEqual({ kept: true, dropped: false });
 
-  // Frågan är besvarad: raden tystnar och kommer inte tillbaka vid omladdning.
+  // Frågan är besvarad: raden under + Add tystnar.
+  await page.keyboard.press('Escape');
+  await page.locator('[data-library-picker]').waitFor({ state: 'hidden', timeout: 10_000 });
+  await page.locator('[data-add-menu-trigger]').click();
+  await expect(page.locator('[data-add-item="image"]')).toBeVisible();
   await expect(page.locator('[data-site-images-entry]')).toHaveCount(0);
 });
 
 test('rutan är ingen grind — "Inte nu" stänger den utan att lägga till något', async ({ page }) => {
-  await openAssetsPanel(page);
+  await openAddMenu(page);
+  await page.keyboard.press('Escape');
+  const before = await baseline(page);
+  await openAddMenu(page);
   await page.locator('[data-site-images-entry]').click();
   const box = page.locator('[data-site-image-picker]');
   await expect(box).toBeVisible();
@@ -120,6 +145,6 @@ test('rutan är ingen grind — "Inte nu" stänger den utan att lägga till någ
   await expect(box).toBeHidden();
 
   const srcs = await panelImageSrcs(page);
-  for (const url of srcsOf(page)) expect(srcs).not.toContain(url);
+  for (const url of srcsOf(page)) expect(countOf(srcs, url), url).toBe(countOf(before, url));
   await expect(page.locator('[data-site-images-entry]')).toHaveCount(0);
 });
