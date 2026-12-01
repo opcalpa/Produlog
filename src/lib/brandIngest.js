@@ -697,7 +697,12 @@ export async function beginStoreIngest({ kind, url } = {}) {
   // varumärket och låta demot komma tillbaka av sig självt.
   let createdBrand = null;
   try {
-    if (useWorkspaceStore.getState().isGuest) {
+    // Bara en inläsning som tar in PRODUKTER blir ett eget varumärke. En
+    // hämtning av bara utseendet (`captureUrl`, Varumärke → Hämta från min
+    // webbplats) lägger looken på katalogen hon står i: annars flyttades
+    // Majas produkter in i "goatlane.com" utan sitt bildbibliotek, och alla
+    // bilder blev bokstavsringar (Calle 2026-12-01).
+    if (useWorkspaceStore.getState().isGuest && kind !== 'captureUrl') {
       const { startOwnStoreBrand } = await import('./guestBrands');
       createdBrand = startOwnStoreBrand(hostOfUrl(url));
     }

@@ -3953,6 +3953,26 @@ Rör: src/components/catalog/CatalogPage.jsx (effekten rad ~616–636)
 
 **Fix (hypotes, mät först):** ta bort engångsspärren och låt effekten bero på pekarnas värde: kör kopplingen varje gång en pekare är `null`/`undefined` och biblioteket har mappar. `[]` (användaren har själv tömt) respekteras som i dag. e2e: sätt pekaren till null med katalogen öppen, bilderna ska komma tillbaka.
 
+## Varumärke → Hämta från min webbplats: utseende eller identitet? (loggan)
+
+---
+id: brand-fetch-look-vs-identity
+status: todo
+priority: P2
+tags: [ux, brand, demo, reflektion, fable]
+created: 2026-12-01
+---
+## Vad "Hämta från min webbplats" ska ta in, och vad som är "inspiration"
+Rör (troligen): BrandKit.jsx, brandIngest.js (captureUrl), applyDesignSpec
+
+**Calle 2026-12-01:** "testade Fetch from website under Brand för att bara ta in Looks, inte data … loggan togs ju in också, vet inte ifall den är Data eller Looks, den borde kanske inte plockas in om det bara är Style man vill inspireras av?! obs vi kanske inte sett över denna funktion på ett tag"
+
+**Läge 2026-12-01 (Opus):** buggen rättad lokalt: hämtningen av utseendet skapade ett eget varumärke (goatlane.com) som tog Majas produkter men inte hennes bilder. Nu stannar den i katalogen hon står i (e2e `brand-fetch-stays-in-catalog.spec.js`). Kvar att döma:
+1. Knappen heter "Hämta från MIN webbplats" och sitter under Logotyp: den lovar MITT varumärke (logga + färger + typsnitt). "Inspireras av en annan sajts stil" är en annan handling; finns redan som "Skapa från inspiration" under Mall? Mät vad den gör.
+2. Ska loggan följa med vid en hämtning i ett demo (Majas katalog med Goatlanes logga)? Eller ska en hämtning i demot erbjuda "Gör det här till ditt varumärke"?
+3. Mätt i Calles skärmbild: efter hämtningen blev titeln vit på lila papper (oläslig). Kontrollera kontrasten i applyDesignSpec.
+4. Funktionen har inte setts över på länge (Calle): gå igenom hela Varumärke-sektionen (engelska texter, APPLY BRAND COLORS, STYLE PRESETS, PALETTE LIBRARY) mot ui-proffs.
+
 ## ▶ MALLRESAN: FÖRSTA KATALOGEN, PROVA MALLAR, ALDRIG TAPPA SITT EGET — Calles reflektion 2026-12-01, väntar omdömesmodellen
 
 ---
