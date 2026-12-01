@@ -18481,3 +18481,5 @@ created: 2026-12-01
 **Action:** registret + listan Delar på sidan på varje sidtyp. **Goal:** en ny användare som sett en del försvinna får tillbaka den på första stället hon letar (sidan), utan att veta vad Layout är. **Evidence:** Calles egen miss i dag (upplevd); 22 delar, fem på-ställen, noll spår (mätt). **Measure:** ux-rond med tre uppgifter (slå på sidhuvudet, kapitelrubriken, kortets överrad igen): klarad utan hjälp på högst tre klick, och första klicket hamnar på sidan. **Plan B:** letar testaren ändå i Hela katalogen först, flyttas samma lista dit som huvudplats.
 
 **Ordning:** (a) register + Produktsidor + sidhuvudets förval, (b) smulmenyn och kvittot, (c) omslagen och övriga sidtyper över på registret, (d) Kaisa. Ritas på förslags-canvasen före bygge (arbetshäst).
+
+**Ritat 2026-12-01:** https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Delar-2026-12-01 (Maja, Produktsidor markerad, Delar på sidan med växlar, klick på namnet = slå på och markera, smulmenyn med samma lista, kvittot Visa igen). Väntar på Calles ja.
