@@ -3933,6 +3933,24 @@ created: 2026-11-06
 
 **End user:** Vanessa skickar en länk till sina återförsäljare och får tillbaka "vi vill ha 24 av den här" i stället för ett tomt "snyggt!". Återförsäljaren slipper leta upp artikelnumret och skriva ett mejl.
 
+## Produktbilderna försvinner ur katalogen när bildmapps-pekaren nollas (bokstavsringar i stället för bilder)
+
+---
+id: catalog-images-autodetect-latch
+status: todo
+priority: P1
+tags: [bug, catalog, images, demo]
+created: 2026-12-01
+---
+## Katalogen hittar sina produktbilder igen när pekaren mot bildmappen nollats
+Rör: src/components/catalog/CatalogPage.jsx (effekten rad ~616–636)
+
+**Calle 2026-12-01:** "undrar varför jag inte ser några produktbilder i katalogerna?!" (demot, Maja-produkter, varumärket bytt till Care of Carl / stikkan.com).
+
+**Mätt i debug-Chrome (samma fel återskapat):** 8 kort, 0 bilder. Biblioteket har mappen `maja-products` med 24 bilder taggade ML-101…108, tabellen har SKU-kolumnen, men `catalogProductImageType` i minnet är `null`, så `imageLookup.hasProductImages` är false. Den automatiska kopplingen (`autoPickImageFolders`) har en engångsspärr (`autoDetectRan`): hade pekaren ett värde när katalogsidan öppnades låses spärren, och när något sedan nollar pekaren (butiksimport `brandIngest.js:727`, guiden, `planToSnapshot`, demo-seed utan image-library-kolumn `useWorkspaceStore.js:149`) körs kopplingen aldrig igen. Inte orsakat av toppbygget; koden är från i våras. Exakt vilken väg Calle gick är inte fastställd (troligen hämtning från egen sajt i demot).
+
+**Fix (hypotes, mät först):** ta bort engångsspärren och låt effekten bero på pekarnas värde: kör kopplingen varje gång en pekare är `null`/`undefined` och biblioteket har mappar. `[]` (användaren har själv tömt) respekteras som i dag. e2e: sätt pekaren till null med katalogen öppen, bilderna ska komma tillbaka.
+
 ## ▶ MALLRESAN: FÖRSTA KATALOGEN, PROVA MALLAR, ALDRIG TAPPA SITT EGET — Calles reflektion 2026-12-01, väntar omdömesmodellen
 
 ---
