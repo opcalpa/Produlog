@@ -18450,3 +18450,17 @@ created: 2026-12-01
 
 ### Läge 2026-12-01 (Opus): byggt lokalt, väntar Calles prov
 Ton · Ljus | Mörk i Design ▾ (sista raden) och i Mall-blocket i inspektorn, samma kontroll (`ToneSwitch`/`setCatalogTone` i `TemplateLookToggle.jsx`). Motorn: `tonedStyles`/`nativeTone` i `applyTemplate.js`, `lookPatch` har axeln `tone`; ett mallbyte ger mallens egen ton. Överraden vaktas nu som text (`eyebrowStyle` → `readableAccent`), så goatlane-felet på Luxury Noir är rättat. Följdfix: kortets linje under namnet ritades som en 9 px klump (`background` slog ut `backgroundClip`), nu en hårlinje. Tester: `templateTone.test.js` (11 mallar × 2 toner × 4 paletter), e2e `template-tone.spec.js`. **Fynd, ej rättat:** fem ljusa mallar har i SIN EGEN ton grå beskrivning/pris under 4,5:1 (Warm Sand 3,9, Editorial 3,5, Nordic Minimal-priset 2,8, Aesop 4,45); mallarnas handarbete, eget beslut. Färgbrickor (fler paletter) byggs inte nu.
+---
+id: find-the-setting-anywhere
+status: todo
+priority: P1
+tags: [inspector, ux, ia, reflektion]
+created: 2026-12-01
+---
+## Hitta inställningen där man letar: "hur slår jag på sidhuvudet igen?"
+
+**Calle 2026-12-01:** "det är lite svårt att förstå hur jag ex aktiverar headers i katalogen när jag väl sett den men råkat klicka mig bort.. försöker gå till Product Pages settings, kollar sen Whole Catalog, inget där heller.. men inser nu att jag ska på en slags Global Layout settings, detta är ett specifikt exempel, men tror det kan vara lite bredare issue, då vi bjuder in helt otränade ögon till att kunna förstå detta intuitivt, när inte ens jag som byggt detta klarar av det ibland? så vill inte bygga lösningar som bara nu sprider ut header-aktivering runt om i appen, utan tänker igenom detta så att vi gör det universellt mer intuitivt, enkelt och självklart"
+
+**Mätt i koden (Opus, kort):** sidhuvud/sidfot slås på under Hela katalogen → Layout (`pageBodies.jsx`, sidelement). Ett synligt sidhuvud går att klicka på (roll `pageHeader`, `selectionBodies.jsx:147`), men ett avslaget finns inte på sidan, så det finns inget att klicka på. Produktsidornas inställningar (sidtypen) har ingen rad om sidhuvudet. Samma mönster gäller troligen allt som kan slås av: kapitelrubrik, sidnummer, omslagsdelar, kortets delar.
+
+**Frågor för omdömesmodellen:** (1) vad är den allmänna regeln: var letar en otränad användare efter något hon sett men som försvunnit? (2) en sökruta eller "Visa/dölj delar" per sida, ett spår av avslaget på sidan, eller inspektorn som visar avslagna delar på det markerade objektet? (3) hur hålls det EN mekanism, inte header-knappar utspridda? (4) mät först: lista allt som går att slå av och var det slås på igen, och prova tre sådana uppgifter som en ny användare. Ritas på förslags-canvasen före bygge.
