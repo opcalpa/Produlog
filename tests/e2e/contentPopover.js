@@ -31,3 +31,21 @@ export async function openLadder(page) {
   if (!(await ladder.isVisible())) await page.locator('[data-ladder-toggle]').click();
   await ladder.waitFor({ state: 'visible', timeout: 5_000 });
 }
+
+// Det valdas delar fälls ut när man klickar på det valda ledet i smulorna
+// (2026-12-01). Listan ritas först när den är öppen.
+export async function openInside(page) {
+  const list = page.locator('[data-inside]');
+  if (!(await list.isVisible().catch(() => false))) await page.locator('[data-inside-toggle]').click();
+  await list.waitFor({ state: 'visible', timeout: 5_000 });
+}
+
+// Varje led i smulorna är en meny (2026-12-01): ett klick fäller ut den, och
+// ledet självt står överst. "Gå till ledet" = två klick.
+export async function goToCrumb(page, crumb) {
+  const btn = page.locator(`[data-panel-title="selection"] [data-crumb="${crumb}"]`);
+  if (!(await btn.count())) return false;
+  await btn.first().click();
+  await page.locator('[data-crumb-menu] [data-crumb-self]').click();
+  return true;
+}

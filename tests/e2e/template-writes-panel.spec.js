@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { openContentPopover } from './contentPopover';
+import { openContentPopover, goToCrumb } from './contentPopover';
 
 // 🔑 MALLEN SKRIVER PANELEN, DEN SIMULERAR DEN INTE (Calle 2026-08-28).
 //
@@ -118,7 +118,7 @@ test('ett mallbyte skriver Product info — och Ångra tar tillbaka både panele
   // i inspektorns rot (kort `insp-root-design`): första brödsmulan tar dit.
   // Fästet är data-tour, inte etiketttexten.
   const rootCrumb = page.locator('[data-panel-title="selection"] [data-crumb="catalog"]');
-  if (await rootCrumb.count()) await rootCrumb.click();
+  if (await rootCrumb.count()) await goToCrumb(page, 'catalog');
 
   const section = page.locator('[data-tour="section-template"]');
   await expect(section).toBeVisible({ timeout: 10_000 });

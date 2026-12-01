@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { goToCrumb } from './contentPopover';
 
 // "Ta mig till det jag just ändrade" (kort `preview-reveals-first-affected-page`).
 //
@@ -48,7 +49,7 @@ async function openCatalog(page) {
  *  första brödsmulan tar dit, sedan fälls Layout ut. */
 async function openRootLayout(page) {
   const rootCrumb = page.locator('[data-panel-title="selection"] [data-crumb="catalog"]');
-  if (await rootCrumb.count()) await rootCrumb.click();
+  if (await rootCrumb.count()) await goToCrumb(page, 'catalog');
   await page.locator('[data-catalog-root]').getByRole('button', { name: /^Layout$/ }).click();
 }
 

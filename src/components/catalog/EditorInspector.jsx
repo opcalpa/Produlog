@@ -123,6 +123,11 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
   // Rubriken "Hela katalogen" fäller ut listan över katalogens delar (Calle
   // 2026-12-01): förut låg den som en hopfälld rad längre ned, svår att hitta.
   const [ladderOpen, setLadderOpen] = useState(false);
+  // 🔑 VARJE LED I SMULORNA ÄR EN MENY (Calle 2026-12-01): klick fäller ut
+  // ledet självt överst (= gå dit) och dess delar under. Ersätter raden
+  // "Inuti:" med knappar i panelen och ett eget "Inuti"-led i smulorna.
+  // `crumbMenu` = 'catalog' | ett leds id | null.
+  const [crumbMenu, setCrumbMenu] = useState(null);
   useEffect(() => {
     const r = requestAnimationFrame(() => setTick((n) => n + 1));
     return () => cancelAnimationFrame(r);
@@ -159,6 +164,10 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
     return roleLabel(t, it.role);
   };
   const ROW = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', textAlign: 'left', background: 'transparent', border: 0, borderRadius: 6, cursor: 'pointer', padding: '7px 10px', fontSize: 12 };
+  // De yttre leden krymper med "…" så att det valda alltid syns helt
+  // (mätt 2026-12-01: "Hela katalogen › Produktsidor › Produktkort ⌄" klipptes).
+  const SHRINK = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', flexShrink: 1 };
+  const SEP = { padding: '0 5px', flexShrink: 0 };
   const crumbBtnStyle = { background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: 'var(--fg-3)', font: 'inherit', letterSpacing: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, textDecorationColor: 'var(--rule-2)' };
   const toRoot = () => {
     trackActivation('inspector_step', { from: primary?.role || null, to: 'catalog', via: 'crumb' });
@@ -170,7 +179,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
     try { nodeOf(to.id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); } catch { /* ok */ }
   };
 
-  useEffect(() => { setLadderOpen(false); }, [selected.length]);
+  useEffect(() => { setLadderOpen(false); setCrumbMenu(null); }, [selected.length, onlyId]);
 
   const showScope = !!(primary && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && primary.role !== 'accessoryBlock' && primary.role !== 'colorVariants' && !FREE_ROLES.includes(primary.role) && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style');
 
@@ -218,45 +227,82 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
             // (mätt: 265 px innehåll i 247), så vid två led eller fler blir alla
             // mellanled "…" (namnet i title). Roten och det valda skrivs alltid
             // ut. Varje led går att klicka.
-            <span data-crumbs style={{ textTransform: 'none', letterSpacing: '0.04em', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              <button type="button" data-crumb="catalog" onClick={toRoot}
-                title={t('crumbToRootTitle')} aria-label={t('crumbToRootTitle')}
+            <span data-crumbs style={{ textTransform: 'none', letterSpacing: '0.04em', minWidth: 0, display: 'flex', alignItems: 'center', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+              <button type="button" data-crumb="catalog" aria-expanded={crumbMenu === 'catalog'}
+                onClick={() => setCrumbMenu((m) => (m === 'catalog' ? null : 'catalog'))}
+                title={t('inspPickPart')}
                 className="pl-mono"
-                style={crumbBtnStyle}>
+                style={{ ...crumbBtnStyle, ...SHRINK }}>
                 {t('hdrWholeCatalog')}
-              </button>{' › '}
+              </button><span style={SEP}>›</span>
               {selected.length === 1 && crumbs.length > 0 && crumbs.map((c) => (
-                <span key={c.id}>
-                  <button type="button" data-crumb={c.role} onClick={() => step(c, 'crumb')}
+                <span key={c.id} style={{ display: 'flex', alignItems: 'center', minWidth: 0, flexShrink: 1 }}>
+                  <button type="button" data-crumb={c.role} aria-expanded={crumbMenu === c.id}
+                    onClick={() => setCrumbMenu((m) => (m === c.id ? null : c.id))}
                     title={labelFor(c)} aria-label={labelFor(c)}
                     className="pl-mono"
-                    style={crumbBtnStyle}>
+                    style={{ ...crumbBtnStyle, ...SHRINK }}>
                     {crumbs.length > 1 ? '…' : labelFor(c)}
-                  </button>{' › '}
+                  </button><span style={SEP}>›</span>
                 </span>
               ))}
-              <span style={{ color: 'var(--fg-2)' }}>
-                {selected.length === 1 && crumbs.length > 0 ? labelFor(primary)
+              {(() => {
+                const label = selected.length === 1 && crumbs.length > 0 ? labelFor(primary)
                   : multi && !sameRole ? t('hdrMultiSelection')
                   : (() => {
-                    // For category headers, label the level (Main / Sub) instead
-                    // of the technical role "sectionTitle".
                     if (primary.role === 'sectionTitle') {
                       const cm = /^cat-(cat|sub)::/.exec(primary.id || '');
                       return cm && cm[1] === 'sub' ? t('hdrSubCategory') : t('hdrMainCategory');
                     }
-                    // The composed special pages select as one "Page".
-                    if (primary.role === 'cover') return t('hdrPage');
-                    // Data/product spread → framed as the catalog-wide product pages.
+                    if (primary.role === 'cover') return labelFor(primary);
                     if (primary.role === 'page') return t('hdrProductPages');
                     return roleLabel(t, primary.role) + (sameRole ? ` · ${selected.length}` : '');
-                  })()}
-              </span>
+                  })();
+                const hasKids = selected.length === 1 && insideKids.length > 0 && mode === 'style';
+                if (!hasKids) return <span style={{ color: 'var(--fg-2)', flexShrink: 0 }}>{label}</span>;
+                const open = crumbMenu === primary.id;
+                return (
+                  <button type="button" data-crumb-current data-inside-toggle aria-expanded={open}
+                    onClick={() => setCrumbMenu((m) => (m === primary.id ? null : primary.id))}
+                    className="pl-mono"
+                    style={{ ...crumbBtnStyle, textDecoration: 'none', color: 'var(--fg-2)', flexShrink: 0 }}>
+                    {label}<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginLeft: 3, verticalAlign: 'middle', transform: open ? 'rotate(180deg)' : 'none' }}><polyline points="6 9 12 15 18 9" /></svg>
+                  </button>
+                );
+              })()}
             </span>
           )}
       </div>
       {/* Markeringens ton ligger HÄR, under rubrikraden — inte på den. */}
       <div style={{ padding: '10px 16px 14px', borderBottom: '1px solid var(--rule)', background: single || multi ? 'var(--bg-3)' : 'transparent' }}>
+        {crumbMenu && selected.length > 0 && (() => {
+          // Menyn för ett led: ledet självt överst (= gå dit), dess delar under.
+          const isCat = crumbMenu === 'catalog';
+          const isCurrent = crumbMenu === primary?.id;
+          const self = isCat ? null : (isCurrent ? primary : crumbs.find((c) => c.id === crumbMenu));
+          const items = isCat ? ladderOf() : isCurrent ? insideKids : childrenOf(crumbMenu);
+          const goSelf = () => { setCrumbMenu(null); if (isCat) toRoot(); else if (!isCurrent && self) step(self, 'crumb'); };
+          return (
+            <div data-crumb-menu={isCat ? 'catalog' : self?.role} {...(isCurrent ? { 'data-inside': '' } : {})}
+              style={{ margin: '0 0 12px', padding: 4, border: '1px solid var(--rule-2)', borderRadius: 8, background: 'var(--bg-2)', boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}>
+              <button type="button" data-crumb-self onClick={goSelf}
+                style={{ ...ROW, background: isCurrent ? 'var(--bg-3)' : 'transparent', color: 'var(--fg)' }}>
+                <span>{isCat ? t('hdrWholeCatalog') : labelFor(self)}</span>{isCurrent && <span aria-hidden="true">✓</span>}
+              </button>
+              {items.map((k) => {
+                const here = k.id === primary?.id || crumbs.some((c) => c.id === k.id);
+                return (
+                  <button key={k.id} type="button" data-rung={k.role} onClick={() => { setCrumbMenu(null); step(k, isCurrent ? 'rung' : 'crumb'); }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                    style={{ ...ROW, paddingLeft: 20, color: here ? 'var(--fg)' : 'var(--fg-2)' }}>
+                    <span>{labelFor(k)}</span>{here && <span aria-hidden="true">•</span>}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })()}
         {primary ? (
           // 🔑 RÄCKVIDDEN STÅR PÅ DOMRADEN (kort `insp-scope-one-line`, Calle
           // 2026-11-05). Förut en egen ruta med rubrik, två 41 px-knappar och ett
@@ -265,7 +311,9 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           // flexWrap: ett långt namn trycker segmentet till nästa rad i stället
           // för att klippas.
           <div data-insp-domrow style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10, rowGap: 6, marginTop: 2 }}>
-          <div className="pl-mono" title={primary.id} style={{ fontSize: 15, fontWeight: 600, color: 'var(--accent)', wordBreak: 'break-all', flex: '1 1 auto', minWidth: 0 }}>
+          {/* Namnet står redan i smulorna. Det upprepas här bara där det bär
+              räckvidden (Alla/Bara detta), inte på en sida som Framsida. */}
+          <div className="pl-mono" title={primary.id} style={{ display: showScope ? undefined : 'none', fontSize: 15, fontWeight: 600, color: 'var(--accent)', wordBreak: 'break-all', flex: '1 1 auto', minWidth: 0 }}>
             {(() => {
               // Category header → show the friendly value name, not the
               // technical `cat-(cat|sub)::Value` id.
@@ -356,18 +404,6 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
 
         {/* Inuti: barnen till det valda (bara när det har några). Klick =
             välj barnet i samma objekt; Alla/Bara detta fungerar som vanligt. */}
-        {selected.length === 1 && insideKids.length > 0 && mode === 'style' && (
-          <div data-inside style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
-            <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', marginRight: 2 }}>{t('inspInside')}</span>
-            {insideKids.map((k) => (
-              <button key={k.id} type="button" data-rung={k.role} onClick={() => step(k, 'rung')}
-                className="pl-mono"
-                style={{ fontSize: 10, padding: '2px 7px', cursor: 'pointer', background: 'var(--bg)', color: 'var(--fg-2)', border: '1px solid var(--rule-2)', borderRadius: 10 }}>
-                {labelFor(k)}
-              </button>
-            ))}
-          </div>
-        )}
 
         {/* `productCard` låg först i den här uteslutningen, vilket gjorde att
             kortet ALDRIG kunde säga "alla kort" — varje reglage skrev en

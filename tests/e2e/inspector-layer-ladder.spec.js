@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { openLadder } from './contentPopover';
+import { openLadder, openInside, goToCrumb } from './contentPopover';
 
 // Lagerstegen (kort `inspector-layer-ladder`, Calle 2026-11-05: kortet är
 // "nästan omöjligt att nå med klick"). Mätt: kortets fria klickyta är 5 %.
@@ -25,10 +25,11 @@ test('smulan tar en upp till kortet, och Inuti tar en ner till namnet', async ({
   await expect(crumb).toBeVisible({ timeout: 10_000 });
   await expect(title.locator('[data-crumb="page"]')).toBeVisible();
 
-  await crumb.click();
+  await goToCrumb(page, 'productCard');
   await expect(title.locator('[data-crumb="productCard"]')).toHaveCount(0);
   await expect(title).toContainText(/(Product card|Produktkort)/i);
 
+  await openInside(page);
   const inside = page.locator('[data-inside] [data-rung="productName"]');
   await expect(inside).toBeVisible();
   await inside.click();
@@ -61,6 +62,7 @@ test('Escape går ett steg ut: bild → kort → produktsidorna → hela katalog
   await expect(ladder.locator('[data-rung="productCard"]')).toHaveCount(0);
   await ladder.locator('[data-rung="page"]').click();
   await expect(title).toContainText(/(Product pages|Produktsidor)/i);
+  await openInside(page);
   await page.locator('[data-inside] [data-rung="productCard"]').click();
   await expect(title).toContainText(/(Product card|Produktkort)/i);
 });

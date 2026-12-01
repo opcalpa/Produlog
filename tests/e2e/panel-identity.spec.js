@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { goToCrumb } from './contentPopover';
 
 // Tre paneler, tre svar (Calle 2026-08-27).
 //
@@ -116,7 +117,7 @@ test('rubriken börjar alltid med Hela katalogen — tom som fylld, och ledet ta
 
   // Ledet är en knapp: klick avmarkerar, och då visar panelen katalogens egna
   // inställningar med Mall som enda promotade rad.
-  await sel.locator('[data-crumb="catalog"]').click();
+  await goToCrumb(page, 'catalog');
   await expect(sel).toHaveText(/^(Whole catalog|Hela katalogen)$/i);
   await expect(page.locator('[data-catalog-root] [data-tour="section-template"]')).toBeVisible();
   await expect(page.locator('[data-catalog-root] [data-collapsible="open"]')).toHaveCount(0);
