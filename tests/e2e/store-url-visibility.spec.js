@@ -29,7 +29,7 @@ test('en inklistrad butiks-adress erbjuder tre val, med "båda" först', async (
 
   const labels = await page.evaluate(() => [...document.querySelectorAll('button')]
     .map((b) => b.innerText.split('\n')[0].trim())
-    .filter((t) => /Both|Båda|Pull in the products|Hämta produkterna|Match the look|Matcha stilen/i.test(t)));
+    .filter((t) => /Both|Båda|Pull in the products|Hämta produkterna|Fetch my colours|Hämta mina färger/i.test(t)));
 
   expect(labels).toHaveLength(3);
   // Ordningen är budskapet: "båda" är hela säljargumentet — en färdig mockup

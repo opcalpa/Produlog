@@ -455,9 +455,15 @@ export function seedBrandName(name) {
  * (2026-11-30: avläsningen tar 10–35 s; katalogen öppnades med platshållarpaletten).
  * Returnerar 'written' | 'owned-by-user' | 'empty'.
  */
-export function adoptSiteColours(spec, ref) {
+export function adoptSiteColours(spec, ref, { explicit = false } = {}) {
   const profile = useProfileStore.getState();
-  if (!storeMayWriteColours(profile.brandColors, profile.brandFieldSources || {})) return 'owned-by-user';
+  const srcs = profile.brandFieldSources || {};
+  // `explicit` = hon bad om det (Varumärke → Hämta från min webbplats): då
+  // stoppar bara färger hon själv valt, inte en tidigare avläsning eller seed.
+  const blocked = explicit
+    ? ['paper', 'text', 'accent'].some((f) => srcs[f] === USER)
+    : !storeMayWriteColours(profile.brandColors, srcs);
+  if (blocked) return 'owned-by-user';
   const picked = [
     ['paper', 'Background', spec?.bgColor],
     ['text', 'Text', spec?.textColor],
@@ -469,13 +475,22 @@ export function adoptSiteColours(spec, ref) {
   return 'written';
 }
 
-export function adoptSiteLogo(logo, ref) {
+export function adoptSiteLogo(logo, ref, { explicit = false } = {}) {
   const src = String(logo || '').trim();
   if (!src) return 'empty';
   const profile = useProfileStore.getState();
   const sources = profile.brandFieldSources;
   if (!canWrite('logo', sources, src)) return 'owned-by-user';
   const existing = String(profile.brandLogo || '').trim();
+  // En uttrycklig hämtning byter en tidigare avläst logga, men ett demos egen
+  // logga står kvar (dom 2026-12-01: loggan är identitet, och Maja är inte hon).
+  if (explicit) {
+    if (existing && isSeedOwned('logo', sources, existing)) return 'seed-kept';
+    const wroteX = profile.setBrandLogo(src);
+    if (wroteX && wroteX.ok === false) return 'storage-failed';
+    profile.recordBrandSource?.(makeSource({ kind: 'url', ref: ref || '', at: Date.now(), values: { brandLogo: src } }), ['logo']);
+    return 'written';
+  }
   // Ett satt värde stoppar oss BARA om det är hennes. Vår egen seed är det inte,
   // och inte heller en ANNAN butiks logga som står orörd sedan dess import
   // (Calle 2026-11-03: morjas logga på asket-omslaget).
@@ -681,7 +696,7 @@ export async function fetchSiteStory(url) {
   }
 }
 
-export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = false, collection = '' } = {}) {
+export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = false, collection = '', explicit = false } = {}) {
   // `reason` finns för att den här funktionen är FIRE-AND-FORGET: ingen väntar
   // på svaret, så ett tyst `return out` är en händelse som aldrig kan
   // undersökas i efterhand. Se `recordLogoRead` nedan.
@@ -723,7 +738,8 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = 
     return recordLogoRead(out, 'threw'); // identiteten är en förbättring, aldrig ett villkor
   }
 
-  const logoOutcome = adoptSiteLogo(spec.logo, target);
+  out.spec = spec;
+  const logoOutcome = adoptSiteLogo(spec.logo, target, { explicit });
   out.logo = logoOutcome === 'written';
   // Serverns utgång följer med ända hit. `logoFrom` säger sedan 2026-09-04
   // BÅDE var loggan hittades (`named`) och varför den inte kom fram
@@ -763,7 +779,7 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = 
     for (const [key, word] of [['headingFont', 'headingFont'], ['bodyFont', 'bodyFont']]) {
       const f = resolveDesignFont(spec[key]);
       const cur = useProfileStore.getState();
-      if (f && !String(cur[key] || '').trim() && canWrite(word, cur.brandFieldSources, f)) {
+      if (f && (explicit || !String(cur[key] || '').trim()) && canWrite(word, cur.brandFieldSources, f)) {
         cur.setField(key, f);
         out.fonts = [...(out.fonts || []), key];
       }
@@ -774,7 +790,7 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = 
   // go into the BRAND when nobody chose any (the palette was only filled when EMPTY, and it never is:
   // every profile is born with three placeholders). Still BrandKit material, never a restyle of the
   // catalog: no `setDocumentStyle` here (the templates take it via mapPaletteToTemplate).
-  if (adoptSiteColours(spec, target) === 'written') out.colors = true;
+  if (adoptSiteColours(spec, target, { explicit }) === 'written') out.colors = true;
 
   // "empty" är sant men oanvändbart: det säger att vi inte fick någon logga,
   // inte varför. Fanns en utgång på servern vinner den som förklaring.

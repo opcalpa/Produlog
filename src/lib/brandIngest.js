@@ -36,6 +36,8 @@ import { INGEST_MODES } from './ingestTarget';
 import { mirrorCsvImagesToLibrary } from '../utils/mirrorCsvImages';
 import { releasePreviousImport } from './afterImport';
 import { FONT_LIST } from '../hooks/useGoogleFonts';
+import { CATALOG_TEMPLATES } from '../data/catalogTemplates';
+import { lookPatch, brandOf, brandLookAvailable } from './applyTemplate';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -648,8 +650,8 @@ export function ingestReceipt(result) {
   switch (kind) {
     case 'replaceTable': return { key: 'ingestDoneReplace', args: [rows, columns] };
     case 'addColumns': return added ? { key: 'ingestDoneColumns', args: [added, matched] } : { key: 'ingestDoneColumnsNone', args: [] };
-    case 'applyDesign':
-    case 'captureUrl': return { key: 'ingestDoneDesign', args: [] };
+    case 'applyDesign': return { key: 'ingestDoneDesign', args: [] };
+    case 'captureUrl': return { key: 'ingestDoneBrandFetch', args: [result.host || ''] };
     case 'addToLibrary': return { key: 'ingestDoneLibrary', args: [count] };
     case 'ingestProducts':
       return partial
@@ -744,6 +746,26 @@ export async function beginStoreIngest({ kind, url } = {}) {
     } catch { /* en ofullständig nollställning får aldrig stoppa inläsningen */ }
   }
   return createdBrand;
+}
+
+// Katalogen visar varumärket efter en hämtning. Med en mall: mallens form står
+// kvar och bara axlarna Färger och Typsnitt slår om till varumärkets (samma
+// `lookPatch` som växeln under Mall). Utan mall finns ingen form att tolka
+// färgerna i, så den äldre stilvägen används som förut.
+function applyBrandLookToCatalog(spec, host) {
+  const page = useCatalogPageStore.getState();
+  const cur = page.documentStyles || {};
+  const template = CATALOG_TEMPLATES.find((x) => x.id === cur.templateId);
+  if (!template) return applyDesignSpec(spec, { kind: 'url', ref: host });
+  const profile = useProfileStore.getState();
+  const brand = brandOf(profile);
+  const avail = brandLookAvailable(profile);
+  let next = { ...cur };
+  let patch = {};
+  if (avail.colours) { const p = lookPatch(template, { brand, current: next, axis: 'colours', on: true }); patch = { ...patch, ...p }; next = { ...next, ...p }; }
+  if (avail.fonts) { const p = lookPatch(template, { brand, current: next, axis: 'fonts', on: true }); patch = { ...patch, ...p }; }
+  if (Object.keys(patch).length) page.setDocumentStyle(patch);
+  return { lookAxes: { colours: avail.colours, fonts: avail.fonts } };
 }
 
 // ── the intent runner ────────────────────────────────────────────────────
@@ -880,11 +902,22 @@ export async function runIngestIntent(token, cls, payload = {}) {
         return { ok: true, kind: 'addToLibrary', nav: 'images', ...r };
       }
       case 'captureUrl': {
-        const { spec, error, source } = await captureSiteDesign(url);
-        if (error === 'LOGIN_REQUIRED') return { needLogin: true };
-        if (error) return { error };
-        const applied = applyDesignSpec(spec, { kind: 'url', ref: hostOfUrl(url) });
-        return { ok: true, kind: 'captureUrl', source, host: hostOfUrl(url), ...applied };
+        // 🔑 EN VÄG, INTE TVÅ (dom 2026-12-01, kort brand-fetch-look-vs-identity).
+        // Samma avläsning som importen (`adoptSiteIdentity`): sajten → VARUMÄRKET
+        // (logga, färger, typsnitt, berättelse, kontakt, omslagsbild), och
+        // katalogen läser varumärket. Ingen AI-avläsning, alltså inget
+        // inloggningskrav. `explicit`: hon bad om det, så en tidigare avläsning
+        // får bytas, men aldrig det hon själv ändrat, och ett demos logga står kvar.
+        const { adoptSiteIdentity } = await import('./afterImport');
+        const table = useTableStore.getState();
+        const got = await adoptSiteIdentity(url, { headers: table.headers, rows: table.rows, explicit: true });
+        if (!got.spec) return { error: got.reason === 'busy' ? 'BUSY' : 'NO_DESIGN' };
+        const applied = applyBrandLookToCatalog(got.spec, hostOfUrl(url));
+        return {
+          ok: true, kind: 'captureUrl', host: hostOfUrl(url), applied: true,
+          logoApplied: !!got.logo, colors: !!got.colors, fonts: got.fonts || [],
+          story: !!got.story, cover: !!got.cover, ...applied,
+        };
       }
       default:
         return { error: 'UNKNOWN_INTENT' };

@@ -4004,6 +4004,9 @@ Rör (troligen): BrandKit.jsx, brandIngest.js (captureUrl), applyDesignSpec
 
 **Vad vinner vem:** knappen får berättelse, kontakt, omslagsbild och sajtens bilder, slipper inloggningskravet och VLM-anropet. Importen vinner inget nytt men slipper en syskonväg som kan glida isär. Bort: URL-grenen i `captureUrl` som egen kodväg. **Mät före bygget:** att goatlane via importens väg ger minst samma färger/typsnitt som i dag, och hur lång tid den tar utan VLM.
 
+### Läge 2026-12-01 (Opus): byggt lokalt
+"Hämta från min webbplats" / URL-valet heter nu "Hämta mina färger, typsnitt och logga" och går importens väg (`adoptSiteIdentity`, `explicit: true`), sedan slår katalogen om Färger + Typsnitt till varumärkets på den mall den har (`lookPatch`, samma som växeln under Mall). Mätt i debug-Chrome: Nordbrenn + goatlane.com 12,7 s, upplägg och demologga kvar, produktbilder kvar; stikkan.com 7,5 s (gav LOGIN_REQUIRED förut). Enhetstester `brandFetchExplicit.test.js`. **Kvar:** överraden "01 · PENDANTS" blev nästan osynlig på Luxury Noir med goatlanes färger: kontrasten i `mapPaletteToTemplate` (samma som växeln "Varumärkets färger"), eget kort.
+
 ## ▶ MALLRESAN: FÖRSTA KATALOGEN, PROVA MALLAR, ALDRIG TAPPA SITT EGET — Calles reflektion 2026-12-01, väntar omdömesmodellen
 
 ---
