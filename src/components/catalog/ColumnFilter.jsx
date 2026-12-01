@@ -12,7 +12,6 @@ import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { rememberOrder, reinsertAt } from '../../lib/columnOrderMemory';
 import { pickRenderer } from '../../lib/layoutNormalize';
 import FieldLabelStyle from './FieldLabelStyle';
-import { FUNNEL, trackActivation } from '../../lib/activation';
 
 // Roles surfaced in the "+ Add image column" dropdown when the user's library
 // hasn't tagged any images with explicit roles yet. Once availableRoles has
@@ -78,9 +77,6 @@ export default function ColumnFilter({
   // opt-in for users who want a labeled axis for their image columns.
   showImageColumnTitles = false, onShowImageColumnTitlesChange,
   fieldLabelDs = null, onFieldLabelStyleChange,
-  // Gruppera efter (kort `sidebar-group-by-back`): samma state som inspektorns
-  // grupp, en lins till. Bildvalen per nivå stannar i inspektorn.
-  groupBy = null, onGroupByChange, categoryColumns = [],
 }) {
   const t = useT();
   const folders = useImageStore((s) => s.folders);
@@ -698,51 +694,8 @@ export default function ColumnFilter({
           {showOrderColumn && !orderShows && <span style={{ color: 'var(--fg-4)' }}>· {t('colOrderColumnNotHere')}</span>}
         </label>
       )}
-      {/* GRUPPERA EFTER I PRODUKTINFO (Fable-dom 2026-11-05): grupperingen
-          pekar ut EN kolumn, och kolumnerna bockas här — det som grupperar bor
-          hos det som grupperas. Samma i Tabell och Visual. Utan kategorikolumn
-          finns inget att välja: raden hoppas tyst över. */}
-      {groupBy && onGroupByChange && categoryColumns.length > 0 && (() => {
-        const labelOf = (c) => categoryRoleLabel(t, c.header.role) || c.header.name;
-        const on = groupBy.enabled && groupBy.columnIndex !== null && groupBy.columnIndex !== undefined;
-        const sec = on ? groupBy.secondaryColumnIndex : null;
-        const value = !on ? '' : (sec !== null && sec !== undefined ? `${groupBy.columnIndex}>${sec}` : String(groupBy.columnIndex));
-        const opts = categoryColumns.map((c) => ({ value: String(c.index), label: labelOf(c) }));
-        if (categoryColumns.length >= 2) {
-          const [a, b] = categoryColumns;
-          opts.push({ value: `${a.index}>${b.index}`, label: `${labelOf(a)} › ${labelOf(b)}` });
-        }
-        if (value && !opts.some((o) => o.value === value)) {
-          const find = (i) => categoryColumns.find((c) => c.index === Number(i));
-          const [p1, p2] = value.split('>');
-          opts.push({ value, label: [find(p1), find(p2)].filter(Boolean).map(labelOf).join(' › ') || value });
-        }
-        return (
-          <label className="flex items-center gap-2 mt-2" style={{ fontSize: 11, color: 'var(--fg-3)' }} title={t('colGroupByTitle')}>
-            <span style={{ flexShrink: 0 }}>{t('inspGroupBy')}</span>
-            <select
-              data-group-by-select
-              value={value}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (!v) {
-                  onGroupByChange({ ...groupBy, enabled: false, columnIndex: null, secondaryColumnIndex: null });
-                  trackActivation(FUNNEL.GROUP_BY_CHANGED, { via: 'sidebar', levels: 0 });
-                  return;
-                }
-                const [p1, p2] = v.split('>').map(Number);
-                const secondaryColumnIndex = Number.isFinite(p2) ? p2 : null;
-                onGroupByChange({ ...groupBy, enabled: true, columnIndex: p1, secondaryColumnIndex });
-                trackActivation(FUNNEL.GROUP_BY_CHANGED, { via: 'sidebar', levels: secondaryColumnIndex === null ? 1 : 2 });
-              }}
-              style={{ ...FIELD, flex: 1, minWidth: 0, fontSize: 11 }}
-            >
-              <option value="">{t('colGroupByNone')}</option>
-              {opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </label>
-        );
-      })()}
+      {/* Gruppera efter flyttade 2026-11-30 till en egen rad, Kapitel, under
+          Filter i verktygsraden (ToolbarContent.jsx, kort editor-top-bars-cleanup). */}
       {/* Etikettens stil bor bredvid knappen som slår på den (kort
           `insp-field-label-next-to-labels`). Bara när etiketterna syns och bara
           i kortmallen, den enda renderaren som läser stilen. */}

@@ -2,16 +2,14 @@
    Inspector. Extracted verbatim from EditorInspector.jsx — no behaviour
    change. */
 
-import { useMemo } from 'react';
 import useCatalogPageStore from '../../../store/useCatalogPageStore';
 import useTableStore from '../../../store/useTableStore';
-import useCatalogSelectionStore from '../../../hooks/useCatalogSelection';
 import { TEXT_INSPECTOR_ROLES } from '../../../lib/inspectorTextStyle';
 import DataRowInspector from '../../table/inspectors/DataRowInspector';
 import CategoryRowInspector from '../../table/inspectors/CategoryRowInspector';
 import { deriveCategories, uncategorizedBucket } from '../../../utils/deriveCategories';
 import { groupingToGroupBy } from '../../../lib/grouping';
-import { FREE_ROLES, categoryFromElementId, rowIdFromElementId, pickFirst, roleLabel } from './helpers';
+import { FREE_ROLES, categoryFromElementId, rowIdFromElementId } from './helpers';
 import { useT } from '../../../i18n/useI18n';
 import { BodyPlaceholder, PositionControl, ContactFieldsControl, FreeElementPosition } from './controls';
 import { PageBody, PageHeaderBody, PageFooterBody, PageNumberBody, DividerBody, CardRuleBody } from './pageBodies';
@@ -191,114 +189,3 @@ export function MultiBody({ count }) {
   );
 }
 
-// R3 — Quick-jump targets in the idle Inspector. Each entry maps an element
-// role to the documentStyles keys that drive its typography (with fallback
-// to body/head when the per-role key is null). Clicking the row selects the
-// first matching element on the canvas, so the Inspector adapts and the
-// "All …"-toggle becomes the catalog-wide edit path.
-const QUICK_JUMP_ROLES = [
-  { role: 'productName',  labelKey: 'selJumpProductNames',  fontKeys: ['nameFontFamily', 'headerFontFamily'], sizeKeys: ['nameFontSize', 'headerFontSize'] },
-  { role: 'productPrice', labelKey: 'selJumpPrices',        fontKeys: ['priceFontFamily', 'fontFamily'],      sizeKeys: ['priceFontSize', 'fontSize'] },
-  { role: 'productDesc',  labelKey: 'selJumpDescriptions',  fontKeys: ['descFontFamily', 'fontFamily'],       sizeKeys: ['descFontSize', 'fontSize'] },
-  { role: 'sectionTitle', labelKey: 'selJumpSectionTitles', fontKeys: ['headerFontFamily'],                   sizeKeys: ['headerFontSize'] },
-];
-
-export function DocumentInspector({ overrides }) {
-  const t = useT();
-  const rows = useTableStore((s) => s.rows);
-  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
-  const select = useCatalogSelectionStore((s) => s.select);
-  const productCount = (rows || []).filter((r) => !r._groupHeader).length;
-  const overrideCount = Object.values(overrides || {}).filter(
-    (o) => o && o.overrides && Object.keys(o.overrides).length
-  ).length;
-
-  const onJump = (role) => {
-    if (typeof document === 'undefined') return;
-    const el = document.querySelector(`.pl-design-canvas [data-role="${role}"]`);
-    if (!el) return;
-    const id = el.getAttribute('data-element-id');
-    if (id) {
-      select(id, role);
-      // Scroll element into view so the user sees what got picked.
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    }
-  };
-
-  const roleCounts = useMemo(() => {
-    if (typeof document === 'undefined') return {};
-    const out = {};
-    for (const r of QUICK_JUMP_ROLES) {
-      try {
-        out[r.role] = document.querySelectorAll(`.pl-design-canvas [data-role="${r.role}"]`).length;
-      } catch { out[r.role] = 0; }
-    }
-    return out;
-    // documentStyles/overrides change → DOM may have new elements; recompute.
-    // Dep array references those state objects intentionally so the read
-    // re-runs after a layout-affecting change, even though the function
-    // body itself only reads the DOM.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentStyles, overrides, rows]);
-
-  return (
-    <div style={{ flex: 1, overflow: 'auto' }}>
-      <div style={{ padding: 16, background: 'var(--bg-3)', borderBottom: '1px solid var(--rule)' }}>
-        <div style={{ fontSize: 12, color: 'var(--fg-2)', lineHeight: 1.55 }}>
-          <span className="pl-acid">{t('selTipLabel')}</span> {t('selTipIntro')} {t('selTipChoose').split(/(\{0\}|\{1\})/).map((part, i) => (
-            part === '{0}' ? <strong key={i}>{t('selScopeAll')}</strong>
-              : part === '{1}' ? <strong key={i}>{t('selScopeJustThis')}</strong>
-              : part
-          ))}
-        </div>
-      </div>
-
-      <div style={{ padding: 20, borderBottom: '1px solid var(--rule)' }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('selDocument')}</div>
-        <div className="pl-mono" style={{ display: 'grid', gridTemplateColumns: '1fr auto', rowGap: 6, fontSize: 11 }}>
-          <span style={{ color: 'var(--fg-3)' }}>{t('selProducts')}</span><span>{productCount}</span>
-          <span style={{ color: 'var(--fg-3)' }}>{t('selOverrides')}</span>
-          <span style={{ color: overrideCount ? 'var(--warn)' : 'var(--accent)' }}>
-            {t('selNActive', overrideCount)}
-          </span>
-        </div>
-      </div>
-
-      <div style={{ padding: 20 }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('selTypographyJump')}</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {QUICK_JUMP_ROLES.map((r) => {
-            const font = pickFirst(documentStyles, r.fontKeys);
-            const size = pickFirst(documentStyles, r.sizeKeys);
-            const count = roleCounts[r.role] ?? 0;
-            const enabled = count > 0;
-            return (
-              <button
-                key={r.role}
-                onClick={() => enabled && onJump(r.role)}
-                disabled={!enabled}
-                className="pl-mono"
-                style={{
-                  display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center', gap: 8,
-                  padding: '8px 10px', fontSize: 11, textAlign: 'left',
-                  background: 'var(--bg-3)', color: enabled ? 'var(--fg)' : 'var(--fg-4)',
-                  border: '1px solid var(--rule-2)', cursor: enabled ? 'pointer' : 'not-allowed',
-                  borderRadius: 0,
-                }}
-                title={enabled ? t('selSelectFirstOnPage', roleLabel(t, r.role).toLowerCase()) : t('selNoneOnPage')}
-              >
-                <span style={{ color: enabled ? 'var(--fg)' : 'var(--fg-4)' }}>{t(r.labelKey)}</span>
-                <span className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', whiteSpace: 'nowrap' }}>
-                  {font || '—'} · {size || '—'} · {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 10, lineHeight: 1.5 }}>
-          {t('selOrClickCanvas')}
-        </div>
-      </div>
-    </div>
-  );
-}

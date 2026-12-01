@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { goToPlace, openLadder } from './contentPopover';
 
 // Att döpa om kapitlet "(Uncategorized)" ska ÄNDRA katalogen
 // (kortet `cat-rename-uncategorized-noop`, Calle 2026-09-03).
@@ -38,9 +39,10 @@ async function openCatalogWithUncategorized(page) {
     useTableStore.setState({ rows });
   });
 
-  await page.locator('[data-rail-word]').filter({ hasText: /^(Catalog|Katalog)$/i }).click();
+  await goToPlace(page, 'catalog');
   await page.getByRole('button', { name: /^Layout$/i }).first().click();
   // Editorn öppnar på Hela katalogen (kort `insp-root-as-start`): Gruppera efter bor i Produktsidor.
+  await openLadder(page);
   await page.locator('[data-ladder] [data-rung="page"]').click();
   await page.getByRole('button', { name: /^(Group by|Gruppera efter)$/i }).first().click();
   await page.locator('[data-groupby-col]').first().click({ force: true });

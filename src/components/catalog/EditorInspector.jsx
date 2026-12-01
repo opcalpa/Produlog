@@ -3,7 +3,7 @@
    useCatalogSelection slice + the catalog overrides map. Ships the
    header (role · element-id · has-override badge), the global/override
    scope toggle (default per decision: override-if-exists-else-global),
-   and the empty-state DocumentInspector. The actual edit controls
+   (the empty state is the catalog root, CatalogRoot). The actual edit controls
    (text / image / card bodies) are chunks 4.5–4.7 — routed here as
    labelled placeholders so the structure is in place. Built with
    Direction-B inline styles + tokens like EditorAppBar; .pl-root for
@@ -24,7 +24,7 @@ import AccessoryDisplayPanel from './AccessoryDisplayPanel';
 import ColorVariantsPanel from './ColorVariantsPanel';
 import { roleLabel, pageLocator, FREE_ROLES, ancestryOf, childrenOf, ladderOf, nodeOf, canvasRoot } from './inspector/helpers';
 import { ScopeToggle, ScopeResetRow, ProductFormatControl } from './inspector/controls';
-import { SelectedBody, DataModeBody, MultiBody, DocumentInspector } from './inspector/selectionBodies';
+import { SelectedBody, DataModeBody, MultiBody } from './inspector/selectionBodies';
 
 // Page-chrome roles are document-wide: they have no per-element override scope
 // and no Style/Data flip. One source of truth keeps the header gating in sync.
@@ -170,7 +170,10 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
   return (
     <div
       className="pl-root"
-      style={{ width, flexShrink: 0, background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)' }}
+      // 🔑 Panelen rullar själv (Calle 2026-12-01): utan egen rullning växte
+      // den förbi skärmen, och ett hopp till Layout drog hela editorn uppåt.
+      data-inspector-scroll
+      style={{ width, flexShrink: 0, background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)', overflowY: 'auto', minHeight: 0 }}
     >
       {/* Panelens identitet: raden läser ALLTID "Selection", också tom. Förut
           hette den tomma panelen "Inspector" och den fyllda "Selection · X" —
@@ -184,7 +187,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           som en. Vadderingen satt dessutom på föräldern, vilket sköt raden tio
           pixlar ned. Nu bär raden sin egen delade stil (PANEL_TITLE_STYLE) och
           markeringens ton färgar bara innehållet UNDER den. */}
-      <div className="pl-mono pl-caps" data-panel-title="selection" style={PANEL_TITLE_STYLE}>
+      <div className="pl-mono pl-caps" data-panel-title="selection" style={{ ...PANEL_TITLE_STYLE, position: 'sticky', top: 0, zIndex: 3, flexShrink: 0 }}>
           {/* 🔑 BRÖDSMULOR I RUBRIKRADEN (kort `inspector-layer-ladder`). Kortets
               fria klickyta är 5 % (bild + namn + pris täcker resten), så vägen
               upp i trappan måste bo här: varje led bakom det valda är en knapp.
@@ -310,20 +313,30 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           // katalogen (Mall/Varumärke/Format, kort `insp-root-design`), under
           // det trappan: vad man kan klicka på. Härledd ur DOM:en, så den
           // alltid stämmer med mallen. Klick = välj första förekomsten.
+          // Dom 2026-11-30 (kort editor-top-bars-cleanup): roten säger sin
+          // räckvidd på EN rad, hjälpen är ett ⓘ, och listan över det som går
+          // att välja är EN hopfälld rad (ett klick i katalogen gör samma sak).
           <>
-            {root}
-            <div data-ladder style={{ marginTop: root ? 18 : 2 }}>
-              {ladder.length > 0 && (
-                <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{t('inspLadderIntro')}</div>
-              )}
-              {ladder.map((item) => (
-                <button key={item.id} type="button" data-rung={item.role} onClick={() => step(item, 'ladder')}
-                  className="pl-mono"
-                  style={{ display: 'block', width: '100%', textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer', padding: '3px 0', fontSize: 11, color: 'var(--fg)' }}>
-                  {labelFor(item)}
-                </button>
-              ))}
+            <div data-root-scope style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 12, color: 'var(--fg-3)', margin: '2px 0 10px' }}>
+              <span>{t('inspScopeWhole')}</span>
+              <span className="pl-tt" data-tt={t('inspRootHelp')} aria-label={t('inspRootHelp')} role="img"
+                style={{ width: 18, height: 18, borderRadius: '50%', border: '1px solid var(--rule-2)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, cursor: 'help', flexShrink: 0 }}>i</span>
             </div>
+            {root}
+            {ladder.length > 0 && (
+              <details data-ladder style={{ marginTop: root ? 12 : 2 }}>
+                <summary data-ladder-toggle style={{ cursor: 'pointer', fontSize: 12, color: 'var(--fg-2)', padding: '6px 0', listStyle: 'none', display: 'flex', justifyContent: 'space-between' }}>
+                  <span>{t('inspPickPart')}</span><span aria-hidden="true">›</span>
+                </summary>
+                {ladder.map((item) => (
+                  <button key={item.id} type="button" data-rung={item.role} onClick={() => step(item, 'ladder')}
+                    className="pl-mono"
+                    style={{ display: 'block', width: '100%', textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer', padding: '3px 0', fontSize: 11, color: 'var(--fg)' }}>
+                    {labelFor(item)}
+                  </button>
+                ))}
+              </details>
+            )}
           </>
         )}
 
@@ -402,9 +415,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
         <SelectedBody single={primary} extraIds={siblingIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} layoutProps={{ groupBy, categoryColumns, onGroupByChange }} onEditData={dataModeAvailable ? () => setMode('data') : undefined} />
       ) : multi ? (
         <MultiBody count={selected.length} />
-      ) : (
-        <DocumentInspector overrides={overrides} />
-      )}
+      ) : null}
       {/* Kort ↔ Rad för just den här produkten: bara under Bara detta, längst
           ned som en rad (kort `insp-scope-one-line`). */}
       {isProductSelection && mode === 'style' && (

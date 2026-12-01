@@ -8,6 +8,9 @@ import useCustomStore from '../../store/useCustomStore';
 import { allDesigns } from '../../lib/customizer/drafts';
 import ConfirmDialog from '../table/ConfirmDialog';
 import { askConfirm } from '../../lib/ask';
+import useTableStore from '../../store/useTableStore';
+import { categoryColumnsOf } from '../../lib/categoryColumns';
+import { isCollectionRole } from '../../lib/collectionColumns';
 
 /* SectionRail — the left-hand primary nav shared by BOTH top bars (Navigation
    on the Data surface, EditorAppBar on the Design surface). IA redesign
@@ -44,16 +47,18 @@ const chevron = (open) => (
 // `active`: 'data' | 'design' | null (null = a sibling route like Images or
 // Profile — both words render inactive-but-clickable and the entity slot shows
 // the static `sectionLabel`).
-export default function SectionRail({ active, sectionLabel, docName, onDocNameChange, onDesignClick }) {
+export default function SectionRail({ active, sectionLabel, docName, onDocNameChange, onDesignClick, onSaveTemplate }) {
   const t = useT();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isDemo = useDemoMode();
   const base = isDemo ? '/demo' : '';
   const customDrafts = useCustomStore((st) => st.drafts);
+  const headers = useTableStore((st) => st.headers);
 
-  // open: null | 'tables' | 'catalogs'
+  // open: null | 'main' | 'tables' | 'catalogs' (de två sista: titelns chevron)
   const [open, setOpen] = useState(null);
+  const [sub, setSub] = useState(null);
   const [askDelete, setAskDelete] = useState(false);
   const rootRef = useRef(null);
   const timers = useRef({});
@@ -117,25 +122,6 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
     useCatalogsStore.getState().switchCatalog(id);
   }
 
-  const word = (label, isActive, handlers) => (
-    <button
-      {...handlers}
-      data-rail-word
-      className="pl-mono pl-caps"
-      style={{
-        fontSize: 11, letterSpacing: '0.08em', fontWeight: isActive ? 600 : 500,
-        color: isActive ? 'var(--accent)' : 'var(--fg-3)',
-        background: 'transparent', border: 0, cursor: 'pointer',
-        padding: '0 2px', height: '100%', display: 'inline-flex', alignItems: 'center',
-        boxShadow: isActive ? 'inset 0 -2px 0 0 var(--accent)' : 'none',
-      }}
-      onMouseOver={(e) => { if (!isActive) e.currentTarget.style.color = 'var(--fg)'; }}
-      onMouseOut={(e) => { if (!isActive) e.currentTarget.style.color = 'var(--fg-3)'; }}
-    >
-      {label}
-    </button>
-  );
-
   const menuStyle = {
     position: 'absolute', left: 0, top: '100%', marginTop: 6, minWidth: 220,
     zIndex: 60, padding: '5px 0', borderRadius: 8, border: '1px solid var(--rule-2)',
@@ -153,14 +139,18 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
   );
 
-  const tablesMenu = (
-    <div className="pl-grid-menu" style={menuStyle} onMouseEnter={pin} onMouseLeave={disarm}>
+  // Kategorier och Kollektioner syns bara när de finns (dom 2026-11-30:
+  // finns det, visa det; finns det inte, ingen tom rad).
+  const hasCategories = categoryColumnsOf(headers || []).length > 0;
+  const hasCollections = (headers || []).some((h) => isCollectionRole(h?.role));
+  const tablesMenu = (style = menuStyle) => (
+    <div className="pl-grid-menu" style={style} onMouseEnter={pin} onMouseLeave={disarm}>
       {[
         { view: 'all', label: t('navAllTables') },
         { view: 'products', label: t('navProductTable') },
-        { view: 'categories', label: t('navCategoryTable') },
-        { view: 'collections', label: t('navCollectionsTable'), divider: true },
-      ].map(({ view, label, divider }) => {
+        hasCategories && { view: 'categories', label: t('navCategoryTable') },
+        hasCollections && { view: 'collections', label: t('navCollectionsTable'), divider: true },
+      ].filter(Boolean).map(({ view, label, divider }) => {
         const sel = active === 'data' && currentView === view;
         return (
           <div key={view}>
@@ -254,8 +244,17 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
     </>
   );
 
-  const catalogsMenu = (
-    <div className="pl-grid-menu pl-mono" style={{ ...menuStyle, minWidth: 260 }} onMouseEnter={pin} onMouseLeave={disarm}>
+  const saveTemplateRow = onSaveTemplate && (
+    <button onClick={() => { setOpen(null); onSaveTemplate(); }} data-rail-save-template style={rowBase} {...hover}>
+      <span style={{ width: 18, display: 'flex', justifyContent: 'center', color: 'var(--fg-3)' }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8M7 3v5h8" /></svg>
+      </span>
+      <span style={{ flex: 1 }}>{t('saveAsTemplate') || 'Save as template'}</span>
+    </button>
+  );
+
+  const catalogsMenu = (style = menuStyle, withCustom = true) => (
+    <div className="pl-grid-menu pl-mono" style={{ ...style, minWidth: 260 }} onMouseEnter={pin} onMouseLeave={disarm}>
       <div className="pl-caps" style={{ padding: '7px 14px 5px', fontSize: 9, color: 'var(--fg-3)', letterSpacing: '0.18em' }}>
         {t('railCatalogsTitle')}
       </div>
@@ -297,43 +296,120 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
         </span>
         <span style={{ flex: 1 }}>{t('railDeleteCatalog')}</span>
       </button>
-      <div style={{ borderTop: '1px solid var(--rule)', margin: '4px 0' }} />
-      {customRow}
+      {saveTemplateRow}
+      {withCustom && <div style={{ borderTop: '1px solid var(--rule)', margin: '4px 0' }} />}
+      {withCustom && customRow}
     </div>
   );
 
-  const demoDesignMenu = (
-    <div className="pl-grid-menu pl-mono" style={{ ...menuStyle, minWidth: 260 }} onMouseEnter={pin} onMouseLeave={disarm}>
+  const demoDesignMenu = (style = menuStyle, withCustom = true) => (
+    <div className="pl-grid-menu pl-mono" style={{ ...style, minWidth: 260 }} onMouseEnter={pin} onMouseLeave={disarm}>
       <button onClick={goDesign} style={rowBase} {...hover}>
         <span style={{ width: 18, display: 'flex', justifyContent: 'center', color: 'var(--fg-3)' }}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h11l5 5v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" /></svg>
         </span>
         <span style={{ flex: 1 }}>{t('railOpenCatalog')}</span>
       </button>
-      <div style={{ borderTop: '1px solid var(--rule)', margin: '4px 0' }} />
-      {customRow}
+      {saveTemplateRow}
+      {withCustom && <div style={{ borderTop: '1px solid var(--rule)', margin: '4px 0' }} />}
+      {withCustom && customRow}
     </div>
   );
 
-  const designHover = { onMouseEnter: () => arm('catalogs'), onMouseLeave: disarm };
+  // HUVUDMENYN (Calle 2026-11-30, kort editor-top-bars-cleanup): Produkter,
+  // Katalog, Bilder och Custom på EN yta, som en stor apps huvudmeny. Knappen
+  // säger var man är; hover (och klick) öppnar platserna med en rad om vad de
+  // är; Produkter och Katalog fäller ut sina menyer (tabellerna, katalogerna)
+  // till höger. Ersätter ordparet PRODUKTER | KATALOG.
+  const flyStyle = { position: 'static', minWidth: 240, padding: '5px 0', borderRadius: 8, border: '1px solid var(--rule-2)' };
+  const places = [
+    { id: 'products', sub: 'tables', 'data-tour': 'tab-products', label: t('navTables'), desc: t('mmProductsDesc'), onClick: () => goTables(),
+      icon: 'M3 5h18v14H3zM3 10h18M9 5v14' },
+    { id: 'catalog', sub: 'catalogs', 'data-tour': 'tab-catalog', label: t('navCatalog'), desc: t('mmCatalogDesc'), onClick: goDesign,
+      icon: 'M5 4h11l3 3v13H5zM9 10h7M9 14h7' },
+    { id: 'images', sub: null, 'data-tour': 'images', label: t('navImages'), desc: t('mmImagesDesc'), onClick: () => { setOpen(null); navigate(`${base}/images`); },
+      icon: 'M3 5h18v14H3zM21 16l-5-5-9 8M8.5 10.5a1.5 1.5 0 1 0 0-.01' },
+    { id: 'custom', sub: recentSketches.length > 0 ? 'custom' : null, label: t('mmCustom'), desc: t('mmCustomDesc'), onClick: () => { setOpen(null); navigate(`${base}/custom?via=menu`); },
+      icon: 'M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z' },
+  ];
+  const here = active === 'data' ? 'products' : active === 'design' ? 'catalog' : null;
+  const hereLabel = here ? places.find((p) => p.id === here).label : (sectionLabel || t('navCatalog'));
+  const mainOpen = open === 'main';
+
+  useEffect(() => {
+    function onMain() { setSub(null); setOpen('main'); }
+    window.addEventListener('produlog:main-menu', onMain);
+    return () => window.removeEventListener('produlog:main-menu', onMain);
+  }, []);
 
   return (
-    <div ref={rootRef} style={{ display: 'flex', alignItems: 'stretch', gap: 0, padding: '0 16px', flex: 1, minWidth: 0, position: 'relative' }}>
-      {/* Fixed word pair */}
-      <div style={{ display: 'flex', alignItems: 'stretch', gap: 14, position: 'relative' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'stretch', position: 'relative' }}
-          onMouseEnter={() => arm('tables')} onMouseLeave={disarm}
+    <div ref={rootRef} style={{ display: 'flex', alignItems: 'stretch', gap: 0, padding: '0 12px', flex: 1, minWidth: 0, position: 'relative' }}>
+      <div style={{ display: 'flex', alignItems: 'center', position: 'relative' }}
+        onMouseEnter={() => arm('main')} onMouseLeave={disarm}
+      >
+        <button
+          type="button"
+          data-main-menu-trigger
+          aria-haspopup="menu"
+          aria-expanded={mainOpen}
+          title={t('mmTitle')}
+          onClick={() => { pin(); setSub(null); setOpen(mainOpen ? null : 'main'); }}
+          style={{
+            height: 32, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '0 10px 0 6px',
+            background: mainOpen ? 'var(--bg-3)' : 'transparent', border: '1px solid var(--rule-2)', borderRadius: 6,
+            cursor: 'pointer', fontSize: 13, fontWeight: 600, color: 'var(--fg)', whiteSpace: 'nowrap',
+          }}
         >
-          {word(t('navTables'), active === 'data', { onClick: () => goTables(), 'data-tour': 'tab-products' })}
-          {open === 'tables' && tablesMenu}
-        </div>
-        <div style={{ display: 'inline-flex', alignItems: 'stretch', position: 'relative' }} {...designHover}>
-          {/* Produkter → Katalog (Calle 2026-11-17): flikarna säger ordningen man
-              jobbar i, samma ord som startsidan. "Design" lever kvar som
-              inspektorns flik för utseendet. */}
-          {word(t('navCatalog'), active === 'design', { onClick: goDesign, 'data-tour': 'tab-catalog' })}
-          {open === 'catalogs' && (isDemo ? demoDesignMenu : catalogsMenu)}
-        </div>
+          <span style={{ width: 22, height: 22, borderRadius: 4, background: 'var(--accent)', color: 'var(--bg)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d={(places.find((p) => p.id === here) || places[1]).icon} /></svg>
+          </span>
+          {hereLabel}
+          {chevron(mainOpen)}
+        </button>
+        {mainOpen && (
+          <div style={{ position: 'absolute', left: 0, top: '100%', zIndex: 60, paddingTop: 6, display: 'flex', alignItems: 'flex-start', gap: 4 }} onMouseEnter={pin} onMouseLeave={disarm}>
+            <div className="pl-grid-menu" data-main-menu style={{ width: 300, padding: 6, borderRadius: 8, border: '1px solid var(--rule-2)' }}>
+              {places.map((p) => {
+                const isHere = p.id === here;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    data-main-place={p.id}
+                    data-tour={p['data-tour']}
+                    onMouseEnter={(e) => { setSub(p.sub); e.currentTarget.style.background = 'var(--bg-3)'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = isHere ? 'var(--accent-tint)' : 'transparent'; }}
+                    onClick={p.onClick}
+                    style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', textAlign: 'left', border: 0, borderRadius: 4, cursor: 'pointer', background: isHere ? 'var(--accent-tint)' : 'transparent' }}
+                  >
+                    <span style={{ width: 28, height: 28, borderRadius: 6, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: isHere ? 'var(--accent)' : 'var(--bg-3)', color: isHere ? 'var(--bg)' : 'var(--fg-2)' }}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={p.icon} /></svg>
+                    </span>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--fg)' }}>{p.label}</span>
+                      <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-3)', marginTop: 1 }}>{p.desc}</span>
+                    </span>
+                    {p.sub && <span style={{ color: 'var(--fg-3)' }}>›</span>}
+                  </button>
+                );
+              })}
+              {isDemo && (
+                <>
+                  <div style={{ borderTop: '1px solid var(--rule)', margin: '6px 4px' }} />
+                  <button type="button" data-main-place="home" onClick={() => { setOpen(null); navigate('/'); }}
+                    onMouseEnter={(e) => { setSub(null); e.currentTarget.style.background = 'var(--bg-3)'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                    style={{ width: '100%', textAlign: 'left', padding: '8px 10px', fontSize: 12, border: 0, borderRadius: 4, cursor: 'pointer', background: 'transparent', color: 'var(--fg-2)' }}>
+                    {t('mmHome')}
+                  </button>
+                </>
+              )}
+            </div>
+            {sub === 'tables' && tablesMenu(flyStyle)}
+            {sub === 'catalogs' && (isDemo ? demoDesignMenu(flyStyle, false) : catalogsMenu(flyStyle, false))}
+            {sub === 'custom' && <div className="pl-grid-menu pl-mono" style={{ ...flyStyle, minWidth: 260 }}>{sketchRows}</div>}
+          </div>
+        )}
       </div>
 
       {/* Entity slot — the active section's current object */}
@@ -351,9 +427,10 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
               {viewLabel}
               {chevron(open === 'tables')}
             </button>
+            {open === 'tables' && tablesMenu()}
           </div>
         ) : (
-          <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative', minWidth: 0, flex: '1 1 auto' }}>
             <input
               value={docName ?? ''}
               onChange={(e) => onDocNameChange?.(e.target.value)}
@@ -372,7 +449,8 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
                 {chevron(open === 'catalogs')}
               </button>
             )}
-          </>
+            {open === 'catalogs' && !isDemo && catalogsMenu()}
+          </div>
         )}
       </div>
 

@@ -286,7 +286,6 @@ export default function Navigation() {
   // Route-adaptive label for sibling routes (Images/Profile) — the SectionRail
   // shows it as static entity text when neither section is active.
   const sectionLabel = isImages ? t('navImages') : isProfile ? t('navProfile') : isCustom ? t('railCustomEditions') : t('navTables');
-  const iconBtn = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' };
 
   return (
     <nav className="pl-root" style={{ height: 48, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'stretch', flexShrink: 0, color: 'var(--fg)', position: 'sticky', top: 0, zIndex: 60 }}>
@@ -320,9 +319,7 @@ export default function Navigation() {
           Design/Data mode toggle already owns navigation to the data surface, so
           a second ☰→/ button was a redundant duplicate (removed 2026-08-17). */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '0 12px' }}>
-        <button onClick={() => navigate(p('/images'))} data-tour="images" style={{ ...iconBtn, color: isImages ? 'var(--accent)' : 'var(--fg-3)' }} title={t('navImages')}>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
-        </button>
+        {/* Bilder står i huvudmenyn (SectionRail) sedan 2026-11-30. */}
         <FeedbackButton />
         <span style={{ width: 1, height: 22, background: 'var(--rule)', margin: '0 4px' }} />
         <ColorModeToggle />

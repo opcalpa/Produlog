@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { openLadder } from './contentPopover';
 
 // Lagerstegen (kort `inspector-layer-ladder`, Calle 2026-11-05: kortet är
 // "nästan omöjligt att nå med klick"). Mätt: kortets fria klickyta är 5 %.
@@ -54,6 +55,8 @@ test('Escape går ett steg ut: bild → kort → produktsidorna → hela katalog
   // Trappan visar bara sidorna (kort `insp-root-as-start`); barnen nås via Inuti.
   const ladder = page.locator('[data-ladder]');
   await expect(ladder).toBeVisible();
+  // Trappan är en hopfälld rad sedan 2026-11-30 ("Välj en del av katalogen").
+  await openLadder(page);
   await expect(ladder.locator('[data-rung="productCard"]')).toHaveCount(0);
   await ladder.locator('[data-rung="page"]').click();
   await expect(title).toContainText(/(Product pages|Produktsidor)/i);

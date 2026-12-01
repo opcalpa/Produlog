@@ -120,7 +120,7 @@ test('Kortets texter är hopfälld, summaryn säger läget, och allt finns kvar 
 test('en vald kategorirubrik ger en kort kropp: hopfällda grupper, inga stycken', async ({ page }) => {
   await openDemoCatalog(page);
   const select = page.locator('[data-group-by-select]');
-  await openContentPopover(page, 'info');
+  await openContentPopover(page, 'chapters');
   await expect(select).toBeVisible({ timeout: 15_000 });
   await select.selectOption(await select.locator('option').nth(1).getAttribute('value'));
   // Stäng rutan: den hänger över katalogen där kapitelrubriken ska klickas.

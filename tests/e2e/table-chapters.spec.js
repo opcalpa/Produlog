@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { goToPlace, openLadder } from './contentPopover';
 
 // Kapitlen i TABELLMALLEN (korten `table-section-air-is-painted`,
 // `table-chapter-above-headers`, `insp-card-text-lies-in-table`, 2026-11-05).
@@ -21,12 +22,13 @@ async function openTableCatalog(page) {
   await page.goto('/demo/catalog');
   await expect.poll(() => page.locator('[data-page]').count(), { timeout: 45_000 }).toBeGreaterThan(0);
 
-  await page.locator('[data-rail-word]').filter({ hasText: /^(Catalog|Katalog)$/i }).click();
+  await goToPlace(page, 'catalog');
   await page.getByRole('button', { name: /^Layout$/i }).first().click();
   await page.locator('[data-layout-picker="mode"] [data-layout-option="table"]').click();
   await expect.poll(() => page.locator('[data-page] th[data-role="tableColumnHeader"]').count(), { timeout: 30_000 }).toBeGreaterThan(1);
 
   // Editorn öppnar på Hela katalogen (kort `insp-root-as-start`): Gruppera efter bor i Produktsidor.
+  await openLadder(page);
   await page.locator('[data-ladder] [data-rung="page"]').click();
   await page.getByRole('button', { name: /^(Gruppera efter|Group by)$/i }).first().click();
   await page.locator('[data-groupby-col]').first().click({ force: true });

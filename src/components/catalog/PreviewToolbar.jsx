@@ -62,7 +62,7 @@ function IconBtn({ active, danger, disabled, title, onClick, children, style }) 
 // All zoom/fit controls collapsed behind one magnifying-glass button to save
 // horizontal room in the top bar (for the insert/create cluster). Opens a
 // popover with −/+/slider, quick presets and Fit width / Fit page.
-function ZoomControl({ zoom, onZoomIn, onZoomOut, onSetZoom, fitWidth, fitPage }) {
+function ZoomControl({ zoom, onZoomIn, onZoomOut, onSetZoom, fitWidth, fitPage, spacingMode, onToggleSpacing }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -73,18 +73,18 @@ function ZoomControl({ zoom, onZoomIn, onZoomOut, onSetZoom, fitWidth, fitPage }
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
   }, [open]);
+  const t = useT();
   const pct = Math.round(zoom * 100);
   const item = { display: 'block', width: '100%', textAlign: 'left', padding: '7px 10px', fontSize: 9, background: 'transparent', border: 0, color: 'var(--fg-2)', cursor: 'pointer' };
   return (
     <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
-      <button onClick={() => setOpen((o) => !o)} title="Zoom" className="pl-iconbtn pl-mono"
+      <button onClick={() => setOpen((o) => !o)} title="Zoom" data-view-menu-trigger className="pl-iconbtn pl-mono"
         style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', width: 'auto', height: 28, background: open ? 'var(--bg-3)' : 'transparent', border: 0, borderRadius: 0, color: 'var(--fg-2)', cursor: 'pointer', fontSize: 11 }}>
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
         <span style={{ minWidth: 30, textAlign: 'right' }}>{pct}%</span>
         <svg width="9" height="9" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.7 }}><path d="M4 6l4 4 4-4" /></svg>
       </button>
       {open && (
-        <div className="pl-mono" style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 60, width: 190, background: 'var(--bg-2)', border: '1px solid var(--rule)', boxShadow: '0 12px 28px rgba(0,0,0,0.4)', padding: 6 }}>
+        <div className="pl-mono" style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 60, width: 210, background: 'var(--bg-2)', border: '1px solid var(--rule)', boxShadow: '0 12px 28px rgba(0,0,0,0.4)', padding: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 4px 8px' }}>
             <IconBtn onClick={onZoomOut} title="Zoom out">&minus;</IconBtn>
             <input type="range" min={25} max={300} value={pct} onChange={(e) => onSetZoom(Number(e.target.value) / 100)} style={{ flex: 1, accentColor: 'var(--accent)' }} />
@@ -100,6 +100,14 @@ function ZoomControl({ zoom, onZoomIn, onZoomOut, onSetZoom, fitWidth, fitPage }
             <button onClick={() => { fitWidth(); setOpen(false); }} className="pl-mono pl-caps" style={item}>Fit width</button>
             <button onClick={() => { fitPage(); setOpen(false); }} className="pl-mono pl-caps" style={item}>Fit page</button>
           </div>
+          {/* Visningsval samlade här (dom 2026-11-30): marginal-ikonen bodde
+              förut ensam längst till höger i raden. */}
+          {onToggleSpacing && (
+            <label data-view-spacing style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 10px', fontSize: 11, color: 'var(--fg-2)', borderTop: '1px solid var(--rule)', cursor: 'pointer' }}>
+              {t('tbShowSpacing')}
+              <input type="checkbox" checked={!!spacingMode} onChange={onToggleSpacing} />
+            </label>
+          )}
         </div>
       )}
     </div>
@@ -248,7 +256,7 @@ export default function PreviewToolbar({
   containerRef,
   pageWidthPx,
   pageHeightPx,
-  pageInfo,
+  pageInfo: _pageInfo,
   // Undo/Redo
   onUndo,
   onRedo,
@@ -354,8 +362,14 @@ export default function PreviewToolbar({
         transition: 'background 0.15s, border-color 0.15s',
       }}
     >
-      {/* Zoom — all controls collapsed behind one magnifying-glass button */}
-      <ZoomControl zoom={zoom} onZoomIn={onZoomIn} onZoomOut={onZoomOut} onSetZoom={onSetZoom} fitWidth={fitWidth} fitPage={fitPage} />
+
+      {/* Raden läser (dom 2026-11-30): Filter (vad som är med) · Design (hur
+          det ser ut) | + Add | ångra … zoom. Zoomen och visningsvalen står
+          längst till höger; "Page 1 of 4" togs bort (sidremsan visar sidan). */}
+      {contentSlot}
+
+      {/* Insert (modeless) — add a free object onto the page in view */}
+      {onInsertElement && (<>{divider}<AddMenu onInsert={onInsertElement} onPickImage={onPickImage} /></>)}
 
       {/* Undo/Redo */}
       {divider}
@@ -371,11 +385,6 @@ export default function PreviewToolbar({
           <path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10" />
         </svg>
       </IconBtn>
-
-      {contentSlot && (<>{divider}{contentSlot}</>)}
-
-      {/* Insert (modeless) — add a free object onto the page in view */}
-      {onInsertElement && (<>{divider}<AddMenu onInsert={onInsertElement} onPickImage={onPickImage} /></>)}
 
       {/* Editing controls */}
       {editingPageId && (
@@ -696,13 +705,6 @@ export default function PreviewToolbar({
       {/* Spacer + page info */}
       <div style={{ flex: 1 }} />
 
-      {pageInfo.total > 0 && (
-        <span className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
-          {/* Under pågående paginering är totalen ännu inte sann — visa "…"
-              så stora kataloger inte ser trunkerade ut (cowork R4 fynd 5). */}
-          Page {pageInfo.current} of {pageInfo.measuring ? '…' : pageInfo.total}
-        </span>
-      )}
 
       {/* Language switcher — appears only when translated variant columns exist.
           Picks WHICH language the catalog renders (base column ↔ its variant). */}
@@ -710,14 +712,8 @@ export default function PreviewToolbar({
         <LangSwitcher langs={catalogLangs} active={activeLang || ''} onSet={onSetLang} notice={langNotice} />
       )}
 
-      {/* Spacing inspector toggle */}
-      {!editingPageId && onToggleSpacing && (
-        <IconBtn onClick={onToggleSpacing} active={spacingMode} title={spacingMode ? 'Hide spacing guides' : 'Show spacing guides'}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 3H3M21 21H3M12 7v10M8 7l4-4 4 4M8 17l4 4 4-4" />
-          </svg>
-        </IconBtn>
-      )}
+      <ZoomControl zoom={zoom} onZoomIn={onZoomIn} onZoomOut={onZoomOut} onSetZoom={onSetZoom} fitWidth={fitWidth} fitPage={fitPage}
+        spacingMode={spacingMode} onToggleSpacing={!editingPageId ? onToggleSpacing : undefined} />
 
       {/* Present + Export moved to the top app bar (EditorAppBar) — they used
           to be duplicated here. The preview toolbar keeps only canvas tools

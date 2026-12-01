@@ -8,14 +8,16 @@ import { isCollectionRole, parseCollections } from '../../lib/collectionColumns'
 import { isCustomRole } from '../../lib/customColumn';
 import { categoryColumnsOf } from '../../lib/categoryColumns';
 import { TOOLBAR_CONTROL_H } from '../../lib/chromeMetrics';
-import { trackActivation } from '../../lib/activation';
+import { FUNNEL, trackActivation } from '../../lib/activation';
 import {
   hasActiveImageLibrary,
   resolveImageRoleColumns,
   resolveImageRoleColumnPositions,
 } from '../../lib/imageRoleColumns';
 
-// Katalogens URVAL i toppraden — Products · 24 of 60 och Product info · 6.
+// Katalogens URVAL och DESIGN i verktygsraden: Filter ▾ och Design ▾.
+// (Historik nedan: 30 nov eftermiddag var det två knappar, Products och
+// Product info; samma kväll samlade Calle dem under Filter.)
 //
 // Kort insp-root-content, dom 2026-11-30 (omdömesmodellen): vilka produkter och
 // vilka fält som är med är inte en inställning på något man markerar, det är
@@ -33,182 +35,308 @@ import {
 // Event `produlog:content-popover` (detail 'products' | 'info') öppnar en ruta
 // utifrån — rundturen och Kaisa.
 
-const POPOVER = {
-  position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 60,
-  width: 380, maxHeight: 'calc(100vh - 140px)', overflowY: 'auto',
+const HOVER_OPEN_MS = 120;
+const HOVER_CLOSE_MS = 320;
+
+const PANEL = {
   background: 'var(--bg-2)', border: '1px solid var(--rule)',
-  boxShadow: '0 12px 28px rgba(0,0,0,0.4)', padding: 12, color: 'var(--fg)',
+  boxShadow: '0 12px 28px rgba(0,0,0,0.28)', color: 'var(--fg)',
 };
 
-function ToolbarPopoverButton({ id, open, onToggle, label, count, title, tour, icon, children }) {
+const chevron = <svg width="9" height="9" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.7 }}><path d="M4 6l4 4 4-4" /></svg>;
+
+// En meny som öppnas vid hover (som SectionRail: kort fördröjning in, längre
+// ut så man hinner föra musen snett till utfällningen) och vid klick (pekskärm).
+// Klick på knappen låser den öppen tills man klickar utanför eller trycker Esc.
+function useHoverMenu() {
+  const [open, setOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const ref = useRef(null);
+  const timers = useRef({});
+  const clear = () => { clearTimeout(timers.current.open); clearTimeout(timers.current.close); };
+  useEffect(() => () => clear(), []);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => { if (ref.current && !ref.current.contains(e.target)) { setOpen(false); setPinned(false); } };
+    const onKey = (e) => { if (e.key === 'Escape') { setOpen(false); setPinned(false); } };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  return {
+    ref, open, setOpen, pinned, setPinned,
+    hover: {
+      onMouseEnter: () => { clear(); timers.current.open = setTimeout(() => setOpen(true), HOVER_OPEN_MS); },
+      onMouseLeave: () => { clear(); if (!pinned) timers.current.close = setTimeout(() => setOpen(false), HOVER_CLOSE_MS); },
+    },
+    toggle: () => { clear(); setOpen((o) => { const next = !(o && pinned); setPinned(next); return next; }); },
+  };
+}
+
+function TriggerButton({ open, onClick, children, ...rest }) {
   return (
-    <div style={{ position: 'relative', flexShrink: 0 }}>
-      <button
-        type="button"
-        onClick={onToggle}
-        title={title}
-        data-tour={tour}
-        data-content-popover-trigger={id}
-        data-open={open ? 'true' : 'false'}
-        aria-expanded={open}
-        className="pl-iconbtn"
-        style={{
-          display: 'flex', alignItems: 'center', gap: 6, width: 'auto', height: TOOLBAR_CONTROL_H,
-          padding: '0 10px', background: open ? 'var(--bg-3)' : 'transparent', border: 0, borderRadius: 0,
-          color: 'var(--fg)', cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap',
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={open}
+      data-open={open ? 'true' : 'false'}
+      className="pl-iconbtn"
+      style={{
+        display: 'flex', alignItems: 'center', gap: 6, width: 'auto', height: TOOLBAR_CONTROL_H,
+        padding: '0 10px', background: open ? 'var(--bg-3)' : 'transparent', border: 0, borderRadius: 0,
+        color: 'var(--fg)', cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap',
+      }}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+function MenuRow({ active, onPick, label, value, valueAccent, ...rest }) {
+  return (
+    <button
+      type="button"
+      onMouseEnter={onPick}
+      onClick={onPick}
+      style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%',
+        textAlign: 'left', padding: '8px 10px', fontSize: 12, border: 0, cursor: 'pointer',
+        background: active ? 'var(--bg-3)' : 'transparent', color: active ? 'var(--fg)' : 'var(--fg-2)',
+      }}
+      {...rest}
+    >
+      <span>{label}</span>
+      <span style={{ color: valueAccent ? 'var(--accent)' : 'var(--fg-3)', fontWeight: valueAccent ? 600 : 400, whiteSpace: 'nowrap' }}>{value} ›</span>
+    </button>
+  );
+}
+
+// Kapitel: vilken kolumn katalogen delas efter. Klippt ur Produktinfo
+// (ColumnFilter) 2026-11-30, samma state och samma skrivning som förut.
+// "Main" ensamt säger inte att det är en kategori (Calle 2026-12-01): varje
+// ställe i Filter som nämner en nivå säger "Kategori › Main".
+function catLabel(t, header) {
+  const level = categoryRoleLabel(t, header.role);
+  return level ? `${t('inspCategory')} › ${level}` : header.name;
+}
+
+function ChapterPicker({ groupBy, onGroupByChange, categoryColumns }) {
+  const t = useT();
+  const labelOf = (c) => categoryRoleLabel(t, c.header.role) || c.header.name;
+  const pre = `${t('inspCategory')} › `;
+  const on = groupBy?.enabled && groupBy.columnIndex !== null && groupBy.columnIndex !== undefined;
+  const sec = on ? groupBy.secondaryColumnIndex : null;
+  const value = !on ? '' : (sec !== null && sec !== undefined ? `${groupBy.columnIndex}>${sec}` : String(groupBy.columnIndex));
+  const opts = categoryColumns.map((c) => ({ value: String(c.index), label: pre + labelOf(c) }));
+  if (categoryColumns.length >= 2) {
+    const [a, b] = categoryColumns;
+    opts.push({ value: `${a.index}>${b.index}`, label: `${pre}${labelOf(a)} › ${labelOf(b)}` });
+  }
+  if (value && !opts.some((o) => o.value === value)) {
+    const find = (i) => categoryColumns.find((c) => c.index === Number(i));
+    const [p1, p2] = value.split('>');
+    opts.push({ value, label: [find(p1), find(p2)].filter(Boolean).map(labelOf).join(' › ') || value });
+  }
+  if (categoryColumns.length === 0) {
+    // Finns det inget att dela efter: säg var det skapas, en rad (dom 30 nov).
+    return <div style={{ fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.5 }}>{t('tbChaptersNone')}</div>;
+  }
+  return (
+    <label className="flex flex-col gap-1" style={{ fontSize: 11, color: 'var(--fg-3)' }} title={t('colGroupByTitle')}>
+      <span>{t('tbChaptersBy')}</span>
+      <select
+        data-group-by-select
+        value={value}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (!v) {
+            onGroupByChange({ ...groupBy, enabled: false, columnIndex: null, secondaryColumnIndex: null });
+            trackActivation(FUNNEL.GROUP_BY_CHANGED, { via: 'toolbar', levels: 0 });
+            return;
+          }
+          const [p1, p2] = v.split('>').map(Number);
+          const secondaryColumnIndex = Number.isFinite(p2) ? p2 : null;
+          onGroupByChange({ ...groupBy, enabled: true, columnIndex: p1, secondaryColumnIndex });
+          trackActivation(FUNNEL.GROUP_BY_CHANGED, { via: 'toolbar', levels: secondaryColumnIndex === null ? 1 : 2 });
         }}
+        style={{ ...FIELD, width: '100%', fontSize: 12 }}
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--fg-3)', flexShrink: 0 }}>
-          <path d={icon} />
-        </svg>
-        <span>{label}</span>
-        {count != null && <span data-content-popover-count={id} style={{ color: 'var(--fg-3)' }}>· {count}</span>}
-        <svg width="9" height="9" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.7 }}><path d="M4 6l4 4 4-4" /></svg>
-      </button>
-      {open && (
-        <div className="pl-panel-dark" data-content-popover={id} style={POPOVER}>
-          {children}
+        <option value="">{t('colGroupByNone')}</option>
+        {opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
+  );
+}
+
+function chapterLabel(t, groupBy, categoryColumns) {
+  const on = groupBy?.enabled && groupBy.columnIndex !== null && groupBy.columnIndex !== undefined;
+  if (!on) return t('colGroupByNone');
+  const find = (i) => categoryColumns.find((c) => c.index === Number(i));
+  const parts = [find(groupBy.columnIndex), groupBy.secondaryColumnIndex != null ? find(groupBy.secondaryColumnIndex) : null]
+    .filter(Boolean).map((c) => categoryRoleLabel(t, c.header.role) || c.header.name);
+  return parts.join(' › ') || t('colGroupByNone');
+}
+
+export default function ToolbarContent(props) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }} data-toolbar-content>
+      <FilterMenu {...props} />
+      <DesignMenu documentStyles={props.documentStyles} />
+    </div>
+  );
+}
+
+// FILTER ▾ — vad som är med (Calle 2026-11-30: "dölj både Products och info
+// under Filter … låt Group by Kapitel också ha sitt alternativ"). Tre rader,
+// var och en fäller ut sina val till höger. Läget bärs av knappen: "Filter ·
+// 6 av 8" i accent när produkter är bortvalda, så ett beskuret urval syns med
+// menyn stängd. Event `produlog:content-popover` (detail 'products' | 'info' |
+// 'chapters') öppnar en rad utifrån — rundturen och Kaisa.
+function FilterMenu({
+  headers, rows, includedCount, selectedColumns, onColumnsChange,
+  categoryFilters, onCategoryToggle, collectionValues, collectionFilter, onCollectionToggle,
+  reveal, groupBy = null, onGroupByChange, categoryColumns = [],
+  documentStyles, onDocumentStyleChange, filteredByCategory, excludedProductIds, onExcludedProductsChange,
+  presentFilter = [], onPresentFilterRemove, nameColumnIndex,
+  productImageType, categoryImageType, onProductImageTypeChange, onCategoryImageTypeChange, availableRoles = [],
+}) {
+  const t = useT();
+  const menu = useHoverMenu();
+  const [sub, setSub] = useState('products');
+
+  useEffect(() => {
+    function onOpen(e) {
+      const which = ['info', 'chapters'].includes(e.detail) ? e.detail : 'products';
+      setSub(which);
+      menu.setOpen(true);
+      menu.setPinned(true);
+    }
+    window.addEventListener('produlog:content-popover', onOpen);
+    return () => window.removeEventListener('produlog:content-popover', onOpen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setters are stable
+  }, []);
+
+  useEffect(() => { if (menu.open) trackActivation('content_popover_opened', { which: sub }); }, [menu.open, sub]);
+
+  const hasActiveImages = hasActiveImageLibrary(productImageType, categoryImageType);
+  const imageRoleColumns = resolveImageRoleColumns(documentStyles, hasActiveImages);
+  const imageRoleColumnPositions = resolveImageRoleColumnPositions(documentStyles, imageRoleColumns);
+
+  const total = rows.length;
+  const filtered = includedCount < total;
+
+  return (
+    <div ref={menu.ref} style={{ position: 'relative' }} {...menu.hover}>
+      <TriggerButton open={menu.open} onClick={menu.toggle} title={t('tbFilterTitle')} data-content-popover-trigger="filter" data-tour="catalog-products">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--fg-3)' }}><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z" /></svg>
+        <span>{t('tbFilter')}</span>
+        {filtered && <span data-filter-count style={{ color: 'var(--accent)', fontWeight: 600 }}>· {t('tbProductsCount', includedCount, total)}</span>}
+        {chevron}
+      </TriggerButton>
+      {menu.open && (
+        <div className="pl-panel-dark" style={{ position: 'absolute', top: '100%', left: 0, zIndex: 60, paddingTop: 6, display: 'flex', alignItems: 'flex-start', gap: 4 }}>
+          <div style={{ ...PANEL, width: 230, padding: 4 }} data-filter-menu>
+            <MenuRow data-filter-row="products" active={sub === 'products'} onPick={() => setSub('products')}
+              label={t('editorSecProducts')} value={filtered ? t('tbProductsCount', includedCount, total) : t('tbAllN', total)} valueAccent={filtered} />
+            <MenuRow data-filter-row="info" data-tour="group-by" active={sub === 'info'} onPick={() => setSub('info')}
+              label={t('editorSecInfo')} value={t('tbNFields', selectedColumns.length)} />
+            <MenuRow data-filter-row="chapters" active={sub === 'chapters'} onPick={() => setSub('chapters')}
+              label={t('tbChapters')} value={chapterLabel(t, groupBy, categoryColumns)} />
+          </div>
+          <div data-content-popover={sub} style={{ ...PANEL, width: 360, maxHeight: 'calc(100vh - 160px)', overflowY: 'auto', padding: 12 }}>
+            {sub === 'products' && (
+              <ProductsFilters
+                headers={headers}
+                rows={rows}
+                categoryFilters={categoryFilters}
+                onCategoryToggle={onCategoryToggle}
+                collectionValues={collectionValues}
+                collectionFilter={collectionFilter}
+                onCollectionToggle={onCollectionToggle}
+                filteredByCategory={filteredByCategory}
+                nameColumnIndex={nameColumnIndex}
+                excludedProductIds={excludedProductIds}
+                onExcludedProductsChange={onExcludedProductsChange}
+                presentFilter={presentFilter}
+                onPresentFilterRemove={onPresentFilterRemove}
+              />
+            )}
+            {sub === 'info' && (
+              <ColumnFilter
+                highlightIndex={reveal?.target?.columnIndex ?? null}
+                headers={headers}
+                allHeaders={headers}
+                selectedColumns={selectedColumns}
+                onToggle={onColumnsChange}
+                hideColumnHeaders={documentStyles?.hideColumnHeaders || false}
+                onHideColumnHeadersChange={(v) => onDocumentStyleChange({ hideColumnHeaders: v })}
+                tableHeaderHidden={documentStyles?.tableHeaderHidden || false}
+                onTableHeaderHiddenChange={(v) => onDocumentStyleChange({ tableHeaderHidden: v })}
+                showOrderColumn={!!documentStyles?.showOrderColumn}
+                onShowOrderColumnChange={(v) => onDocumentStyleChange(v ? { showOrderColumn: true, orderColumnLabel: documentStyles?.orderColumnLabel || t('orderColumnWord') } : { showOrderColumn: false })}
+                hiddenColumnTitles={documentStyles?.hiddenColumnTitles || []}
+                onHiddenColumnTitlesChange={(v) => onDocumentStyleChange({ hiddenColumnTitles: v })}
+                columnTitleOverrides={documentStyles?.columnTitleOverrides || {}}
+                onColumnTitleOverridesChange={(v) => onDocumentStyleChange({ columnTitleOverrides: v })}
+                productImageType={productImageType}
+                onProductImageTypeChange={onProductImageTypeChange}
+                categoryImageType={categoryImageType}
+                onCategoryImageTypeChange={onCategoryImageTypeChange}
+                imageRoleColumns={imageRoleColumns}
+                onImageRoleColumnsChange={(v) => onDocumentStyleChange({ imageRoleColumns: v })}
+                imageRoleColumnPositions={imageRoleColumnPositions}
+                onImageRoleColumnPositionsChange={(v) => onDocumentStyleChange({ imageRoleColumnPositions: v })}
+                availableRoles={availableRoles}
+                showImageColumnTitles={!!documentStyles?.showImageColumnTitles}
+                onShowImageColumnTitlesChange={(v) => onDocumentStyleChange({ showImageColumnTitles: v })}
+                fieldLabelDs={documentStyles || null}
+                onFieldLabelStyleChange={onDocumentStyleChange}
+              />
+            )}
+            {sub === 'chapters' && (
+              <ChapterPicker groupBy={groupBy} onGroupByChange={onGroupByChange} categoryColumns={categoryColumns} />
+            )}
+          </div>
         </div>
       )}
     </div>
   );
 }
 
-export default function ToolbarContent({
-  headers,
-  rows,
-  includedCount,
-  selectedColumns,
-  onColumnsChange,
-  categoryFilters,
-  onCategoryToggle,
-  collectionValues,
-  collectionFilter,
-  onCollectionToggle,
-  reveal,
-  groupBy = null,
-  onGroupByChange,
-  categoryColumns = [],
-  documentStyles,
-  onDocumentStyleChange,
-  filteredByCategory,
-  excludedProductIds,
-  onExcludedProductsChange,
-  presentFilter = [],
-  onPresentFilterRemove,
-  nameColumnIndex,
-  productImageType,
-  categoryImageType,
-  onProductImageTypeChange,
-  onCategoryImageTypeChange,
-  availableRoles = [],
-}) {
+// DESIGN ▾ — hur hela katalogen ser ut (dom 2026-11-30): en DÖRR, inte ett
+// andra hem. Raderna öppnar samma sektion i inspektorns rot (avmarkera + fäll
+// upp), via eventet `produlog:inspector-root` med sektionen som detail.
+function DesignMenu() {
   const t = useT();
-  const [open, setOpen] = useState(null); // null | 'products' | 'info'
-  const ref = useRef(null);
-
-  useEffect(() => {
-    function onOpen(e) {
-      const which = e.detail === 'info' ? 'info' : 'products';
-      setOpen(which);
-    }
-    window.addEventListener('produlog:content-popover', onOpen);
-    return () => window.removeEventListener('produlog:content-popover', onOpen);
-  }, []);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(null); };
-    const onKey = (e) => { if (e.key === 'Escape') setOpen(null); };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
-  }, [open]);
-
-  function toggle(which) {
-    setOpen((cur) => {
-      const next = cur === which ? null : which;
-      if (next) trackActivation('content_popover_opened', { which: next });
-      return next;
-    });
-  }
-
-  const hasActiveImages = hasActiveImageLibrary(productImageType, categoryImageType);
-  const imageRoleColumns = resolveImageRoleColumns(documentStyles, hasActiveImages);
-  const imageRoleColumnPositions = resolveImageRoleColumnPositions(documentStyles, imageRoleColumns);
-
+  const menu = useHoverMenu();
+  const go = (section) => {
+    menu.setOpen(false);
+    menu.setPinned(false);
+    window.dispatchEvent(new CustomEvent('produlog:inspector-root', { detail: section }));
+    trackActivation('design_menu_pick', { section });
+  };
   return (
-    <div ref={ref} style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }} data-toolbar-content>
-      <ToolbarPopoverButton
-        id="products"
-        open={open === 'products'}
-        onToggle={() => toggle('products')}
-        label={t('editorSecProducts')}
-        count={t('tbProductsCount', includedCount, rows.length)}
-        title={t('tbProductsTitle')}
-        tour="catalog-products"
-        icon="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"
-      >
-        <ProductsFilters
-          headers={headers}
-          rows={rows}
-          categoryFilters={categoryFilters}
-          onCategoryToggle={onCategoryToggle}
-          collectionValues={collectionValues}
-          collectionFilter={collectionFilter}
-          onCollectionToggle={onCollectionToggle}
-          filteredByCategory={filteredByCategory}
-          nameColumnIndex={nameColumnIndex}
-          excludedProductIds={excludedProductIds}
-          onExcludedProductsChange={onExcludedProductsChange}
-          presentFilter={presentFilter}
-          onPresentFilterRemove={onPresentFilterRemove}
-        />
-      </ToolbarPopoverButton>
-      <ToolbarPopoverButton
-        id="info"
-        open={open === 'info'}
-        onToggle={() => toggle('info')}
-        label={t('editorSecInfo')}
-        count={selectedColumns.length}
-        title={t('tbInfoTitle')}
-        tour="group-by"
-        icon="M9 4v16M15 4v16M3 8h18M3 16h18"
-      >
-        <ColumnFilter
-          highlightIndex={reveal?.target?.columnIndex ?? null}
-          headers={headers}
-          allHeaders={headers}
-          selectedColumns={selectedColumns}
-          onToggle={onColumnsChange}
-          hideColumnHeaders={documentStyles?.hideColumnHeaders || false}
-          onHideColumnHeadersChange={(v) => onDocumentStyleChange({ hideColumnHeaders: v })}
-          tableHeaderHidden={documentStyles?.tableHeaderHidden || false}
-          onTableHeaderHiddenChange={(v) => onDocumentStyleChange({ tableHeaderHidden: v })}
-          showOrderColumn={!!documentStyles?.showOrderColumn}
-          onShowOrderColumnChange={(v) => onDocumentStyleChange(v ? { showOrderColumn: true, orderColumnLabel: documentStyles?.orderColumnLabel || t('orderColumnWord') } : { showOrderColumn: false })}
-          hiddenColumnTitles={documentStyles?.hiddenColumnTitles || []}
-          onHiddenColumnTitlesChange={(v) => onDocumentStyleChange({ hiddenColumnTitles: v })}
-          columnTitleOverrides={documentStyles?.columnTitleOverrides || {}}
-          onColumnTitleOverridesChange={(v) => onDocumentStyleChange({ columnTitleOverrides: v })}
-          productImageType={productImageType}
-          onProductImageTypeChange={onProductImageTypeChange}
-          categoryImageType={categoryImageType}
-          onCategoryImageTypeChange={onCategoryImageTypeChange}
-          imageRoleColumns={imageRoleColumns}
-          onImageRoleColumnsChange={(v) => onDocumentStyleChange({ imageRoleColumns: v })}
-          imageRoleColumnPositions={imageRoleColumnPositions}
-          onImageRoleColumnPositionsChange={(v) => onDocumentStyleChange({ imageRoleColumnPositions: v })}
-          availableRoles={availableRoles}
-          showImageColumnTitles={!!documentStyles?.showImageColumnTitles}
-          onShowImageColumnTitlesChange={(v) => onDocumentStyleChange({ showImageColumnTitles: v })}
-          fieldLabelDs={documentStyles || null}
-          onFieldLabelStyleChange={onDocumentStyleChange}
-          groupBy={groupBy}
-          onGroupByChange={onGroupByChange}
-          categoryColumns={categoryColumns}
-        />
-      </ToolbarPopoverButton>
+    <div ref={menu.ref} style={{ position: 'relative' }} {...menu.hover}>
+      <TriggerButton open={menu.open} onClick={menu.toggle} title={t('tbDesignTitle')} data-design-menu-trigger>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--fg-3)' }}><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 2-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8.5-9-8.5z" /><circle cx="7.5" cy="11" r="1" /><circle cx="10.5" cy="7" r="1" /><circle cx="15" cy="7.5" r="1" /></svg>
+        <span>{t('tbDesign')}</span>
+        {chevron}
+      </TriggerButton>
+      {menu.open && (
+        <div className="pl-panel-dark" style={{ position: 'absolute', top: '100%', left: 0, zIndex: 60, paddingTop: 6 }}>
+          <div style={{ ...PANEL, width: 220, padding: 4 }} data-design-menu>
+            {[['template', 'designSecTemplate'], ['brand', 'designSecBrand'], ['layout', 'designSecLayout']].map(([id, key]) => (
+              <button key={id} type="button" data-design-row={id} onClick={() => go(id)}
+                style={{ display: 'flex', justifyContent: 'space-between', width: '100%', textAlign: 'left', padding: '8px 10px', fontSize: 12, border: 0, cursor: 'pointer', background: 'transparent', color: 'var(--fg-2)' }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
+                <span>{t(key)}</span><span style={{ color: 'var(--fg-3)' }}>›</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -306,9 +434,6 @@ export function ProductsFilters({
   // Dropdown label derives from the category level (Main / Sub / Level N — the
   // one unified vocabulary), falling back to the column name for untagged /
   // legacy catalogs.
-  function dropdownLabel(header) {
-    return categoryRoleLabel(t, header.role) || header.name;
-  }
 
   // Collection filter (Multi-Collection Fas 1). Mirrors the category dropdown:
   // `collectionFilter ?? all` so an untouched filter shows every collection
@@ -382,7 +507,7 @@ export function ProductsFilters({
         return (
           <FilterDropdown
             key={header.id}
-            label={dropdownLabel(header)}
+            label={catLabel(t, header)}
             items={items}
             selected={selectedSet}
             onToggle={(ids, add) => {
@@ -404,36 +529,25 @@ export function ProductsFilters({
       {extraColumns.length > 0 && (
         <div>
           <button
+            type="button"
             onClick={() => setColsOpen(!colsOpen)}
+            aria-expanded={colsOpen}
             onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors text-left"
-            style={{ background: 'transparent' }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = colsOpen ? 'var(--bg-3)' : 'transparent'; }}
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%',
+              textAlign: 'left', padding: '8px 10px', fontSize: 12, border: 0, cursor: 'pointer',
+              background: colsOpen ? 'var(--bg-3)' : 'transparent', color: colsOpen ? 'var(--fg)' : 'var(--fg-2)',
+            }}
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <svg
-                className={`w-3 h-3 shrink-0 transition-transform ${colsOpen ? 'rotate-90' : ''}`}
-                fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"
-                style={{ color: 'var(--fg-3)' }}
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-              </svg>
-              <span className="text-[13px] font-medium truncate" style={{ color: 'var(--fg-2)' }}>
-                {t('filterColumns')}
-              </span>
-            </div>
-            {activeExtraCount > 0 && (
-              <span className="pl-mono shrink-0" style={{
-                fontSize: 9, padding: '2px 6px', borderRadius: 4,
-                background: 'var(--accent-tint)', color: 'var(--accent)',
-              }}>
-                {activeExtraCount}
-              </span>
-            )}
+            <span className="truncate">{t('filterColumns')}</span>
+            <span style={{ color: activeExtraCount > 0 ? 'var(--accent)' : 'var(--fg-3)', fontWeight: activeExtraCount > 0 ? 600 : 400, whiteSpace: 'nowrap' }}>
+              {activeExtraCount > 0 ? t('tbFiltersActive', String(activeExtraCount)) : t('tbAllN', String(extraColumns.length))} {colsOpen ? '⌄' : '›'}
+            </span>
           </button>
 
           {colsOpen && (
-            <div className="ml-5">
+            <div className="mx-1 mb-1">
               <input
                 type="text"
                 value={colSearch}
@@ -482,7 +596,7 @@ export function ProductsFilters({
       )}
 
       <FilterDropdown
-        label="All Products"
+        label={t('tbPickProducts')}
         items={productItems}
         selected={includedProductIds}
         showSearch

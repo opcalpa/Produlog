@@ -36,21 +36,21 @@ const ROOT = { event: 'produlog:inspector-root' };
 export const TOUR_TARGETS = {
   // — Everywhere ———————————————————————————————————————————————
   'tab-products': {
-    surface: 'current',
+    surface: 'current', prep: { event: 'produlog:main-menu' },
     label: { sv: 'Produkter', en: 'Products' },
-    does: { sv: 'Fliken uppe till vänster: produkttabellen där du läser in och ändrar produkterna.', en: 'The tab top left: the product table where you import and edit products.' },
+    does: { sv: 'Huvudmenyn uppe till vänster, raden Produkter: produkttabellen där du läser in och ändrar produkterna.', en: 'The main menu top left, the Products row: the product table where you import and edit products.' },
     keys: ['produkttabell', 'product table', 'tabellen', 'the table'],
   },
   'tab-catalog': {
-    surface: 'current',
+    surface: 'current', prep: { event: 'produlog:main-menu' },
     label: { sv: 'Katalog', en: 'Catalog' },
-    does: { sv: 'Fliken bredvid Produkter: katalogen byggd av produkterna. Håll muspekaren över den för att byta katalog, skapa en ny eller öppna Custom editions.', en: 'The tab next to Products: the catalog built from the products. Hover it to switch catalog, create a new one or open Custom editions.' },
+    does: { sv: 'Huvudmenyn uppe till vänster, raden Katalog: katalogen byggd av produkterna. Håll muspekaren över raden för att byta katalog eller skapa en ny. Custom och Bilder står i samma meny.', en: 'The main menu top left, the Catalog row: the catalog built from the products. Hover the row to switch catalog or create a new one. Custom and Images are in the same menu.' },
     keys: ['byta katalog', 'ny katalog', 'flera kataloger', 'switch catalog', 'new catalog', 'another catalog', 'kataloger', 'catalogs'],
   },
   images: {
-    surface: 'current',
+    surface: 'current', prep: { event: 'produlog:main-menu' },
     label: { sv: 'Bilder', en: 'Images' },
-    does: { sv: 'Bildikonen uppe i baren: ladda upp produktbilder och koppla dem till produkterna.', en: 'The picture icon in the top bar: upload product photos and link them to products.' },
+    does: { sv: 'Huvudmenyn uppe till vänster, raden Bilder: ladda upp produktbilder och koppla dem till produkterna.', en: 'The main menu top left, the Images row: upload product photos and link them to products.' },
     keys: ['bild', 'bilder', 'image', 'photo', 'foto'],
   },
 
@@ -104,20 +104,20 @@ export const TOUR_TARGETS = {
   },
   'section-format': {
     surface: 'catalog', prep: ROOT,
-    label: { sv: 'Format', en: 'Format' },
-    does: { sv: 'Sektionen Format i katalogens högerpanel: textstorlek och sidans format för hela katalogen.', en: "The Format section in the catalog's right panel: text size and page format for the whole catalog." },
+    label: { sv: 'Layout', en: 'Layout' },
+    does: { sv: 'Sektionen Layout i katalogens högerpanel: tabell eller kort, pappersformat, textstorlek, sidbakgrund och sidhuvud för hela katalogen.', en: "The Layout section in the catalog's right panel: table or cards, paper size, text size, page background and header for the whole catalog." },
     keys: ['textstorlek', 'text size', 'större text', 'mindre text', 'bigger text', 'smaller text', 'format', 'sidformat', 'page size', 'a4'],
   },
   'group-by': {
-    surface: 'catalog',
+    surface: 'catalog', prep: { event: 'produlog:content-popover', detail: 'info' },
     label: { sv: 'Produktinfo', en: 'Product info' },
-    does: { sv: 'Knappen Produktinfo i raden ovanför katalogen: välj vilka fält korten visar och, under Gruppera efter, vilken kolumn som delar katalogen i kapitel.', en: "The Product info button in the bar above the catalog: choose which fields the cards show and, under Group by, which column splits the catalog into chapters." },
+    does: { sv: 'Filter i raden ovanför katalogen, raden Produktinfo: välj vilka fält korten visar. Raden Kapitel under den väljer vilken kolumn som delar katalogen i kapitel.', en: "Filter in the bar above the catalog, the Product info row: choose which fields the cards show. The Chapters row below it picks which column splits the catalog into chapters." },
     keys: ['gruppera', 'kapitel', 'group by', 'chapter', 'grupp', 'vilka fält', 'which fields', 'visa storlek', 'show size'],
   },
   'catalog-products': {
     surface: 'catalog',
-    label: { sv: 'Produkter', en: 'Products' },
-    does: { sv: 'Knappen Produkter i raden ovanför katalogen: välj vilka produkter, kategorier eller kollektioner som är med i just den här katalogen. Knappen visar hur många som är med.', en: "The Products button in the bar above the catalog: choose which products, categories or collections are in this particular catalog. The button shows how many are in." },
+    label: { sv: 'Filter', en: 'Filter' },
+    does: { sv: 'Filter i raden ovanför katalogen, raden Produkter: välj vilka produkter, kategorier eller kollektioner som är med i just den här katalogen. Knappen visar hur många som är med när några är bortvalda.', en: "Filter in the bar above the catalog, the Products row: choose which products, categories or collections are in this particular catalog. The button shows how many are in when some are left out." },
     keys: ['välja bort', 'välj bort', 'väljer bort', 'bort produkt', 'utan produkt', 'without the product', 'ta bort ur katalogen', 'urval', 'vilka produkter', 'exclude', 'leave out', 'which products', 'selection'],
   },
   'page-rail': {

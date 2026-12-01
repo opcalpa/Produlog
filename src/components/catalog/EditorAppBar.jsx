@@ -7,26 +7,18 @@
    event, Present calls the parent's presentation handler. */
 
 import { CAPS } from '../../lib/chromeMetrics';
-import { HomeLogo } from '../common/Logo';
-import { useNavigate } from 'react-router-dom';
 import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import SaveStatusIndicator from './SaveStatusIndicator';
-import { COLOR_MODE_CYCLE, COLOR_MODE_NEXT_LABEL, COLOR_MODE_ICONS } from '../layout/Navigation';
+import { COLOR_MODE_CYCLE, COLOR_MODE_NEXT_LABEL } from '../layout/Navigation';
 import FeedbackButton from '../layout/FeedbackButton';
 import ProfileButton from '../profile/ProfileButton';
 import BrandSwitcher from '../workspace/BrandSwitcher';
 import IngestUndoBar from '../ingest/IngestUndoBar';
 import SectionRail from '../layout/SectionRail';
+import { useState, useRef, useEffect } from 'react';
 
-const NI = {
-  images: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>,
-  profile: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
-  signout: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>,
-  sun: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg>,
-  moon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>,
-};
 
 const I = {
   design: (
@@ -68,7 +60,6 @@ export default function EditorAppBar({
   onExport,
   onSaveTemplate,
 }) {
-  const navigate = useNavigate();
   const isDemo = useDemoMode();
   const t = useT();
   const lang = useLang();
@@ -78,37 +69,22 @@ export default function EditorAppBar({
   // Same three-state cycle as the Navigation toggle: auto → light → dark.
   const colorMode = COLOR_MODE_CYCLE[appColorMode] ? appColorMode : 'dark';
   const toggleColorMode = () => setPref('appColorMode', COLOR_MODE_CYCLE[colorMode]);
-  const base = isDemo ? '/demo' : '';
-  const go = (path) => navigate(`${base}${path}`);
   return (
     <div
       className="pl-root"
       data-editor-appbar
       style={{ height: 48, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'stretch', flexShrink: 0, color: 'var(--fg)' }}
     >
-      {/* Workspace — mirrors the Navigation bar's block: the "P" app mark plus a
-          live BrandSwitcher (switch/create brand without leaving the editor). In
-          the demo there is no real account, so show a static "Demo" label like
-          Navigation does rather than a switcher that implies a signed-in team. */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', borderRight: '1px solid var(--rule)' }}>
-        {/* Produlog-loggan bara i demot: inloggad står varumärkets egen logga
-            här, och två loggor bredvid varandra sa samma sak (Calle 2026-11-17). */}
-        {isDemo && <HomeLogo height={26} />}
-        {isDemo ? (
-          <div className="pl-mono" style={{ fontSize: 11 }}>
-            <div className="pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>workspace</div>
-            <div style={{ color: 'var(--fg)' }}>Demo</div>
-          </div>
-        ) : (
-          <>
-            <BrandSwitcher asLabel />
-            {/* Ångra en butiksimport — fanns bara i gästens demobanner, så en
-                inloggad hade kopian på disk men ingen knapp
-                (tbl-member-url-import-asks-target). */}
-            <IngestUndoBar />
-          </>
-        )}
-      </div>
+      {/* Inloggad: varumärkesväljaren och ångra-raden för en butiksimport.
+          I demot stod Produlog-loggan + "Workspace Demo" här; huvudmenyn tog
+          platsen 2026-11-30 (Calle: loggan behövs inte där, demobannern säger
+          redan att det är ett demo). */}
+      {!isDemo && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', borderRight: '1px solid var(--rule)' }}>
+          <BrandSwitcher asLabel />
+          <IngestUndoBar />
+        </div>
+      )}
 
       {/* Section rail — Tabeller · Design word pair + the catalog title as the
           design-mode entity (inline rename + catalog menu). Replaces the old
@@ -120,6 +96,7 @@ export default function EditorAppBar({
         docName={docName}
         onDocNameChange={onDocNameChange}
         onDesignClick={() => onModeChange?.('design')}
+        onSaveTemplate={onSaveTemplate}
       />
 
       {/* Ship cluster — the check-and-output actions (Review → Present → Save →
@@ -152,11 +129,6 @@ export default function EditorAppBar({
         <button onClick={onPresent} className="pl-iconbtn pl-tt" data-tt={t('editorPresent')} aria-label={t('editorPresent')}>
           {I.play}
         </button>
-        {onSaveTemplate && (
-          <button onClick={onSaveTemplate} className="pl-iconbtn pl-tt" data-tt={t('saveAsTemplate') || 'Save as template'} aria-label={t('saveAsTemplate') || 'Save as template'}>
-            {I.save}
-          </button>
-        )}
         <button onClick={onExport} data-tour="export" className="pl-btn pl-btn-acid pl-btn-caps pl-tt" data-tt={t('editorExport')} style={{ fontSize: 10, padding: '8px 14px' }}>
           {I.download} {t('editorExport')}
         </button>
@@ -167,15 +139,44 @@ export default function EditorAppBar({
           removed as noise; it only labelled the Images icon. Tables nav stays
           omitted — the Catalogs/Workspace breadcrumb handles "back to data". */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px' }}>
-        <button onClick={() => go('/images')} data-tour="images" className="pl-iconbtn pl-tt" data-tt={t('navImages') || 'Images'}>{NI.images}</button>
         <FeedbackButton />
-        <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 8px' }} />
-        <button onClick={toggleColorMode} className="pl-iconbtn pl-tt" data-tt={COLOR_MODE_NEXT_LABEL[colorMode]} aria-label="Toggle color mode">
-          {COLOR_MODE_ICONS[colorMode]}
-        </button>
-        <button onClick={() => setLang(lang === 'en' ? 'sv' : 'en')} className="pl-tt" data-tt={lang === 'en' ? 'Byt till svenska' : 'Switch to English'} style={{ fontSize: 11, fontWeight: 400, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 6px' }}>{lang === 'en' ? 'SV' : 'EN'}</button>
+        <MoreMenu
+          colorModeLabel={COLOR_MODE_NEXT_LABEL[colorMode]}
+          onToggleColorMode={toggleColorMode}
+          langLabel={lang === 'en' ? 'Byt till svenska' : 'Switch to English'}
+          onToggleLang={() => setLang(lang === 'en' ? 'sv' : 'en')}
+        />
         <ProfileButton size={22} />
       </div>
+    </div>
+  );
+}
+
+// ⋯ — det man sällan ändrar (dom 2026-11-30): ljust/mörkt och språk. Hjälpen
+// står kvar som egen knapp bredvid, den är en chattruta som hör till sin ikon.
+function MoreMenu({ colorModeLabel, onToggleColorMode, langLabel, onToggleLang }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  const row = { display: 'block', width: '100%', textAlign: 'left', padding: '8px 12px', fontSize: 12, border: 0, background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' };
+  return (
+    <div ref={ref} style={{ position: 'relative' }}>
+      <button type="button" onClick={() => setOpen((o) => !o)} className="pl-iconbtn" aria-label="Mer" aria-expanded={open} data-more-menu-trigger>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
+      </button>
+      {open && (
+        <div className="pl-grid-menu" style={{ position: 'absolute', right: 0, top: 'calc(100% + 6px)', zIndex: 60, minWidth: 200, padding: 4, borderRadius: 8, border: '1px solid var(--rule-2)' }}>
+          <button type="button" style={row} onClick={() => { onToggleColorMode(); setOpen(false); }} aria-label="Toggle color mode">{colorModeLabel}</button>
+          <button type="button" style={row} onClick={() => { onToggleLang(); setOpen(false); }}>{langLabel}</button>
+        </div>
+      )}
     </div>
   );
 }

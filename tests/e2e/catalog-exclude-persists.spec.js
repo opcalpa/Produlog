@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { openContentPopover } from './contentPopover';
+import { openContentPopover, goToPlace } from './contentPopover';
 
 // Kort `catalog-exclude-product-is-document-data` (2026-11-05): produkten man
 // väljer bort i Design → Produkter försvann ur förhandsvisningen men låg kvar i
@@ -11,12 +11,12 @@ test('en bortvald produkt försvinner ur förhandsvisningen och sparas i katalog
   await page.goto('/demo');
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: /Demo brand|Demovarumärke/ })).toHaveValue('maja', { timeout: 20_000 });
-  await page.locator('[data-rail-word]').filter({ hasText: /^(Catalog|Katalog)$/i }).click();
+  await goToPlace(page, 'catalog');
   await expect(page.locator('[data-page]').first()).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => page.locator('[data-page]', { hasText: 'Astrid Tablecloth' }).count(), { timeout: 30_000 }).toBeGreaterThan(0);
 
   await openContentPopover(page, 'products');
-  await page.getByRole('button', { name: /All Products/ }).click();
+  await page.getByRole('button', { name: /Individual products|Enskilda produkter/ }).click();
   await page.locator('label', { hasText: 'Astrid Tablecloth' }).locator('input[type=checkbox]').uncheck();
 
   await expect.poll(() => page.locator('[data-page]', { hasText: 'Astrid Tablecloth' }).count(), { timeout: 15_000 }).toBe(0);

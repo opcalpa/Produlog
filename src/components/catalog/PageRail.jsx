@@ -485,29 +485,25 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
         data-page-rail="" data-tour="page-rail"
         style={{ flexShrink: 0, width: railW, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)', height: '100%' }}
       >
-        {/* En av tre celler i panelrubrikernas bar — stilen är delad
-            (PANEL_TITLE_STYLE), inte kopierad. */}
-        <div className="pl-mono pl-caps" data-panel-title="pages" style={PANEL_TITLE_STYLE}>
-          {t('pages') || 'Pages'}
+        {/* Cellen i panelrubrikernas bar (stilen delad, PANEL_TITLE_STYLE).
+            Ordet SIDOR togs bort 2026-11-30 (Calle: "det fattar ju folk");
+            plusset för ny sida tar dess plats, överst och utanför rullningen
+            (Calle 2026-08-27: ska alltid synas även med 15–20 sidor). */}
+        <div className="pl-mono pl-caps" data-panel-title="pages" style={{ ...PANEL_TITLE_STYLE, display: 'flex', alignItems: 'center' }}>
+          <button
+            ref={addBtnRef}
+            onClick={openAddMenu}
+            title={t('addPage') || 'Add page'}
+            aria-label={t('addPage') || 'Add page'}
+            data-page-rail-add=""
+            className="pl-iconbtn pl-mono"
+            style={{ flexShrink: 0, width: 24, height: 24, border: 0, color: 'var(--fg-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto' }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
         </div>
-        {/* "+ Lägg till sida" ÖVERST och UTANFÖR rullningen, som en smal rad.
-            Calle 2026-08-27: "gör + add page smalare vertikalt och lägg den
-            överst istället, så att den enkelt alltid syns även på kataloger
-            med 15-20 produktsidor." Förut var den en 84 px hög ruta SIST i den
-            rullande listan — på en lång katalog fanns den bara för den som
-            rullade ända ned. */}
-        <button
-          ref={addBtnRef}
-          onClick={openAddMenu}
-          title={t('addPage') || 'Add page'}
-          data-page-rail-add=""
-          className="pl-iconbtn pl-mono"
-          style={{ flexShrink: 0, margin: '8px auto 0', width: thumbW, height: 26, border: '1px dashed var(--rule-2)', color: 'var(--fg-3)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 9, letterSpacing: '0.06em' }}
-        >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
-        </button>
         <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '8px 0 10px' }}>
           {physicalList.map((item) => renderThumb(item))}
         </div>

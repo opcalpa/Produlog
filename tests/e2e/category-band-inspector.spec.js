@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { goToPlace, openLadder } from './contentPopover';
 import { SECTION_STYLES } from '../../src/lib/sectionStyles';
 
 // Kapitelbandet i TABELL-läget ska gå att ta i (kort `table-category-band-selectable`).
@@ -25,7 +26,7 @@ async function openTableCatalog(page) {
   await page.goto('/demo/catalog');
   await expect.poll(() => page.locator('[data-page]').count(), { timeout: 45_000 }).toBeGreaterThan(0);
 
-  await page.locator('[data-rail-word]').filter({ hasText: /^(Catalog|Katalog)$/i }).click();
+  await goToPlace(page, 'catalog');
   await page.getByRole('button', { name: /^Layout$/i }).first().click();
   await page.locator('[data-layout-picker="mode"] [data-layout-option="table"]').click();
   await expect.poll(() => page.locator('[data-page] th[data-role="tableColumnHeader"]').count(), { timeout: 30_000 }).toBeGreaterThan(1);
@@ -35,6 +36,7 @@ async function openTableCatalog(page) {
   // reference_e2e_panel_traps: sektionen måste öppnas först, annars finns
   // kryssrutan inte i DOM:en alls.
   // Editorn öppnar på Hela katalogen (kort `insp-root-as-start`): Gruppera efter bor i Produktsidor.
+  await openLadder(page);
   await page.locator('[data-ladder] [data-rung="page"]').click();
   await page.getByRole('button', { name: /^(Gruppera efter|Group by)$/i }).first().click();
   // force: en kontrollerad kryssruta togglas av React, och etiketten ligger

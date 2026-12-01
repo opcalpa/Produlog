@@ -3937,12 +3937,15 @@ created: 2026-11-06
 
 ---
 id: editor-top-bars-cleanup
-status: todo
+status: doing
 priority: P2
 tags: [ux, editor, ia, reflektion, fable]
 created: 2026-11-30
+owner: produlog-9d [4161a9]
+claimed: 2026-11-30 23:20
 ---
 ## Toppen av editorn: städa de två raderna, samla under föräldrar, ikoner där ordet inte behövs
+Rör: EditorAppBar.jsx, SectionRail.jsx, PreviewToolbar.jsx, ToolbarContent.jsx, ColumnFilter.jsx, PageRail.jsx, inspector/CatalogRoot.jsx, inspector/selectionBodies.jsx, CatalogPage.jsx, translations.js
 
 **Calle 2026-11-30 (tänker vilt, ska dömas och ritas före bygge):**
 1. Urvalsknapparna: renare, kanske bara ordet som tydlig knapp. Döpa om till **Items / Item info**? (öppen fråga sedan 5 nov, kort `design-name-products-vs-items`.) Kanske båda under EN förälder **Filter**: "det är ju ändå bara olika slags filter, filtrera på produkt/items och på kolumner/info".

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import CollapsibleSection from '../CollapsibleSection';
 import DocumentStylePanel from '../DocumentStylePanel';
 import SizeControls from '../SizeControls';
@@ -31,9 +31,35 @@ export default function CatalogRoot({
 }) {
   const t = useT();
   const [showInspector, setShowInspector] = useState(false);
+  // Design ▾ i verktygsraden (dom 2026-11-30) öppnar en sektion här:
+  // `produlog:inspector-root` med detail 'template' | 'brand' | 'layout'.
+  // CatalogPage avmarkerar och fäller ut panelen; här fälls sektionen upp.
+  const [nonce, setNonce] = useState({ template: 0, brand: 0, layout: 0 });
+  useEffect(() => {
+    function onRoot(e) {
+      const id = e?.detail;
+      if (!['template', 'brand', 'layout'].includes(id)) return;
+      setNonce((n) => ({ ...n, [id]: n[id] + 1 }));
+      requestAnimationFrame(() => {
+        const sel = { template: 'section-template', brand: 'section-brand', layout: 'section-format' }[id];
+        // 🔑 Inte scrollIntoView: den rullar ALLA förfäder, även editorns
+        // overflow:hidden-skal, och då gled hela sidan upp och låste sig
+        // (Calle 2026-12-01). Bara panelens egen rullruta får röra sig.
+        const el = document.querySelector(`[data-catalog-root] [data-tour="${sel}"]`);
+        let box = el?.parentElement;
+        while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+        if (el && box) {
+          const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+          box.scrollTo({ top: Math.max(0, top - 4), behavior: 'smooth' });
+        }
+      });
+    }
+    window.addEventListener('produlog:inspector-root', onRoot);
+    return () => window.removeEventListener('produlog:inspector-root', onRoot);
+  }, []);
   return (
     <div data-catalog-root className="flex flex-col gap-1" style={{ padding: '0 4px' }}>
-      <CollapsibleSection accent tour="section-template" title={t('designSecTemplate')} icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
+      <CollapsibleSection accent openNonce={nonce.template} tour="section-template" title={t('designSecTemplate')} icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
         <TemplatePickerPanel
           documentStyles={documentStyles}
           onApply={onApplyTemplate || onDocumentStyleChange}
@@ -55,19 +81,6 @@ export default function CatalogRoot({
         </button>
       </CollapsibleSection>
 
-      {/* Tabell/Visuell + upplägg — katalogbrett, samma komponent och samma
-          documentStyles.layout som Produktsidornas Layout, så de två ingångarna
-          aldrig glider isär. Hopfälld här: Mall ovanför sätter den redan, och
-          WOW-grinden tillåter EN promotad rad. */}
-      <CollapsibleSection title={t('designSecLayout')} icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z">
-        <LayoutModeToggle
-          documentStyles={documentStyles}
-          onDocumentStyleChange={onDocumentStyleChange}
-        />
-        <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5, marginTop: 8 }}>
-          {t('layoutInspectorHint')}
-        </p>
-      </CollapsibleSection>
 
 
       {/* Brand — the brand-identity hub: logo + colors + typography +
@@ -76,7 +89,7 @@ export default function CatalogRoot({
           place; fonts moved here from Format because typeface is brand,
           not document setup. Apply/presets (BrandKit) sit at the bottom
           as consumers of the identity above. */}
-      <CollapsibleSection tour="section-brand" title={t('designSecBrand')} icon="M7 21a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a4 4 0 0 1-4 4zM5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM21 12.5L17.5 9 14 12.5l3.5 3.5L21 12.5zM17 16l-1.5-1.5">
+      <CollapsibleSection openNonce={nonce.brand} tour="section-brand" title={t('designSecBrand')} icon="M7 21a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a4 4 0 0 1-4 4zM5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM21 12.5L17.5 9 14 12.5l3.5 3.5L21 12.5zM17 16l-1.5-1.5">
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('brandLogo')}</div>
         <BrandLogoPanel />
         <div className="mt-3 pt-3 border-t border-gray-100">
@@ -105,19 +118,19 @@ export default function CatalogRoot({
         </div>
       </CollapsibleSection>
 
-      {/* Layout moved to the Inspector — click a product page to set
-          catalog-wide grid / lifestyle / colour-swatch / grouping. One
-          home for product presentation (decision_layout_to_inspector). */}
-
-      {/* Format — the catalog-wide document setup: page background
-          (cascades to EVERY page) + paper size/orientation + page-chrome
-          toggles. Base fonts moved to the Brand section (typeface is
-          brand identity). The home for non-template users who want to set
-          the document's frame once; product-specific styling lives in the
-          Inspector on the product page (decision_layout_to_inspector).
-          Keeps id="style-section-page-elements" so the canvas page-chrome
-          pills still scroll here. */}
-      <CollapsibleSection id="collapsible-typography" tour="section-format" title={t('designSecFormat')} icon="M4 7V4h16v3M9 20h6M12 4v16">
+      {/* LAYOUT = formen på hela katalogen (dom 2026-11-30, kort
+          editor-top-bars-cleanup): tabell eller kort, och det som förut hette
+          Format (textstorlek, sidbakgrund, pappersformat, sidhuvud/sidfot).
+          Ordet Format försvann; modellen är tre rader: Mall (förinställningen)
+          · Varumärke (identiteten) · Layout (formen). Fästet section-format
+          och id:t collapsible-typography lever kvar för rundturen och canvasens
+          sidhuvud-piller. */}
+      <CollapsibleSection id="collapsible-typography" openNonce={nonce.layout} tour="section-format" title={t('designSecLayout')} icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z">
+        <LayoutModeToggle
+          documentStyles={documentStyles}
+          onDocumentStyleChange={onDocumentStyleChange}
+        />
+        <div style={{ height: 1, background: 'var(--rule)', margin: '14px 0' }} />
         <TextScaleRow />
         <DocumentStylePanel
           scope="page"
@@ -134,6 +147,7 @@ export default function CatalogRoot({
           />
         </div>
       </CollapsibleSection>
+
 
       {/* Brand Kit section was here — folded into the top "Brand"
           section above so swatches + Apply button + presets all live

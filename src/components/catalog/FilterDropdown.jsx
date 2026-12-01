@@ -1,10 +1,12 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { FIELD } from './panelControls';
+import { useT } from '../../i18n/useI18n';
 
 /**
  * Compact dropdown filter row — shows label + count, expands to checkbox list on click.
  */
 export function FilterDropdown({ label, items, selected, onToggle, showSearch = false }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const ref = useRef(null);
@@ -40,45 +42,35 @@ export function FilterDropdown({ label, items, selected, onToggle, showSearch = 
     onToggle([id], !selected.has(id));
   }
 
-  // Summary text
-  const summary = selectedCount === totalCount
-    ? 'All'
-    : selectedCount === 0
-      ? 'None'
-      : `${selectedCount} of ${totalCount}`;
-
+  // Samma radspråk som Filter ▾ och Design ▾ (Calle 2026-12-01): namnet till
+  // vänster, läget till höger i dämpad text, accent bara när något är bortvalt.
   const allSelected = selectedCount === totalCount;
+  const summary = allSelected
+    ? t('tbAllN', String(totalCount))
+    : t('tbProductsCount', String(selectedCount), String(totalCount));
 
   return (
     <div className="relative" ref={ref}>
       <button
+        type="button"
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
         onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-        className="w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors text-left"
-        style={{ background: 'transparent' }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = open ? 'var(--bg-3)' : 'transparent'; }}
+        style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%',
+          textAlign: 'left', padding: '8px 10px', fontSize: 12, border: 0, cursor: 'pointer',
+          background: open ? 'var(--bg-3)' : 'transparent', color: open ? 'var(--fg)' : 'var(--fg-2)',
+        }}
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <svg
-            className={`w-3 h-3 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}
-            fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"
-            style={{ color: 'var(--fg-3)' }}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-          </svg>
-          <span className="text-[13px] font-medium truncate" style={{ color: 'var(--fg-2)' }}>{label}</span>
-        </div>
-        <span className="pl-mono shrink-0" style={{
-          fontSize: 9, padding: '2px 6px', borderRadius: 4,
-          background: allSelected ? 'var(--bg-3)' : 'var(--accent-tint)',
-          color: allSelected ? 'var(--fg-3)' : 'var(--accent)',
-        }}>
-          {summary}
+        <span className="truncate">{label}</span>
+        <span style={{ color: allSelected ? 'var(--fg-3)' : 'var(--accent)', fontWeight: allSelected ? 400 : 600, whiteSpace: 'nowrap' }}>
+          {summary} {open ? '⌄' : '›'}
         </span>
       </button>
 
       {open && (
-        <div className="pl-grid-menu mt-1 ml-5 rounded-xl overflow-hidden"
+        <div className="pl-grid-menu mt-1 mb-1 mx-1 rounded-lg overflow-hidden"
           style={{ background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 12px 36px rgba(0,0,0,0.45)' }}>
           {showSearch && (
             <div className="p-1.5" style={{ borderBottom: '1px solid var(--rule)' }}>
@@ -86,7 +78,7 @@ export function FilterDropdown({ label, items, selected, onToggle, showSearch = 
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search..."
+                placeholder={t('tbSearchProducts')}
                 className="pl-mono w-full"
                 style={{ ...FIELD, padding: '5px 8px' }}
                 autoFocus
@@ -101,7 +93,7 @@ export function FilterDropdown({ label, items, selected, onToggle, showSearch = 
                 onChange={handleSelectAll}
                 style={{ accentColor: 'var(--accent)' }}
               />
-              <span className="font-medium">Select All{showSearch && search.trim() ? ' (visible)' : ''}</span>
+              <span className="font-medium">{t('tbSelectAll')}</span>
             </label>
           </div>
           <div className="max-h-48 overflow-y-auto px-1.5 pb-1.5">
@@ -129,7 +121,7 @@ export function FilterDropdown({ label, items, selected, onToggle, showSearch = 
               </label>
             ))}
             {visible.length === 0 && (
-              <p className="pl-mono py-2 text-center" style={{ fontSize: 10, color: 'var(--fg-4)' }}>No matches</p>
+              <p className="pl-mono py-2 text-center" style={{ fontSize: 10, color: 'var(--fg-4)' }}>{t('tbNoMatches')}</p>
             )}
           </div>
         </div>
