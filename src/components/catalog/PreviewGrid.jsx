@@ -449,7 +449,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                             data-role={ROLE.rule}
                             style={applyStyle({
                               height: ds.cardRuleThickness ?? 1,
-                              background: ds.cardRuleColor || ds.accentColor || 'currentColor',
+                              backgroundColor: ds.cardRuleColor || ds.accentColor || 'currentColor',
                               opacity: ds.cardRuleOpacity ?? 0.4,
                               width: ds.cardRuleLength ?? 32,
                               padding: '4px 0',

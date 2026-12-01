@@ -8,6 +8,7 @@ import { isCollectionRole, parseCollections } from '../../lib/collectionColumns'
 import { isCustomRole } from '../../lib/customColumn';
 import { categoryColumnsOf } from '../../lib/categoryColumns';
 import { TOOLBAR_CONTROL_H } from '../../lib/chromeMetrics';
+import { ToneSwitch } from './TemplateLookToggle';
 import { FUNNEL, trackActivation } from '../../lib/activation';
 import {
   hasActiveImageLibrary,
@@ -334,6 +335,7 @@ function DesignMenu() {
                 <span>{t(key)}</span><span style={{ color: 'var(--fg-3)' }}>›</span>
               </button>
             ))}
+            <ToneSwitch labelWidth={44} compact inMenu />
           </div>
         </div>
       )}

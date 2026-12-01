@@ -4,6 +4,7 @@
 
 import { imageColorFilter } from '../../lib/coverTreatments';
 import { vectorShadow } from '../../utils/vectorShadow';
+import { readableAccent } from '../../utils/contrast';
 
 // ── Kortets texter som EN grupp ────────────────────────────────────────────
 //
@@ -160,7 +161,10 @@ export function eyebrowStyle(ds) {
     fontFamily: ds.eyebrowFontFamily || ds.fontFamily,
     fontSize: cardTextSizePx(ds, ds.eyebrowFontSize || 8),
     fontWeight: ds.eyebrowFontWeight || '400',
-    color: ds.eyebrowColor || ds.accentColor || ds.headingColor,
+    // Överraden ("01 · PENDANTS") målas i accenten, som är en linjefärg och inte
+    // vaktas som text. Mätt 2026-12-01: goatlanes accent #33383c på Luxury Noir
+    // blev nästan osynlig. En färg hon satt själv (eyebrowColor) rörs inte.
+    color: ds.eyebrowColor || (ds.accentColor ? readableAccent(ds.accentColor, ds.catalogBgColor || '#ffffff') : ds.headingColor),
     letterSpacing: '0.22em',
     textTransform: 'uppercase',
   };

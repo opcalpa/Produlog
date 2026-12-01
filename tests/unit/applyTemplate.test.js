@@ -20,7 +20,7 @@ const BRAND = {
 describe('templateApplyPatch', () => {
   it('utan källbok appliceras mallen exakt som förut', () => {
     const { patch, decisions } = templateApplyPatch(nordic, {});
-    expect(patch).toEqual({ ...mapTemplateToDocumentStyles(nordic), brandColours: false, brandFonts: false });
+    expect(patch).toEqual({ ...mapTemplateToDocumentStyles(nordic), brandColours: false, brandFonts: false, tone: null });
     expect(decisions).toEqual([]);
   });
 

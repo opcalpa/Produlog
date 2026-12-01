@@ -18447,3 +18447,6 @@ created: 2026-12-01
 **Ritat 2026-12-01:** https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Ton-2026-12-01 (Nordbrenn på Luxury Noir, Ton i Design ▾ och i Template-blocket, fyra lägen med kontrast 5,5:1 eller mer). Väntar på Calles ja.
 
 **Nästa (före ritningen):** ritas på förslags-canvasen (arbetshäst): Nordbrenn mörk och ljus bredvid varandra, en ljus mall i mörkt, inspektorns tre rader och menyraden. Bygge på Calles ja.
+
+### Läge 2026-12-01 (Opus): byggt lokalt, väntar Calles prov
+Ton · Ljus | Mörk i Design ▾ (sista raden) och i Mall-blocket i inspektorn, samma kontroll (`ToneSwitch`/`setCatalogTone` i `TemplateLookToggle.jsx`). Motorn: `tonedStyles`/`nativeTone` i `applyTemplate.js`, `lookPatch` har axeln `tone`; ett mallbyte ger mallens egen ton. Överraden vaktas nu som text (`eyebrowStyle` → `readableAccent`), så goatlane-felet på Luxury Noir är rättat. Följdfix: kortets linje under namnet ritades som en 9 px klump (`background` slog ut `backgroundClip`), nu en hårlinje. Tester: `templateTone.test.js` (11 mallar × 2 toner × 4 paletter), e2e `template-tone.spec.js`. **Fynd, ej rättat:** fem ljusa mallar har i SIN EGEN ton grå beskrivning/pris under 4,5:1 (Warm Sand 3,9, Editorial 3,5, Nordic Minimal-priset 2,8, Aesop 4,45); mallarnas handarbete, eget beslut. Färgbrickor (fler paletter) byggs inte nu.

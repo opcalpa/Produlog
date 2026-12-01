@@ -22,6 +22,7 @@
 // på mallen" och "mallen tolkad i mina färger".
 import { mapTemplateToDocumentStyles } from '../data/catalogTemplates';
 import { mapPaletteToTemplate } from './paletteMapping';
+import { luminance, quietReadable, readableAccent } from '../utils/contrast';
 
 const COLOUR_FIELDS = ['paper', 'text', 'heading', 'accent'];
 
@@ -56,7 +57,61 @@ function swapFontFamilies(mapped, templateStyles, brandHeading, brandBody) {
  * @param current   katalogens nuvarande documentStyles (bär varumärkets typsnitt)
  * @returns { patch, decisions } — decisions är läsbara rader för kvittot
  */
-export function templateApplyPatch(template, { brand = {}, current = {}, useBrandColours, useBrandFonts } = {}) {
+// ── Ton: samma mall, ljus eller mörk (kort template-colour-mode-swap, dom 2026-12-01) ──
+// Motsatsen RÄKNAS FRAM ur mallen, den ritas inte för hand: duken byts, och varje
+// färg flyttas till den nya duken med samma styrka (kontrast) den hade på den
+// gamla, aldrig under 4,5:1 för text. Kulören behålls på accent och pris. En mall
+// får bära en handsatt duk för sin motsats i `altCanvas`.
+const TONE_CANVAS = { light: '#f6f3ee', dark: '#141414' };
+
+function contrastOf(a, b) {
+  const x = luminance(a), y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+function isHex(v) { return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v); }
+function hued(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  return max > 0 && (max - min) / max > 0.25;
+}
+
+/** Mallens egen ton, läst ur dess duk. */
+export function nativeTone(styles = {}) {
+  const bg = styles.catalogBgColor || styles.bgColor || '#ffffff';
+  return luminance(bg) < 0.35 ? 'dark' : 'light';
+}
+
+/** Mallens stilar i en annan ton. Samma ton som mallens egen → oförändrade. Ren. */
+export function tonedStyles(styles = {}, tone) {
+  if ((tone !== 'light' && tone !== 'dark') || tone === nativeTone(styles)) return styles;
+  const oldBg = styles.catalogBgColor || styles.bgColor || '#ffffff';
+  const bg = styles.altCanvas?.[tone] || TONE_CANVAS[tone];
+  const out = { ...styles, catalogBgColor: bg };
+  if (styles.bgColor) out.bgColor = bg;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  for (const [key, value] of Object.entries(styles)) {
+    if (!isHex(value) || key === 'catalogBgColor' || key === 'bgColor') continue;
+    if (value.toLowerCase() === oldBg.toLowerCase()) { out[key] = bg; continue; }
+    const strength = contrastOf(value, oldBg);
+    const surface = /Bg$|BgColor$|Border|border/.test(key);
+    if (surface) {
+      out[key] = quietReadable(bg, { target: clamp(strength, 1.08, 3) });
+    } else if (key === 'accentColor') {
+      out[key] = readableAccent(value, bg, 3);
+    } else if (hued(value)) {
+      out[key] = readableAccent(value, bg, 4.5);
+    } else {
+      out[key] = quietReadable(bg, { target: clamp(strength, 4.5, 15) });
+    }
+  }
+  return out;
+}
+
+export function templateApplyPatch(template, { brand = {}, current = {}, useBrandColours, useBrandFonts, tone } = {}) {
+  // Ett mallbyte utan uttryckligt val ger mallens egen ton; växlarna skickar katalogens.
+  const wantTone = tone === 'light' || tone === 'dark' ? tone : null;
+  if (wantTone) template = { ...template, styles: tonedStyles(template.styles, wantTone) };
   const mapped = mapTemplateToDocumentStyles(template);
   const fieldSources = brand.fieldSources || {};
   const colors = brand.colors || [];
@@ -71,7 +126,7 @@ export function templateApplyPatch(template, { brand = {}, current = {}, useBran
   const wantColours = useBrandColours ?? current.brandColours ?? ownsColour;
   const wantFonts = useBrandFonts ?? current.brandFonts ?? userFonts;
 
-  let patch = { ...mapped, brandColours: !!wantColours, brandFonts: !!wantFonts };
+  let patch = { ...mapped, brandColours: !!wantColours, brandFonts: !!wantFonts, tone: wantTone };
   const decisions = [];
 
   if (wantColours && colors.length) {
@@ -131,21 +186,22 @@ export function identityKeptSummary(decisions = []) {
   return 'colors';
 }
 
-/** The style keys one axis changes, and their values for `on`. Pure, so it is testable. */
+/**
+ * The style keys one axis changes, and their values for `on`. Pure, so it is testable.
+ * axis 'colours' | 'fonts' → on = true/false; axis 'tone' → on = 'light' | 'dark'.
+ * The other axes keep the catalog's current choice.
+ */
 export function lookPatch(template, { brand, current, axis, on }) {
-  const other = axis === 'colours'
-    ? { useBrandFonts: !!current.brandFonts }
-    : { useBrandColours: !!current.brandColours };
-  const opt = (v) => (axis === 'colours' ? { useBrandColours: v } : { useBrandFonts: v });
-  const pOn = templateApplyPatch(template, { brand, current, ...other, ...opt(true) }).patch;
-  const pOff = templateApplyPatch(template, { brand, current, ...other, ...opt(false) }).patch;
-  const pick = on ? pOn : pOff;
+  const base = { useBrandColours: !!current.brandColours, useBrandFonts: !!current.brandFonts, tone: current.tone || null };
+  const optKey = axis === 'colours' ? 'useBrandColours' : axis === 'fonts' ? 'useBrandFonts' : 'tone';
+  const flagKey = axis === 'colours' ? 'brandColours' : axis === 'fonts' ? 'brandFonts' : 'tone';
+  const from = templateApplyPatch(template, { brand, current, ...base }).patch;
+  const to = templateApplyPatch(template, { brand, current, ...base, [optKey]: on }).patch;
   const out = {};
-  for (const k of new Set([...Object.keys(pOn), ...Object.keys(pOff)])) {
-    if (k === 'brandColours' || k === 'brandFonts') continue;
-    if (JSON.stringify(pOn[k]) !== JSON.stringify(pOff[k])) out[k] = pick[k];
+  for (const k of new Set([...Object.keys(from), ...Object.keys(to)])) {
+    if (k === 'brandColours' || k === 'brandFonts' || k === 'tone') continue;
+    if (JSON.stringify(from[k]) !== JSON.stringify(to[k])) out[k] = to[k];
   }
-  out[axis === 'colours' ? 'brandColours' : 'brandFonts'] = on;
+  out[flagKey] = axis === 'tone' ? (on === nativeTone(template.styles) ? null : on) : on;
   return out;
 }
-
