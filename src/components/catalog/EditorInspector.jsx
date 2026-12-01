@@ -265,8 +265,8 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
                   <button type="button" data-crumb-current data-inside-toggle aria-expanded={open}
                     onClick={() => setCrumbMenu((m) => (m === primary.id ? null : primary.id))}
                     className="pl-mono"
-                    style={{ ...crumbBtnStyle, textDecoration: 'none', color: 'var(--fg-2)', flexShrink: 0 }}>
-                    {label}<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginLeft: 3, verticalAlign: 'middle', transform: open ? 'rotate(180deg)' : 'none' }}><polyline points="6 9 12 15 18 9" /></svg>
+                    style={{ ...crumbBtnStyle, textDecoration: 'none', color: 'var(--fg-2)', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+                    {label}<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none' }}><polyline points="6 9 12 15 18 9" /></svg>
                   </button>
                 );
               })()}
@@ -274,7 +274,9 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           )}
       </div>
       {/* Markeringens ton ligger HÄR, under rubrikraden — inte på den. */}
-      <div style={{ padding: '10px 16px 14px', borderBottom: '1px solid var(--rule)', background: single || multi ? 'var(--bg-3)' : 'transparent' }}>
+      {/* Står bara namnet här och det redan syns i smulorna, ritas ingen tom
+          grå rand (Calle 2026-12-01, Framsida). */}
+      <div style={{ display: single && !multi && !showScope && !crumbMenu && !dataModeAvailable ? 'none' : undefined, padding: '10px 16px 14px', borderBottom: '1px solid var(--rule)', background: single || multi ? 'var(--bg-3)' : 'transparent' }}>
         {crumbMenu && selected.length > 0 && (() => {
           // Menyn för ett led: ledet självt överst (= gå dit), dess delar under.
           const isCat = crumbMenu === 'catalog';
