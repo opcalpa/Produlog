@@ -613,16 +613,16 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // category source folders automatically — "Slides-easy, but smarter".
   // Respects an explicit user clear ([] = intentional, don't override);
   // null/undefined = never set → auto-detect.
-  const autoDetectRan = useRef(false);
+  // 🔑 INGEN ENGÅNGSSPÄRR (kort catalog-images-autodetect-latch, 2026-12-01).
+  // Förut kördes kopplingen en gång per besök: nollade sedan en import, en
+  // demo-seed eller guiden pekaren stod katalogen med bokstavsringar trots
+  // ett fullt bibliotek. Nu kopplas den om varje gång en pekare är tom.
+  // Effekten skriver bara när den hittar en mapp, så den kan inte loopa.
   useEffect(() => {
-    if (autoDetectRan.current) return;
     if (!imageFolders || imageFolders.length === 0) return;
-    const prefs = useUiPrefsStore.getState();
-    const rawP = prefs.catalogProductImageType;
-    const rawC = prefs.catalogCategoryImageType;
-    const needP = rawP === null || rawP === undefined;
-    const needC = rawC === null || rawC === undefined;
-    if (!needP && !needC) { autoDetectRan.current = true; return; }
+    const needP = productImageType === null || productImageType === undefined;
+    const needC = categoryImageType === null || categoryImageType === undefined;
+    if (!needP && !needC) return;
 
     const skuIdx = headers.findIndex((h) => h.type === 'sku' || /sku|art\.?nr|artikel/i.test(h.name));
     const skus = skuIdx >= 0 ? rows.map((r) => (r.cells[skuIdx] ?? '').trim()).filter(Boolean) : [];
@@ -631,9 +631,8 @@ export default function CatalogPage({ forceBare = false } = {}) {
     const { productFolderIds, categoryFolderIds } = autoPickImageFolders(imageFolders, skus, categories);
     if (needP && productFolderIds.length > 0) setProductImageType(productFolderIds);
     if (needC && categoryFolderIds.length > 0) setCategoryImageType(categoryFolderIds);
-    autoDetectRan.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setters are stable zustand actions, intentionally not in deps.
-  }, [imageFolders, headers, rows]);
+  }, [imageFolders, headers, rows, productImageType, categoryImageType]);
 
   // catalogImageRole = per-catalog "which role should the library prefer for each SKU".
   // Defaults to 'main' (legacy behaviour). Editable in Content tab → Columns → Images.
