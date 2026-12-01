@@ -54,9 +54,10 @@ test('Escape går ett steg ut: bild → kort → produktsidorna → hela katalog
 
   // Trappan visar bara sidorna (kort `insp-root-as-start`); barnen nås via Inuti.
   const ladder = page.locator('[data-ladder]');
-  await expect(ladder).toBeVisible();
-  // Trappan är en hopfälld rad sedan 2026-11-30 ("Välj en del av katalogen").
+  // Listan fälls ut från rubriken "Hela katalogen" (2026-12-01).
   await openLadder(page);
+  await expect(ladder).toBeVisible();
+  await expect(ladder.locator('[data-ladder-root]')).toHaveText(/(Whole catalog|Hela katalogen)/i);
   await expect(ladder.locator('[data-rung="productCard"]')).toHaveCount(0);
   await ladder.locator('[data-rung="page"]').click();
   await expect(title).toContainText(/(Product pages|Produktsidor)/i);

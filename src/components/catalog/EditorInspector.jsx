@@ -31,12 +31,13 @@ import { SelectedBody, DataModeBody, MultiBody } from './inspector/selectionBodi
 const PAGE_CHROME_ROLES = ['page', 'pageHeader', 'pageFooter', 'pageNumber'];
 
 // Friendly page name for a composed special page (keyed by its page id).
-const SPECIAL_PAGE_NAME = {
-  page_front: 'Front page',
-  page_back: 'Back page',
-  page_brand: 'Brand page',
-  page_season: 'Collection page',
-  page_toc: 'Contents',
+// Specialsidornas namn, på gränssnittets språk (stod hårdkodade på engelska).
+const SPECIAL_PAGE_KEY = {
+  page_front: 'pgFront',
+  page_back: 'pgBack',
+  page_brand: 'pgBrand',
+  page_season: 'pgSeason',
+  page_toc: 'pgToc',
 };
 
 // Universal, recurring object TYPES — the same Title / Eyebrow / Body / Divider
@@ -119,6 +120,9 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
   // ── Lagerstegen: härledd ur DOM:en vid varje markering. Kanvasen ritas om
   // efter selektionen, så läsningen görs efter en frame (tick) också.
   const [tick, setTick] = useState(0);
+  // Rubriken "Hela katalogen" fäller ut listan över katalogens delar (Calle
+  // 2026-12-01): förut låg den som en hopfälld rad längre ned, svår att hitta.
+  const [ladderOpen, setLadderOpen] = useState(false);
   useEffect(() => {
     const r = requestAnimationFrame(() => setTick((n) => n + 1));
     return () => cancelAnimationFrame(r);
@@ -150,10 +154,11 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
   const labelFor = (it) => {
     if (!it) return '';
     if (it.role === 'page') return t('hdrProductPages');
-    if (it.role === 'cover') return SPECIAL_PAGE_NAME[String(it.id).replace(/::cover$/, '')] || t('hdrPage');
+    if (it.role === 'cover') return (SPECIAL_PAGE_KEY[String(it.id).replace(/::cover$/, '')] ? t(SPECIAL_PAGE_KEY[String(it.id).replace(/::cover$/, '')]) : t('hdrPage'));
     if (it.role === 'sectionTitle') return /^cat-sub::/.test(it.id || '') ? t('hdrSubCategory') : t('hdrMainCategory');
     return roleLabel(t, it.role);
   };
+  const ROW = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', textAlign: 'left', background: 'transparent', border: 0, borderRadius: 6, cursor: 'pointer', padding: '7px 10px', fontSize: 12 };
   const crumbBtnStyle = { background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: 'var(--fg-3)', font: 'inherit', letterSpacing: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, textDecorationColor: 'var(--rule-2)' };
   const toRoot = () => {
     trackActivation('inspector_step', { from: primary?.role || null, to: 'catalog', via: 'crumb' });
@@ -164,6 +169,8 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
     useCatalogSelectionStore.getState().select(to.id, to.role);
     try { nodeOf(to.id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); } catch { /* ok */ }
   };
+
+  useEffect(() => { setLadderOpen(false); }, [selected.length]);
 
   const showScope = !!(primary && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && primary.role !== 'accessoryBlock' && primary.role !== 'colorVariants' && !FREE_ROLES.includes(primary.role) && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style');
 
@@ -198,7 +205,12 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
               roten själv. Förut stod "Markering ·" här, ett prefix som inte
               gick att klicka på och inte sa vart man kunde gå. */}
           {selected.length === 0 ? (
-            <span data-root-title>{t('hdrWholeCatalog')}</span>
+            <button type="button" data-root-title data-ladder-toggle aria-expanded={ladderOpen} title={t('inspPickPart')}
+              onClick={() => setLadderOpen((o) => !o)}
+              style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: ladderOpen ? 'var(--fg)' : 'inherit', font: 'inherit', letterSpacing: 'inherit', textTransform: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              {t('hdrWholeCatalog')}
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: ladderOpen ? 'rotate(180deg)' : 'none', transition: 'transform 120ms' }}><polyline points="6 9 12 15 18 9" /></svg>
+            </button>
           ) : (
             // Raden är 280 px och en rad hög (samma höjd som de andra
             // panelernas rubriker). Med tre led klipptes det VALDA bort i prod
@@ -274,7 +286,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
                 return t('hdrRoleAllPages', roleLabel(t, primary.role));
               }
               if (primary.role === 'cover') {
-                return SPECIAL_PAGE_NAME[primary.id.replace(/::cover$/, '')] || t('hdrPage');
+                return (SPECIAL_PAGE_KEY[primary.id.replace(/::cover$/, '')] ? t(SPECIAL_PAGE_KEY[primary.id.replace(/::cover$/, '')]) : t('hdrPage'));
               }
               if (FREE_ROLES.includes(primary.role)) return roleLabel(t, primary.role);
               // Recurring TYPE on a special page → "Title · Back page", framing
@@ -317,26 +329,28 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           // räckvidd på EN rad, hjälpen är ett ⓘ, och listan över det som går
           // att välja är EN hopfälld rad (ett klick i katalogen gör samma sak).
           <>
+            {ladder.length > 0 && (
+              <div data-ladder style={{ display: ladderOpen ? 'block' : 'none', margin: '0 0 12px', padding: 4, border: '1px solid var(--rule-2)', borderRadius: 8, background: 'var(--bg-2)', boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}>
+                <button type="button" data-ladder-root onClick={() => setLadderOpen(false)}
+                  style={{ ...ROW, background: 'var(--bg-3)', color: 'var(--fg)' }}>
+                  <span>{t('hdrWholeCatalog')}</span><span aria-hidden="true">✓</span>
+                </button>
+                {ladder.map((item) => (
+                  <button key={item.id} type="button" data-rung={item.role} onClick={() => { setLadderOpen(false); step(item, 'ladder'); }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                    style={{ ...ROW, color: 'var(--fg-2)' }}>
+                    <span>{labelFor(item)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <div data-root-scope style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 12, color: 'var(--fg-3)', margin: '2px 0 10px' }}>
               <span>{t('inspScopeWhole')}</span>
               <span className="pl-tt" data-tt={t('inspRootHelp')} aria-label={t('inspRootHelp')} role="img"
                 style={{ width: 18, height: 18, borderRadius: '50%', border: '1px solid var(--rule-2)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, cursor: 'help', flexShrink: 0 }}>i</span>
             </div>
             {root}
-            {ladder.length > 0 && (
-              <details data-ladder style={{ marginTop: root ? 12 : 2 }}>
-                <summary data-ladder-toggle style={{ cursor: 'pointer', fontSize: 12, color: 'var(--fg-2)', padding: '6px 0', listStyle: 'none', display: 'flex', justifyContent: 'space-between' }}>
-                  <span>{t('inspPickPart')}</span><span aria-hidden="true">›</span>
-                </summary>
-                {ladder.map((item) => (
-                  <button key={item.id} type="button" data-rung={item.role} onClick={() => step(item, 'ladder')}
-                    className="pl-mono"
-                    style={{ display: 'block', width: '100%', textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer', padding: '3px 0', fontSize: 11, color: 'var(--fg)' }}>
-                    {labelFor(item)}
-                  </button>
-                ))}
-              </details>
-            )}
           </>
         )}
 

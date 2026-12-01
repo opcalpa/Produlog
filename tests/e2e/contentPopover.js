@@ -24,9 +24,10 @@ export async function goToPlace(page, place) {
   await page.mouse.move(640, 500);
 }
 
-// "Välj en del av katalogen" är en hopfälld rad i inspektorns rot.
+// Katalogens delar fälls ut från rubriken "Hela katalogen" (Calle 2026-12-01).
 export async function openLadder(page) {
-  const ladder = page.locator('details[data-ladder]');
+  const ladder = page.locator('[data-ladder]');
   await ladder.waitFor({ state: 'attached', timeout: 15_000 });
-  if (!(await ladder.evaluate((d) => d.open))) await page.locator('[data-ladder-toggle]').click();
+  if (!(await ladder.isVisible())) await page.locator('[data-ladder-toggle]').click();
+  await ladder.waitFor({ state: 'visible', timeout: 5_000 });
 }
