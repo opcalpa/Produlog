@@ -32,6 +32,7 @@ export default function TransformFrame({ onResizeStart, onRotateStart, dirs, sho
           {/* Rotate handle — a knob on a short stalk above the object */}
           <div style={{ position: 'absolute', left: 'calc(50% - 0.5px)', top: -24, width: 1, height: 18, background: 'var(--accent, #6366f1)', zIndex: 3, pointerEvents: 'none' }} />
           <div
+            data-transform-handle="rotate"
             onPointerDown={onRotateStart}
             title={t('rotateHandleTitle')}
             style={{ position: 'absolute', left: 'calc(50% - 7px)', top: -38, width: 14, height: 14, borderRadius: '50%', background: '#fff', border: '1.5px solid var(--accent, #6366f1)', cursor: 'grab', zIndex: 4, pointerEvents: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
@@ -41,7 +42,7 @@ export default function TransformFrame({ onResizeStart, onRotateStart, dirs, sho
         </>
       )}
       {handles.map((h) => (
-        <div key={h.dir} onPointerDown={onResizeStart(h.dir)} style={{ ...HANDLE_BASE, ...h.pos, cursor: h.cursor }} />
+        <div key={h.dir} data-transform-handle={h.dir} onPointerDown={onResizeStart(h.dir)} style={{ ...HANDLE_BASE, ...h.pos, cursor: h.cursor }} />
       ))}
     </>
   );

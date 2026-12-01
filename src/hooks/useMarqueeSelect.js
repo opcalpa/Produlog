@@ -25,6 +25,12 @@ export default function useMarqueeSelect(containerRef, enabled = true) {
 
   const onPointerDown = useCallback((e) => {
     if (!enabled || e.button !== 0) return;
+    // 🔑 Ett handtag för storlek/vridning äger sin gest (Calle 2026-12-01:
+    // "jätte svårt att ändra size och vrida loggan"). Lyssnaren här är nativ
+    // och körs FÖRE handtagets React-handler, så stopPropagation där kom för
+    // sent: lassot startade, tömde markeringen efter 4 px och handtaget
+    // tappade sitt objekt mitt i dragningen.
+    if (e.target.closest('[data-transform-handle]')) return;
     // A free object is draggable — let useFreeElementDrag own it.
     if (e.target.closest('[data-elements-overlay] [data-element-id]')) return;
     // A real (non-background) object click should select that object, not lasso.

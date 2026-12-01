@@ -102,6 +102,12 @@ export default function useCoverTransform({ eid, role, mode = 'logo', node, fram
       op.current = null;
       if (!o || !o.moved) return;
       document.body.style.userSelect = '';
+      // Klicket som följer på en dragning får inte nå kanvasens klick, som
+      // annars avmarkerar objektet och tar bort handtagen (samma grepp som
+      // lassot i useMarqueeSelect).
+      const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); document.removeEventListener('click', swallow, true); };
+      document.addEventListener('click', swallow, true);
+      setTimeout(() => document.removeEventListener('click', swallow, true), 0);
       if (o.kind === 'resize') {
         const patch = {};
         if (o.fontSize != null) patch.fontSize = o.fontSize;
