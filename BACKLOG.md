@@ -3981,6 +3981,15 @@ Rör (troligen): TemplatePickerPanel, inspector/CatalogRoot.jsx, catalogTemplate
 
 **Ordning:** (a) rita på canvasen, (b) linsen i storen med test "inget sparas under hovring", (c) Min version, (d) dörrarnas start. Grindar: Handarbetsgrinden berörs inte (inga nya mallnycklar), WOW-grinden gäller (d), PLG: yta = biblioteket, gest = hovra, tillstånd = Min version-kortet, mätning = händelserna ovan.
 
+### Tillägg till domen 2026-12-01 (Calles följdfrågor, omdömesmodellen)
+
+**Calle:** ska hovring räcka, eller förhandsvisning på hela katalogen med bekräftelseklick? Ska egna ändringar följa med till nya mallen, eller en fråga "Keep manual changes / use template defaults"? Egna sparade versioner att gå tillbaka till (ett par gratis), utan fler sorters versioner än custom templates. Ska man se vilken mall man utgått från, så en liten ändring inte gör att mallen försvinner som val?
+
+1. **Tre steg, ersätter punkt 5 ovan ("klick väljer direkt" stryks):** hovra = snabb titt på hela katalogen · klick = PROVA (ligger kvar, inget sparas, hon kan bläddra bland sidorna) med raden "Du provar Nordic Minimal · Använd · Tillbaka" · "Använd" = bytet sker. Skälet: hovringen försvinner när musen lämnar biblioteket, så med bara hovring kan hon aldrig titta på sida 3.
+2. **Egna ändringar, två sorter.** INNEHÅLL följer alltid med utan fråga: texter, bilder, vilka produkter och fält, sidordning, egna sidor, ändringar på enskilda objekt. FORM-justeringar (textstorlek, antal per rad, avstånd) vinner mallen över, för det är formen mallen ÄR. Ingen frågeruta före bytet (hon kan inte svara innan hon sett). I stället en växel i prova-raden, bara när hon har formjusteringar: "Behåll mina 3 justeringar", som slår om katalogen direkt. Justeringarna = skillnaden mellan katalogens stil och den rena mallen (`templateId` finns, räknas fram). Hypotes: mät att skillnaden går att räkna rent trots resterna.
+3. **Inga nya sorters versioner.** "Min version" = en automatisk plats per katalog. Vill hon ha fler att gå tillbaka till = "Spara som mall", som redan finns (stil eller hel katalog). Ingen gräns finns i koden i dag och ingen byggs före läsdatumet 2026-12-27 (`specs/kommersiell-modell-2026-11-01.md`); "ett par gratis" noteras som kandidat där.
+4. **Mallen försvinner inte av en ändring.** Läst i koden: markeringen i biblioteket är `templateId`, som bara byts vid ett mallbyte. Saknas: att det SYNS. Aktiva kortet får "Warm Sand · ändrad" och handlingen "Tillbaka till mallens original". Sparade egna mallar tappar i dag ursprunget (`SaveAsTemplateModal.jsx:38` raderar `templateId`): spara det som `basedOn` och visa "bygger på Warm Sand".
+
 ## ▶ TOPPEN AV EDITORN: TVÅ RADER, FÖR MÅNGA KNAPPAR — Calles reflektion 2026-11-30, väntar omdömesmodellen
 
 ---
