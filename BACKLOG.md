@@ -18415,3 +18415,17 @@ created: 2026-11-30
 - **Evidence:** antagande; ingen sådan butik har ännu försökt i prod (läs `onboarding_step` store-import outcome=failed per värd innan bygget).
 - **Measure:** `npm run probe:floor` med en sådan butik i panelen.
 - **Plan B:** visar loggen att ingen sådan butik försöker: stäng kortet.
+---
+id: template-colour-mode-swap
+status: todo
+priority: P2
+tags: [template, design, colours, reflektion]
+created: 2026-12-01
+---
+## Ljust/mörkt på samma mall, och senare fler färgval, utan att byta mall
+
+**Calle 2026-12-01:** "ska man kunna först välja ett template, men ha som en Light Dark mode på själva innehållet? kanske senare också med fler färgalternativ? ibland känns det så överväldigande att byta tema, man tänker att allt ändras, man gillar vissa saker i ett tema men tycker det känns så mörkt, nordbrenn ex.. så typ en Color swapper som i första hand löser från Dark till Light och vice versa, men sådan funktion skulle väl lika gärna kunna swappa fler paletter, och att då fonter runt om i olika sektioner och funktioner också anpassar sig?"
+
+**Det som redan finns (mätt i koden, Opus):** mallens färger och typsnitt är redan två egna axlar på den mall man har: växeln Färger/Typsnitt "Mallens · Varumärkets" (`lookPatch`/`brandOf` i `applyTemplate.js`, kortet om `brandColours`/`brandFonts`). Paletten läggs på mallen genom `mapPaletteToTemplate`, och den har ett känt kontrastfel: överraden "01 · PENDANTS" blir nästan osynlig på Luxury Noir med goatlanes färger (kort `brand-fetch-look-vs-identity`, Läge 2026-12-01). Ett ljust/mörkt-val skulle gå samma väg och ärva samma fel, så kontrasten är troligen första steget.
+
+**Frågor för omdömesmodellen:** (1) blir Ljust/Mörkt ett tredje värde på Färger-axeln (Mallens · Mallens ljusa/mörka · Varumärkets) eller en egen växel? (2) hur får varje mall sin motsats: handritad variant per mall eller härledd ur mallens palett med kontrastgolv? (3) "fler paletter" = mallens egna systerpaletter, varumärkets, eller båda? (4) ska typsnitten följa med (Calles "fonter runt om anpassar sig") eller stå kvar, och hur hänger det ihop med mallresan (prova-läge, Min version) i `template-journey-preview-revert`? Ritas på förslags-canvasen före bygge.
