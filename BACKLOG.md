@@ -3992,6 +3992,18 @@ Rör (troligen): BrandKit.jsx, brandIngest.js (captureUrl), applyDesignSpec
 
 **Action:** byt namn och beskrivning på handlingen, klartext vid inloggningskrav, kontrollera Ångra. **Goal:** knappen lovar det den gör, och ingen väntar 10 s på ingenting. **Evidence:** mätningen ovan (1 av 3 sajter gav något, och det såg generiskt ut). **Measure:** andel hämtningar som ger en synlig ändring. **Plan B:** ger den sällan något synligt även inloggad: flytta den från första raden under Varumärke till en rad längre ned.
 
+### Tillägg 2026-12-01: en väg, inte två (omdömesmodellen, läst i koden)
+
+**Calle:** ska knappen vara i paritet med URL-importen på startsidan, eller skilja sig? Vill ha en källa till sanning.
+
+**Läst:** avläsningen är redan EN (`captureSiteDesign`). Det som skiljer är vad som görs med svaret:
+- **Importen** (`afterImport.adoptSiteIdentity`, rad ~684): `skipVlm: true` (kräver aldrig inloggning), skriver till VARUMÄRKET (logga, färger, typsnitt, omslagsbild, berättelse, kontakt, sajtens bilder), bara fält ingen satt. Katalogen får utseendet genom mallen + "Varumärkets färger".
+- **Knappen / Match the look** (`captureUrl`, brandIngest rad ~883): med VLM (därav `LOGIN_REQUIRED` för gäst på 2 av 3 sajter), skriver ~15 stilnycklar DIREKT i katalogen via `applyDesignSpec` + färger och logga. Tar inte berättelse, kontakt, omslagsbild eller sajtens bilder.
+
+**Dom:** importens väg är sanningen ("varumärket är minnet": sajt → varumärke → katalogen läser varumärket). Knappen under Varumärke och "Match the look" för en URL ska anropa SAMMA funktion som importens identitetshalva. Enda skillnaden är skrivregeln: importen fyller bara tomma fält; knappen är en uttrycklig begäran och får ersätta det en tidigare avläsning skrev, aldrig det hon själv ändrat (regeln `canWrite` finns). `applyDesignSpec` behålls bara för bild och PDF ("Match this look"), som inte har någon sajt att läsa identitet ur.
+
+**Vad vinner vem:** knappen får berättelse, kontakt, omslagsbild och sajtens bilder, slipper inloggningskravet och VLM-anropet. Importen vinner inget nytt men slipper en syskonväg som kan glida isär. Bort: URL-grenen i `captureUrl` som egen kodväg. **Mät före bygget:** att goatlane via importens väg ger minst samma färger/typsnitt som i dag, och hur lång tid den tar utan VLM.
+
 ## ▶ MALLRESAN: FÖRSTA KATALOGEN, PROVA MALLAR, ALDRIG TAPPA SITT EGET — Calles reflektion 2026-12-01, väntar omdömesmodellen
 
 ---
