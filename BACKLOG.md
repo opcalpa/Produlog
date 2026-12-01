@@ -3933,6 +3933,29 @@ created: 2026-11-06
 
 **End user:** Vanessa skickar en länk till sina återförsäljare och får tillbaka "vi vill ha 24 av den här" i stället för ett tomt "snyggt!". Återförsäljaren slipper leta upp artikelnumret och skriva ett mejl.
 
+## ▶ MALLRESAN: FÖRSTA KATALOGEN, PROVA MALLAR, ALDRIG TAPPA SITT EGET — Calles reflektion 2026-12-01, väntar omdömesmodellen
+
+---
+id: template-journey-preview-revert
+status: todo
+priority: P2
+tags: [ux, editor, template, onboarding, reflektion, fable]
+created: 2026-12-01
+---
+## Mallresan: hovra på en mall och se sin egen katalog ändras, och kom alltid tillbaka till "Min version"
+Rör (troligen): TemplatePickerPanel, inspector/CatalogRoot.jsx, catalogTemplates.js, CatalogPage.jsx, ångra-stacken
+
+**Calle 2026-12-01 (tänker högt, ska dömas och ritas före bygge):**
+> jag vill att det typ ska vara enklare att previewa sin katalog enligt dom olika template mallarna, kanske en snabb Preview knapp direkt på varje mall i mall biblioteket? med att man kan revert back eller liknande, försöker med detta förstå hur nya användare faktiskt ser sin första katalog, ifall det körs en preset default första mall? när och kan det bli en custom made från scratch?! … bra om det inleds för nya användare med så snygg och avskalad template som möjligt, men att så fort det görs egna ändringar så måste det automatiskt skapas en Custom default variant som det sparas till löpande? som är enkel att gå tillbaka till ifall användare "råkar" klicka på annat template för att testa biblioteket!? hela denna resa behövs tänkas igenom, fall backs, first clean states osv? men oavsett så vill jag att man nästan ska kunna hovra med musen på template bibliotek för att se sin katalog förändras i realtid, responsivt och utan hack
+
+**Frågor för omdömesmodellen (mät först, döm sedan, rita på canvasen):**
+1. Vilken mall får en ny användare i dag, i varje dörr (butiksadress, CSV, demo, tom)? Mät, gissa inte.
+2. Finns "från scratch" alls, eller är allt en mall plus ändringar? Vad är katalogens egen version kallad i UI:t?
+3. "Min version": skapas den automatiskt vid första egna ändringen, och sparas den löpande? Hur ser den ut i biblioteket (först, märkt)?
+4. Hover = live förhandsvisning på den riktiga katalogen, utan att skriva något; klick = välj; Esc/flytta bort = tillbaka. Går det utan hack (temporär stil-lins över documentStyles i stället för att skriva storen)? Prestanda vid hover över många mallar.
+5. Fallbacks: vad händer med egna ändringar vid mallbyte (skrivs över, slås ihop, ångra)? Handarbetsgrinden och skyddsräcke 1 gäller.
+6. WOW-grinden: första katalogen så avskalad och snygg som möjligt; vilken mall är det?
+
 ## ▶ TOPPEN AV EDITORN: TVÅ RADER, FÖR MÅNGA KNAPPAR — Calles reflektion 2026-11-30, väntar omdömesmodellen
 
 ---
