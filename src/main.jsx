@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom';
 import App from './App';
+import { installTooltipEdge } from './lib/tooltipEdge';
 import AuthGuard from './components/auth/AuthGuard';
 import OnboardingWizard from './components/onboarding/OnboardingWizard';
 import DemoPage from './components/demo/DemoPage';
@@ -37,6 +38,8 @@ const DevCatalogPreview = lazy(() => import('./dev/DevCatalogFixture'));
 import './styles/produlog-system.css';
 
 installGlobalErrorReporting();
+
+installTooltipEdge();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

@@ -268,12 +268,19 @@
   position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%);
   background: var(--bg-4); color: var(--fg);
   font-family: var(--mono); font-size: 10px;
-  padding: 4px 8px; white-space: nowrap; pointer-events: none; z-index: 100;
+  padding: 4px 8px; pointer-events: none; z-index: 100;
   border: 1px solid var(--rule-2);
+  /* Korta etiketter på en rad, långa hjälptexter bryts (Calle 2026-12-01:
+     "hjälptextrutor som inte får plats"). */
+  width: max-content; max-width: 240px; white-space: normal; line-height: 1.45; text-align: left;
 }
 .pl-tt.pl-tt-up:hover::after {
   top: auto; bottom: calc(100% + 6px);
 }
+/* Nära en skärmkant fästs rutan mot kanten i stället för att centreras.
+   data-tt-edge sätts av src/lib/tooltipEdge.js vid hovring. */
+.pl-tt[data-tt-edge="end"]:hover::after { left: auto; right: 0; transform: none; }
+.pl-tt[data-tt-edge="start"]:hover::after { left: 0; transform: none; }
 
 /* -------- BADGE / CHIP -------------------------------------------------- */
 .pl-chip {
