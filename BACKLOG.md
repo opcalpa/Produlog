@@ -3973,6 +3973,25 @@ Rör (troligen): BrandKit.jsx, brandIngest.js (captureUrl), applyDesignSpec
 3. Mätt i Calles skärmbild: efter hämtningen blev titeln vit på lila papper (oläslig). Kontrollera kontrasten i applyDesignSpec.
 4. Funktionen har inte setts över på länge (Calle): gå igenom hela Varumärke-sektionen (engelska texter, APPLY BRAND COLORS, STYLE PRESETS, PALETTE LIBRARY) mot ui-proffs.
 
+### Dom 2026-12-01 (omdömesmodellen), mätt i debug-Chrome på Majas demo
+
+**Mätt:** tre sajter via samma väg som knappen (`captureSiteDesign` → `applyDesignSpec`), som gäst.
+- goatlane.com: 14 s. Avläst: vitt papper, text #1f1f1f, accent #33383c, DM Sans/DM Sans (sajtens egen antikva går inte att ladda och föll till DM Sans). Resultat på Majas katalog: vitt papper, svart text, grotesk. Det ser ut som en standardmall, inte som Goatlane. Loggan byttes inte (demots logga är skyddad).
+- teklafabrics.com och stikkan.com: `LOGIN_REQUIRED` efter 7–10 s. Två av tre sajter ger alltså en gäst ingenting.
+- Den skriver färger (papper, text, rubrik, accent, ramton), två typsnitt, sidmarginal, ev. logga. Aldrig layout, bildform, täthet eller omslag.
+- Ångra: `applied.undo` är ingen funktion på den här vägen (TypeError när den anropas direkt); kontrollera att kvittots Ångra fungerar.
+
+**Domen:**
+1. **"Match the look" låter bättre än den är.** En look är mest form, och formen rör den inte. Det den faktiskt gör är att hämta varumärkets identitet. Byt löftet till det den håller: "Hämta mina färger, typsnitt och logga". Wow-känslan finns i butiksimporten (produkter + bilder) och i mallarna, inte här.
+2. **Bygg inte en smartare look-matchning nu.** Att läsa layout ur en sajt är stort och osäkert, och lägesanalysen säger traction före bygge. Mallresan (hovra/prova) ger mer wow för mindre.
+3. **Loggan är identitet, inte utseende.** I ett demo står demots logga kvar (så är det redan, mätt). I eget varumärke följer den med, som i dag.
+4. **Att inspireras av NÅGON ANNANS sajt är en annan handling** än "min webbplats". "Skapa från inspiration" under Mall är inte mätt; mät den innan något döms om den.
+5. **En gäst som får `LOGIN_REQUIRED` efter 10 s måste få veta det i klartext** ("Den här sajten kräver ett konto för att läsas, gratis"), inte ett tyst misslyckande. Kontrollera vad rutan säger i dag.
+6. **Den vita titeln på lila papper** kom från det nya varumärkets platshållarpalett (känd sedan 12 nov), inte från avläsningen. Vägen dit från Varumärke är stängd i dag, men butiksimportens nya varumärke startar på samma palett: eget kort om den syns där.
+7. Genomgången av hela Varumärke-sektionen (engelska texter, fyra sätt att byta färg) görs som en ux-rond, inte här.
+
+**Action:** byt namn och beskrivning på handlingen, klartext vid inloggningskrav, kontrollera Ångra. **Goal:** knappen lovar det den gör, och ingen väntar 10 s på ingenting. **Evidence:** mätningen ovan (1 av 3 sajter gav något, och det såg generiskt ut). **Measure:** andel hämtningar som ger en synlig ändring. **Plan B:** ger den sällan något synligt även inloggad: flytta den från första raden under Varumärke till en rad längre ned.
+
 ## ▶ MALLRESAN: FÖRSTA KATALOGEN, PROVA MALLAR, ALDRIG TAPPA SITT EGET — Calles reflektion 2026-12-01, väntar omdömesmodellen
 
 ---
@@ -4029,6 +4048,14 @@ Rör (troligen): TemplatePickerPanel, inspector/CatalogRoot.jsx, catalogTemplate
 2. **Egna ändringar, två sorter.** INNEHÅLL följer alltid med utan fråga: texter, bilder, vilka produkter och fält, sidordning, egna sidor, ändringar på enskilda objekt. FORM-justeringar (textstorlek, antal per rad, avstånd) vinner mallen över, för det är formen mallen ÄR. Ingen frågeruta före bytet (hon kan inte svara innan hon sett). I stället en växel i prova-raden, bara när hon har formjusteringar: "Behåll mina 3 justeringar", som slår om katalogen direkt. Justeringarna = skillnaden mellan katalogens stil och den rena mallen (`templateId` finns, räknas fram). Hypotes: mät att skillnaden går att räkna rent trots resterna.
 3. **Inga nya sorters versioner.** "Min version" = en automatisk plats per katalog. Vill hon ha fler att gå tillbaka till = "Spara som mall", som redan finns (stil eller hel katalog). Ingen gräns finns i koden i dag och ingen byggs före läsdatumet 2026-12-27 (`specs/kommersiell-modell-2026-11-01.md`); "ett par gratis" noteras som kandidat där.
 4. **Mallen försvinner inte av en ändring.** Läst i koden: markeringen i biblioteket är `templateId`, som bara byts vid ett mallbyte. Saknas: att det SYNS. Aktiva kortet får "Warm Sand · ändrad" och handlingen "Tillbaka till mallens original". Sparade egna mallar tappar i dag ursprunget (`SaveAsTemplateModal.jsx:38` raderar `templateId`): spara det som `basedOn` och visa "bygger på Warm Sand".
+
+### Tillägg 2 till domen 2026-12-01: förhandsvisningsrutan (omdömesmodellen)
+
+**Calle:** kan rutan för en mall visa de fem första sidorna av den faktiska katalogen som miniatyrer, med rätt layout, produktbilder och kollektion?
+
+1. **Nej till miniatyrer i rutan, ja till önskan bakom.** Prova-läget (punkt 1 i förra tillägget) visar mallen på hela den riktiga katalogen. En minikatalog i rutan vore en andra renderare för samma svar, och rutan visar redan fel i dag: grå rutor i stället för bilder, och i Calles skärmbild Nordbrenns produktnamn (kontrollera vilket varumärke han stod i).
+2. **Rutan blir ett faktablad bakom ⓘ:** typsnitt, färger, inställningar. Förhandsvisningen i den tas bort när prova-läget finns.
+3. **Kärnan i önskan är överblicken: omslag, kollektion och produktsidor på en gång.** Den platsen finns redan, sidremsan till vänster, men den visar en rutnätsikon för datasidorna i stället för riktiga miniatyrer. Riktiga miniatyrer i sidremsan ger "de fem första sidorna" både i vanligt läge och i prova-läge. Eget kort, efter mallresan; mät kostnaden (omritning per mallbyte) först.
 
 ## ▶ TOPPEN AV EDITORN: TVÅ RADER, FÖR MÅNGA KNAPPAR — Calles reflektion 2026-11-30, väntar omdömesmodellen
 
