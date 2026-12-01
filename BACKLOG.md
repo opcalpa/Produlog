@@ -18444,4 +18444,6 @@ created: 2026-12-01
 
 **Action:** växeln Ton på den mall man har. **Goal:** en användare som tycker katalogen är för mörk eller för ljus rättar det med ett klick och behåller upplägg, typsnitt och bilder. **Evidence:** Calles egen upplevelse på Nordbrenn (upplevd); 8–9 nycklar per mall (mätt). **Measure:** klick på Ton jämfört med mallbyten per session i PostHog första veckan. **Plan B:** används den inte, tas menyraden bort och växeln står bara kvar i inspektorn.
 
-**Nästa:** ritas på förslags-canvasen (arbetshäst): Nordbrenn mörk och ljus bredvid varandra, en ljus mall i mörkt, inspektorns tre rader och menyraden. Bygge på Calles ja.
+**Ritat 2026-12-01:** https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Ton-2026-12-01 (Nordbrenn på Luxury Noir, Ton i Design ▾ och i Template-blocket, fyra lägen med kontrast 5,5:1 eller mer). Väntar på Calles ja.
+
+**Nästa (före ritningen):** ritas på förslags-canvasen (arbetshäst): Nordbrenn mörk och ljus bredvid varandra, en ljus mall i mörkt, inspektorns tre rader och menyraden. Bygge på Calles ja.
