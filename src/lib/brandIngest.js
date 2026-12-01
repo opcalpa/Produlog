@@ -715,7 +715,6 @@ export async function beginStoreIngest({ kind, url } = {}) {
   // (loggan, sidhuvudet, grupperingen). Utan nollställningen fick Galo
   // Goatlanes logga och "goatlane.com" i sidhuvudet. Samma nollställning som
   // demo-onboardingen gör; förra butiken ligger orörd under sitt eget prefix.
-  // Demo → första egna butik (ingen previousId) beter sig som förut.
   // Ett nytt varumärke får ett EGET bildbibliotek. Det sparas numera (kort
   // `lib-store-images-survive-reload`), så det som ligger i minnet, demots
   // seed eller förra butikens bilder, hade annars följt med in. Pekarna mot
@@ -727,7 +726,12 @@ export async function beginStoreIngest({ kind, url } = {}) {
       useUiPrefsStore.setState({ catalogProductImageType: null, catalogCategoryImageType: null, catalogSelectedColumns: null });
     } catch { /* ett ofullständigt byte får aldrig stoppa inläsningen */ }
   }
-  if (createdBrand?.previousId) {
+  // 🔑 OCKSÅ FRÅN DEMOT (Calle 2026-12-01). Villkoret var `previousId`, så
+  // demo → första egna butik behöll demots sidor och profil: stikkan.com fick
+  // Nordbrenns "AFTER DARK. Eight fixtures built…" och dess omslagsbild, och
+  // Care of Carl stod ovanpå Majas produkter. Ett nytt varumärke börjar rent,
+  // varifrån hon än kom; demot ligger kvar orört i sitt eget utrymme.
+  if (createdBrand) {
     try {
       useProfileStore.getState().resetForGuest?.();
       useCatalogPageStore.getState().resetPagesForGuest?.();
