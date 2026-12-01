@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { openLadder } from './contentPopover';
 
 // Kort catalog-text-size-global (Calle 2026-11-13): one Textstorlek for the whole catalog,
 // reachable from Format and from Produktsidor · alla, also in the table layout.
@@ -15,7 +16,7 @@ test('Textstorlek i Format gör all text större lika mycket, och Återställ ta
   await openMaja(page);
   const name0 = await sizeOf(page, 'productName');
   const title0 = await sizeOf(page, 'pageTitle');
-  await page.locator('[data-catalog-root]').getByRole('button', { name: /^Format$/ }).click();
+  await page.locator('[data-catalog-root]').getByRole('button', { name: /^Layout$/ }).click();
   const row = page.locator('[data-text-scale-row]');
   await row.locator('[data-text-scale="larger"]').click();
   await row.locator('[data-text-scale="larger"]').click();
@@ -31,7 +32,9 @@ test('i tabelläget finns Produkttexter på Produktsidor · alla, och den ändra
   await page.evaluate(async () => { const m = await import('/src/store/useCatalogPageStore.js'); m.default.getState().setDocumentStyle({ layout: 'table' }); });
   await expect(page.locator('.pl-design-canvas table').first()).toBeVisible();
   const cell0 = await sizeOf(page, 'productName');
-  await page.getByText(/^(Produktsidor|Product pages)$/).first().click();
+  // Produktsidor nås via listan under rubriken Hela katalogen (2026-12-01).
+  await openLadder(page);
+  await page.locator('[data-ladder] [data-rung="page"]').click();
   const group = page.locator('[data-insp-card-text]');
   await expect(group).toBeVisible();
   if (!(await group.evaluate((d) => d.open))) await group.locator('summary').click();
