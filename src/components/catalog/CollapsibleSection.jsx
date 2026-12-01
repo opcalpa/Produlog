@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 
 // accent: den ENDA promotade raden i en yta (WOW-grinden) — titel och ikon i
 // accentfärg, allt annat oförändrat.
-export default function CollapsibleSection({ id, title, icon, defaultOpen = false, tour, openNonce = 0, accent = false, children }) {
+export default function CollapsibleSection({ id, title, icon, defaultOpen = false, tour, openNonce = 0, closeNonce = 0, onOpen, accent = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
 
   // 🔑 ÖPPNAR, STÄNGER ALDRIG. En markering i katalogen ska kunna visa VAR
@@ -13,13 +13,17 @@ export default function CollapsibleSection({ id, title, icon, defaultOpen = fals
   useEffect(() => {
     if (openNonce) setOpen(true);
   }, [openNonce]);
+  // Dragspel (Calle 2026-12-01): när en syskonsektion öppnas fälls den här ihop.
+  useEffect(() => {
+    if (closeNonce) setOpen(false);
+  }, [closeNonce]);
   const [hover, setHover] = useState(false);
 
   return (
     <div id={id} data-tour={tour} data-collapsible={open ? 'open' : 'closed'}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen((v) => { if (!v) onOpen?.(); return !v; })}
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => setHover(false)}
         className="flex items-center gap-2 w-full py-2 px-3 -mx-3 rounded-lg transition-colors"

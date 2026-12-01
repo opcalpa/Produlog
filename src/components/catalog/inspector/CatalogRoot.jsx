@@ -35,11 +35,20 @@ export default function CatalogRoot({
   // `produlog:inspector-root` med detail 'template' | 'brand' | 'layout'.
   // CatalogPage avmarkerar och fäller ut panelen; här fälls sektionen upp.
   const [nonce, setNonce] = useState({ template: 0, brand: 0, layout: 0 });
+  // Calle 2026-12-01: öppnas Varumärke (från Design ▾ eller här) fälls Mall ihop,
+  // och tvärtom. De tre raderna är ett dragspel: en öppen i taget.
+  const [closed, setClosed] = useState({ template: 0, brand: 0, layout: 0 });
+  const closeOthers = (id) => setClosed((c) => {
+    const next = { ...c };
+    for (const k of Object.keys(next)) if (k !== id) next[k] += 1;
+    return next;
+  });
   useEffect(() => {
     function onRoot(e) {
       const id = e?.detail;
       if (!['template', 'brand', 'layout'].includes(id)) return;
       setNonce((n) => ({ ...n, [id]: n[id] + 1 }));
+      closeOthers(id);
       requestAnimationFrame(() => {
         const sel = { template: 'section-template', brand: 'section-brand', layout: 'section-format' }[id];
         // 🔑 Inte scrollIntoView: den rullar ALLA förfäder, även editorns
@@ -59,7 +68,7 @@ export default function CatalogRoot({
   }, []);
   return (
     <div data-catalog-root className="flex flex-col gap-1" style={{ padding: '0 4px' }}>
-      <CollapsibleSection accent openNonce={nonce.template} tour="section-template" title={t('designSecTemplate')} icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
+      <CollapsibleSection accent openNonce={nonce.template} closeNonce={closed.template} onOpen={() => closeOthers('template')} tour="section-template" title={t('designSecTemplate')} icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
         <TemplatePickerPanel
           documentStyles={documentStyles}
           onApply={onApplyTemplate || onDocumentStyleChange}
@@ -89,7 +98,7 @@ export default function CatalogRoot({
           place; fonts moved here from Format because typeface is brand,
           not document setup. Apply/presets (BrandKit) sit at the bottom
           as consumers of the identity above. */}
-      <CollapsibleSection openNonce={nonce.brand} tour="section-brand" title={t('designSecBrand')} icon="M7 21a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a4 4 0 0 1-4 4zM5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM21 12.5L17.5 9 14 12.5l3.5 3.5L21 12.5zM17 16l-1.5-1.5">
+      <CollapsibleSection openNonce={nonce.brand} closeNonce={closed.brand} onOpen={() => closeOthers('brand')} tour="section-brand" title={t('designSecBrand')} icon="M7 21a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a4 4 0 0 1-4 4zM5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM21 12.5L17.5 9 14 12.5l3.5 3.5L21 12.5zM17 16l-1.5-1.5">
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('brandLogo')}</div>
         <BrandLogoPanel />
         <div className="mt-3 pt-3 border-t border-gray-100">
@@ -125,7 +134,7 @@ export default function CatalogRoot({
           · Varumärke (identiteten) · Layout (formen). Fästet section-format
           och id:t collapsible-typography lever kvar för rundturen och canvasens
           sidhuvud-piller. */}
-      <CollapsibleSection id="collapsible-typography" openNonce={nonce.layout} tour="section-format" title={t('designSecLayout')} icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z">
+      <CollapsibleSection id="collapsible-typography" openNonce={nonce.layout} closeNonce={closed.layout} onOpen={() => closeOthers('layout')} tour="section-format" title={t('designSecLayout')} icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z">
         <LayoutModeToggle
           documentStyles={documentStyles}
           onDocumentStyleChange={onDocumentStyleChange}
