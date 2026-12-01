@@ -25,6 +25,7 @@ import ColorVariantsPanel from './ColorVariantsPanel';
 import { roleLabel, pageLocator, FREE_ROLES, ancestryOf, childrenOf, ladderOf, nodeOf, canvasRoot } from './inspector/helpers';
 import { ScopeToggle, ScopeResetRow, ProductFormatControl } from './inspector/controls';
 import { SelectedBody, DataModeBody, MultiBody } from './inspector/selectionBodies';
+import { productPageParts, showAndSelect } from '../../lib/pageParts';
 
 // Page-chrome roles are document-wide: they have no per-element override scope
 // and no Style/Data flip. One source of truth keeps the header gating in sync.
@@ -302,6 +303,17 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
                   </button>
                 );
               })}
+              {/* Avslagna delar på produktsidorna står kvar här med Visa: vägen
+                  tillbaka (kort find-the-setting-anywhere, samma register). */}
+              {self?.role === 'page' && productPageParts(documentStyles || {}).filter((p) => !p.isOn(documentStyles || {})).map((p) => (
+                <button key={`off-${p.id}`} type="button" data-crumb-off-part={p.id}
+                  onClick={() => { setCrumbMenu(null); showAndSelect(p.id); }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                  style={{ ...ROW, paddingLeft: 20, color: 'var(--fg-4)' }}>
+                  <span>{t(p.label)}</span><span style={{ color: 'var(--accent)', fontSize: 11 }}>{t('ppShow')}</span>
+                </button>
+              ))}
             </div>
           );
         })()}

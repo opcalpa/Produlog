@@ -5,10 +5,12 @@ import { NOTICE_EVENT } from '../../lib/notice';
 // when it is up (same placement as the table's flash row).
 export default function NoticeHost() {
   const [text, setText] = useState('');
+  const [action, setAction] = useState(null);
   const timer = useRef(null);
   useEffect(() => {
     const onNotice = (e) => {
       setText(e.detail?.text || '');
+      setAction(e.detail?.action || null);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setText(''), 6000);
     };
@@ -29,6 +31,13 @@ export default function NoticeHost() {
       }}
     >
       {text}
+      {action && (
+        <button type="button" data-notice-action
+          onClick={(e) => { e.stopPropagation(); action.run?.(); setText(''); }}
+          style={{ marginLeft: 14, background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: 'var(--accent)', font: 'inherit', fontWeight: 600 }}>
+          {action.label}
+        </button>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import { ChromeToggle, ChromeSlider } from './panelControls';
+import { ChromeSlider } from './panelControls';
+import PagePartsList from './inspector/PagePartsList';
 import { useT } from '../../i18n/useI18n';
 
 /* Page-chrome on/off toggles only. The DETAIL styling (position, format,
@@ -12,12 +13,9 @@ export default function MasterElementsPanel({ documentStyles, onDocumentStyleCha
 
   return (
     <div>
-      <ChromeToggle label="Page numbers" on={!!ds.showPageNumbers}
-        onChange={(v) => onDocumentStyleChange({ showPageNumbers: v })} />
-      <ChromeToggle label="Page header" on={!!ds.showHeader}
-        onChange={(v) => onDocumentStyleChange({ showHeader: v })} />
-      <ChromeToggle label="Page footer" on={!!ds.showFooter}
-        onChange={(v) => onDocumentStyleChange({ showFooter: v })} />
+      {/* Samma rader som Delar på sidan under Produktsidor: ett register
+          (kort find-the-setting-anywhere). Namnet markerar delen. */}
+      <PagePartsList scope="catalog" title={false} />
 
       {anyOn && (
         <ChromeSlider label={t('chromeTextSize')} value={ds.pageElementFontSize ?? 9} min={6} max={16}
@@ -25,7 +23,7 @@ export default function MasterElementsPanel({ documentStyles, onDocumentStyleCha
       )}
 
       <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 8, lineHeight: 1.5 }}>
-        Select the header, footer or page number on the page to style it.
+        {t('ppLayoutHint')}
       </div>
     </div>
   );

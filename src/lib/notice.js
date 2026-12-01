@@ -4,7 +4,9 @@
 // grey system box never interrupts her mid-task.
 export const NOTICE_EVENT = 'produlog:notice';
 
-export function notice(text) {
+// `action` = { label, run }: one button in the line ("Visa igen"), e.g. the
+// receipt after a part of the page is hidden (kort find-the-setting-anywhere).
+export function notice(text, action = null) {
   if (!text) return;
-  window.dispatchEvent(new CustomEvent(NOTICE_EVENT, { detail: { text: String(text) } }));
+  window.dispatchEvent(new CustomEvent(NOTICE_EVENT, { detail: { text: String(text), action } }));
 }

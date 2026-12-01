@@ -13,6 +13,8 @@ import {
 } from '../panelControls';
 import { headerRuleInk } from '../CategoryHeader';
 import { CardTextGroup } from './elementBodies';
+import PagePartsList from './PagePartsList';
+import { setPart } from '../../../lib/pageParts';
 
 // "Page" object — clicking empty page area. One home for every page-wide
 // spacing field: edge margin + the gaps between products + category spacing.
@@ -24,6 +26,9 @@ export function PageBody({ onSnapshot, layoutProps }) {
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
+        {/* Delar på sidan först: det man letar efter när något försvunnit
+            (kort find-the-setting-anywhere). */}
+        <PagePartsList scope="product" />
         {/* Kort catalog-text-size-global: all product texts larger or smaller at once, the
             same group (and keys) as a product text's "Alla", reachable without first
             selecting a card. Works in cards AND table. */}
@@ -79,7 +84,7 @@ export function PageHeaderBody({ onSnapshot }) {
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
-        <ChromeToggle label={t('s3Show')} on={!!ds.showHeader} onChange={(v) => set({ showHeader: v })} />
+        <ChromeToggle label={t('s3Show')} on={!!ds.showHeader} onChange={(v) => setPart('header', v, { t })} />
         <ChromeToggle label={t('s3Logo')} on={!!ds.headerLogoEnabled} onChange={(v) => set({ headerLogoEnabled: v })} />
         <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Content')}</div>
         <ChromeText label={t('s3Text')} value={ds.headerContent} placeholder={t('pgHeaderText')}
@@ -125,7 +130,7 @@ export function PageFooterBody({ onSnapshot }) {
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
-        <ChromeToggle label={t('s3Show')} on={!!ds.showFooter} onChange={(v) => set({ showFooter: v })} />
+        <ChromeToggle label={t('s3Show')} on={!!ds.showFooter} onChange={(v) => setPart('footer', v, { t })} />
         <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Content')}</div>
         <ChromeText label={t('s3Text')} value={ds.footerContent} placeholder={t('pgFooterText')}
           onChange={(v) => set({ footerContent: v })} />
@@ -157,7 +162,7 @@ export function PageNumberBody({ onSnapshot }) {
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
-        <ChromeToggle label={t('s3Show')} on={!!ds.showPageNumbers} onChange={(v) => set({ showPageNumbers: v })} />
+        <ChromeToggle label={t('s3Show')} on={!!ds.showPageNumbers} onChange={(v) => setPart('pageNumber', v, { t })} />
         <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Placement')}</div>
         <ChromeSeg label={t('s3Position')} value={ds.pageNumberPosition || 'bottom-center'}
           options={[
