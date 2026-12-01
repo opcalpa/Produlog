@@ -3956,6 +3956,31 @@ Rör (troligen): TemplatePickerPanel, inspector/CatalogRoot.jsx, catalogTemplate
 5. Fallbacks: vad händer med egna ändringar vid mallbyte (skrivs över, slås ihop, ångra)? Handarbetsgrinden och skyddsräcke 1 gäller.
 6. WOW-grinden: första katalogen så avskalad och snygg som möjligt; vilken mall är det?
 
+### Dom 2026-12-01 (omdömesmodellen) — mätt först
+
+**Mätt i debug-Chrome (demot Maja Linen, 8 produkter) och läst i koden:**
+- Ett mallbyte ritas om på 58–205 ms (sex mallar i rad, `setDocumentStyle`). Hovra-live bär alltså på en liten katalog. Inte mätt på 78 rader (Goatlane-storlek): mät före bygget.
+- **Mallar lämnar rester.** Warm Sand → fem andra → Warm Sand igen gav INTE samma katalog: `coverFrame`, `productImageBg`, `cardEyebrow`, `cardRule`, `coverScrim` skilde. "Tillbaka" kan alltså aldrig vara "applicera förra mallen igen", det måste vara en sparad ögonblicksbild.
+- I dag: klick på en mall öppnar en detaljruta, där väljer man; bytet går att ångra i 6 s via en toast (och ⌘Z). Ingen förhandsvisning på den egna katalogen, bara miniatyren.
+- Starten per dörr (läst i koden, inte provat dörr för dörr): startsidans butiksadress går via dirigenten = `nordic-minimal` om viben inte säger annat (`vibeRules.js:71`). Butiksimport och CSV INNE i verktyget får `defaultDocumentStyles` (Arial, Lookbook 4/rad) utan `templateId`, alltså ingen mall markerad i biblioteket. Demot får seedens mall. Guiden väljer en av sex stilar.
+- 47 ställen läser `documentStyles` direkt ur storen; sparningen läser på tre–fyra (`getCatalogSnapshot`, localStorage rad 143, molnsparningen).
+
+**Domen:**
+1. **Det finns inget "från scratch", och ska inte finnas.** Varje katalog är en mall plus egna ändringar. Den omärkta Arial-starten i verktygets egna dörrar är hålet: den ska få samma start som startsidans dörr (Nordic Minimal i varumärkets färger via `templateApplyPatch`). Hypotes tills varje dörr är provad.
+2. **"Min version" är en ögonblicksbild, inte en ny mall.** En plats per katalog. Den skrivs automatiskt när man lämnar ett läge med egna ändringar (väljer en annan mall). Den ligger FÖRST i biblioteket: "Min version · bygger på Warm Sand", med miniatyr. Ett klick återställer exakt (stil + fältval), eftersom mallar lämnar rester. Katalogen sparas löpande som i dag; "Min version" är bara vägen tillbaka. Sparas i katalogens data så den överlever omladdning.
+3. **Hovra = se, klick = välj, flytta musen = tillbaka.** Utan hack betyder: förhandsvisningen får aldrig nå sparningen. Storen håller "det visade" (det alla 47 läsare redan läser) och "det fastställda" (det sparning, ångra och PDF läser medan man provar). Då ändras 3–4 sparställen, inte 47 läsare. Fältvalet (mallens `cardFields`) måste gå genom samma lins, annars visar hovringen fel fält.
+4. **Detaljer som avgör känslan:** 150 ms tvekan innan hovringen slår till (annars flimrar katalogen när musen passerar); mallens typsnitt laddas när biblioteket öppnas (annars blinkar reservtypsnittet); en rad över katalogen medan man provar: "Du provar Nordic Minimal". Utan mus (pekskärm, tangentbord): knappen "Prova" på kortet gör samma sak och ligger kvar tills "Använd" eller "Tillbaka".
+5. **Klick väljer direkt.** Detaljrutan flyttar till ett ⓘ på kortet. Toasten med Ångra behålls, men vägen tillbaka som inte försvinner efter 6 s är "Min version".
+6. **Egna ändringar vid byte:** mallen skriver över formen (som i dag), varumärkets färger och typsnitt står kvar (regeln från 2026-08-26), enskilda objekts ändringar rörs inte. Ingen sammanslagning byggs: tryggheten är "Min version".
+
+**Action:** hovra-förhandsvisning + "Min version" först i biblioteket + samma mallstart i alla dörrar.
+**Goal:** en ny användare vågar klicka runt i biblioteket och hittar alltid tillbaka; Calle kan visa "samma produkter, elva utseenden" på tio sekunder i ett samtal.
+**Evidence:** omritning 58–205 ms (mätt); rester efter mallrunda (mätt); att nya användare är rädda att tappa sitt eget är Calles antagande, ingen användare har sagt det.
+**Measure:** `template_preview` och `template_applied` per session, och hur ofta "Min version" används veckan efter.
+**Plan B:** blir hovringen seg på stora kataloger (>300 ms): hovring av, knappen "Prova" kvar. Används "Min version" aldrig: låt den ligga, bygg inget mer runt den.
+
+**Ordning:** (a) rita på canvasen, (b) linsen i storen med test "inget sparas under hovring", (c) Min version, (d) dörrarnas start. Grindar: Handarbetsgrinden berörs inte (inga nya mallnycklar), WOW-grinden gäller (d), PLG: yta = biblioteket, gest = hovra, tillstånd = Min version-kortet, mätning = händelserna ovan.
+
 ## ▶ TOPPEN AV EDITORN: TVÅ RADER, FÖR MÅNGA KNAPPAR — Calles reflektion 2026-11-30, väntar omdömesmodellen
 
 ---
