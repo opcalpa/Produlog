@@ -35,10 +35,17 @@ test('loggan på framsidan går att förstora och vrida med handtagen', async ({
   await logo.click();
   const corner = page.locator('[data-transform-handle="se"]');
   await expect(corner).toBeVisible({ timeout: 10_000 });
-  await drag(page, corner, 50, 30);
+  // Ett snabbt drag nästan rakt åt sidan ska också förstora (förut räknades
+  // bara den lodräta delen).
+  await drag(page, corner, 60, 4);
 
   await expect.poll(async () => (await logoOverride(page))?.logoScale ?? 1, { timeout: 5_000 }).toBeGreaterThan(1.2);
   expect((await logo.boundingBox()).height).toBeGreaterThan(before.height * 1.2);
+
+  // Och den kan bli större än loggfilen själv (svg 280×104): ingen gräns vid
+  // filens egen storlek.
+  await drag(page, corner, 160, 120);
+  await expect.poll(async () => (await logo.boundingBox()).height, { timeout: 5_000 }).toBeGreaterThan(110);
 
   // Loggan är fortfarande markerad: vridknappen står kvar utan nytt klick.
   const knob = page.locator('[data-transform-handle="rotate"]');

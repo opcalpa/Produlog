@@ -37,6 +37,16 @@ export function logoMaxWidth(o, def) {
   return def;
 }
 
+// Loggans höjd. Mallens värde är ett TAK (maxHeight) tills hon förstorar den
+// för hand: då blir det en bestämd höjd. Ett tak kan bara krympa en bild, så
+// en liten loggfil (Majas svg, 280×104) tog stopp vid sin egen storlek hur
+// långt hon än drog (Calle 2026-12-01).
+export function logoHeightStyle(o, base) {
+  const scale = o?.logoScale ?? 1;
+  if (scale === 1) return { maxHeight: base };
+  return { height: base * scale, maxHeight: 'none' };
+}
+
 export const COVER_COMPANY_OBJECTS = [
   { source: 'companyName', label: 'Company Name' },
   { source: 'brandName', label: 'Brand Name' },

@@ -64,8 +64,17 @@ export default function useCoverTransform({ eid, role, mode = 'logo', node, fram
       if (o.kind === 'resize') {
         const d = o.dir;
         if (!o.measured) {
-          if (mode === 'logo') node.style.maxWidth = 'none'; // uncap → height is the true constraint
+          // Mallens bashöjd läses INNAN taket lyfts: orörd logga = maxHeight
+          // (mallens px), förstorad = höjden delat med skalan. Skalan räknas
+          // mot basen, så att det man ser när man släpper är det som sparas,
+          // också när loggfilen är mindre än mallens tak.
+          if (mode === 'logo') {
+            const mh = parseFloat(getComputedStyle(node).maxHeight);
+            o.base = o.scale0 === 1 && Number.isFinite(mh) ? mh : null;
+            node.style.maxWidth = 'none'; // uncap → height is the true constraint
+          }
           o.h0 = (mode === 'text' ? (frameRef?.current?.offsetHeight || node.offsetHeight) : node.offsetHeight) || 1;
+          if (mode === 'logo' && !o.base) o.base = o.h0 / (o.scale0 || 1);
           o.w0 = node.offsetWidth || 1;
           o.measured = true;
         }
@@ -78,11 +87,19 @@ export default function useCoverTransform({ eid, role, mode = 'logo', node, fram
           o.fontSize = Math.max(6, Math.round(o.fontSize0 * (newH / o.h0)));
           node.style.fontSize = `${o.fontSize}px`;
         } else if (affectsW && affectsH) {
-          // Logo corner → uniform scale.
+          // Logo corner → uniform scale. Följer den riktning musen gått LÄNGST
+          // (Calle 2026-12-01: "jag brukar snabbt dra upp den från hörnet"):
+          // förut räknades bara den lodräta delen, så ett drag mest åt sidan
+          // gav nästan ingenting.
           const dys = (e.clientY - o.startY) / z;
-          const newH = Math.max(8, o.h0 + (d.includes('s') ? dys : -dys));
-          o.scale = Math.max(0.2, o.scale0 * (newH / o.h0));
-          node.style.maxHeight = `${newH}px`;
+          const dxs = (e.clientX - o.startX) / z;
+          const byH = (o.h0 + (d.includes('s') ? dys : -dys)) / o.h0;
+          const byW = (o.w0 + (d.includes('e') ? dxs : -dxs)) / o.w0;
+          const ratio = Math.abs(byW - 1) > Math.abs(byH - 1) ? byW : byH;
+          const newH = Math.max(8, o.h0 * ratio);
+          o.scale = Math.max(0.2, newH / o.base);
+          node.style.maxHeight = 'none';
+          node.style.height = `${newH}px`;
         } else if (affectsW) {
           // Logo edge → width box (narrower/wider), aspect preserved by contain.
           const dxs = (e.clientX - o.startX) / z;

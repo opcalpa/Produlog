@@ -6,7 +6,7 @@ import { pickTextColor, luminance } from '../../utils/contrast';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
 import CoverContactBlock from './CoverContactBlock';
-import { coverContactGroups, coverTransform, logoMaxWidth } from '../../lib/coverObjects';
+import { coverContactGroups, coverTransform, logoMaxWidth, logoHeightStyle } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
@@ -50,7 +50,6 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
   // Cover logo override (keyed 'back-logo'); see FrontCoverContent.
   const logoEntry = overrides['back-logo'];
   const logoSrc = logoEntry?.imgSrc || brandLogo;
-  const logoScale = logoEntry?.overrides?.logoScale ?? 1;
   const showLogo = pageColors.includeLogo !== false && Boolean(logoSrc);
   // White over an image OR a dark page background (e.g. Luxury Noir).
   const onDark = hasImage || luminance(bgColor) < 0.45;
@@ -140,7 +139,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
             data-style-target="image" data-style-label="Closing logo"
             onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
             onClick={canDrag ? guard(dLogo, () => select('back-logo', 'pageLogo')) : undefined}
-            style={{ maxHeight: (isQuiet ? 84 : 56) * logoScale, maxWidth: logoMaxWidth(logoEntry?.overrides, '50%'), width: 'auto', objectFit: 'contain', marginBottom: isQuiet ? 0 : 26, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('back-logo') }}
+            style={{ ...logoHeightStyle(logoEntry?.overrides, (isQuiet ? 84 : 56)), maxWidth: logoMaxWidth(logoEntry?.overrides, '50%'), width: 'auto', objectFit: 'contain', marginBottom: isQuiet ? 0 : 26, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('back-logo') }}
           />
         )}
 

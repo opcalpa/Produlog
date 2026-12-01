@@ -1547,7 +1547,7 @@ export function LogoBody({ single, hasOverride, onSnapshot, onReplaceImage }) {
         <div style={ROW}>
           <span className="pl-mono pl-caps" style={LABEL}>{t('elScale')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <input type="range" min={50} max={220} value={Math.round(scale * 100)}
+            <input type="range" min={50} max={Math.max(220, Math.round(scale * 100))} value={Math.round(scale * 100)}
               onChange={(e) => { onSnapshot?.(); setOverride(single.id, 'pageLogo', { logoScale: Number(e.target.value) / 100 }); }}
               style={{ flex: 1, accentColor: 'var(--warn)' }} />
             <span className="pl-mono" style={{ fontSize: 11, width: 38, textAlign: 'right' }}>{Math.round(scale * 100)}%</span>
