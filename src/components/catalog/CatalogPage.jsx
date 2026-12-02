@@ -17,6 +17,8 @@ import ImageRecoveryOverlay from './ImageRecoveryOverlay';
 import useImageFailures from '../../store/useImageFailures';
 import CatalogContextMenu from './CatalogContextMenu';
 import TryThisCard from '../onboarding/TryThisCard';
+import { openProductImages } from '../../lib/openImages';
+import { applyLayoutChoice } from '../../lib/layoutNormalize';
 import SiteImagePicker from '../images/SiteImagePicker';
 import useImageLookup from '../../hooks/useImageLookup';
 import useAutoCutout from '../../hooks/useAutoCutout';
@@ -302,6 +304,23 @@ export default function CatalogPage({ forceBare = false } = {}) {
     const cur = useCatalogPageStore.getState().documentStyles?.productFilter || {};
     setDocumentStyle({ productFilter: { categories: {}, collections: null, excluded: [], ...cur, ...patch } });
   }, [setDocumentStyle]);
+  // Tipsraden `catalog-missing-images` (fresh-start-images-reflektion): till
+  // Bilder med bara de som saknar bild, eller tabellen tills bilderna finns.
+  // Registret skickar händelser; sidan äger navigering och skrivning.
+  useEffect(() => {
+    const toImages = (e) => openProductImages(navigate, { onlyMissing: !!e.detail?.onlyMissing });
+    const toLayout = (e) => {
+      const layout = e.detail?.layout;
+      if (layout !== 'table' && layout !== 'visual') return;
+      setDocumentStyle(applyLayoutChoice(useCatalogPageStore.getState().documentStyles, layout));
+    };
+    window.addEventListener('produlog:open-images', toImages);
+    window.addEventListener('produlog:catalog-layout', toLayout);
+    return () => {
+      window.removeEventListener('produlog:open-images', toImages);
+      window.removeEventListener('produlog:catalog-layout', toLayout);
+    };
+  }, [navigate, setDocumentStyle]);
   const setCategoryFilters = useCallback((next) => {
     const cur = useCatalogPageStore.getState().documentStyles?.productFilter?.categories || {};
     writeProductFilter({ categories: typeof next === 'function' ? next(cur) : next });

@@ -119,3 +119,20 @@ describe('fill-from-spreadsheet — golvets löfte hålls i katalogen (Calle 202
     expect(pickCapability(SLOTS.CATALOG_IDLE, { ...onCat, floorImport: { ...floor, total: 12 } }, never)?.id).not.toBe('fill-from-spreadsheet');
   });
 });
+
+// Kort fresh-start-images-reflektion (dom 2026-12-02): katalogen säger till när
+// minst hälften saknar bild, går före versaltipset, och erbjuder tabellen bara
+// när katalogen inte redan är en.
+describe('catalog-missing-images', () => {
+  const onCat = { ...base, rows: 10, onCatalog: true, namesUppercase: true, productsTotal: 10 };
+  it('tar tipsplatsen när minst hälften saknar bild', () => {
+    expect(pickCapability(SLOTS.CATALOG_IDLE, { ...onCat, productsMissingImage: 5 }, never)?.id).toBe('catalog-missing-images');
+    expect(pickCapability(SLOTS.CATALOG_IDLE, { ...onCat, productsMissingImage: 4 }, never)?.id).not.toBe('catalog-missing-images');
+  });
+  it('säger antalet, och tabellknappen bara när upplägget inte redan är tabell', () => {
+    const c = capabilityById('catalog-missing-images');
+    expect(c.labelArgs({ productsMissingImage: 10 })).toEqual(['10']);
+    expect(c.alt.when({ layoutIsTable: false })).toBe(true);
+    expect(c.alt.when({ layoutIsTable: true })).toBe(false);
+  });
+});

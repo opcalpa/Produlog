@@ -44,8 +44,8 @@ test('samma kalkylark igen: en ändring och en ny produkt, inga dubbletter, egna
   const csv = [cols.map((c) => csvCell(names[c])).join(','), ...rows.map((r) => r.map(csvCell).join(','))].join('\n');
 
   await page.locator('input[type=file][accept=".csv"]').last().setInputFiles({ name: 'sortiment.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
-  await page.getByRole('button', { name: /Continue/ }).click();
-  await page.getByRole('button', { name: /Continue/ }).click();
+  await page.getByRole('button', { name: /Continue|Fortsätt/ }).click();
+  await page.getByRole('button', { name: /Continue|Fortsätt/ }).click();
 
   const review = page.locator('[data-reimport-review]');
   await expect(review).toBeVisible();

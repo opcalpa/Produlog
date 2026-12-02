@@ -31,10 +31,12 @@ import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
 let mergeNextId = Date.now();
 function mergeGenId() { return `merge_${mergeNextId++}`; }
 
+// Stegens namn är nycklar, inte text: dialogen var halvt engelsk i svenskt
+// läge (mätt 2026-12-02, kort fresh-start-images-reflektion).
 const IMPORT_STEPS = [
-  { id: 'file', label: 'File' },
-  { id: 'preview', label: 'Preview' },
-  { id: 'mode', label: 'Replace or merge' },
+  { id: 'file', labelKey: 'impStepFile' },
+  { id: 'preview', labelKey: 'impStepPreview' },
+  { id: 'mode', labelKey: 'impStepMode' },
 ];
 
 function ImportDialog({ csvText, fileName, onClose }) {
@@ -125,6 +127,8 @@ function ImportDialog({ csvText, fileName, onClose }) {
   const reDiff = currentRows.length
     ? diffImport({ headers: currentHeaders, rows: currentRows }, { headers: typedHeaders, rows: parsed.rows })
     : null;
+  // Kolumner med bildadresser (samma gissning som inläsningen gör).
+  const imageCols = typedHeaders.filter((h) => h.type === 'image' || h.type === 'image-library');
   const canReview = !!(reDiff?.key && reDiff.matched > 0);
   const effMode = mode || (canReview ? 'update' : 'replace');
   const effSel = reSel || (reDiff ? defaultSelection(reDiff) : null);
@@ -162,7 +166,8 @@ function ImportDialog({ csvText, fileName, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-auto"
+      data-import-dialog
+      className="fixed inset-0 z-[70] flex items-start justify-center p-4 overflow-auto"
       style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
@@ -173,7 +178,7 @@ function ImportDialog({ csvText, fileName, onClose }) {
             <span style={{ width: 28, height: 28, background: 'var(--accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontWeight: 700 }}>↑</span>
             <div>
               <div className="pl-display" style={{ fontSize: 18, fontWeight: 700, color: 'var(--fg)' }}>{t('importTitle')}</div>
-              <div className="pl-mono" style={{ fontSize: 10, marginTop: 2, color: 'var(--fg-3)' }}>{name} · {parsed.rows.length} rows · {parsed.headers.length} columns</div>
+              <div className="pl-mono" style={{ fontSize: 10, marginTop: 2, color: 'var(--fg-3)' }}>{name} · {t('impRowsCols', String(parsed.rows.length), String(parsed.headers.length))}</div>
             </div>
           </div>
           <button onClick={onClose} className="pl-mono" style={{ width: 28, height: 28, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', fontSize: 14 }}>✕</button>
@@ -184,7 +189,7 @@ function ImportDialog({ csvText, fileName, onClose }) {
           {IMPORT_STEPS.map((s, i) => (
             <Fragment key={s.id}>
               <span className="pl-mono pl-caps" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: 10, border: '1px solid ' + (i === step ? 'var(--accent)' : 'var(--rule-2)'), background: i === step ? 'var(--accent)' : 'transparent', color: i === step ? 'var(--bg)' : 'var(--fg-3)', fontWeight: i === step ? 600 : 400 }}>
-                {i < step ? '✓ ' : ''}{String(i + 1).padStart(2, '0')} · {s.id === 'mode' && effMode === 'update' ? t('reimportStep') : s.label}
+                {i < step ? '✓ ' : ''}{String(i + 1).padStart(2, '0')} · {s.id === 'mode' && effMode === 'update' ? t('reimportStep') : t(s.labelKey)}
               </span>
               {i < IMPORT_STEPS.length - 1 && <span style={{ color: 'var(--fg-4)' }}>—</span>}
             </Fragment>
@@ -195,9 +200,9 @@ function ImportDialog({ csvText, fileName, onClose }) {
         <div style={{ flex: 1, overflow: 'auto', padding: '28px 32px', color: 'var(--fg)' }}>
           {step === 0 && (
             <div>
-              <div className="pl-section-header" style={{ marginBottom: 16 }}>§ 01 · File</div>
+              <div className="pl-section-header" style={{ marginBottom: 16 }}>§ 01 · {t('impStepFile')}</div>
               <h2 className="pl-display" style={{ fontSize: 26, margin: '0 0 10px', color: 'var(--fg)', wordBreak: 'break-all' }}>{name}</h2>
-              <p className="pl-fg-2" style={{ fontSize: 13, marginBottom: 20 }}>{parsed.rows.length} rows · {parsed.headers.length} columns parsed. Drop a different file to replace, or continue.</p>
+              <p className="pl-fg-2" style={{ fontSize: 13, marginBottom: 20 }}>{t('impFileLead', String(parsed.rows.length), String(parsed.headers.length))}</p>
               <div
                 onClick={() => redropRef.current?.click()}
                 onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
@@ -206,8 +211,8 @@ function ImportDialog({ csvText, fileName, onClose }) {
                 style={{ border: '2px dashed ' + (dragOver ? 'var(--accent)' : 'var(--rule-2)'), padding: '48px 40px', textAlign: 'center', cursor: 'pointer', background: dragOver ? 'rgba(212,237,31,0.04)' : 'transparent' }}
               >
                 <div style={{ fontSize: 40, color: 'var(--fg-3)', marginBottom: 10 }}>↑</div>
-                <div className="pl-display" style={{ fontSize: 20, fontWeight: 600, color: 'var(--fg)', marginBottom: 6 }}>Drop CSV to replace</div>
-                <div className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)' }}>or click to browse</div>
+                <div className="pl-display" style={{ fontSize: 20, fontWeight: 600, color: 'var(--fg)', marginBottom: 6 }}>{t('impDropOther')}</div>
+                <div className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)' }}>{t('impOrBrowse')}</div>
               </div>
               <input ref={redropRef} type="file" accept=".csv" style={{ display: 'none' }} onChange={(e) => { readFile(e.target.files?.[0]); e.target.value = ''; }} />
             </div>
@@ -215,8 +220,8 @@ function ImportDialog({ csvText, fileName, onClose }) {
 
           {step === 1 && (
             <div>
-              <div className="pl-section-header" style={{ marginBottom: 16 }}>§ 02 · Preview</div>
-              <h2 className="pl-display" style={{ fontSize: 24, margin: '0 0 10px', color: 'var(--fg)' }}>This is what we found.</h2>
+              <div className="pl-section-header" style={{ marginBottom: 16 }}>§ 02 · {t('impStepPreview')}</div>
+              <h2 className="pl-display" style={{ fontSize: 24, margin: '0 0 10px', color: 'var(--fg)' }}>{t('impFoundTitle')}</h2>
               <p className="pl-fg-2" style={{ fontSize: 13, marginBottom: 18 }}>{t('previewLabel', parsed.rows.length, parsed.headers.length)}</p>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18, cursor: 'pointer' }}>
                 <span className={'pl-toggle' + (hasHeaders ? ' on' : '')} onClick={() => setHasHeaders(!hasHeaders)} />
@@ -228,13 +233,20 @@ function ImportDialog({ csvText, fileName, onClose }) {
                     <div key={'h' + ci} className="pl-mono" style={{ padding: '10px 10px 6px', background: 'var(--bg-2)', color: 'var(--fg)', fontWeight: 600, fontSize: 12, borderRight: '1px solid var(--rule)', borderBottom: '1px solid var(--rule-2)', position: 'sticky', top: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.name}</div>
                   ))}
                   {previewRows.map((row, ri) => row.cells.map((cell, ci) => (
-                    <div key={ri + '-' + ci} style={{ padding: '6px 10px', borderRight: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)', fontSize: 12, color: 'var(--fg-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 180 }}>{cell || <span style={{ color: 'var(--fg-4)', fontStyle: 'italic' }}>empty</span>}</div>
+                    <div key={ri + '-' + ci} style={{ padding: '6px 10px', borderRight: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)', fontSize: 12, color: 'var(--fg-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 180 }}>{cell || <span style={{ color: 'var(--fg-4)', fontStyle: 'italic' }}>{t('impEmptyCell')}</span>}</div>
                   )))}
                 </div>
               </div>
               {parsed.rows.length > 5 && (
                 <div className="pl-mono" style={{ fontSize: 10, marginTop: 10, textAlign: 'center', color: 'var(--fg-3)' }}>{t('andMore', parsed.rows.length - 5)}</div>
               )}
+              {/* Bilderna i filen, en rad (dom fresh-start-images-reflektion fråga 4):
+                  ingen fråga här, handlingen bor i katalogens tipsrad. */}
+              <div data-import-images={imageCols.length ? 'found' : 'none'} style={{ fontSize: 13, marginTop: 14, color: 'var(--fg-2)' }}>
+                {imageCols.length
+                  ? t('impImagesFound', imageCols.map((h) => h.name).join(', '))
+                  : t('impImagesNone', String(parsed.rows.length))}
+              </div>
               {importWarnings.length > 0 && (
                 <div className="pl-mono" style={{ fontSize: 11, marginTop: 12, padding: '8px 10px', border: '1px solid var(--warn, #ff8a5c)', color: 'var(--warn, #ff8a5c)', background: 'rgba(255,138,92,0.06)' }}>
                   ⚠ {importWarnings.join(' · ')} — {t('importWarnStillOk')}
@@ -259,37 +271,37 @@ function ImportDialog({ csvText, fileName, onClose }) {
 
           {step === 2 && effMode !== 'update' && (
             <div>
-              <div className="pl-section-header" style={{ marginBottom: 16 }}>§ 03 · Replace or merge</div>
+              <div className="pl-section-header" style={{ marginBottom: 16 }}>§ 03 · {t('impStepMode')}</div>
               <h2 className="pl-display" style={{ fontSize: 24, margin: '0 0 10px', color: 'var(--fg)' }}>
-                {hasExisting ? <>You already have <span className="pl-acid">{currentRows.length} products</span>. What now?</> : 'Ready to import.'}
+                {hasExisting ? t('impHaveTitle', String(currentRows.length)) : t('impReadyTitle')}
               </h2>
               <p className="pl-fg-2" style={{ fontSize: 13, marginBottom: 22 }}>
-                {hasExisting ? 'Replace everything or just add the new rows. Merge matches on column name.' : `${parsed.rows.length} rows will be imported.`}
+                {hasExisting ? t('impHaveLead') : t('impReadyLead', String(parsed.rows.length))}
               </p>
               {hasExisting && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                   <button onClick={() => setMode('replace')} style={cardBtn(effMode === 'replace')}>
                     <div className="pl-display" style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: effMode === 'replace' ? 'var(--accent)' : 'var(--fg)' }}>{t('replaceAll')}</div>
                     <div className="pl-fg-2" style={{ fontSize: 12, lineHeight: 1.55, marginBottom: 10 }}>{t('replaceAllDesc')}</div>
-                    <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)' }}>⚠ destructive</div>
+                    <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)' }}>⚠ {t('impDestructive')}</div>
                   </button>
                   <button onClick={() => setMode('merge')} style={cardBtn(effMode === 'merge')}>
                     <div className="pl-display" style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: effMode === 'merge' ? 'var(--accent)' : 'var(--fg)' }}>{t('addRows')}</div>
                     <div className="pl-fg-2" style={{ fontSize: 12, lineHeight: 1.55, marginBottom: 10 }}>{t('addRowsDesc')}</div>
-                    <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--good)' }}>✓ {currentRows.length + parsed.rows.length} products</div>
+                    <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--good)' }}>✓ {t('impNProducts', String(currentRows.length + parsed.rows.length))}</div>
                   </button>
                 </div>
               )}
               {effMode === 'merge' && hasExisting && (
                 <div style={{ marginTop: 18, padding: 18, background: 'var(--bg-2)', border: '1px solid var(--rule)' }}>
-                  <div className="pl-mono pl-caps" style={{ fontSize: 10, marginBottom: 12, color: 'var(--fg-3)' }}>Column matching</div>
+                  <div className="pl-mono pl-caps" style={{ fontSize: 10, marginBottom: 12, color: 'var(--fg-3)' }}>{t('impColMatching')}</div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                     <div>
-                      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--good)', marginBottom: 8 }}>✓ {matchingCols.length} matching</div>
+                      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--good)', marginBottom: 8 }}>✓ {t('impMatching', String(matchingCols.length))}</div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{matchingCols.map((c) => (<span key={c} className="pl-mono" style={{ fontSize: 10, padding: '3px 7px', color: 'var(--good)', border: '1px solid var(--good)' }}>{c}</span>))}</div>
                     </div>
                     <div>
-                      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 8 }}>+ {newCols.length} new</div>
+                      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 8 }}>+ {t('impNewCols', String(newCols.length))}</div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{newCols.map((c) => (<span key={c} className="pl-mono" style={{ fontSize: 10, padding: '3px 7px', color: 'var(--accent)', border: '1px solid var(--accent)' }}>{c}</span>))}</div>
                     </div>
                   </div>
@@ -302,11 +314,11 @@ function ImportDialog({ csvText, fileName, onClose }) {
         {/* Footer */}
         <div style={{ padding: '14px 24px', borderTop: '1px solid var(--rule)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-2)', flexShrink: 0 }}>
           <button onClick={() => (step === 0 ? onClose() : setStep(step - 1))} className="pl-mono pl-caps" style={{ fontSize: 11, color: 'var(--fg-2)', background: 'transparent', border: 0, cursor: 'pointer' }}>
-            {step === 0 ? t('cancel') : '← Back'}
+            {step === 0 ? t('cancel') : '← ' + t('impBack')}
           </button>
-          <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>Step {step + 1} of {IMPORT_STEPS.length}</div>
+          <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{t('impStepOf', String(step + 1), String(IMPORT_STEPS.length))}</div>
           {!isLast ? (
-            <button onClick={() => setStep(step + 1)} className="pl-mono pl-caps" style={{ fontSize: 11, padding: '10px 18px', background: 'var(--accent)', color: 'var(--bg)', border: 0, fontWeight: 600, cursor: 'pointer' }}>Continue →</button>
+            <button onClick={() => setStep(step + 1)} className="pl-mono pl-caps" style={{ fontSize: 11, padding: '10px 18px', background: 'var(--accent)', color: 'var(--bg)', border: 0, fontWeight: 600, cursor: 'pointer' }}>{t('impContinue')} →</button>
           ) : (
             <button
               data-reimport-apply={effMode === 'update' ? '' : undefined}

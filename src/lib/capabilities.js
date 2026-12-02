@@ -70,6 +70,8 @@ export const CAPABILITIES = [
     // hälsoraden. Predikatet kräver en SKU-kolumn (anroparen räknar bara då),
     // annars finns inget att koppla till.
     when: (s) => s.rows > 0 && s.productsWithoutImage > 0 && !s.milestones?.firstImageAddedAt,
+    // Antalet i stället för "några": det var alla tio (mätt 2026-12-02).
+    labelArgs: (s) => [String(s.productsWithoutImage), String(s.productsTotal)],
     act: () => window.dispatchEvent(new CustomEvent('produlog:open-images', { detail: { onlyMissing: true } })),
   },
   {
@@ -89,6 +91,28 @@ export const CAPABILITIES = [
     // Klicket MÅSTE öppna filväljaren i samma gest (webbläsaren tillåter den
     // bara inom ett klick), så katalogsidan äger den, inte en navigering.
     act: () => window.dispatchEvent(new CustomEvent('produlog:pick-spreadsheet')),
+  },
+  {
+    // Kort `fresh-start-images-reflektion` (dom 2026-12-02): ett kalkylark utan
+    // bilder gav en katalog av grå rutor med en bokstav, och ingenting sa
+    // varför. Yta: katalogens tipsplats (går före versaltipset, ersätter det,
+    // lägger inget nytt element på förstavyn). Gest: Lägg till bilder, eller
+    // Visa som tabell så länge. Tillstånd: minst hälften saknar bild.
+    // Mätning: plg_card. Upplägget byts ALDRIG automatiskt: det är hennes val.
+    id: 'catalog-missing-images',
+    slot: SLOTS.CATALOG_IDLE,
+    priority: 4,
+    labelKey: 'plgMissingImages',
+    gestureKey: 'plgMissingImagesGesture',
+    when: (s) => s.onCatalog && s.productsTotal > 0 && s.productsMissingImage * 2 >= s.productsTotal,
+    labelArgs: (s) => [String(s.productsMissingImage)],
+    act: () => window.dispatchEvent(new CustomEvent('produlog:open-images', { detail: { onlyMissing: true } })),
+    // Andra knappen, bara när katalogen inte redan är en tabell.
+    alt: {
+      gestureKey: 'plgMissingImagesTable',
+      when: (s) => !s.layoutIsTable,
+      act: () => window.dispatchEvent(new CustomEvent('produlog:catalog-layout', { detail: { layout: 'table' } })),
+    },
   },
   {
     id: 'drag-field',

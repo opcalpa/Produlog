@@ -38,10 +38,13 @@ export default function TryThisCard({ slot, suppressed = false, style }) {
   const folders = useImageStore((s) => s.folders);
   // Produkter utan bild, bara när det finns en SKU-kolumn att koppla bilder
   // till (kortet `drop-images-on-products`). Samma räkning som Bilder visar.
-  const productsWithoutImage = useMemo(() => {
+  // Katalogens rad `catalog-missing-images` räknar ALLA produkter, även utan
+  // SKU-kolumn: grå rutor syns lika mycket då.
+  const imageCount = useMemo(() => {
     const g = groupImagesByProduct(tableHeaders, tableRows, folders, {});
-    return g.skuColumnIndex >= 0 ? g.withoutImage : 0;
+    return { withSku: g.skuColumnIndex >= 0 ? g.withoutImage : 0, missing: g.withoutImage, total: g.products.length };
   }, [tableHeaders, tableRows, folders]);
+  const productsWithoutImage = imageCount.withSku;
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const brandLogo = useProfileStore((s) => s.brandLogo);
   const websiteUrl = useProfileStore((s) => s.websiteUrl);
@@ -70,9 +73,12 @@ export default function TryThisCard({ slot, suppressed = false, style }) {
     // Obesvarade bildkandidater från sajtavläsningen (`mood-image-chooser`).
     siteImageCandidates: siteCandidates?.images?.length || 0,
     productsWithoutImage,
+    productsMissingImage: imageCount.missing,
+    productsTotal: imageCount.total,
+    layoutIsTable: documentStyles?.layout === 'table',
     // Katalogen kom ur golvet: { count, total, chapter, host } (noteImportSource).
     floorImport: floorImport || null,
-  }), [rows, documentStyles, brandLogo, websiteUrl, milestones, slot, siteCandidates, productsWithoutImage, floorImport]);
+  }), [rows, documentStyles, brandLogo, websiteUrl, milestones, slot, siteCandidates, productsWithoutImage, imageCount, floorImport]);
 
   // `cards` is in the dep list so the pick re-runs after a dismiss/try.
   const cap = useMemo(
@@ -99,6 +105,13 @@ export default function TryThisCard({ slot, suppressed = false, style }) {
     trackActivation('plg_card', { capability: cap.id, action: 'tried', slot });
     try { cap.act?.(); } catch { /* a nudge must never break the app */ }
   };
+  const onAlt = () => {
+    slotSpentThisSession.add(slot);
+    noteTried(cap.id);
+    trackActivation('plg_card', { capability: cap.id, action: 'tried', slot, via: 'alt' });
+    try { cap.alt?.act?.(); } catch { /* a nudge must never break the app */ }
+  };
+  const showAlt = !!cap.alt && (!cap.alt.when || cap.alt.when(signals));
   const onDismiss = () => {
     slotSpentThisSession.add(slot);
     noteDismissed(cap.id);
@@ -122,18 +135,36 @@ export default function TryThisCard({ slot, suppressed = false, style }) {
         </div>
         <div style={{ fontSize: 12, lineHeight: 1.45, color: 'var(--fg)' }}>{t(cap.labelKey, ...(cap.labelArgs ? cap.labelArgs(signals) : []))}</div>
         {cap.act && (
-          <button
-            type="button"
-            onClick={onTry}
-            className="pl-mono pl-caps"
-            style={{
-              marginTop: 8, padding: '6px 10px', fontSize: 10, letterSpacing: '0.08em',
-              background: 'var(--accent)', color: '#0a0a0a', border: 0, borderRadius: 3,
-              cursor: 'pointer', fontWeight: 600,
-            }}
-          >
-            {t(cap.gestureKey)}
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+            <button
+              type="button"
+              onClick={onTry}
+              data-plg-try={cap.id}
+              className="pl-mono pl-caps"
+              style={{
+                padding: '6px 10px', fontSize: 10, letterSpacing: '0.08em',
+                background: 'var(--accent)', color: '#0a0a0a', border: 0, borderRadius: 3,
+                cursor: 'pointer', fontWeight: 600,
+              }}
+            >
+              {t(cap.gestureKey)}
+            </button>
+            {showAlt && (
+              <button
+                type="button"
+                onClick={onAlt}
+                data-plg-alt={cap.id}
+                className="pl-mono pl-caps"
+                style={{
+                  padding: '6px 10px', fontSize: 10, letterSpacing: '0.08em',
+                  background: 'transparent', color: 'var(--fg)', border: '1px solid var(--rule)', borderRadius: 3,
+                  cursor: 'pointer',
+                }}
+              >
+                {t(cap.alt.gestureKey)}
+              </button>
+            )}
+          </div>
         )}
         {!cap.act && (
           <div className="pl-mono" style={{ marginTop: 6, fontSize: 10, color: 'var(--fg-2)' }}>

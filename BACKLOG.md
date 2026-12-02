@@ -18591,6 +18591,13 @@ Svar på frågorna:
 4. **Ingen fråga i inläsningen, en rad.** Steg 2 säger "10 produkter, inga bilder i filen" när ingen bildkolumn hittas. Ett extra frågesteg ligger före första resultatet och hon kan inte svara på det förrän hon sett katalogen; handlingen bor i katalogens rad (svar 1).
 
 **Kvar att mäta, bara Calle kan:** en riktig ny inloggad användare (introduktionens bildsteg). Fem minuter med en ny adress i prod.
+
+### Läge 2026-12-02 kväll (Opus, lokalt, väntar Calles prov)
+- (a) **Katalogens rad byggd:** `catalog-missing-images` i registret (prio 4, före versaltipset), "10 produkter saknar bild, så deras sidor visar grå rutor." med Lägg till bilder (till Bilder, bara de som saknar) och Visa som tabell så länge (döljs när katalogen redan är tabell). TryThisCard fick en andra knapp (`alt`). Provat i Chrome: tabellknappen gav 10 produkter på en sida, bildknappen landade på "10 produkter · 10 saknar bild".
+- (b) **Inläsningsrutan på svenska** (alla steg, knappar, räknare) och ligger över sidhuvudet (rubriken klipptes av navigeringen, z 60 mot 50). Steg 2 säger "Inga bilder i filen …" eller "Bilder: kolumnen Bild hämtas som produktbilder." Tabelltipset säger "10 av 10 produkter saknar bild" i stället för "några".
+- (c) **Mätt: en kolumn med bildadresser blir produktbilder** i katalogen (4 av 4, kolumnen Bild med jpg-adresser). Bildkälla 1 i domen finns alltså redan; den behövde bara sägas i inläsningen.
+- Bifynd (fanns före): i Luxury Noir som tabell är rubrikraden "Namn / Pris" svart på svart.
+- Test: capabilities 18/18, e2e reimport + mobil 5/5.
 ---
 id: ingest-sheet-link
 status: todo
