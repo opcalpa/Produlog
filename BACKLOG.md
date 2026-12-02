@@ -18574,3 +18574,32 @@ created: 2026-12-02
 2. Google Kalkylark-länk: värd det mot `specs/lagesanalys-traction-2026-11-11.md` (flaskhalsen är utskick och samtal)? Som enkel "klistra in delningslänken" (publicerad CSV) eller som synkad källa?
 3. Bildkällor: vilken först, mot vad Vanessa/Gustav faktiskt har (Drive-mapp, Dropbox, Shopify, en kolumn med adresser)? "Externa bildbibliotek" som stockfoton passar inte en produktkatalog (det är hennes produkter som ska synas), utom för omslag och kapitelbilder.
 4. Ska bildfrågan in redan vid inläsningen (steg 2: "Inga bilder hittades. Har du dem i en mapp, eller som adresser i en kolumn?")?
+
+### Dom 2026-12-02 (omdömesmodellen, mot `specs/lagesanalys-traction-2026-11-11.md`)
+**Laga det som ser trasigt ut, bygg inga nya källor än.** Ingen av de tre dörrarna en mottagare kommer in genom (ägarlänken, butiksimporten, provlänken) saknar bilder, och 0 externa användare har börjat från ett kalkylark. Vägen är alltså inte flaskhalsen i dag. Men den som ändå går den får en katalog som ser trasig ut, och det är billigt att rätta.
+
+- **Action:** tre små saker på arbetshästen: (a) en rad i katalogen när bilder saknas, (b) inläsningsrutan på svenska med hel rubrik och rätt antal i tabellens tips, (c) mät om en kolumn med bildadresser i kalkylarket blir bilder.
+- **Goal:** den som läser in ett kalkylark utan bilder ser vad som fattas och har en knapp dit, i stället för grå rutor utan förklaring.
+- **Evidence:** mätt i demot i dag (grå rutor, ingen rad om bilder). Att riktiga nya användare går den här vägen är ett antagande, ingen har gjort det.
+- **Measure:** `plg_card {capability:'catalog-missing-images'}` visad och tryckt, och `activation_image_added` efter den.
+- **Plan B:** trycker ingen på raden före läsdatumet 2026-12-27 byggs inget mer på den här vägen förrän ett samtal ber om det.
+
+Svar på frågorna:
+1. **Säga till och erbjuda, aldrig byta själv.** När minst hälften av produkterna saknar bild visar katalogen EN rad (den tar tipsplatsen, före versaltipset): "10 produkter saknar bild." med knapparna "Lägg till bilder" (till Bilder) och "Visa som tabell så länge" (`applyLayoutChoice(ds,'table')`). Inget automatiskt byte: upplägget är hennes val, och ett byte bakom ryggen måste bytas tillbaka när bilderna kommer. PLG-grinden: registret `capabilities.js`. WOW-grinden: raden ERSÄTTER versaltipset på förstavyn, lägger inte till ett element.
+2. **Google Kalkylark-länk: ja till formen, nej till nu.** Rätt form är "klistra in delningslänken, vi läser arket en gång" (samma gest som butiksadressen; `…/export?format=csv` genom befintlig edge-funktion). Aldrig synkad källa: det är en ny datamodell. Byggs när ett samtal visar ett kalkylark som bor online; lägesanalysen säger att bara det ett samtal visat byggs före 27 dec. Eget kort `ingest-sheet-link` (P2, parkerat med den utlösaren).
+3. **Bildkällor i ordning efter vad hon redan har:** (1) en kolumn med bildadresser i arket (ingen ny integration, Shopify-exporten har den; mät att det fungerar), (2) hennes butiksadress (bilderna finns redan där, `url-harvest-any-page` och sammanslagningen i `ur-goatlane-import-existing-account`), (3) Drive-mappen (`url-drive-folder-import`, mätgrinden för länkade bilder först), (4) Dropbox förblir parkerad. Stockfoton byggs inte: produkterna ska vara hennes egna, och för omslag har ingen bett om det.
+4. **Ingen fråga i inläsningen, en rad.** Steg 2 säger "10 produkter, inga bilder i filen" när ingen bildkolumn hittas. Ett extra frågesteg ligger före första resultatet och hon kan inte svara på det förrän hon sett katalogen; handlingen bor i katalogens rad (svar 1).
+
+**Kvar att mäta, bara Calle kan:** en riktig ny inloggad användare (introduktionens bildsteg). Fem minuter med en ny adress i prod.
+---
+id: ingest-sheet-link
+status: todo
+priority: P2
+tags: [ingest, url-ladder, parkerad]
+created: 2026-12-02
+---
+## Klistra in länken till ett Google Kalkylark: arket läses en gång
+
+Parkerat tills ett samtal visar ett kalkylark som bor online (dom på `fresh-start-images-reflektion`, 2026-12-02).
+**Form:** samma ruta som butiksadressen känner igen `docs.google.com/spreadsheets/…`, hämtar `…/export?format=csv&gid=…` genom befintlig edge-funktion (arket måste vara delat med "alla med länken") och lämnar texten till samma inläsning som en .csv-fil. Ingen synk, ingen ny datamodell. Felrad som säger vad hon ska göra: "Arket är inte delat. Välj Dela, Alla med länken, och klistra in igen."
+**End user:** hon klistrar in länken till sitt ark i stället för att först spara det som fil.
