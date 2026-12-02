@@ -18510,3 +18510,29 @@ created: 2026-12-02
 5. **Kaisa som mobil chatt** ("helt kaos och stökig otydlig överblick, måste simplifieras likt en mobil chatt-dialog"): i dag tre förslagsknappar + gem + mapp + mikrofon + skicka på en rad, rutan svävar mitt på sidan.
 6. **"Behövs alla knapparna?"** Tabellen visar sök + Skriv i cellerna + Läs in/Spara + Ordna + Luftiga rader + två vyväxlare = tre rader verktyg före första produkten i 390 px.
 7. **Mobilen i stort:** datorns verktyg i liten storlek. Vad gör man på telefonen (granska, dela, byta mall, rätta en cell?) och vad fälls bort? Ritas på förslags-canvasen före bygge.
+
+### Dom 2026-12-02 (omdömesmodellen): telefonen väljer, datorn formar
+Calle samma dag: "ska vi ändå aktivera en väldigt bra mobilanpassad meny där man kan hitta produkt och info filter, samt ändra basala UI saker för katalogen såsom Cards/visual vs Table … om menyn först hide möjlig och väldigt genomtänkt disponerad". Svar: ja.
+
+- **Action:** ett ark "Anpassa" i mobilkatalogen, gömt bakom en knapp, med katalogens hela-katalogen-val.
+- **Goal:** den som får en demolänk i telefonen kan byta mall, Tabell/Visuell, vilka produkter och vilka uppgifter, och ser katalogen ändras bakom arket. I dag kan hon bara byta mall.
+- **Evidence:** sedd: Calles egna demotest (bilderna maj, 7 nov, 1 dec: "templates borde gå att ändra och kanske mer saker"). Antagande: att utskickens mottagare öppnar länken i telefonen; andelen mobil på /demo är inte uppslagen.
+- **Measure:** PostHog `mobile_adjust_open` och `mobile_adjust_change {what}` per demobesök på telefon, läses en vecka efter push. Före bygget: slå upp andelen mobil på /demo senaste 30 dagarna.
+- **Plan B:** under 10 % mobil på /demo, eller ingen öppnar arket: arket står kvar som det är, 5 och 6 nedan byggs inte ut vidare, mobilen får bara felrättningar.
+
+**Regeln för telefonen (svar på 7):** på telefonen granskar man, delar, och väljer bland färdiga alternativ för hela katalogen. Allt är ett tryck på något man ser. Inget kräver precision (drag, reglage, objekt på sidan, typsnitt per del) och inget kräver tangentbord utom sök, kommentar och Kaisa. Det som faller utanför får en rad "Finjustera på datorn". Kommentaren i `CatalogPage.jsx:1627` ("not design") ändras till den här regeln.
+
+**A. Arket Anpassa (byggs först).** Ersätter ✦ i sidhuvudet; ↗ i sidhuvudet stryks (Dela finns redan i bottenraden). Sidhuvudet går från fyra knappar till två: ← och Anpassa. Arket tar halva höjden så katalogen syns och ändras ovanför; dra upp för hela. Tre delar i den ordningen, en skärm var, inga flikar:
+1. **Utseende:** mallarna som en vågrät rad miniatyrer (i dag en lodrät lista i eget ark), sedan Tabell | Visuell som två stora rutor med miniatyr (`LayoutModeToggle`s `MODES`, skriver `documentStyles.layout` via `applyLayoutChoice`), sedan upplägg (`DISPOSITIONS`) som rad.
+2. **Produkter:** sökfält som hoppar till produktens sida ("hitta produkt"), sedan kategorier och kollektioner som chips med antal, och raden "24 av 60 produkter visas · Visa alla". Skriver `documentStyles.productFilter` (`categories`, `collections`) via samma `writeProductFilter` som datorn; `excluded` per produkt lämnas åt datorn.
+3. **Uppgifter:** en rad med bock per fält (pris, artikelnummer, beskrivning …), skriver `selectedColumns` via `setSelectedColumns`. Ordning och etiketter lämnas åt datorn.
+- Skyddsräcke 1 hålls: inga nya fält, bara befintliga store-actions; samma val syns på datorn efteråt.
+- WOW-grinden: en promotad handling kvar (Dela), arket viskar tills det öppnas, nettot är en knapp färre.
+- PLG: knappen heter "Anpassa" i ord, inte en ikon; första besöket på telefon visar en rad under sidhuvudet en gång: "Byt mall, layout och urval här".
+- Kortets fix är en hypotes: Opus mäter först att `setSelectedColumns` och `writeProductFilter` går att nå från `CatalogMobile` utan att lyfta state (de bor i `CatalogPage.jsx:278` och `:301`), och att sök → sida går att räkna ur `onPageInfo`/DOM:en.
+
+**B. Kaisa som mobil chatt (svar på 5).** På telefon öppnas Kaisa som helskärmsark, inte som svävande ruta: tråden överst, EN inmatningsrad längst ned (fält + skicka). Gem, mapp och mikrofon bakom ett "+". Förslagen visas som chips ovanför fältet bara när tråden är tom. Bara skalet ändras; roll och kunskap enligt `specs/kaisa-roll-2026-11-16.md`.
+
+**C. Tabellens knappar på telefon (svar på 6).** Kvar synligt: sök och antal. Bakom "⋯": Läs in/Spara och Ordna. Borta på telefon: Skriv i cellerna, Luftiga rader och vyväxlarna, för att tabellen ändå inte visas där (`productTableShown` kräver `!isMobile`). Opus mäter först vad varje knapp gör i mobilvyn; en knapp som faktiskt verkar där hamnar i "⋯" i stället för att strykas. Målet: första produkten syns utan scroll i 390×627.
+
+**Ordning:** A, B, C. Alla tre ritas på förslags-canvasen (390 px-ram, Nordbrenns data) före bygge; arbetshästen ritar och bygger efter Calles ja.
