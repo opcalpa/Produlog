@@ -4090,7 +4090,9 @@ Rör (troligen): TemplatePickerPanel, inspector/CatalogRoot.jsx, catalogTemplate
 - **Measure:** mallbyten per session och andelen som följs av Tillbaka eller ångra, före och efter.
 - **Plan B:** ökar inte mallbytena av steg 1 byggs steg 2 ändå (det är vägen tillbaka som saknas i mobilen); används inte prova-läget i mobilen tas raden bort och trycket väljer direkt igen, med Ångra.
 
-**Ordning:** rita steg 1 och steg 2 på canvasen (dator i full bredd, mobil i 390 px, Nordbrenns data), sedan bygge efter Calles ja. Ritandet och bygget är arbetshäst-jobb. Handarbetsgrinden berörs inte (inga nya mallnycklar).
+**Ordning:** rita steg 1 och steg 2 på canvasen (dator i full bredd, mobil i 390 px, Nordbrenns data), sedan bygge efter Calles ja.
+
+**Ritat 2026-12-02 (Opus):** förslags-canvasen, boards `Mallar-dator-2026-12-02` och `Mallar-mobil-2026-12-02` (https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM). Miniatyren och sidan ritas av SAMMA funktion (miniatyren byter text mot streck), raden räknas fram ur mallens nycklar, prova-läget med Använd · Tillbaka, Min version först, ⓘ med typsnitt och färger. Väntar Calles ja. Ritandet och bygget är arbetshäst-jobb. Handarbetsgrinden berörs inte (inga nya mallnycklar).
 
 ## ▶ TOPPEN AV EDITORN: TVÅ RADER, FÖR MÅNGA KNAPPAR — Calles reflektion 2026-11-30, väntar omdömesmodellen
 
