@@ -29,6 +29,8 @@ import { scopeOfStylePatch, pickRevealTarget, scrollPreviewToPage, pageVisibilit
 import { menuTargetOf } from '../../lib/selectionToMenu';
 import { trackActivation } from '../../lib/activation';
 import TemplateAppliedToast from './TemplateAppliedToast';
+import TemplateTrialBar from './TemplateTrialBar';
+import { cancelTrial } from '../../lib/templateTrial';
 import useIsMobile from '../../hooks/useIsMobile';
 import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
@@ -1147,7 +1149,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
 
   // Mallbyte från inspektorns rot (CatalogRoot). Var en inline-callback på
   // vänstermenyn tills DESIGN flyttade (kort `insp-root-design`).
-  const handleApplyTemplate = (partial) => {
+  // Prova-läget lämnas aldrig kvar: byter hon sida medan hon provar är det
+  // som om hon tryckt Tillbaka (inget sparades ändå).
+  useEffect(() => () => { cancelTrial(); }, []);
+  const handleApplyTemplate = (partial, { keepFields = false } = {}) => {
     fullApplyPriorRef.current = null; // style apply → toast Undo uses useUndoRedo
     snapshot();
     setDocumentStyle(partial);
@@ -1158,8 +1163,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
     // registerUndoImpl-blocket överst i filen. Ett uttryckligt mallbyte är
     // också enda vägen hit; omladdning och seed-återställning passerar
     // aldrig den här callbacken, så ingen förlorar sitt val av misstag.
-    const tpl = CATALOG_TEMPLATES.find((t) => t.id === partial?.templateId);
-    const nextCols = resolveTemplateCardFields(tpl, headers, selectedColumns);
+    // Min version tillbaka: hennes fält står kvar, mallens fältval gäller inte.
+    const tpl = keepFields ? null : CATALOG_TEMPLATES.find((t) => t.id === partial?.templateId);
+    const nextCols = tpl ? resolveTemplateCardFields(tpl, headers, selectedColumns) : null;
     if (nextCols) setSelectedColumns(nextCols);
     setShowApplyToast(true);
     clearTimeout(applyToastTimerRef.current);
@@ -2071,6 +2077,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
       <CatalogSelectionStyles />
       </div>
       )}
+      {!isMobile && <TemplateTrialBar onApply={(patch, trial) => handleApplyTemplate(patch, { keepFields: trial?.id === 'mine' })} />}
       {showApplyToast && (
         <TemplateAppliedToast
           onUndo={() => {

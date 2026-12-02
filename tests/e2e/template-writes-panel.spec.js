@@ -128,8 +128,9 @@ test('ett mallbyte skriver Product info — och Ångra tar tillbaka både panele
   }
   const card = page.locator('[data-template-card="luxury-noir"]');
   await card.scrollIntoViewIfNeeded();
-  await card.locator('button').first().click();
-  await page.locator('[data-template-apply]').first().click();
+  // Klick = prova (kort template-journey-preview-revert); Använd fastställer.
+  await card.locator('[data-template-try]').click();
+  await page.locator('[data-template-trial] [data-trial-apply]').click();
 
   // 1. KORTET följer mallen…
   await expect.poll(() => page.locator(MATERIAL).count(), { timeout: 15_000 }).toBe(0);

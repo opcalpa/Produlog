@@ -83,7 +83,28 @@ test('arket Anpassa: urval, layout och uppgifter ändrar katalogen och syns i r�
   await expect(count).toHaveText(/8 (av|of) 8/);
   // Hitta en produkt: arket stängs och sidan med produkten visas.
   await page.locator('[data-mobile-adjust] input').fill('glöd');
-  await page.locator('[data-mobile-adjust] button', { hasText: 'Glöd Table Lamp' }).click();
+  await page.locator('[data-adjust-hit]', { hasText: 'Glöd Table Lamp' }).click();
   await expect(page.locator('[data-mobile-adjust]')).toHaveCount(0);
   await expect(page.locator('[data-jump-hit]')).toBeInViewport();
+});
+
+// Kort template-journey-preview-revert: ett tryck på en mall PROVAR den (arket
+// krymper, katalogen visar mallen, inget sparas), Tillbaka ger exakt det förra.
+test('mobilens mallrad: tryck = prova, Tillbaka sparar inget, Använd byter', async ({ page }) => {
+  await fresh(page);
+  await page.goto('/demo/catalog');
+  await page.locator('[data-mobile-adjust-open]').click({ timeout: 30_000 });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('produlog-catalog-pages') || '{}').documentStyles?.templateId);
+  const before = await saved();
+  await expect(page.locator('[data-adjust-template="warm-sand"] [data-adjust-template-line]')).toHaveText(/·.*·/);
+  await page.locator('[data-adjust-template="warm-sand"]').click();
+  await expect(page.locator('[data-mobile-trial="warm-sand"]')).toBeVisible();
+  expect(await saved()).toBe(before);
+  await page.locator('[data-trial-back]').click();
+  await expect(page.locator('[data-sheet-close]')).toBeVisible();
+  expect(await saved()).toBe(before);
+  await page.locator('[data-adjust-template="nordic-minimal"]').click();
+  await page.locator('[data-trial-apply]').click();
+  await expect.poll(saved).toBe('nordic-minimal');
+  await expect(page.locator('[data-adjust-template="mine"]')).toBeVisible();
 });

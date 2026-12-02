@@ -24,7 +24,12 @@ function loadFromStorage() {
 }
 
 function persist(get) {
-  const { specialPages, pageOrder, _nextId, documentStyles, overrides, guestSeedId } = get();
+  const { specialPages, pageOrder, _nextId, overrides, guestSeedId, templateTrial } = get();
+  // Prova-läget (kort template-journey-preview-revert): katalogen VISAR mallen
+  // hon provar, men det som sparas är hennes fastställda stil tills hon trycker
+  // Använd. En linje här i stället för 47 läsare som skulle behöva veta om
+  // provandet.
+  const documentStyles = templateTrial ? templateTrial.savedDs : get().documentStyles;
   const data = { specialPages, pageOrder, _nextId, documentStyles, overrides, guestSeedId };
   const key = catalogKey();
   localStorage.setItem(key, JSON.stringify(data));
@@ -441,6 +446,38 @@ const useCatalogPageStore = create((set, get) => ({
     const next = { ...get().documentStyles, ...partial };
     set({ documentStyles: next });
     persist(get);
+  },
+
+  // --- Prova en mall utan att något sparas ---
+  // `templateTrial` = { savedDs, id, label, patch } medan hon provar. Varje nytt
+  // prov räknas från savedDs (aldrig ovanpå förra provet), för mallar lämnar
+  // rester (mätt 2026-12-01). Tillbaka = savedDs exakt. Använd sköts av
+  // anroparen (samma väg som ett vanligt mallbyte, med ångra och fältval).
+  templateTrial: null,
+
+  // `peek` = en titt medan musen vilar på kortet; `pinned` = det hon klickat
+  // på och provar, dit titten återvänder när musen lämnar.
+  showTemplateTrial({ id, label, patch, replace = false, peek = false }) {
+    const cur = get().templateTrial;
+    const savedDs = cur ? cur.savedDs : get().documentStyles;
+    const next = replace ? { ...patch } : { ...savedDs, ...patch };
+    const pinned = peek ? (cur?.pinned || null) : { id, label, patch };
+    set({ templateTrial: { savedDs, id, label, patch, peek, pinned }, documentStyles: next });
+  },
+
+  // Musen lämnade kortet: tillbaka till det hon provar, eller till sin katalog.
+  endTemplatePeek() {
+    const cur = get().templateTrial;
+    if (!cur?.peek) return;
+    if (cur.pinned) get().showTemplateTrial({ ...cur.pinned, peek: false });
+    else get().endTemplateTrial();
+  },
+
+  endTemplateTrial() {
+    const cur = get().templateTrial;
+    if (!cur) return null;
+    set({ templateTrial: null, documentStyles: cur.savedDs });
+    return cur;
   },
 
   // --- Custom Templates: full-catalog snapshot / restore ---

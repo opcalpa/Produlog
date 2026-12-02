@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { CATALOG_TEMPLATES } from '../../data/catalogTemplates';
 import { templateApplyPatch, brandOf } from '../../lib/applyTemplate';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
@@ -11,6 +11,7 @@ import { MiniCatalogPreview, dsToPreviewStyles, templatePreviewStyles, samplePro
 import useTableStore from '../../store/useTableStore';
 import { useT } from '../../i18n/useI18n';
 import { askConfirm } from '../../lib/ask';
+import { builtInFormLine, templateFormLine, tryTemplate, endPeek, readMyVersion, writeMyVersion } from '../../lib/templateTrial';
 
 /* Collect all unique Google Fonts used by templates and preload them */
 const SYSTEM_FONTS = new Set([
@@ -21,7 +22,7 @@ const SYSTEM_FONTS = new Set([
 // A user template is "full" (whole-catalog) when it carries a catalog snapshot.
 const isFull = (t) => t.kind === 'full' || !!t.catalog;
 
-function preloadTemplateFonts() {
+export function preloadTemplateFonts() {
   const fonts = new Set();
   CATALOG_TEMPLATES.forEach((t) => {
     const s = t.styles;
@@ -43,55 +44,61 @@ function preloadTemplateFonts() {
 }
 
 // One template card — Direction B chrome (dark/mono/acid), warm-paper preview inside.
-function TemplateCard({ tpl, isActive, previewStyles, badge, onApply, onDetails, onDelete, products }) {
+// Kortet (kort template-journey-preview-revert): bilden ritar FORMEN (samma
+// MiniCatalogPreview som förut), raden under namnet räknas fram ur mallen,
+// klick = prova, musen vilar = en titt, ⓘ = faktabladet.
+function TemplateCard({ tpl, isActive, isTrying, previewStyles, badge, onApply, onTry, onPeek, onPeekEnd, onDetails, onDelete, products, line, name, chip }) {
+  const hoverTimer = useRef(null);
   return (
     <div
       className="group"
       // Testets fäste. Etiketten är copy och kan bli en hover-titel i morgon —
       // det var precis så smoke-sviten blev röd 2026-08-27.
       data-template-card={tpl.id}
+      data-template-state={isTrying ? 'trying' : isActive ? 'active' : undefined}
+      onMouseEnter={onPeek ? () => { clearTimeout(hoverTimer.current); hoverTimer.current = setTimeout(() => onPeek(tpl), 150); } : undefined}
+      onMouseLeave={onPeek ? () => { clearTimeout(hoverTimer.current); onPeekEnd?.(); } : undefined}
       style={{
         position: 'relative', display: 'flex', flexDirection: 'column', overflow: 'hidden',
-        border: '1px solid ' + (isActive ? 'var(--accent)' : 'var(--rule)'),
-        boxShadow: isActive ? '0 0 0 1px var(--accent), 0 8px 22px -10px rgba(0,0,0,0.5)' : 'none',
+        border: '1px solid ' + (isTrying ? 'var(--fg)' : isActive ? 'var(--accent)' : 'var(--rule)'),
+        boxShadow: isTrying ? '0 0 0 1px var(--fg)' : isActive ? '0 0 0 1px var(--accent), 0 8px 22px -10px rgba(0,0,0,0.5)' : 'none',
         background: 'var(--bg-2)', cursor: 'pointer', transition: 'border-color 0.12s',
       }}
     >
-      {/* First click opens the enlarged detail view (Apply lives there) — same
-          as the gallery, so the review view is easy to reach. Falls back to a
-          direct apply if no detail handler is wired. */}
-      <button onClick={() => (onDetails ? onDetails(tpl) : onApply(tpl))} style={{ display: 'block', border: 0, padding: 0, background: 'none', cursor: 'pointer', textAlign: 'left' }}>
+      <button data-template-try={tpl.id} onClick={() => { clearTimeout(hoverTimer.current); (onTry || onApply)(tpl); }} style={{ display: 'block', border: 0, padding: 0, background: 'none', cursor: 'pointer', textAlign: 'left' }}>
         <MiniCatalogPreview styles={previewStyles} products={products} />
       </button>
       <div style={{ padding: '7px 9px 8px', display: 'flex', flexDirection: 'column', gap: 2 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          <span style={{ fontSize: 11, fontWeight: 600, lineHeight: 1.1, color: isActive ? 'var(--accent)' : 'var(--fg)' }}>{tpl.name}</span>
+          <span style={{ fontSize: 11, fontWeight: 600, lineHeight: 1.1, color: isActive ? 'var(--accent)' : 'var(--fg)' }}>{name || tpl.name}</span>
           {isActive && (
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" style={{ color: 'var(--accent)', flexShrink: 0 }}>
               <path d="M20 6L9 17l-5-5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           )}
         </div>
-        {tpl.description && (
-          <span style={{ fontSize: 10, color: 'var(--fg-3)', lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{tpl.description}</span>
+        {(line || tpl.description) && (
+          <span data-template-line style={{ fontSize: 10, color: 'var(--fg-2)', lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{line || tpl.description}</span>
+        )}
+        {chip && (
+          <span className="pl-mono pl-caps" style={{ alignSelf: 'flex-start', marginTop: 3, fontSize: 8, letterSpacing: 1, padding: '2px 5px', background: isTrying ? 'var(--fg)' : 'var(--accent)', color: 'var(--bg)', fontWeight: 600 }}>{chip}</span>
         )}
       </div>
       {/* full-catalog badge (bottom-left of preview) */}
       {badge && (
         <span className="pl-mono pl-caps" style={{ position: 'absolute', top: 5, left: 5, fontSize: 8, letterSpacing: 1, padding: '1px 5px', background: 'var(--accent)', color: 'var(--bg)', fontWeight: 600 }}>{badge}</span>
       )}
-      {/* details (top-left, hover) — nudged right when a badge occupies the corner */}
+      {/* ⓘ = faktabladet (typsnitt, färger, beskrivning). Alltid synligt:
+          klicket på kortet provar, så detaljerna behöver en egen dörr. */}
       {onDetails && (
         <button
           onClick={(e) => { e.stopPropagation(); onDetails(tpl); }}
-          title="View details"
-          className="pl-mono opacity-0 group-hover:opacity-100"
-          style={{ position: 'absolute', top: 5, left: badge ? 44 : 5, width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-2)', background: 'rgba(10,10,12,0.7)', border: '1px solid var(--rule-2)', cursor: 'pointer', transition: 'opacity 0.12s' }}
-        >
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-          </svg>
-        </button>
+          data-template-info={tpl.id}
+          title={name || tpl.name}
+          aria-label={name || tpl.name}
+          className="pl-mono"
+          style={{ position: 'absolute', top: 5, left: badge ? 44 : 5, width: 18, height: 18, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontStyle: 'italic', color: 'var(--fg-2)', background: 'rgba(250,250,247,0.85)', border: '1px solid var(--rule-2)', cursor: 'pointer' }}
+        >i</button>
       )}
       {/* delete (top-right) — user templates only */}
       {onDelete && (
@@ -114,7 +121,13 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
   const products = useMemo(() => sampleProductsFromTable(tableHeaders, tableRows, 3), [tableHeaders, tableRows]);
   // Active template is the one whose ID is stored in documentStyles, so the
   // "Current" marker survives reloads, route changes, and remounts.
-  const activeId = documentStyles?.templateId || null;
+  // Under provet visar storen mallen, men "Används" är det fastställda.
+  const trial = useCatalogPageStore((s) => s.templateTrial);
+  const activeId = (trial ? trial.savedDs?.templateId : documentStyles?.templateId) || null;
+  const tryingId = trial && !trial.peek ? trial.id : (trial?.pinned?.id || null);
+  // Min version läses om när ett prov börjar eller slutar (då kan den ha skrivits).
+  const mine = useMemo(() => readMyVersion(), [trial, documentStyles?.templateId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nameOf = (id) => CATALOG_TEMPLATES.find((x) => x.id === id)?.name || '';
   const userTemplates = useUserTemplatesStore((s) => s.templates);
   const hydrate = useUserTemplatesStore((s) => s.hydrate);
   const removeTemplate = useUserTemplatesStore((s) => s.removeTemplate);
@@ -129,7 +142,18 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
   const fullTemplates = userTemplates.filter(isFull);
   const styleTemplates = userTemplates.filter((t) => !isFull(t));
 
+  const tryIt = (t) => tryTemplate(t, t.name);
+  const peekIt = (t) => tryTemplate(t, t.name, { peek: true });
+  const tryMine = () => tryTemplate('mine', tr('tplMine'));
+  const peekMine = () => tryTemplate('mine', tr('tplMine'), { peek: true });
+  const chipFor = (id) => (id === tryingId ? tr('tplTrialNow') : id === activeId && !tryingId ? tr('tplInUse') : '');
+
   function applyBuiltIn(t) {
+    // Detaljrutans Använd går förbi provet: Min version skrivs ändå.
+    const cur = useCatalogPageStore.getState();
+    const base = cur.templateTrial ? cur.templateTrial.savedDs : cur.documentStyles;
+    if (cur.templateTrial) cur.endTemplateTrial();
+    writeMyVersion(base, nameOf(base?.templateId));
     // Samma regel som galleriet: mallen ger formen, varumärket behåller sin
     // identitet (källboken vet vilka fält som ägs). Tom källbok = som förut.
     const profile = useProfileStore.getState();
@@ -160,12 +184,27 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <TemplateLookToggle />
+      <div style={{ fontSize: 11, color: 'var(--fg-2)', lineHeight: 1.45 }}>{tr('tplTryHint')}</div>
+      {mine && (
+        <div className="grid grid-cols-2" style={{ gap: 8 }}>
+          <TemplateCard
+            tpl={{ id: 'mine', name: tr('tplMine') }}
+            name={tr('tplMine')}
+            line={(mine.baseName ? tr('tplMineBase', mine.baseName) + ' · ' : '') + templateFormLine(mine.ds, tr)}
+            chip={chipFor('mine')}
+            isTrying={tryingId === 'mine'}
+            previewStyles={dsToPreviewStyles(mine.ds)}
+            onTry={tryMine} onPeek={peekMine} onPeekEnd={endPeek}
+            products={products}
+          />
+        </div>
+      )}
       {fullTemplates.length > 0 && (
         <div>
           <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Custom templates</div>
           <div className="grid grid-cols-2" style={{ gap: 8 }}>
             {fullTemplates.map((t) => (
-              <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={dsToPreviewStyles(t.styles || t.catalog?.documentStyles)} badge="Full" onApply={applyUser} onDetails={() => setDetail({ tpl: t, isUser: true })} onDelete={handleDelete} products={products} />
+              <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={dsToPreviewStyles(t.styles || t.catalog?.documentStyles)} line={templateFormLine(t.styles || t.catalog?.documentStyles || {}, tr)} badge="Full" onApply={applyUser} onDetails={() => setDetail({ tpl: t, isUser: true })} onDelete={handleDelete} products={products} />
             ))}
           </div>
         </div>
@@ -176,7 +215,7 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
           <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Your style themes</div>
           <div className="grid grid-cols-2" style={{ gap: 8 }}>
             {styleTemplates.map((t) => (
-              <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={dsToPreviewStyles(t.styles)} onApply={applyUser} onDetails={() => setDetail({ tpl: t, isUser: true })} onDelete={handleDelete} products={products} />
+              <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={dsToPreviewStyles(t.styles)} line={templateFormLine(t.styles || {}, tr)} onApply={applyUser} onDetails={() => setDetail({ tpl: t, isUser: true })} onDelete={handleDelete} products={products} />
             ))}
           </div>
         </div>
@@ -188,7 +227,7 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
         )}
         <div className="grid grid-cols-2" style={{ gap: 8 }}>
           {CATALOG_TEMPLATES.map((t) => (
-            <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={templatePreviewStyles(t)} onApply={applyBuiltIn} onDetails={() => setDetail({ tpl: t, isUser: false })} products={products} />
+            <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} isTrying={tryingId === t.id} chip={chipFor(t.id)} line={builtInFormLine(t, tr)} previewStyles={templatePreviewStyles(t)} onApply={applyBuiltIn} onTry={tryIt} onPeek={peekIt} onPeekEnd={endPeek} onDetails={() => setDetail({ tpl: t, isUser: false })} products={products} />
           ))}
         </div>
       </div>

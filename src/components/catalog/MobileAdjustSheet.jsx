@@ -1,11 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useT } from '../../i18n/useI18n';
-import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
+import { CATALOG_TEMPLATES } from '../../data/catalogTemplates';
 import { DISPOSITIONS, closestDispositionId } from '../../data/dispositions';
 import { normalizeLayout, applyLayoutChoice } from '../../lib/layoutNormalize';
 import { formPatchOf } from '../../lib/chapterFlips';
 import { uniqueCollections, parseCollections } from '../../lib/collectionColumns';
 import { trackActivation, ACTIVATION } from '../../lib/activation';
+import { MiniCatalogPreview, templatePreviewStyles, dsToPreviewStyles, sampleProductsFromTable } from './templatePreview';
+import { preloadTemplateFonts } from './TemplatePickerPanel';
+import { builtInFormLine, templateFormLine, tryTemplate, commitTrial, cancelTrial, readMyVersion } from '../../lib/templateTrial';
+import { resolveTemplateCardFields } from '../../lib/templateCardFields';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
 
 // Arket "Anpassa" i mobilkatalogen (kort mobile-quality-2026-12, dom 2 dec,
 // ritat på förslags-canvasen). Regeln för telefonen: man granskar, delar och
@@ -103,6 +108,56 @@ export default function MobileAdjustSheet({
     }).slice(0, 5);
   }, [q, includedRows, nameColumnIndex, skuColumnIndex]);
 
+  // ── Mallarna: tryck = prova (kort template-journey-preview-revert) ──────
+  // Samma bild som datorns bibliotek (formen), samma uträknade rad, och samma
+  // prova-läge: arket krymper så katalogen syns, Använd · Tillbaka ovanför.
+  // Förut skrev trycket direkt, utan väg tillbaka.
+  const trial = useCatalogPageStore((s) => s.templateTrial);
+  const trying = !!trial && !trial.peek;
+  const activeId = (trial ? trial.savedDs?.templateId : ds.templateId) || null;
+  const mine = useMemo(() => readMyVersion(), [trial, ds.templateId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const products = useMemo(() => sampleProductsFromTable(headers, rows, 3), [headers, rows]);
+  useEffect(() => { preloadTemplateFonts(); }, []);
+  const close = () => { cancelTrial(); onClose(); };
+  function applyTrial() {
+    commitTrial((patch, tr) => {
+      onDocumentStyleChange(patch);
+      if (tr.id !== 'mine') {
+        const tpl = CATALOG_TEMPLATES.find((x) => x.id === tr.id);
+        const cols = resolveTemplateCardFields(tpl, headers, selectedColumns);
+        if (cols) onColumnsChange(cols);
+      }
+    }, (id) => CATALOG_TEMPLATES.find((x) => x.id === id)?.name || '');
+    changed('template');
+  }
+  const tplCards = [
+    ...(mine ? [{ id: 'mine', name: t('tplMine'), styles: dsToPreviewStyles(mine.ds), line: mine.baseName ? t('tplMineBase', mine.baseName) : templateFormLine(mine.ds, t), pick: () => tryTemplate('mine', t('tplMine')) }] : []),
+    ...CATALOG_TEMPLATES.map((tpl) => ({ id: tpl.id, name: tpl.name, styles: templatePreviewStyles(tpl), line: builtInFormLine(tpl, t), pick: () => tryTemplate(tpl, tpl.name) })),
+  ];
+  const templateRow = (
+    <div style={{ display: 'flex', gap: 10, overflowX: 'auto', margin: '0 -16px', padding: '0 16px 4px' }} data-adjust-templates>
+      {tplCards.map((c) => {
+        const isTry = trying && trial.id === c.id;
+        const on = !trying && activeId === c.id;
+        return (
+          <button
+            key={c.id}
+            data-adjust-template={c.id}
+            onClick={() => { if (isTry) return; if (on && c.id !== 'mine') return; c.pick(); }}
+            aria-pressed={on || isTry}
+            style={{ flex: '0 0 auto', width: 112, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 5, textAlign: 'left' }}
+          >
+            <span style={{ display: 'block', width: 112, boxShadow: isTry ? '0 0 0 3px var(--fg)' : on ? '0 0 0 3px var(--accent)' : '0 0 0 1px var(--rule-2)' }}>
+              <MiniCatalogPreview styles={c.styles} products={products} />
+            </span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg)', lineHeight: 1.25 }}>{c.name}</span>
+            <span data-adjust-template-line style={{ fontSize: 11, color: 'var(--fg-2)', lineHeight: 1.3 }}>{c.line}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   const fieldIdx = headers.map((_, i) => i).filter((i) => i !== nameColumnIndex);
   function toggleField(i) {
     const cur = Array.isArray(selectedColumns) ? selectedColumns : [];
@@ -110,11 +165,28 @@ export default function MobileAdjustSheet({
     changed('field');
   }
 
+  if (trying) {
+    return (
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 50 }} data-mobile-adjust data-mobile-trial={trial.id}>
+        <div style={{ background: 'var(--fg)', color: 'var(--bg)', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span style={{ fontSize: 14, lineHeight: 1.35 }}>{t('tplTrying', trial.label || '')}</span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" data-trial-apply onClick={applyTrial} style={{ flex: 1, height: 44, border: 0, borderRadius: 4, background: 'var(--accent)', color: '#0a0a0a', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{t('tplTryApply')}</button>
+            <button type="button" data-trial-back onClick={() => cancelTrial()} style={{ flex: 1, height: 44, borderRadius: 4, border: '1px solid color-mix(in srgb, var(--bg) 40%, transparent)', background: 'transparent', color: 'var(--bg)', fontSize: 14, cursor: 'pointer' }}>{t('tplTryBack')}</button>
+          </div>
+        </div>
+        <div style={{ background: 'var(--bg)', borderTop: '1px solid var(--rule-2)', padding: '12px 16px 18px', boxShadow: '0 -10px 30px rgba(0,0,0,0.18)' }}>
+          {templateRow}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 50 }} data-mobile-adjust>
       <button
         aria-label={t('mcClose')}
-        onClick={onClose}
+        onClick={close}
         style={{ position: 'absolute', inset: 0, width: '100%', border: 0, background: 'rgba(0,0,0,0.18)', cursor: 'pointer' }}
       />
       <div
@@ -140,7 +212,7 @@ export default function MobileAdjustSheet({
             <div style={{ fontSize: 12, color: 'var(--fg-3)' }}>{t('mcAdjustSub')}</div>
           </div>
           <button
-            onClick={onClose}
+            onClick={close}
             data-sheet-close
             className="pl-mono pl-caps"
             style={{ height: 44, padding: '0 18px', border: 0, background: 'var(--accent)', color: 'var(--bg)', fontSize: 12, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}
@@ -152,32 +224,8 @@ export default function MobileAdjustSheet({
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '4px 16px 28px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gridAutoRows: 'max-content', alignContent: 'start', gap: 12, borderTop: '1px solid var(--rule)' }}>
           {/* 1 · Utseende */}
           <div className="pl-mono pl-caps" style={{ ...secStyle, borderTop: 0, paddingTop: 10 }}>1 · {t('mcAdjustLook')}</div>
-          <div style={labelStyle}>{t('mcStyle')}</div>
-          <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4, margin: '0 -16px', padding: '0 16px 4px' }} data-adjust-templates>
-            {CATALOG_TEMPLATES.map((tpl) => {
-              const s = mapTemplateToDocumentStyles(tpl);
-              const on = ds.templateId === tpl.id;
-              return (
-                <button
-                  key={tpl.id}
-                  onClick={() => { onDocumentStyleChange(s); changed('template'); }}
-                  aria-pressed={on}
-                  style={{ flex: '0 0 auto', width: 96, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 6, textAlign: 'left' }}
-                >
-                  <span style={{
-                    width: 96, height: 112, boxSizing: 'border-box', padding: 10, display: 'flex', flexDirection: 'column', gap: 6,
-                    background: s.catalogBgColor || s.bgColor || '#ffffff',
-                    boxShadow: on ? 'inset 0 0 0 3px var(--accent)' : 'inset 0 0 0 1px var(--rule-2)',
-                  }}>
-                    <span style={{ fontFamily: s.nameFontFamily || s.fontFamily || 'serif', fontSize: 22, lineHeight: 1, color: s.nameColor || s.cellColor || '#111' }}>Aa</span>
-                    <span style={{ height: 34, background: s.cellColor ? 'rgba(127,127,127,0.18)' : '#ddd' }} />
-                    <span style={{ height: 4, width: '60%', background: s.accentColor || '#000' }} />
-                  </span>
-                  <span style={{ fontSize: 12, color: 'var(--fg)', lineHeight: 1.25 }}>{tpl.name}</span>
-                </button>
-              );
-            })}
-          </div>
+          <div style={labelStyle}>{t('tplTryHintTouch')}</div>
+          {templateRow}
 
           <div style={labelStyle}>{t('mcAdjustShowAs')}</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
@@ -236,7 +284,7 @@ export default function MobileAdjustSheet({
               {hits.map((r) => {
                 const name = String(r.cells[nameColumnIndex] ?? '');
                 return (
-                  <button key={r.id} style={rowBtn} onClick={() => { changed('find'); onJump(name); }}>
+                  <button key={r.id} data-adjust-hit style={rowBtn} onClick={() => { changed('find'); onJump(name); }}>
                     <span>{name}</span>
                     <span className="pl-mono" style={{ fontSize: 11, color: 'var(--accent)' }}>{t('mcAdjustShowIt')} ›</span>
                   </button>
