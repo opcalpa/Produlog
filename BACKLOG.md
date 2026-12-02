@@ -4072,6 +4072,26 @@ Rör (troligen): TemplatePickerPanel, inspector/CatalogRoot.jsx, catalogTemplate
 2. **Rutan blir ett faktablad bakom ⓘ:** typsnitt, färger, inställningar. Förhandsvisningen i den tas bort när prova-läget finns.
 3. **Kärnan i önskan är överblicken: omslag, kollektion och produktsidor på en gång.** Den platsen finns redan, sidremsan till vänster, men den visar en rutnätsikon för datasidorna i stället för riktiga miniatyrer. Riktiga miniatyrer i sidremsan ger "de fem första sidorna" både i vanligt läge och i prova-läge. Eget kort, efter mallresan; mät kostnaden (omritning per mallbyte) först.
 
+### Tillägg 3 till domen 2026-12-02: hur mallarna skiljer sig, dator och mobil (omdömesmodellen)
+
+**Calle:** "hade vi arbete kvar med att göra det tydligare hur mallarna skiljer sig? både i desktop och mobil?"
+
+**Mätt 2026-12-02 (`catalogTemplates.js`, 11 mallar):** det som faktiskt skiljer dem är FORMEN (5 rutnät/kort med 2, 3 eller 4 per rad, 2 tabeller, 1 uppslag), duken (5 av 11 är vita eller nästan vita, 1 mörk), versaler i namnen (6 av 11) och accentfärgen. Typsnitten skiljer minst: alla elva har en grotesk i namnen. Miniatyren visar i dag bara duk + "Aa", alltså det som skiljer minst. Beskrivningarna är 7 på engelska och 4 på svenska. I mobilens ark ser miniatyrerna ut som serif: antagande att mallens typsnitt inte är laddat förrän mallen valts (mät före bygget). I mobilen skriver ett tryck på en mall katalogen direkt, utan väg tillbaka, och mallar lämnar rester (mätt 1 dec).
+
+1. **Miniatyren ritar formen.** Ett litet schema ur mallens egna nycklar (`layout`, `cardsPerRow`, duk, accent, namnets typsnitt och versaler): två, tre eller fyra rutor per rad, tabellrader, eller en stor bild. Ingen andra renderare och inga exempelbilder, så den kan inte ljuga. Samma komponent i datorns bibliotek och i mobilens ark.
+2. **En rad i vardagsord under namnet, härledd ur samma nycklar,** aldrig handskriven: "Mörk · 2 stora bilder per rad · VERSALER", "Vit · tabell · små bokstäver". Samma tre led i samma ordning på alla, så de går att jämföra, och svenska och engelska kan inte glida isär. De handskrivna beskrivningarna flyttar till faktabladet bakom ⓘ (och de sju engelska översätts där).
+3. **Mallens typsnitt laddas när biblioteket eller arket öppnas** (punkt 4 i domen), så namnet i miniatyren står i rätt snitt.
+4. **Mobilen får samma prova-läge som datorn, utan hovring.** Tryck på en mall = PROVA: arket krymper till en remsa med mallraden, katalogen ovanför visar mallen på hennes egna produkter, och raden säger "Du provar Luxury Noir · Använd · Tillbaka". Inget sparas förrän Använd. Det ersätter dagens direkta skrivning, som saknar väg tillbaka.
+5. **Ingen gruppering eller sortering av de elva nu.** Raden i punkt 2 gör jobbet, och ändamålen kommer i `tpl-gallery-by-purpose`.
+
+- **Action:** schema-miniatyr + härledd rad + typsnitt i tid (steg 1), sedan prova-läget på dator och mobil (steg 2, linsen i storen).
+- **Goal:** hon ser före klicket vad som ändras (form, ton, versaler), och efter klicket ser hon det på sina egna produkter och kan backa.
+- **Evidence:** mätningen ovan; att miniatyrerna ser lika ut är Calles upplevelse och min i mobilen; att nya användare tvekar inför mallbyte är ett antagande.
+- **Measure:** mallbyten per session och andelen som följs av Tillbaka eller ångra, före och efter.
+- **Plan B:** ökar inte mallbytena av steg 1 byggs steg 2 ändå (det är vägen tillbaka som saknas i mobilen); används inte prova-läget i mobilen tas raden bort och trycket väljer direkt igen, med Ångra.
+
+**Ordning:** rita steg 1 och steg 2 på canvasen (dator i full bredd, mobil i 390 px, Nordbrenns data), sedan bygge efter Calles ja. Ritandet och bygget är arbetshäst-jobb. Handarbetsgrinden berörs inte (inga nya mallnycklar).
+
 ## ▶ TOPPEN AV EDITORN: TVÅ RADER, FÖR MÅNGA KNAPPAR — Calles reflektion 2026-11-30, väntar omdömesmodellen
 
 ---
