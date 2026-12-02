@@ -92,10 +92,14 @@ export default function AssistantWidget() {
   // 2026-08-25: ett tryck mitt på fliken landade i KAISA, inte i inloggningen.
   // En gäst som vill skapa konto från mobilmenyn kunde alltså inte.
   const isMobile = useIsMobile();
-  const fabBottom = isMobile ? 'calc(56px + env(safe-area-inset-bottom) + 14px)' : 18;
   const lang = useLang();
   const navigate = useNavigate();
   const location = useLocation();
+  // På telefonens katalog finns ingen bottenmeny, men sidraden + Dela-raden
+  // (≈112 px). Knappen låg rakt ovanpå Dela (Calle 2026-12-01).
+  const onMobileCatalog = isMobile && /\/catalog\/?$/.test(location.pathname);
+  const mobileBase = onMobileCatalog ? 112 : 56;
+  const fabBottom = isMobile ? `calc(${mobileBase}px + env(safe-area-inset-bottom) + 14px)` : 18;
   // ux-rond 2026-11-12b: in the custom studio the round button lay over the panel's last row
   // ("Skiss"). On a wide screen it sits in the canvas's corner instead, left of the 320 px panel.
   const inStudio = /\/custom\/?$/.test(location.pathname) && typeof window !== 'undefined' && window.innerWidth >= 768;
@@ -989,8 +993,9 @@ export default function AssistantWidget() {
           onDragLeave={() => setDragOver(false)}
           onDrop={handleDrop}
           style={{
-            position: 'fixed', right: fabRight, bottom: isMobile ? 'calc(56px + env(safe-area-inset-bottom) + 64px)' : 68, zIndex: 91,
-            width: PANEL_W, maxWidth: 'calc(100vw - 36px)', height: 460, maxHeight: 'calc(100vh - 120px)',
+            position: 'fixed', right: fabRight, bottom: isMobile ? `calc(${mobileBase}px + env(safe-area-inset-bottom) + 64px)` : 68, zIndex: 91,
+            // dvh = den synliga höjden; vh räknas i iOS utan verktygsfälten.
+            width: PANEL_W, maxWidth: 'calc(100vw - 36px)', height: 460, maxHeight: `calc(100dvh - ${isMobile ? mobileBase + 84 : 120}px)`,
             display: 'flex', flexDirection: 'column', overflow: 'hidden',
             outline: dragOver ? '2px dashed var(--accent)' : 'none', outlineOffset: -4,
           }}

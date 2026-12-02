@@ -7,6 +7,7 @@ import useReviewStore from '../../store/useReviewStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
 import { scrollPreviewToPage } from '../../lib/previewReveal';
+import { useT } from '../../i18n/useI18n';
 
 // Phone catalog experience (B3). Philosophy (mobile.html / spec):
 // phones BROWSE · REVIEW · SHARE — not design. So on <768px the /catalog
@@ -20,14 +21,18 @@ import { scrollPreviewToPage } from '../../lib/previewReveal';
 // scoped exception to "no design on mobile" — granular fine-tuning &
 // layout still stay a desktop job, and the sheet says so.
 
-function Sheet({ title, onClose, children }) {
+// Arket får aldrig bli högre än den SYNLIGA ytan. 82vh räknas i iOS mot
+// skärmen utan webbläsarens verktygsfält, så med adressfält + bottenrad
+// sköts rubriken med ✕ upp ovanför skärmen och arket gick inte att stänga
+// (Calle 2026-12-01, Brave iOS). 100% = den fasta ramens höjd = det synliga.
+function Sheet({ title, onClose, children, closeLabel }) {
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
       <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.6)' }} />
-      <div style={{ position: 'relative', background: 'var(--bg-2)', borderTop: '1px solid var(--rule-2)', maxHeight: '82vh', display: 'flex', flexDirection: 'column', borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
+      <div style={{ position: 'relative', background: 'var(--bg-2)', borderTop: '1px solid var(--rule-2)', maxHeight: 'calc(100% - 56px)', display: 'flex', flexDirection: 'column', borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
         <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span className="pl-mono pl-caps" style={{ fontSize: 11, color: 'var(--fg)' }}>{title}</span>
-          <button onClick={onClose} className="pl-mono" style={{ width: 28, height: 28, color: 'var(--fg-3)', background: 'transparent', border: 0, fontSize: 15, cursor: 'pointer' }}>✕</button>
+          <button onClick={onClose} aria-label={closeLabel} data-sheet-close className="pl-mono" style={{ width: 44, height: 44, margin: '-8px -10px -8px 0', color: 'var(--fg-3)', background: 'transparent', border: 0, fontSize: 15, cursor: 'pointer' }}>✕</button>
         </div>
         <div style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>{children}</div>
       </div>
@@ -40,6 +45,7 @@ export default function CatalogMobile({
   documentStyles, imageLookup, skuColumnIndex, brandName, docName,
 }) {
   const navigate = useNavigate();
+  const t = useT();
   const containerRef = useRef(null);
   const [pageInfo, setPageInfo] = useState({ current: 1, total: 0 });
   const [sheet, setSheet] = useState(null); // 'comments' | 'share' | 'style' | null
@@ -88,14 +94,14 @@ export default function CatalogMobile({
     <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--fg)' }}>
       {/* Doc header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderBottom: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
-        <button onClick={() => navigate('/')} className="pl-mono" style={{ width: 30, height: 30, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }}>←</button>
+        <button onClick={() => navigate('/')} aria-label={t('mcBack')} className="pl-mono" style={{ width: 30, height: 30, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }}>←</button>
         <HomeLogo height={24} style={{ flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-3)' }}>{brandName || 'Workspace'}</div>
           <div className="pl-display" style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{docName || 'Name your catalog'}</div>
         </div>
-        <button onClick={() => setSheet('style')} className="pl-mono" style={{ width: 32, height: 32, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }} aria-label="Catalog style">✦</button>
-        <button onClick={() => setSheet('share')} className="pl-mono" style={{ width: 32, height: 32, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }}>↗</button>
+        <button onClick={() => setSheet('style')} className="pl-mono" style={{ width: 32, height: 32, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }} aria-label={t('mcStyle')}>✦</button>
+        <button onClick={() => setSheet('share')} aria-label={t('mcShare')} className="pl-mono" style={{ width: 32, height: 32, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }}>↗</button>
       </div>
 
       {/* Read-only page browser */}
@@ -134,18 +140,18 @@ export default function CatalogMobile({
       {/* Bottom action bar */}
       <div style={{ display: 'flex', gap: 8, padding: '10px 14px calc(10px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
         <button onClick={() => setSheet('comments')} className="pl-mono pl-caps" style={{ flex: 1, justifyContent: 'center', display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, padding: '13px', border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }}>
-          ◐ Comments{openCount > 0 ? ` · ${openCount}` : ''}
+          ◐ {t('mcComments')}{openCount > 0 ? ` · ${openCount}` : ''}
         </button>
         <button onClick={() => setSheet('share')} className="pl-mono pl-caps" style={{ flex: 1, justifyContent: 'center', display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, padding: '13px', border: 0, background: 'var(--accent)', color: 'var(--bg)', fontWeight: 600, cursor: 'pointer' }}>
-          ↗ Share
+          ↗ {t('mcShare')}
         </button>
       </div>
 
       {sheet === 'style' && (
-        <Sheet title="Catalog style" onClose={() => setSheet(null)}>
+        <Sheet title={t('mcStyle')} closeLabel={t('mcClose')} onClose={() => setSheet(null)}>
           <div style={{ padding: 16 }}>
             <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 12 }}>
-              Tap a template — colors &amp; type apply to every page
+              {t('mcStyleHint')}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               {CATALOG_TEMPLATES.map((tpl) => {
@@ -174,14 +180,14 @@ export default function CatalogMobile({
               })}
             </div>
             <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)', marginTop: 16, textAlign: 'center', lineHeight: 1.5 }}>
-              Fine-tuning, layout &amp; per-element edits — open on desktop
+              {t('mcDesktopHint')}
             </div>
           </div>
         </Sheet>
       )}
 
       {sheet === 'share' && (
-        <Sheet title="Share catalog" onClose={() => setSheet(null)}>
+        <Sheet title={t('mcShareTitle')} closeLabel={t('mcClose')} onClose={() => setSheet(null)}>
           <div style={{ padding: 16 }}>
             <SharePanel />
           </div>
@@ -189,33 +195,33 @@ export default function CatalogMobile({
       )}
 
       {sheet === 'comments' && (
-        <Sheet title={`Comments · ${comments.length}`} onClose={() => setSheet(null)}>
+        <Sheet title={`${t('mcComments')} · ${comments.length}`} closeLabel={t('mcClose')} onClose={() => setSheet(null)}>
           <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--rule)' }}>
-            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>Comment on page {currentIdx + 1}</div>
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{t('mcCommentOn', currentIdx + 1)}</div>
             <div style={{ display: 'flex', gap: 6 }}>
               <input
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && postComment()}
-                placeholder="Add a comment…"
+                placeholder={t('mcAddComment')}
                 className="pl-mono"
                 style={{ flex: 1, minWidth: 0, padding: '10px', fontSize: 12, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)', outline: 'none' }}
               />
-              <button onClick={postComment} className="pl-mono pl-caps" style={{ fontSize: 10, padding: '0 14px', background: 'var(--accent)', color: 'var(--bg)', border: 0, cursor: 'pointer' }}>Post</button>
+              <button onClick={postComment} className="pl-mono pl-caps" style={{ fontSize: 10, padding: '0 14px', background: 'var(--accent)', color: 'var(--bg)', border: 0, cursor: 'pointer' }}>{t('mcPost')}</button>
             </div>
           </div>
           <div style={{ padding: '4px 0 16px' }}>
             {comments.length === 0 && (
               <div style={{ padding: '32px 24px', textAlign: 'center' }}>
                 <div style={{ fontSize: 28, opacity: 0.3 }}>○</div>
-                <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', marginTop: 10 }}>No comments yet</div>
+                <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', marginTop: 10 }}>{t('mcNoComments')}</div>
               </div>
             )}
             {comments.map((c) => (
               <div key={c.id} style={{ padding: '12px 16px', borderBottom: '1px solid var(--rule)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                   <span style={{ fontSize: 12, fontWeight: 600 }}>{c.author}</span>
-                  <span className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)' }}>page {c.pageIndex + 1}</span>
+                  <span className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)' }}>{t('mcPage', c.pageIndex + 1)}</span>
                   <span style={{ flex: 1 }} />
                   <span className="pl-mono pl-caps" style={{ fontSize: 8, color: c.resolved ? 'var(--good)' : 'var(--warn)', padding: '2px 6px', border: '1px solid currentColor' }}>{c.resolved ? '✓' : '○'}</span>
                 </div>
@@ -231,7 +237,7 @@ export default function CatalogMobile({
                   </div>
                 )}
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <button onClick={() => toggleResolved(c.id)} className="pl-mono pl-caps" style={{ fontSize: 9, padding: '6px 10px', border: '1px solid var(--rule-2)', background: 'transparent', color: c.resolved ? 'var(--fg-3)' : 'var(--good)', cursor: 'pointer' }}>{c.resolved ? '↺ Reopen' : '✓ Resolve'}</button>
+                  <button onClick={() => toggleResolved(c.id)} className="pl-mono pl-caps" style={{ fontSize: 9, padding: '6px 10px', border: '1px solid var(--rule-2)', background: 'transparent', color: c.resolved ? 'var(--fg-3)' : 'var(--good)', cursor: 'pointer' }}>{c.resolved ? t('mcReopen') : t('mcResolve')}</button>
                   <button onClick={() => removeComment(c.id)} className="pl-mono pl-caps" style={{ fontSize: 9, padding: '6px 10px', border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--warn)', cursor: 'pointer' }}>✕</button>
                 </div>
               </div>

@@ -377,9 +377,15 @@ function DataStatusFooter({ visibleRows, total, headers, selectedRows }) {
 // SecondaryBar stays uncluttered. Styled with the shared .pl-grid-menu popover.
 function ToolbarMenu({ label, icon, items, triggerStyle, tour }) {
   const [open, setOpen] = useState(false);
+  // Menyn hänger från knappens högerkant, och knappen till vänster på en
+  // telefon gav en meny utanför skärmen ("…KU:er av …er", Calle 2026-11-07).
+  // Räcker inte platsen åt vänster hänger den från vänsterkanten i stället.
+  const [alignLeft, setAlignLeft] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
     if (!open) return;
+    const r = ref.current?.getBoundingClientRect();
+    if (r) setAlignLeft(r.right < 280);
     function onDown(e) { if (ref.current && !ref.current.contains(e.target)) setOpen(false); }
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
@@ -392,7 +398,7 @@ function ToolbarMenu({ label, icon, items, triggerStyle, tour }) {
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}><polyline points="6 9 12 15 18 9" /></svg>
       </button>
       {open && (
-        <div className="pl-grid-menu absolute right-0 top-full mt-1 border rounded-lg py-1 min-w-[180px] z-50">
+        <div className={`pl-grid-menu absolute ${alignLeft ? 'left-0' : 'right-0'} top-full mt-1 border rounded-lg py-1 min-w-[180px] z-50`} style={{ maxWidth: 'calc(100vw - 16px)' }}>
           {items.map((it) => (
             <button
               key={it.label}
@@ -589,8 +595,11 @@ export default function TablePage() {
 
   const TB_BTN = { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 10, padding: '5px 9px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-2)', border: '1px solid var(--rule-2)', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.06em' };
 
+  // Höjden är förälderns (main), inte "skärmen minus 57 px": den gissningen
+  // missade demoraden och telefonens bottenmeny, och i iOS räknas skärmen
+  // utan verktygsfälten, så det blev en tom remsa ovanför menyn (Calle 2026-11-07).
   return (
-    <div className="flex flex-col min-w-0 overflow-hidden" style={{ height: 'calc(100dvh - 57px)', background: 'var(--bg)' }}>
+    <div className="flex flex-col min-w-0 overflow-hidden" style={{ height: '100%', background: 'var(--bg)' }}>
       {/* Direction B — Data mode SecondaryBar (chunk 5.1; grid below stays
           light until 5.2). Every handler preserved 1:1. */}
       {showProducts && (
@@ -598,7 +607,10 @@ export default function TablePage() {
           {/* Vänstra delen är platsen där markeringens handlingar läggs OVANPÅ
               (DataTable portalar dit), så raden aldrig byter höjd och tabellen
               aldrig knuffas (kort tbl-select-no-layout-shift). */}
-          <div data-tbl-sel-slot style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, position: 'relative', alignSelf: 'stretch' }}>
+          {/* flex-basis 340 px: på en telefon får slotten en egen rad i stället för
+              att krympa till 28 px under ett 240 px sökfält som då låg ovanpå
+              Skriv och Läs in (mätt 390 px, 2026-12-02). */}
+          <div data-tbl-sel-slot style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, position: 'relative', alignSelf: 'stretch' }}>
           {/* Click the title to collapse the grid below, keeping this bar. */}
           <button
             onClick={() => setProductsCollapsed((c) => !c)}
@@ -612,7 +624,7 @@ export default function TablePage() {
           <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 4px' }} />
 
           {/* Search */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--bg-3)', padding: '4px 10px', border: '1px solid var(--rule-2)', flex: '0 0 240px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--bg-3)', padding: '4px 10px', border: '1px solid var(--rule-2)', flex: '1 1 160px', maxWidth: 240, minWidth: 0 }}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--fg-3)" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
             <input
               type="text"

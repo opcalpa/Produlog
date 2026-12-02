@@ -318,10 +318,10 @@ export default function App() {
   const onCatalog = location.pathname.replace(/^\/demo/, '').replace(/\/$/, '') === '/catalog';
 
   return (
-    <div className={bare ? "min-h-screen bg-white flex flex-col" : "h-screen flex flex-col overflow-hidden"} style={bare ? undefined : { background: 'var(--bg)' }}>
+    <div className={bare ? "min-h-screen bg-white flex flex-col" : "h-screen h-dvh flex flex-col overflow-hidden"} style={bare ? undefined : { background: 'var(--bg)' }}>
       {!bare && !onCatalog && <Navigation />}
       {!bare && <PendingImportRunner />}
-      <main className={bare ? "flex-1 min-w-0" : "flex-1 min-h-0 min-w-0 overflow-x-hidden pb-14 md:pb-0"}>
+      <main className={bare ? "flex-1 min-w-0" : `flex-1 min-h-0 min-w-0 overflow-x-hidden ${onCatalog ? '' : 'pb-14 md:pb-0'}`}>
         <Routes>
           <Route path="/" element={<PanelBoundary label="table"><TablePage /></PanelBoundary>} />
           <Route path="/catalog" element={<PanelBoundary label="catalog-editor"><CatalogPage /></PanelBoundary>} />

@@ -434,3 +434,15 @@ table[data-style-target]::before,
 :where(.pl-share-view) [data-style-target] {
   cursor: inherit;
 }
+
+/* iOS zoomar in HELA sidan när man trycker i ett fält med text under 16 px,
+   och zoomar inte ut igen: Kaisas ruta svällde ut över högerkanten och
+   Skicka försvann (Calle 2026-12-01, Brave iOS). 16 px på telefon stoppar
+   zoomen; datorn behåller sina täta fält. */
+@media (hover: none) and (pointer: coarse) and (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}

@@ -18486,3 +18486,27 @@ created: 2026-12-01
 
 ### Läge 2026-12-01 (Opus): steg a och b byggda lokalt, väntar Calles prov
 Registret `src/lib/pageParts.js` (sidhuvud, kapitelrubrik, kapitelbild, kortets överrad och linje, färgprickar, sidfot, sidnummer; nycklarna oförändrade). Listan `inspector/PagePartsList.jsx` överst i Produktsidor och i stället för de tre växlarna under Layout (samma rader). Namnet slår på och markerar (`showAndSelect`). Sidhuvud/sidfot fylls vid på om de är tomma (logga eller varumärkets namn; webbplats · e-post). Av ger kvittot "X slogs av. Slå på igen under Produktsidor › Delar på sidan." med Visa igen (`notice(text, action)`). Smulmenyn för Produktsidor listar avslagna delar med Visa. Delens egen Visa-växel (sidhuvud, sidfot, sidnummer) går samma väg. Tester: `pageParts.test.js` (11), e2e `page-parts.spec.js`. **Kvar:** (c) omslagen och övriga sidtyper på registret, (d) Kaisa. **Fynd:** Nordbrenns logga är ljus; i sidhuvudet på ljus ton syns den knappt (omslaget har vit/svart-val för loggan, sidhuvudet inte).
+---
+id: mobile-quality-2026-12
+status: doing
+priority: P1
+tags: [mobile, ux, reflektion]
+created: 2026-12-02
+---
+## Mobilen: fyra fel rättade, tre frågor om hur telefonen ska kännas
+
+**Calle 2026-12-02:** "mobil kvalitet är inte bra när jag testade demo". Bilder i `~/Documents/AI iCloud/Screenshots Produlog/` (2026-11-07 och 2026-12-01, Brave iOS, prod).
+
+### Läge 2026-12-02 (Opus): fel 1–4 rättade lokalt, väntar Calles prov
+1. **Mallarket gick inte att stänga:** `maxHeight: 82vh` räknas i iOS utan verktygsfälten, så rubriken med ✕ sköts ovanför skärmen. Nu `calc(100% - 56px)` av den synliga ramen, ✕ 44 px. Mobilkatalogen (`CatalogMobile.jsx`) översatt: Mall, Kommentarer, Dela.
+2. **Ordna-menyn utanför skärmen:** `ToolbarMenu` hängde alltid från högerkanten; nu från vänster när platsen inte räcker.
+3. **Tom remsa ovanför bottenmenyn:** tabellen hade höjden `100dvh - 57px` (gissning) i ett skal på `100vh`; nu `100%` av main, skalet `h-dvh`. Katalogen reserverade 56 px för en bottenmeny som inte finns där; borttaget. Kaisas knapp låg på Dela, nu ovanför sidraden.
+4. **Kaisas ruta svällde ut över kanten:** iOS zoomar in hela sidan i fält under 16 px (Kaisas var 12 px). Global regel i `index.css`: 16 px på fält på telefon. Gäller även tabellcellerna.
+- **Följdfynd rättade:** stängda profillådan kastade en grå skugga längs högerkanten på varje mobilbild (`ProfileDrawer.jsx`); tabellens verktygsrad låg ovanpå sig själv i 390 px (ny lokal regression från `tbl-select-no-layout-shift`, slotten krympte till 28 px).
+- **Fynd, ej mitt:** e2e `kaisa-anchors.spec.js` röd även utan ändringarna (ankaret `tab-products` finns bara i den öppna Produkter-menyn).
+- Test: `tests/e2e/mobile-quality.spec.js` (390×627).
+
+### Frågor för omdömesmodellen (5–7)
+5. **Kaisa som mobil chatt** ("helt kaos och stökig otydlig överblick, måste simplifieras likt en mobil chatt-dialog"): i dag tre förslagsknappar + gem + mapp + mikrofon + skicka på en rad, rutan svävar mitt på sidan.
+6. **"Behövs alla knapparna?"** Tabellen visar sök + Skriv i cellerna + Läs in/Spara + Ordna + Luftiga rader + två vyväxlare = tre rader verktyg före första produkten i 390 px.
+7. **Mobilen i stort:** datorns verktyg i liten storlek. Vad gör man på telefonen (granska, dela, byta mall, rätta en cell?) och vad fälls bort? Ritas på förslags-canvasen före bygge.

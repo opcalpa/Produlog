@@ -358,12 +358,17 @@ export default function DemoPage() {
     );
   }
 
+  const onCatalog = location.pathname.replace(/^\/demo/, '').replace(/\/$/, '') === '/catalog';
+
   return (
     <DemoProvider>
-      <div className={bare ? "min-h-screen bg-white flex flex-col" : "h-screen flex flex-col overflow-hidden"} style={bare ? undefined : { background: 'var(--bg)' }}>
+      <div className={bare ? "min-h-screen bg-white flex flex-col" : "h-screen h-dvh flex flex-col overflow-hidden"} style={bare ? undefined : { background: 'var(--bg)' }}>
         {!bare && <DemoBanner />}
-        {!bare && location.pathname.replace(/^\/demo/, '').replace(/\/$/, '') !== '/catalog' && <Navigation />}
-        <main className={bare ? "flex-1" : "flex-1 min-h-0 pb-14 md:pb-0"}>
+        {!bare && !onCatalog && <Navigation />}
+        {/* pb-14 håller plats för telefonens bottenmeny, som bara finns där
+            Navigation renderas. På katalogen blev det en tom remsa under
+            Dela-raden (Calle 2026-12-01). */}
+        <main className={bare ? "flex-1" : `flex-1 min-h-0 ${onCatalog ? '' : 'pb-14 md:pb-0'}`}>
           <Routes>
             <Route path="/" element={<PanelBoundary label="demo-table"><TablePage /></PanelBoundary>} />
             <Route path="/catalog" element={<PanelBoundary label="demo-catalog-editor"><CatalogPage /></PanelBoundary>} />

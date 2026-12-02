@@ -51,9 +51,15 @@ export default function ProfileDrawer() {
           width: 'min(420px, 100%)', background: 'var(--bg)',
           borderLeft: '1px solid var(--rule)', color: 'var(--fg)',
           transform: open ? 'translateX(0)' : 'translateX(100%)',
-          transition: 'transform .28s cubic-bezier(.4,0,.2,1)',
+          transition: open
+            ? 'transform .28s cubic-bezier(.4,0,.2,1)'
+            : 'transform .28s cubic-bezier(.4,0,.2,1), visibility 0s linear .28s',
           display: 'flex', flexDirection: 'column',
-          boxShadow: '-8px 0 30px rgba(0,0,0,0.25)',
+          // Skuggan bara när lådan är ute: stängd ligger panelen precis
+          // utanför högerkanten och skuggan syntes som en grå rand längs
+          // hela skärmen på mobil (Calles skärmbilder 2026-11-07 + 12-01).
+          boxShadow: open ? '-8px 0 30px rgba(0,0,0,0.25)' : 'none',
+          visibility: open ? 'visible' : 'hidden',
         }}
       >
         {/* Content — mount ProfilePage only while open so it re-reads fresh state. */}
