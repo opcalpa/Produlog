@@ -18549,3 +18549,28 @@ Calle samma dag: "ska vi ändå aktivera en väldigt bra mobilanpassad meny där
 - Test: `mobile-quality.spec.js` 4/4, enhetstester 1795 gröna. Kvar: B (Kaisa som chatt), C (en verktygsrad i tabellen).
 
 **Ordning:** A, B, C. Alla tre ritas på förslags-canvasen (390 px-ram, Nordbrenns data) före bygge; arbetshästen ritar och bygger efter Calles ja.
+---
+id: fresh-start-images-reflektion
+status: todo
+priority: P1
+tags: [onboarding, images, ingest, reflektion]
+created: 2026-12-02
+---
+## Från noll utan bilder: blir katalogen bra, och var ska bilderna komma ifrån?
+
+**Calle 2026-12-02:** "jag är så van att köra URL import eller kolla demo flöden, men undrar hur det går för helt ny signade användare som bara laddar in sina produkter … man måste ju se till att bra bilder finns … externa bildbibliotek … snabbt koppla in, importera eller importlänka … precis som att man kanske ska kunna snabbimportera direktlänk till ett google sheet / online tabell?!" Tas på omdömesmodellen.
+
+### Mätt 2026-12-02 (Opus, localhost, demot, 10 linneprodukter i CSV utan bildkolumn)
+- **Inläsningen fungerar:** tre steg (Fil · Förhandsgranska · Ersätt eller lägg till), kategorierna blir kapitel direkt (Badrum, Sovrum, Kök). Men dialogen är halvt på engelska i svenskt läge ("This is what we found.", "You already have 8 products. What now?", CONTINUE, BACK, Drop CSV to replace), och rubriken klipps upptill.
+- **Tabellen säger till:** "Några produkter saknar bild. Släpp dina foton på dem i Bilder …" med knappen Lägg bilder på produkterna (det var alla tio, inte några).
+- **Katalogen säger inget:** varje produktsida blir två stora grå rutor med en bokstav ("L · BADRUM") i Luxury Noir. Tipsrutan i hörnet handlar om versaler i namnen. Ingen rad om bilderna, och ingen växling till ett upplägg som tål att bilder saknas (Tabell finns, men erbjuds inte).
+- **Bilder-sidan är bra:** "10 produkter · 10 saknar bild", släppyta där filnamn med SKU hittar rätt produkt, och per produkt: Välj filer · Klistra in en bildadress · Välj ur biblioteket.
+- **Finns inte:** länk till Google Kalkylark/online-tabell (bara .csv-fil; hjälptexten säger att Google Kalkylark kan spara en), bildmapp från Google Drive (`url-drive-folder-import`, todo), Dropbox (`url-dropbox-oauth`, todo), en kolumn med bildadresser i kalkylarket som hämtas (ej mätt), externa bildbibliotek.
+- **Inte mätt:** riktig ny inloggad användare (introduktionen `OnboardingWizard` med bildsteget `onboarding-image-step`), eftersom det kräver ett nytt konto i prod.
+- Bifynd: i demot försvinner en inläst CSV vid omladdning av sidan (demot läses om från exemplet), fast statusraden säger "Auto-saved".
+
+### Frågor för omdömesmodellen
+1. Vad ska katalogen göra när produkter saknar bild: säga till (var, med vilken handling), byta till ett upplägg som tål det, eller båda?
+2. Google Kalkylark-länk: värd det mot `specs/lagesanalys-traction-2026-11-11.md` (flaskhalsen är utskick och samtal)? Som enkel "klistra in delningslänken" (publicerad CSV) eller som synkad källa?
+3. Bildkällor: vilken först, mot vad Vanessa/Gustav faktiskt har (Drive-mapp, Dropbox, Shopify, en kolumn med adresser)? "Externa bildbibliotek" som stockfoton passar inte en produktkatalog (det är hennes produkter som ska synas), utom för omslag och kapitelbilder.
+4. Ska bildfrågan in redan vid inläsningen (steg 2: "Inga bilder hittades. Har du dem i en mapp, eller som adresser i en kolumn?")?
