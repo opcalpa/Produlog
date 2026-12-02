@@ -97,6 +97,8 @@ export const FUNNEL = {
   CUSTOM_FILL_ADDED: 'produlog_custom_fill_added', // färg/logga/mönster lagd på en yta {kind}
   CUSTOM_TRY_LINK: 'produlog_custom_try_link', // provlänk skapad ur studion {layers}
   CUSTOM_LINE_OPENED: 'produlog_custom_line_opened', // kvittots dörr till Custom-linjen {demo, filtered} (kort custom-save-points-to-catalog)
+  MOBILE_ADJUST_OPEN: 'produlog_mobile_adjust_open', // arket Anpassa öppnat i mobilkatalogen {demo} (kort mobile-quality-2026-12)
+  MOBILE_ADJUST_CHANGE: 'produlog_mobile_adjust_change', // ett val i arket {what: template|layout|disposition|category|collection|show-all|field|find}
 };
 
 export function trackActivation(event, props = {}) {

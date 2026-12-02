@@ -446,3 +446,7 @@ table[data-style-target]::before,
     font-size: 16px !important;
   }
 }
+
+/* Mobilkatalogens ark (Anpassa, Kommentarer, Dela): Kaisas svävande knapp
+   döljs medan ett ark är öppet, annars ligger den på arkets knappar. */
+body[data-mobile-sheet] [data-tour="assistant"] { display: none !important; }

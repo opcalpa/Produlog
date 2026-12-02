@@ -13,10 +13,10 @@ async function fresh(page) {
   await expect(page.locator('[data-tbl-toolbar]')).toBeVisible({ timeout: 30_000 });
 }
 
-test('mallarket: stäng-knappen syns även när listan är scrollad till botten', async ({ page }) => {
+test('arket Anpassa: stäng-knappen syns även när listan är scrollad till botten', async ({ page }) => {
   await fresh(page);
   await page.goto('/demo/catalog');
-  await page.getByRole('button', { name: /^(Mall|Template)$/ }).click({ timeout: 30_000 });
+  await page.locator('[data-mobile-adjust-open]').click({ timeout: 30_000 });
   const close = page.locator('[data-sheet-close]');
   await expect(close).toBeVisible();
   await page.mouse.wheel(0, 5000);
@@ -62,4 +62,28 @@ test('tabellens verktygsrad: inget ligger ovanpå något annat, och Ordna-menyn 
   const r = await menu.boundingBox();
   expect(r.x).toBeGreaterThanOrEqual(0);
   expect(r.x + r.width).toBeLessThanOrEqual(390);
+});
+
+// Arket Anpassa (kort mobile-quality-2026-12, dom 2 dec): telefonen väljer för
+// hela katalogen, och valen skrivs till samma ställen som datorns meny.
+test('arket Anpassa: urval, layout och uppgifter ändrar katalogen och syns i räknaren', async ({ page }) => {
+  await fresh(page);
+  await page.goto('/demo/catalog');
+  await page.locator('[data-mobile-adjust-open]').click({ timeout: 30_000 });
+  const count = page.locator('[data-adjust-count]');
+  await expect(count).toHaveText(/8 (av|of) 8/);
+  await page.locator('[data-adjust-chip="Outdoor"]').click();
+  await expect(count).toHaveText(/6 (av|of) 8/);
+  await page.locator('[data-adjust-layout="table"]').click();
+  await expect(page.locator('[data-adjust-layout="table"]')).toHaveAttribute('aria-pressed', 'true');
+  const material = page.locator('[data-adjust-field="Material"]');
+  await material.click();
+  await expect(material).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /^(Visa alla|Show all)$/ }).click();
+  await expect(count).toHaveText(/8 (av|of) 8/);
+  // Hitta en produkt: arket stängs och sidan med produkten visas.
+  await page.locator('[data-mobile-adjust] input').fill('glöd');
+  await page.locator('[data-mobile-adjust] button', { hasText: 'Glöd Table Lamp' }).click();
+  await expect(page.locator('[data-mobile-adjust]')).toHaveCount(0);
+  await expect(page.locator('[data-jump-hit]')).toBeInViewport();
 });

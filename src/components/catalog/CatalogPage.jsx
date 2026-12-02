@@ -1624,8 +1624,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
     );
   }
 
-  // Phones browse/review/share — not design (B3, mobile.html philosophy).
-  // Render the dedicated phone shell instead of the desktop editor chrome.
+  // Telefonen granskar, delar och väljer bland färdiga alternativ för hela
+  // katalogen (kort mobile-quality-2026-12): arket Anpassa skriver samma
+  // nycklar som datorns meny, via samma handtag som skickas med här.
   if (isMobile && !bare) {
     return (
       <CatalogMobile
@@ -1639,6 +1640,24 @@ export default function CatalogPage({ forceBare = false } = {}) {
         skuColumnIndex={skuColumnIndex}
         brandName={brandName}
         docName={docName}
+        adjust={{
+          headers,
+          rows,
+          includedRows: filteredRows,
+          nameColumnIndex,
+          skuColumnIndex,
+          categoryColumns,
+          categoryFilters,
+          onCategoryToggle: handleCategoryToggle,
+          collectionColIdx,
+          collectionFilter,
+          onCollectionToggle: handleCollectionToggle,
+          onShowAll: () => writeProductFilter({ categories: {}, collections: null }),
+          selectedColumns,
+          onColumnsChange: setSelectedColumns,
+          documentStyles,
+          onDocumentStyleChange: setDocumentStyleFromMenu,
+        }}
       />
     );
   }

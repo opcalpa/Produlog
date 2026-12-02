@@ -1,11 +1,11 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
-import { HomeLogo } from '../common/Logo';
 import { useNavigate } from 'react-router-dom';
 import DocumentPreview from './DocumentPreview';
 import SharePanel from './SharePanel';
 import useReviewStore from '../../store/useReviewStore';
-import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
+import MobileAdjustSheet from './MobileAdjustSheet';
+import usePlgStore from '../../store/usePlgStore';
+import { trackActivation, ACTIVATION } from '../../lib/activation';
 import { scrollPreviewToPage } from '../../lib/previewReveal';
 import { useT } from '../../i18n/useI18n';
 
@@ -15,11 +15,11 @@ import { useT } from '../../i18n/useI18n';
 // page browser, a comments sheet (reuses useReviewStore), and a share
 // sheet (reuses the real SharePanel).
 //
-// DELIBERATE DEVIATION (logged in memory decision_handoff_deviations):
-// a minimal "Catalog style" sheet lets phones swap the whole template
-// (which bundles colors + per-role typography in one tap). This is the
-// scoped exception to "no design on mobile" — granular fine-tuning &
-// layout still stay a desktop job, and the sheet says so.
+// Regeln sedan 2026-12-02 (kort mobile-quality-2026-12): telefonen granskar,
+// delar och VÄLJER bland färdiga alternativ för hela katalogen — mall,
+// bilder/tabell, upplägg, vilka produkter och vilka uppgifter — i arket
+// Anpassa (MobileAdjustSheet). Det som kräver precision stannar på datorn,
+// och arket säger det.
 
 // Arket får aldrig bli högre än den SYNLIGA ytan. 82vh räknas i iOS mot
 // skärmen utan webbläsarens verktygsfält, så med adressfält + bottenrad
@@ -43,16 +43,72 @@ function Sheet({ title, onClose, children, closeLabel }) {
 export default function CatalogMobile({
   headers, rows, selectedColumns, size, tocCategories,
   documentStyles, imageLookup, skuColumnIndex, brandName, docName,
+  adjust,
 }) {
   const navigate = useNavigate();
   const t = useT();
   const containerRef = useRef(null);
   const [pageInfo, setPageInfo] = useState({ current: 1, total: 0 });
-  const [sheet, setSheet] = useState(null); // 'comments' | 'share' | 'style' | null
+  const [sheet, setSheet] = useState(null); // 'comments' | 'share' | 'adjust' | null
   const [draft, setDraft] = useState('');
-  const [activeTpl, setActiveTpl] = useState(null);
 
-  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  // Tipsraden under sidhuvudet: registrets förmåga `mobile-adjust`, med samma
+  // minne som övriga tipskort (visad högst tre gånger, borta när hon provat).
+  const [hintOn, setHintOn] = useState(() => !!adjust && !usePlgStore.getState().isQuiet('mobile-adjust'));
+  useEffect(() => {
+    if (!hintOn) return;
+    usePlgStore.getState().noteShown('mobile-adjust');
+    trackActivation('plg_card', { capability: 'mobile-adjust', action: 'shown', slot: 'mobile-catalog' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const openAdjust = useCallback(() => {
+    setSheet('adjust');
+    if (hintOn) {
+      usePlgStore.getState().noteTried('mobile-adjust');
+      trackActivation('plg_card', { capability: 'mobile-adjust', action: 'tried', slot: 'mobile-catalog' });
+      setHintOn(false);
+    }
+    trackActivation(ACTIVATION.MOBILE_ADJUST_OPEN, { demo: /^\/demo/.test(window.location.pathname) });
+  }, [hintOn]);
+  useEffect(() => {
+    const onOpen = () => openAdjust();
+    window.addEventListener('produlog:open-mobile-adjust', onOpen);
+    return () => window.removeEventListener('produlog:open-mobile-adjust', onOpen);
+  }, [openAdjust]);
+
+  // Medan ett ark är öppet döljs Kaisas runda knapp: den svävar över allt
+  // (fixed, z 90) och låg annars ovanpå arkets knappar.
+  useEffect(() => {
+    if (!sheet) return undefined;
+    document.body.setAttribute('data-mobile-sheet', '');
+    return () => document.body.removeAttribute('data-mobile-sheet');
+  }, [sheet]);
+
+  // Hitta en produkt: hoppa till sidan där namnet står och blinka den. Läser
+  // den renderade sidan (mät, härled inte) — samma text som kunden ser.
+  const jumpToProduct = useCallback((name) => {
+    setSheet(null);
+    const root = containerRef.current;
+    if (!root || !name) return;
+    requestAnimationFrame(() => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.nodeValue && node.nodeValue.trim() === name) {
+          const el = node.parentElement;
+          if (!el) return;
+          el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          const card = el.closest('[data-product-card], tr') || el.parentElement || el;
+          card.style.outline = '3px solid var(--accent)';
+          card.style.outlineOffset = '4px';
+          card.setAttribute('data-jump-hit', '');
+          setTimeout(() => { card.style.outline = ''; card.style.outlineOffset = ''; card.removeAttribute('data-jump-hit'); }, 2200);
+          return;
+        }
+      }
+    });
+  }, []);
+
   const comments = useReviewStore((s) => s.comments);
   const addComment = useReviewStore((s) => s.addComment);
   const toggleResolved = useReviewStore((s) => s.toggleResolved);
@@ -91,18 +147,39 @@ export default function CatalogMobile({
   }
 
   return (
-    <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--fg)' }}>
-      {/* Doc header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderBottom: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
-        <button onClick={() => navigate('/')} aria-label={t('mcBack')} className="pl-mono" style={{ width: 30, height: 30, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }}>←</button>
-        <HomeLogo height={24} style={{ flexShrink: 0 }} />
+    <div style={{ position: 'relative', height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--fg)' }}>
+      {/* Sidhuvudet: tillbaka och Anpassa, inget mer. Dela bor i bottenraden
+          (förut stod den på två ställen), mallen bor i arket Anpassa. */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderBottom: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
+        <button onClick={() => navigate('/')} aria-label={t('mcBack')} className="pl-mono" style={{ width: 44, height: 44, flexShrink: 0, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', fontSize: 16, cursor: 'pointer' }}>←</button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-3)' }}>{brandName || 'Workspace'}</div>
-          <div className="pl-display" style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{docName || 'Name your catalog'}</div>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{brandName || 'Workspace'}</div>
+          <div className="pl-display" style={{ fontSize: 15, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{docName || 'Name your catalog'}</div>
         </div>
-        <button onClick={() => setSheet('style')} className="pl-mono" style={{ width: 32, height: 32, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }} aria-label={t('mcStyle')}>✦</button>
-        <button onClick={() => setSheet('share')} aria-label={t('mcShare')} className="pl-mono" style={{ width: 32, height: 32, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }}>↗</button>
+        {adjust && (
+          <button
+            onClick={openAdjust}
+            data-mobile-adjust-open
+            style={{
+              height: 44, padding: '0 12px', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 14, fontWeight: 600,
+              border: '1px solid ' + (sheet === 'adjust' ? 'var(--accent)' : 'var(--rule-2)'), background: 'transparent', color: 'var(--fg)',
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+            {t('mcAdjust')}
+          </button>
+        )}
       </div>
+      {hintOn && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 6px 6px 14px', borderBottom: '1px solid var(--rule)', background: 'color-mix(in srgb, var(--accent) 12%, var(--bg))', fontSize: 13, color: 'var(--fg)' }}>
+          <span style={{ flex: 1 }}>{t('mcAdjustHint')} ↑</span>
+          <button
+            aria-label={t('mcAdjustHintClose')}
+            onClick={() => { setHintOn(false); usePlgStore.getState().noteDismissed('mobile-adjust'); trackActivation('plg_card', { capability: 'mobile-adjust', action: 'dismissed', slot: 'mobile-catalog' }); }}
+            style={{ width: 36, height: 36, border: 0, background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }}
+          >✕</button>
+        </div>
+      )}
 
       {/* Read-only page browser */}
       <div ref={containerRef} className="pl-gridbg" style={{ flex: 1, overflow: 'auto', background: 'var(--bg-3)', minHeight: 0 }}>
@@ -147,43 +224,12 @@ export default function CatalogMobile({
         </button>
       </div>
 
-      {sheet === 'style' && (
-        <Sheet title={t('mcStyle')} closeLabel={t('mcClose')} onClose={() => setSheet(null)}>
-          <div style={{ padding: 16 }}>
-            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 12 }}>
-              {t('mcStyleHint')}
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              {CATALOG_TEMPLATES.map((tpl) => {
-                // Samma mappning som knappen APPLICERAR nedan — annars visar
-                // färgremsan en rubrikfärg katalogen aldrig får
-                // (tpl-thumbnail-truth).
-                const s = mapTemplateToDocumentStyles(tpl);
-                const active = activeTpl === tpl.id;
-                return (
-                  <button
-                    key={tpl.id}
-                    onClick={() => { setDocumentStyle(mapTemplateToDocumentStyles(tpl)); setActiveTpl(tpl.id); }}
-                    style={{ textAlign: 'left', border: '1px solid ' + (active ? 'var(--accent)' : 'var(--rule-2)'), background: active ? 'rgba(212,237,31,0.06)' : 'var(--bg-3)', padding: 10, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8 }}
-                  >
-                    <div style={{ display: 'flex', height: 38, overflow: 'hidden', border: '1px solid var(--rule)' }}>
-                      <span style={{ flex: 2, background: s.catalogBgColor || s.bgColor || '#ffffff' }} />
-                      <span style={{ flex: 1, background: s.accentColor || '#000000' }} />
-                      <span style={{ flex: 1, background: s.headerColor || s.cellColor || '#000000' }} />
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg)' }}>{tpl.name}</div>
-                      <div style={{ fontSize: 10, color: 'var(--fg-3)', lineHeight: 1.35, marginTop: 2 }}>{tpl.description}</div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)', marginTop: 16, textAlign: 'center', lineHeight: 1.5 }}>
-              {t('mcDesktopHint')}
-            </div>
-          </div>
-        </Sheet>
+      {sheet === 'adjust' && adjust && (
+        <MobileAdjustSheet
+          {...adjust}
+          onClose={() => setSheet(null)}
+          onJump={jumpToProduct}
+        />
       )}
 
       {sheet === 'share' && (

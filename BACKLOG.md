@@ -18492,8 +18492,11 @@ status: doing
 priority: P1
 tags: [mobile, ux, reflektion]
 created: 2026-12-02
+owner: produlog-9d [4161a9]
+claimed: 2026-12-02 13:18
 ---
 ## Mobilen: fyra fel rättade, tre frågor om hur telefonen ska kännas
+Rör: src/components/catalog/CatalogMobile.jsx, src/components/catalog/CatalogPage.jsx, src/i18n/translations.js, tests/e2e/mobile-quality.spec.js
 
 **Calle 2026-12-02:** "mobil kvalitet är inte bra när jag testade demo". Bilder i `~/Documents/AI iCloud/Screenshots Produlog/` (2026-11-07 och 2026-12-01, Brave iOS, prod).
 
@@ -18537,5 +18540,12 @@ Calle samma dag: "ska vi ändå aktivera en väldigt bra mobilanpassad meny där
 
 **Ritat 2026-12-02 (Opus):** A, B, C på förslags-canvasen, Nordbrenns data, 390 px: https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Mobil-anpassa-2026-12-02 (och `-kaisa-`, `-tabell-`). Mätt före ritningen: tabellen VISAS på telefon (390 px, tre rader verktyg, Skriv i cellerna verkar där), så C flyttar alla fem kontrollerna till ⋯ i stället för att stryka några. Kaisas hälsning i Nordbrenn-demot nämner "Cloudberry Hand Wash" (fel varumärke), eget litet fel.
 **Mobilandel (PostHog, getprodulog.com, 90 dagar, bara de som godkänt kakor):** /demo 6 av 31 personer på telefon (19 %), men bara 17 av 224 sidvisningar (8 %); startsidan 31 av 132 personer (23 %). En telefonbesökare ser 2,8 sidor på demot, en datorbesökare 8,3. Läsning (min bedömning): var femte kommer i telefonen och de flesta ger upp tidigt, vilket stämmer med Calles bilder. Plan B-gränsen räknas i personer: 19 % är över 10 %, alltså byggs A.
+
+### Läge 2026-12-02 em (Opus): A byggt lokalt, väntar Calles prov
+- `MobileAdjustSheet.jsx` (nytt) öppnas från Anpassa i `CatalogMobile.jsx`; handtagen skickas från `CatalogPage.jsx` (samma som datorns meny: `setDocumentStyleFromMenu`, `handleCategoryToggle`, `handleCollectionToggle`, `writeProductFilter`, `setSelectedColumns`). Mall, Bilder/Tabell, sidornas upplägg (motorbyggda dispositioner), kategorichips per kategorikolumn, kollektioner, Hitta en produkt (hoppar och ringar in raden), uppgifter med bock.
+- Sidhuvudet: ← och Anpassa (✦ och ↗ borta, mallarket ersatt). Tipsraden = registrets förmåga `mobile-adjust` (slot `mobile-catalog`), samma minne som tipskorten. Mätning: `produlog_mobile_adjust_open`, `produlog_mobile_adjust_change {what}`.
+- Kaisas runda knapp döljs medan ett mobilark är öppet (`body[data-mobile-sheet]` i `index.css`).
+- 🔑 Fälla: en vågrät scrollrad i ett grid/flex med fast höjd krymper till 0 (scrollcontainers min-höjd är 0). `gridAutoRows: 'max-content'` löste det.
+- Test: `mobile-quality.spec.js` 4/4, enhetstester 1795 gröna. Kvar: B (Kaisa som chatt), C (en verktygsrad i tabellen).
 
 **Ordning:** A, B, C. Alla tre ritas på förslags-canvasen (390 px-ram, Nordbrenns data) före bygge; arbetshästen ritar och bygger efter Calles ja.

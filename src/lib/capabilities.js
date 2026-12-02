@@ -22,6 +22,7 @@ export const SLOTS = {
   AFTER_IMPORT: 'after-import', // products exist, catalog untouched
   CATALOG_IDLE: 'catalog-idle', // looking at a built catalog
   KAISA: 'kaisa',               // surfaced by the assistant instead of drawn
+  MOBILE_CATALOG: 'mobile-catalog', // under sidhuvudet i mobilkatalogen (CatalogMobile)
 };
 
 // Lower number wins when two cards are eligible for the same slot. Only ONE
@@ -196,6 +197,19 @@ export const CAPABILITIES = [
     gestureKey: 'plgSaveTemplateGesture',
     when: (s) => s.designTouched && s.userTemplates === 0,
     act: null, // tip only until the save-template dialog has an event to open it
+  },
+  {
+    // Arket Anpassa i mobilkatalogen (kort mobile-quality-2026-12). Yta: en rad
+    // under sidhuvudet, bara i telefonen. Gest: tryck Anpassa (raden pekar dit).
+    // Tillstånd: hon tittar på katalogen i telefonen. Mätning: plg_card +
+    // produlog_mobile_adjust_open. Öppnar hon arket räknas det som provat.
+    id: 'mobile-adjust',
+    slot: SLOTS.MOBILE_CATALOG,
+    priority: 10,
+    labelKey: 'mcAdjustHint',
+    gestureKey: 'mcAdjust',
+    when: (s) => !!s.onMobileCatalog,
+    act: () => window.dispatchEvent(new CustomEvent('produlog:open-mobile-adjust')),
   },
 ];
 
