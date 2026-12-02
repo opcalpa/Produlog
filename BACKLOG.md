@@ -4094,6 +4094,11 @@ Rör (troligen): TemplatePickerPanel, inspector/CatalogRoot.jsx, catalogTemplate
 
 **Ritat 2026-12-02 (Opus):** förslags-canvasen, boards `Mallar-dator-2026-12-02` och `Mallar-mobil-2026-12-02` (https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM). Miniatyren och sidan ritas av SAMMA funktion (miniatyren byter text mot streck), raden räknas fram ur mallens nycklar, prova-läget med Använd · Tillbaka, Min version först, ⓘ med typsnitt och färger. Väntar Calles ja. Ritandet och bygget är arbetshäst-jobb. Handarbetsgrinden berörs inte (inga nya mallnycklar).
 
+### Läge 2026-12-02 natt (Opus, lokalt, väntar Calles prov)
+Byggt efter Calles "kör": (1) raden under varje mall räknas fram ur mallen (`templateFormLine`, `src/lib/templateTrial.js`), på dator och i mobilens ark; (2) mobilens miniatyrer är samma `MiniCatalogPreview` som datorns (formen, hennes produktnamn), typsnitten laddas när arket öppnas; (3) prova-läget: `templateTrial` i `useCatalogPageStore`, där `persist()` sparar den fastställda stilen medan hon provar. Klick = prova, musen vilar 150 ms = titt, Esc/Tillbaka = exakt tillbaka, Använd = vanliga mallbytet (ångra, fältval, toast); (4) Min version först i biblioteket, en plats per katalog i localStorage (`produlog-my-version:<katalog>`), återställer exakt (0 skillnader, mätt) och behåller hennes fält; (5) ⓘ på kortet öppnar faktabladet (detaljrutan). Mobilen: tryck = prova, arket krymper till mallraden med Använd · Tillbaka ovanför. Mätning `produlog_template_trial`.
+Ej gjort ur domen: "Warm Sand · ändrad" + "Tillbaka till mallens original", dörrarnas samma mallstart, riktiga miniatyrer i sidremsan.
+Test: enhet 1804 (nya `templateTrial.test.js`), e2e template-trial + template-writes-panel + mobile-quality 7/7.
+
 ## ▶ TOPPEN AV EDITORN: TVÅ RADER, FÖR MÅNGA KNAPPAR — Calles reflektion 2026-11-30, väntar omdömesmodellen
 
 ---
