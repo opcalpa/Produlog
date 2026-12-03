@@ -152,3 +152,20 @@ test('mobilens mallrad: tryck = prova, Tillbaka sparar inget, Använd byter', as
   await expect.poll(saved).toBe('nordic-minimal');
   await expect(page.locator('[data-adjust-template="mine"]')).toBeVisible();
 });
+
+// Mottagarpasset 2026-12-03: sidan ritades i fast skala 0,42 och texten blev
+// ~5 px. Nu fyller sidan skärmens bredd utan sidledsglapp, och Förstora visar
+// den i full storlek att läsa.
+test('telefonen: sidan fyller bredden, Förstora visar full storlek', async ({ page }) => {
+  await fresh(page);
+  await page.goto('/demo/catalog');
+  const box = page.locator('[data-mobile-pages]');
+  await expect(box.locator('[data-page]').first()).toBeVisible({ timeout: 45_000 });
+  const fit = await box.locator('[data-page]').first().boundingBox();
+  expect(fit.width).toBeGreaterThan(350);
+  expect(await box.locator('.preview-canvas').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await page.locator('[data-mobile-zoom]').click();
+  await expect.poll(async () => (await box.locator('[data-page]').first().boundingBox()).width).toBeGreaterThan(700);
+  await page.locator('[data-mobile-zoom]').click();
+  await expect.poll(async () => (await box.locator('[data-page]').first().boundingBox()).width).toBeLessThan(400);
+});

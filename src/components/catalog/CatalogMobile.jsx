@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState, useCallback, useEffect, useLayoutEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DocumentPreview from './DocumentPreview';
 import SharePanel from './SharePanel';
@@ -51,6 +51,48 @@ export default function CatalogMobile({
   const [pageInfo, setPageInfo] = useState({ current: 1, total: 0 });
   const [sheet, setSheet] = useState(null); // 'comments' | 'share' | 'adjust' | null
   const [draft, setDraft] = useState('');
+
+  // Sidans skala i telefonen. Förut fast 0,42: produktnamn och pris blev ~5 px
+  // (mottagarpasset 2026-12-03). Nu: hela sidan i skärmens bredd, och Förstora
+  // (knapp eller dubbeltryck) visar sidan i full storlek att läsa, med samma
+  // punkt kvar under fingret.
+  const [boxW, setBoxW] = useState(360);
+  const [big, setBig] = useState(false);
+  const anchor = useRef(null);
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return undefined;
+    const measure = () => setBoxW(el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const pageW = (size?.width || 210) * 3.78;
+  const fit = Math.max(0.3, Math.min(1, (boxW - 24) / pageW));
+  const zoom = big ? 1 : fit;
+  const toggleBig = (clientX, clientY) => {
+    const el = containerRef.current;
+    if (el) {
+      const r = el.getBoundingClientRect();
+      const x = clientX != null ? clientX - r.left : el.clientWidth / 2;
+      const y = clientY != null ? clientY - r.top : el.clientHeight / 2;
+      const inner = el.querySelector('.preview-canvas') || el;
+      anchor.current = { x, y, left: inner.scrollLeft, top: el.scrollTop, from: zoom, to: big ? fit : 1 };
+    }
+    setBig((b) => !b);
+  };
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    const a = anchor.current;
+    if (!el || !a) return;
+    anchor.current = null;
+    const k = a.to / a.from;
+    // Sidled scrollar den inre ytan (DocumentPreview), höjdled den yttre.
+    const inner = el.querySelector('.preview-canvas') || el;
+    inner.scrollLeft = Math.max(0, (a.left + a.x) * k - a.x);
+    el.scrollTop = Math.max(0, (a.top + a.y) * k - a.y);
+  }, [big]);
 
   // Tipsraden under sidhuvudet: registrets förmåga `mobile-adjust`, med samma
   // minne som övriga tipskort (visad högst tre gånger, borta när hon provat).
@@ -182,13 +224,14 @@ export default function CatalogMobile({
       )}
 
       {/* Read-only page browser */}
-      <div ref={containerRef} className="pl-gridbg" style={{ flex: 1, overflow: 'auto', background: 'var(--bg-3)', minHeight: 0 }}>
+      <style>{'[data-mobile-pages] .preview-canvas{padding:12px !important}'}</style>
+      <div ref={containerRef} className="pl-gridbg" data-mobile-pages onDoubleClick={(e) => toggleBig(e.clientX, e.clientY)} style={{ flex: 1, overflow: 'auto', background: 'var(--bg-3)', minHeight: 0 }}>
         <DocumentPreview
           headers={headers}
           rows={rows}
           selectedColumns={selectedColumns}
           size={size}
-          zoom={0.42}
+          zoom={zoom}
           containerRef={containerRef}
           onPageInfo={setPageInfo}
           tocCategories={tocCategories}
@@ -201,6 +244,10 @@ export default function CatalogMobile({
       {/* Page rail */}
       {total > 0 && (
         <div style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '8px 12px', borderTop: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
+          <button onClick={() => toggleBig()} aria-pressed={big} data-mobile-zoom title={t('mcZoomHint')} className="pl-mono pl-caps"
+            style={{ flexShrink: 0, height: 30, padding: '0 10px', fontSize: 10, border: '1px solid ' + (big ? 'var(--accent)' : 'var(--rule-2)'), background: 'transparent', color: big ? 'var(--accent)' : 'var(--fg-2)', cursor: 'pointer' }}>
+            {big ? t('mcZoomOut') : t('mcZoomIn')}
+          </button>
           {Array.from({ length: total }, (_, i) => (
             <button
               key={i}
