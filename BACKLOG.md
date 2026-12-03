@@ -300,6 +300,30 @@ created: 2026-12-03
 **Calle 2026-12-03, följdfråga:** "men ska man inte också själv kunna markera mall sidors alla objekts, varse sig det är bilder, text eller annat, och flytta, vrida samt ändra lager nivå på dessa? likt i keynote eller liknande? vilket hade kunnat låta användaren självhjälpa här? även fast vi kanske ska ha annan struktur på våra templates"
 
 Läget (Opus, läst i koden): fria objekt ("Lägg till") har flytta, Arrangera (`ArrangePanel.jsx`) och "Flytta längst fram" (`PreviewToolbar.jsx:546`). Mallens delar (logga, rubrik, kontakt) går bara att flytta och vrida (`coverTransform`), utan lagerordning, och omslagsbilden är inget objekt. Frågan till omdömesmodellen: blir mallens delar vanliga objekt (mallen = en startuppställning), och vad betyder det för mallstrukturen (`specs/omslagsmodell-2026-08.md`, `specs/mall-verktyg-paritet-2026-08-28.md`)?
+
+### Dom 2026-12-03 (omdömesmodellen, läst i koden, inget byggt)
+
+**1. Keynote-frågan: samma gester ja, samma datamodell nej.**
+- Mallens delar sparas som en förskjutning från sin plats i mallen (`dx/dy/rotation`, `coverTransform`), fria objekt som fasta mått på sidan (`x/y`). Förskjutningen är skälet till att en lång titel flyttar resten, att "Behåll mina justeringar" överlever ett mallbyte och att en katalog per kund går att göra om hundra gånger. Görs mallens delar till fasta Keynote-objekt går allt det sönder, så modellen står kvar.
+- Användaren ska inte märka skillnaden. Hålen i dag: mallens delar saknar lagerordning, omslagsbilden är inget objekt (bara fokuspunkt), och fria objekt har två lager (bakom/framför mallen, `PageElementsOverlay` `layer`) som mallens delar inte har.
+- Lagerordning på mallens delar byggs INTE nu. De överlappar bara efter en flytt, och regeln "flyttat ligger överst" (841fdb8) löser det fallet. En full lagerstack är vitamin tills ett samtal ber om den, och lägesdomen (traction före bygge, läsdatum 2026-12-27) gäller.
+- Ny mallstruktur (mall = startuppställning av platser med ankare) är rätt riktning och står redan i `specs/omslagsmodell-2026-08.md` ("slots går före former"). Den tas med mallfabriken, inte som följd av det här fyndet.
+
+**2. Läsbarheten: mörkningen bor på BILDEN och finns redan, men är gömd av ett antagande som inte längre stämmer.**
+- Reglaget "Mörka" (`coverScrim`, `elementBodies.jsx:176` `showScrim`) visas bara när mallen själv lägger text på fotot: `onPhoto = cl !== 'panel' && cl !== 'split-left'`, och `scrim: true` bara på framsidan. Sedan delarna gick att flytta kan vilken del som helst ligga på vilken bild som helst. Samma klass som `reference_disconnected_control`.
+- Loggans färg följer bakgrundsfärgen (`onDark`, `FrontCoverContent.jsx:94`), inte det den ligger på. Dras den in över ett foto förblir den mörk, och det finns ingen kontroll för ljus eller mörk logga på omslaget.
+
+**Exakt bygge (arbetshäst-jobb, hypotes: mät före första kodraden):**
+- a) Reglaget "Mörka bilden" visas på varje sidbild som har en bild: alla framsidans upplägg (delat, band, panel, magasin), baksidan, varumärkessidan, säsongssidan. Slöjan ritas inne i bildrutan i varje gren (i dag bara i helbildsgrenen, rad 578). Förval 0 där mallen inte lägger text på bilden, så inget befintligt omslag ändras.
+- b) På loggan (kroppen `pageLogo`): ett val "Loggans färg: Som mallen / Ljus / Mörk" som styr samma filter som `onDark` gör i dag. Förval Som mallen.
+- c) Ingen automatik och ingen oskärpa nu. Att mörka en hel bild för att en logga drogs in över den ändrar något användaren inte bad om. Oskärpa är en stilfråga och får ett eget kort om någon ber om den.
+- Grindar: handarbetsgrinden (båda är kontroller på rätt objekt bland syskonen), PDF-paritet (slöjan är en vanlig div, ingen `text-shadow`).
+
+- **Action:** a + b ovan.
+- **Goal:** den som drar sin logga eller rubrik in över ett foto kan själv göra den läsbar med ett reglage eller ett val, utan att byta mall.
+- **Evidence:** sett 2026-12-03 på Studio Argile (mörk logga på ljust foto, inget reglage i delat upplägg). Att två kontroller räcker är min bedömning.
+- **Measure:** Calle gör om samma drag på localhost och får loggan läsbar på under tio sekunder utan förklaring.
+- **Plan B:** hittar han inte reglaget när loggan ligger på bilden, visas en rad vid loggan ("Svårläst? Mörka bilden") i stället för mer automatik.
 ---
 id: traction-linkedin-store-import
 status: doing
