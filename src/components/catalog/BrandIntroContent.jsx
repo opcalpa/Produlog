@@ -13,6 +13,7 @@ import { resolveDividerStyle } from '../../lib/dividerStyle';
 import CoverDivider, { dividerColorFor } from './CoverDivider';
 import { layoutOf } from '../../lib/pageLayouts';
 import { useT } from '../../i18n/useI18n';
+import CoverPhoto from './CoverPhoto';
 
 const EID = { brandName: 'brand-name', brandStory: 'brand-story' };
 // Field → universal semantic text-role (shared across all special pages).
@@ -199,7 +200,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
   if (fullBleed) {
     return (
       <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', fontFamily: bodyFont }}>
-        <img src={brandImage} alt={displayName} data-style-target="image" data-style-label="Brand image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: treatFilter }} />
+        <CoverPhoto src={brandImage} alt={displayName} label="Brand image" page={pageColors} filter={treatFilter} canEdit={canDrag} zoom={zoom} />
         {autoScrim > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${autoScrim})`, pointerEvents: 'none' }} />}
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.3) 100%)' }} />
         <div style={{ position: 'relative', textAlign: 'center', padding: 48, maxWidth: '82%' }}>{textGroup()}</div>
@@ -215,7 +216,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
     return (
       <div data-cover-root data-cover-zoom={zoom} style={{ width: '100%', height: '100%', display: 'flex', overflow: 'hidden', fontFamily: bodyFont, backgroundColor: pageBg || undefined }}>
         <div style={{ flex: '0 0 48%', position: 'relative', overflow: 'hidden' }}>
-          <img src={brandImage} alt={displayName} data-style-target="image" data-style-label="Brand image" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: treatFilter }} />
+          <CoverPhoto src={brandImage} alt={displayName} label="Brand image" page={pageColors} filter={treatFilter} canEdit={canDrag} zoom={zoom} />
         </div>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'stretch', padding: '48px 42px', overflow: 'hidden' }}>
           {textGroup()}
@@ -229,7 +230,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
     <div data-cover-root data-cover-zoom={zoom} style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', fontFamily: bodyFont, backgroundColor: pageBg || undefined }}>
       {layout === 'image-top' && hasImage && (
         <div style={{ flex: '0 0 55%', position: 'relative', overflow: 'hidden' }}>
-          <img src={brandImage} alt={displayName} data-style-target="image" data-style-label="Brand image" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: treatFilter }} />
+          <CoverPhoto src={brandImage} alt={displayName} label="Brand image" page={pageColors} filter={treatFilter} canEdit={canDrag} zoom={zoom} />
         </div>
       )}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: layout === 'image-top' ? 'flex-start' : 'center', alignItems: center ? 'center' : 'stretch', padding: layout === 'image-top' ? '28px 40px 32px' : '40px', overflow: 'hidden' }}>

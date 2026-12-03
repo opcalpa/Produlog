@@ -96,7 +96,7 @@ const PAGE_CFG = {
   },
   brand: {
     archetype: 'brand',
-    image: { src: 'profile', key: 'brandImage', focus: false, scrim: false },
+    image: { src: 'profile', key: 'brandImage', focus: true, scrim: false },
     text: [
       { label: 'elName', src: 'profile', key: 'brandName', ph: 'elPhBrandName' },
       { label: 'elStory', src: 'profile', key: 'brandStory', ph: 'elPhBrandStory', multiline: true },
@@ -104,7 +104,7 @@ const PAGE_CFG = {
     logo: false,
   },
   season: {
-    image: { src: 'profile', key: 'seasonImage', focus: false, scrim: false },
+    image: { src: 'profile', key: 'seasonImage', focus: true, scrim: false },
     text: [
       { label: 'elSubtitle', src: 'profile', key: 'seasonSubtitle', ph: 'elPhCollectionSubtitle' },
       { label: 's3Title', src: 'profile', key: 'seasonTitle', ph: 'elPhCollectionTitle' },

@@ -12,6 +12,7 @@ import { resolveDividerStyle } from '../../lib/dividerStyle';
 import CoverDivider, { dividerColorFor } from './CoverDivider';
 import { layoutOf } from '../../lib/pageLayouts';
 import { useT } from '../../i18n/useI18n';
+import CoverPhoto from './CoverPhoto';
 
 // Stable element-ids for the three season text fields. One per field, since
 // there's only ever a single instance of each on the Collection page.
@@ -139,20 +140,7 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
       {/* Background image */}
       {hasImage && (
         <>
-          <img
-            src={seasonImage}
-            alt={seasonTitle}
-            data-style-target="image" data-style-label="Collection image"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              display: 'block',
-              filter: treatFilter,
-            }}
-          />
+          <CoverPhoto src={seasonImage} alt={seasonTitle} label="Collection image" page={pageColors} filter={treatFilter} canEdit={canDrag} zoom={zoom} />
           {autoScrim > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${autoScrim})`, pointerEvents: 'none' }} />}
           <div
             style={{
