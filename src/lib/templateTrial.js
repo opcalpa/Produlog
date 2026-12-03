@@ -48,12 +48,42 @@ export function builtInFormLine(template, t) {
 }
 
 /** Det ett byte till `template` skriver, räknat från den FASTSTÄLLDA stilen. */
-export function templatePatchFor(template, savedDs) {
+export function templatePatchFor(template, savedDs, { tone } = {}) {
   const { patch } = templateApplyPatch(template, {
     brand: brandOf(useProfileStore.getState()),
     current: savedDs,
+    tone,
   });
   return { ...patch, templateId: template.id };
+}
+
+const sameValue = (a, b) => (a ?? null) === (b ?? null)
+  || (typeof a === 'object' && typeof b === 'object' && JSON.stringify(a) === JSON.stringify(b));
+
+/**
+ * Vilka av mallens nycklar hon har ändrat ("Warm Sand · ändrad", tillägg 1
+ * punkt 4). Jämför bara det mallen skriver, så rester från förra mallen och
+ * innehåll räknas inte. Tonen (Ljust/Mörkt) är ett val av mallen, ingen ändring.
+ */
+export function templateDrift(template, ds = {}) {
+  if (!template || !ds) return [];
+  const pure = templatePatchFor(template, ds, { tone: ds.tone });
+  const asRendered = (s) => JSON.stringify([pickRenderer(s), normalizeLayout(s)]);
+  return Object.keys(pure).filter((k) => {
+    // Av/på-flaggor: saknas = av (mätt i demot: null mot false gav falskt "ändrad").
+    if (typeof pure[k] === 'boolean' || typeof ds[k] === 'boolean') return !!pure[k] !== !!ds[k];
+    // Layouten har två namn för samma sak ('grid' i mallen, 'visual' efter
+    // inspektorn): jämför det som ritas, inte ordet.
+    if (k === 'layout') return asRendered(ds) !== asRendered({ ...ds, ...pure });
+    return !sameValue(pure[k], ds[k]);
+  });
+}
+
+/** Prova mallens original (samma ton), som ett vanligt prov: Använd fastställer. */
+export function tryTemplateOriginal(template, label) {
+  const store = useCatalogPageStore.getState();
+  const savedDs = store.templateTrial ? store.templateTrial.savedDs : store.documentStyles;
+  store.showTemplateTrial({ id: template.id, label: label || template.name, patch: templatePatchFor(template, savedDs, { tone: savedDs.tone }) });
 }
 
 // ── Min version: en plats per katalog ───────────────────────────────────────

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import useUserTemplatesStore from '../../store/useUserTemplatesStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { CATALOG_TEMPLATES } from '../../data/catalogTemplates';
 
 // "Save current look as a template" — target: surfaces/save-as-template.html.
 // Captures the catalog's current documentStyles (optionally a subset, per the
@@ -74,6 +75,8 @@ export default function SaveAsTemplateModal({ documentStyles, size, onClose, onS
       description,
       category: (category || 'custom').toLowerCase(),
       scope,
+      // Ursprunget följer med ("bygger på Warm Sand"), fast templateId inte gör det.
+      basedOn: CATALOG_TEMPLATES.find((x) => x.id === documentStyles?.templateId)?.name || '',
     };
     let tpl;
     if (mode === 'full') {

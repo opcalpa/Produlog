@@ -60,3 +60,39 @@ describe('prova en mall', () => {
     expect(exactPatch({ a: 1, rest: 2 }, { a: 3 })).toEqual({ a: 3, rest: undefined });
   });
 });
+
+describe('"· ändrad" (templateDrift)', () => {
+  beforeEach(() => { useCatalogPageStore.setState({ templateTrial: null }); localStorage.clear(); });
+  it('en nyss använd mall är oförändrad, för alla elva och från vilken start som helst', async () => {
+    const { defaultDocumentStyles } = await import('../../src/data/catalogDefaults');
+    const { templatePatchFor, templateDrift } = await import('../../src/lib/templateTrial');
+    for (const tpl of CATALOG_TEMPLATES) {
+      // Start i en ANNAN mall (rester), sedan bytet.
+      const other = CATALOG_TEMPLATES[(CATALOG_TEMPLATES.indexOf(tpl) + 3) % CATALOG_TEMPLATES.length];
+      const start = { ...defaultDocumentStyles, ...templatePatchFor(other, defaultDocumentStyles) };
+      const ds = { ...start, ...templatePatchFor(tpl, start) };
+      expect([tpl.id, templateDrift(tpl, ds)]).toEqual([tpl.id, []]);
+    }
+  });
+  it('en egen justering syns, och tonen räknas inte som ändring', async () => {
+    const { defaultDocumentStyles } = await import('../../src/data/catalogDefaults');
+    const { templatePatchFor, templateDrift } = await import('../../src/lib/templateTrial');
+    const tpl = CATALOG_TEMPLATES.find((x) => x.id === 'warm-sand');
+    const ds = { ...defaultDocumentStyles, ...templatePatchFor(tpl, defaultDocumentStyles) };
+    const key = Object.keys(templatePatchFor(tpl, ds)).find((k) => typeof ds[k] === 'number');
+    expect(templateDrift(tpl, { ...ds, [key]: ds[key] + 3 })).toEqual([key]);
+    const toned = { ...ds, ...templatePatchFor(tpl, ds, { tone: 'dark' }) };
+    expect(templateDrift(tpl, toned)).toEqual([]);
+  });
+});
+
+describe('"· ändrad" utan falska träffar (mätt i demot 2026-12-03)', () => {
+  it('null mot false och layoutens två namn räknas inte som ändring', async () => {
+    const { defaultDocumentStyles } = await import('../../src/data/catalogDefaults');
+    const { templatePatchFor, templateDrift } = await import('../../src/lib/templateTrial');
+    const tpl = CATALOG_TEMPLATES.find((x) => x.id === 'luxury-noir');
+    const ds = { ...defaultDocumentStyles, ...templatePatchFor(tpl, defaultDocumentStyles) };
+    const seeded = { ...ds, brandColours: null, brandFonts: undefined, layout: ds.layout === 'grid' ? 'visual' : ds.layout };
+    expect(templateDrift(tpl, seeded)).toEqual([]);
+  });
+});

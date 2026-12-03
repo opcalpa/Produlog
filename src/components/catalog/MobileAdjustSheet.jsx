@@ -8,7 +8,7 @@ import { uniqueCollections, parseCollections } from '../../lib/collectionColumns
 import { trackActivation, ACTIVATION } from '../../lib/activation';
 import { MiniCatalogPreview, templatePreviewStyles, dsToPreviewStyles, sampleProductsFromTable } from './templatePreview';
 import { preloadTemplateFonts } from './TemplatePickerPanel';
-import { builtInFormLine, templateFormLine, tryTemplate, commitTrial, cancelTrial, readMyVersion } from '../../lib/templateTrial';
+import { builtInFormLine, templateFormLine, tryTemplate, commitTrial, cancelTrial, readMyVersion, templateDrift, tryTemplateOriginal } from '../../lib/templateTrial';
 import { resolveTemplateCardFields } from '../../lib/templateCardFields';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 
@@ -132,7 +132,13 @@ export default function MobileAdjustSheet({
   }
   const tplCards = [
     ...(mine ? [{ id: 'mine', name: t('tplMine'), styles: dsToPreviewStyles(mine.ds), line: mine.baseName ? t('tplMineBase', mine.baseName) : templateFormLine(mine.ds, t), pick: () => tryTemplate('mine', t('tplMine')) }] : []),
-    ...CATALOG_TEMPLATES.map((tpl) => ({ id: tpl.id, name: tpl.name, styles: templatePreviewStyles(tpl), line: builtInFormLine(tpl, t), pick: () => tryTemplate(tpl, tpl.name) })),
+    ...CATALOG_TEMPLATES.map((tpl) => {
+      // Den aktiva mallen med egna justeringar: "· ändrad", och trycket provar originalet.
+      const edited = tpl.id === activeId && templateDrift(tpl, trial ? trial.savedDs : ds).length > 0;
+      return edited
+        ? { id: tpl.id, edited, name: `${tpl.name} · ${t('tplEdited')}`, styles: templatePreviewStyles(tpl), line: t('tplBackToOriginal'), pick: () => tryTemplateOriginal(tpl, `${tpl.name} · ${t('tplOriginal')}`) }
+        : { id: tpl.id, name: tpl.name, styles: templatePreviewStyles(tpl), line: builtInFormLine(tpl, t), pick: () => tryTemplate(tpl, tpl.name) };
+    }),
   ];
   const templateRow = (
     <div style={{ display: 'flex', gap: 10, overflowX: 'auto', margin: '0 -16px', padding: '0 16px 4px' }} data-adjust-templates>
@@ -143,7 +149,8 @@ export default function MobileAdjustSheet({
           <button
             key={c.id}
             data-adjust-template={c.id}
-            onClick={() => { if (isTry) return; if (on && c.id !== 'mine') return; c.pick(); }}
+            data-template-edited={c.edited ? '' : undefined}
+            onClick={() => { if (isTry) return; if (on && c.id !== 'mine' && !c.edited) return; c.pick(); }}
             aria-pressed={on || isTry}
             style={{ flex: '0 0 auto', width: 112, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 5, textAlign: 'left' }}
           >

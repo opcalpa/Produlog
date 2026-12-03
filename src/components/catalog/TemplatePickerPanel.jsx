@@ -11,7 +11,7 @@ import { MiniCatalogPreview, dsToPreviewStyles, templatePreviewStyles, samplePro
 import useTableStore from '../../store/useTableStore';
 import { useT } from '../../i18n/useI18n';
 import { askConfirm } from '../../lib/ask';
-import { builtInFormLine, templateFormLine, tryTemplate, endPeek, readMyVersion, writeMyVersion } from '../../lib/templateTrial';
+import { builtInFormLine, templateFormLine, tryTemplate, endPeek, readMyVersion, writeMyVersion, templateDrift, tryTemplateOriginal } from '../../lib/templateTrial';
 
 /* Collect all unique Google Fonts used by templates and preload them */
 const SYSTEM_FONTS = new Set([
@@ -47,7 +47,7 @@ export function preloadTemplateFonts() {
 // Kortet (kort template-journey-preview-revert): bilden ritar FORMEN (samma
 // MiniCatalogPreview som förut), raden under namnet räknas fram ur mallen,
 // klick = prova, musen vilar = en titt, ⓘ = faktabladet.
-function TemplateCard({ tpl, isActive, isTrying, previewStyles, badge, onApply, onTry, onPeek, onPeekEnd, onDetails, onDelete, products, line, name, chip }) {
+function TemplateCard({ tpl, isActive, isTrying, previewStyles, badge, onApply, onTry, onPeek, onPeekEnd, onDetails, onDelete, products, line, name, chip, onOriginal }) {
   const hoverTimer = useRef(null);
   return (
     <div
@@ -79,6 +79,14 @@ function TemplateCard({ tpl, isActive, isTrying, previewStyles, badge, onApply, 
         </div>
         {(line || tpl.description) && (
           <span data-template-line style={{ fontSize: 10, color: 'var(--fg-2)', lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{line || tpl.description}</span>
+        )}
+        {onOriginal && (
+          <button
+            type="button"
+            data-template-original={tpl.id}
+            onClick={(e) => { e.stopPropagation(); clearTimeout(hoverTimer.current); onOriginal(tpl); }}
+            style={{ alignSelf: 'flex-start', marginTop: 2, padding: 0, border: 0, background: 'none', color: 'var(--accent)', fontSize: 10, textDecoration: 'underline', textUnderlineOffset: 2, cursor: 'pointer', textAlign: 'left' }}
+          >{onOriginal.label}</button>
         )}
         {chip && (
           <span className="pl-mono pl-caps" style={{ alignSelf: 'flex-start', marginTop: 3, fontSize: 8, letterSpacing: 1, padding: '2px 5px', background: isTrying ? 'var(--fg)' : 'var(--accent)', color: 'var(--bg)', fontWeight: 600 }}>{chip}</span>
@@ -143,9 +151,20 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
   const styleTemplates = userTemplates.filter((t) => !isFull(t));
 
   const tryIt = (t) => tryTemplate(t, t.name);
-  const peekIt = (t) => tryTemplate(t, t.name, { peek: true });
+  // En titt på kortet hon redan provar skulle byta provet (t.ex. originalet) mot
+  // mallen i stället: den kortet visar redan, så ingen titt behövs.
+  const peekIt = (t) => { if (tryingId !== t.id) tryTemplate(t, t.name, { peek: true }); };
   const tryMine = () => tryTemplate('mine', tr('tplMine'));
-  const peekMine = () => tryTemplate('mine', tr('tplMine'), { peek: true });
+  const peekMine = () => { if (tryingId !== 'mine') tryTemplate('mine', tr('tplMine'), { peek: true }); };
+  // "Warm Sand · ändrad" (tillägg 1 punkt 4): mallen står kvar som val, och
+  // det syns att hon har justerat den. Räknat mot det fastställda, inte provet.
+  const fixedDs = trial ? trial.savedDs : documentStyles;
+  const activeTpl = CATALOG_TEMPLATES.find((x) => x.id === activeId);
+  const edited = !!activeTpl && templateDrift(activeTpl, fixedDs || {}).length > 0;
+  const backToOriginal = Object.assign(
+    (t) => tryTemplateOriginal(t, `${t.name} · ${tr('tplOriginal')}`),
+    { label: tr('tplBackToOriginal') },
+  );
   const chipFor = (id) => (id === tryingId ? tr('tplTrialNow') : id === activeId && !tryingId ? tr('tplInUse') : '');
 
   function applyBuiltIn(t) {
@@ -204,7 +223,7 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
           <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Custom templates</div>
           <div className="grid grid-cols-2" style={{ gap: 8 }}>
             {fullTemplates.map((t) => (
-              <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={dsToPreviewStyles(t.styles || t.catalog?.documentStyles)} line={templateFormLine(t.styles || t.catalog?.documentStyles || {}, tr)} badge="Full" onApply={applyUser} onDetails={() => setDetail({ tpl: t, isUser: true })} onDelete={handleDelete} products={products} />
+              <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={dsToPreviewStyles(t.styles || t.catalog?.documentStyles)} line={(t.basedOn ? tr('tplMineBase', t.basedOn) + ' · ' : '') + templateFormLine(t.styles || t.catalog?.documentStyles || {}, tr)} badge="Full" onApply={applyUser} onDetails={() => setDetail({ tpl: t, isUser: true })} onDelete={handleDelete} products={products} />
             ))}
           </div>
         </div>
@@ -215,7 +234,7 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
           <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Your style themes</div>
           <div className="grid grid-cols-2" style={{ gap: 8 }}>
             {styleTemplates.map((t) => (
-              <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={dsToPreviewStyles(t.styles)} line={templateFormLine(t.styles || {}, tr)} onApply={applyUser} onDetails={() => setDetail({ tpl: t, isUser: true })} onDelete={handleDelete} products={products} />
+              <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={dsToPreviewStyles(t.styles)} line={(t.basedOn ? tr('tplMineBase', t.basedOn) + ' · ' : '') + templateFormLine(t.styles || {}, tr)} onApply={applyUser} onDetails={() => setDetail({ tpl: t, isUser: true })} onDelete={handleDelete} products={products} />
             ))}
           </div>
         </div>
@@ -227,7 +246,7 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
         )}
         <div className="grid grid-cols-2" style={{ gap: 8 }}>
           {CATALOG_TEMPLATES.map((t) => (
-            <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} isTrying={tryingId === t.id} chip={chipFor(t.id)} line={builtInFormLine(t, tr)} previewStyles={templatePreviewStyles(t)} onApply={applyBuiltIn} onTry={tryIt} onPeek={peekIt} onPeekEnd={endPeek} onDetails={() => setDetail({ tpl: t, isUser: false })} products={products} />
+            <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} isTrying={tryingId === t.id} chip={chipFor(t.id)} line={builtInFormLine(t, tr)} name={edited && activeId === t.id ? `${t.name} · ${tr('tplEdited')}` : undefined} onOriginal={edited && activeId === t.id && !tryingId ? backToOriginal : undefined} previewStyles={templatePreviewStyles(t)} onApply={applyBuiltIn} onTry={tryIt} onPeek={peekIt} onPeekEnd={endPeek} onDetails={() => setDetail({ tpl: t, isUser: false })} products={products} />
           ))}
         </div>
       </div>

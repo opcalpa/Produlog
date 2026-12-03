@@ -32,3 +32,29 @@ test('prova en mall på datorn: inget sparas, Tillbaka och Min version ger exakt
   await page.locator('[data-template-trial="mine"] [data-trial-apply]').click();
   await expect.poll(() => saved(page)).toEqual(before);
 });
+
+// Tillägg 1 punkt 4: mallen står kvar som val när hon justerar, och det syns.
+test('en justerad mall säger "· ändrad", och Tillbaka till mallens original sparar hennes version', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ } });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Nordbrenn/ }).first().click();
+  await page.goto('/demo/catalog');
+  const section = page.locator('[data-tour="section-template"]');
+  await expect(section).toBeVisible({ timeout: 30_000 });
+  if ((await section.getAttribute('data-collapsible')) !== 'open') await section.locator('button').first().click();
+
+  const active = page.locator('[data-template-state="active"]');
+  await expect(active).toBeVisible();
+  // Nyss seedad mall = oförändrad.
+  await expect(page.locator('[data-template-original]')).toHaveCount(0);
+  await page.evaluate(async () => {
+    const store = (await import('/src/store/useCatalogPageStore.js')).default;
+    store.getState().setDocumentStyle({ fontSize: (store.getState().documentStyles.fontSize || 10) + 5 });
+  });
+  await expect(active).toContainText(/ändrad|edited/);
+  await page.locator('[data-template-original]').click();
+  await expect(page.locator('[data-template-trial]')).toBeVisible();
+  await page.locator('[data-template-trial] [data-trial-apply]').click();
+  await expect(page.locator('[data-template-original]')).toHaveCount(0);
+  await expect(page.locator('[data-template-card="mine"]')).toBeVisible();
+});

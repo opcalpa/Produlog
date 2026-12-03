@@ -60,7 +60,7 @@ const useUserTemplatesStore = create((set, get) => ({
   // documentStyles snapshot) or 'full' (whole catalog in `catalog`:
   // documentStyles + specialPages + pageOrder + overrides + _nextId + size).
   // Old records have no `kind` → treated as 'style'. Returns the created record.
-  addTemplate({ name, description, category, scope, styles, include, kind, catalog }) {
+  addTemplate({ name, description, category, scope, styles, include, kind, catalog, basedOn }) {
     const tpl = {
       id: genId(),
       name: (name || 'Untitled template').trim() || 'Untitled template',
@@ -72,6 +72,7 @@ const useUserTemplatesStore = create((set, get) => ({
       kind: kind === 'full' ? 'full' : 'style',
       include: include || null,
       styles: styles || {},
+      ...(basedOn ? { basedOn } : {}),
       ...(catalog ? { catalog } : {}),
     };
     set({ templates: [tpl, ...get().templates] });
