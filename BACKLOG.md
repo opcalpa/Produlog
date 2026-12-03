@@ -284,10 +284,13 @@ Byggt och pushat: (a) fasta bredder per kolumn-ID, (c) handlingarna i verktygsra
 - **Parkerat tills ett samtal ber om det:** custom-skiss av de markerade (studion per klubb), be Kaisa skriva/översätta för de markerade.
 ---
 id: cover-image-crop-zoom
-status: todo
+status: done
 priority: P2
 tags: [cover, images, ui, direction]
 created: 2026-12-03
+
+### Läge 2026-12-03 (Opus, 3f99921)
+Byggt a–c + e på framsidan (alla upplägg) och baksidan: heroScale 1–3, `CoverImageCrop.jsx` monterar `BgCropOverlay` över bildrutan (mätt i DOM:en, handtagen inuti rutan, minScale 1), dubbelklick eller Beskär bilden, Esc/Retur/klick utanför. Panelen: Utsnitt (Beskär bilden + Återställ) och Zooma ersätter Fokus 3×3. Lassot startar inte i läget. e2e `tests/e2e/cover-image-crop.spec.js`. d) byggt i ad9a8a4 (delad CoverPhoto, utsnittet på sidan, bilden i profilen). Live 2026-12-03.
 ---
 ## Omslagsbilden går att beskära: dra för att flytta utsnittet, zooma in, återställ
 
@@ -318,10 +321,13 @@ Skälet till ordningen: nivå 1 och 2 håller mallens löfte (byter du mall elle
 - **Plan B:** känns läget krångligt: bara reglaget Zooma + dra direkt på den markerade bilden, utan eget läge.
 ---
 id: form-view-images-and-columns
-status: todo
+status: done
 priority: P2
 tags: [table, images, ui]
 created: 2026-12-03
+
+### Läge 2026-12-03 (Opus, 92d7c1f)
+Byggt enligt canvasen: Bilder överst (groupImagesByProduct, roll, + Ur biblioteket, Ladda upp fil), klick = ImagePreviewModal med ← → och 1 / 3, sortens tecken + namn vid varje fält, + Ny kolumn (text, siffra, pris, datum) via addColumn. e2e `tests/e2e/form-view-images.spec.js`.
 ---
 ## Formulärvyn visar produktens bilder med sin roll, stor bild vid klick, och + Ny kolumn
 
@@ -342,15 +348,12 @@ created: 2026-12-03
 - **Plan B:** används formuläret ändå inte: slå ihop det med radens inspektor i tabellen i stället för att ha två ytor.
 ---
 id: cover-split-logo-pushes-image
-status: doing
+status: done
 priority: P1
 tags: [bug, cover, ui]
 created: 2026-12-03
-owner: produlog-9d [4161a9]
-claimed: 2026-12-03 23:08
 ---
 ## Att förstora loggan på det delade omslaget knuffar bilden åt höger
-Rör: src/components/catalog/FrontCoverContent.jsx, BackCoverContent.jsx
 
 **Calle 2026-12-03 (Studio Argile, framsidan):** "ifall jag förstorar loggan på framsidan, så skjuts bilden ut mer mot höger, lite konstigt och troligen oönskat hos users".
 
@@ -368,15 +371,12 @@ Mätt före: bildhalvan flyttade 378 px. Efter: 0 px (e2e "delat omslag" i tests
 Regeln: **storlek tar plats i sin kolumn, flytt tar ingen plats.** I band, panel och typledd ligger loggan och fotot i samma kolumn, så att fotot ger plats åt en större logga är mallen som gör sitt jobb (samma sak som en lång rubrik). På det delade omslaget var det ett fel för att kolumnens bredd är fast. Behålls alltså, med ETT golv: fotorutan får `minHeight: 30%` av sidan (`FrontCoverContent.jsx`, de tre `flex: 1 1`-rutorna), så en mycket stor logga aldrig äter upp fotot helt; därefter sticker loggan ut över fotot. Arbetshäst-jobb, mät före och efter.
 ---
 id: overlay-legibility-on-images
-status: doing
+status: done
 priority: P2
 tags: [reflektion, cover, design, ui]
 created: 2026-12-03
-owner: produlog-9d [4161a9]
-claimed: 2026-12-03 23:08
 ---
 ## Logga och text ovanpå en bild ska gå att läsa: mörka eller sudda bakgrundsbilden bakom dem
-Rör: FrontCoverContent.jsx, BackCoverContent.jsx, SeasonContent.jsx, BrandIntroContent.jsx, inspector/elementBodies.jsx
 
 **Calle 2026-12-03 (Studio Argile, delat omslag):** "man vill väl kunna skapa ovanpåliggande loggor, kanske dra ned lite darkness eller blur på bakgrundsbild för att förtydliga ovanpåliggande logga, dessa är lite generell funktion runt om i katalogen tror jag som är bra, objekt, och texter ovanpå bakgrundsbilder alltså"
 
