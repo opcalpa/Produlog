@@ -6,7 +6,7 @@ import { pickTextColor, luminance, furnitureColor } from '../../utils/contrast';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
 import CoverContactBlock from './CoverContactBlock';
-import { coverContactGroups, coverTransform, logoMaxWidth, logoHeightStyle } from '../../lib/coverObjects';
+import { coverContactGroups, coverTransform, logoMaxWidth, logoHeightStyle, logoToneFilter } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
@@ -199,6 +199,16 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   //   3. otherwise a fixed per-template / per-layout fallback (auto unavailable).
   const scrimDefault = ds.coverScrim ?? ({ 'center-low': 0.3, 'bottom-left': 0.28, 'bottom-center': 0.28, 'top-left': 0.34, 'center': 0.2 })[layoutKey] ?? 0.25;
   const scrim = pageColors.coverScrim ?? autoScrim ?? scrimDefault;
+  // Uppläggen där bilden har en egen ruta (delat, band, panel, magasin) lägger
+  // ingen text på fotot, så de mörkar inte av sig själva. Men en flyttad logga
+  // eller rubrik kan ligga där, så "Mörka bilden" gäller dem också; förval 0,
+  // så inget befintligt omslag ändras (Calle 2026-12-03).
+  const heroDimmed = (
+    <>
+      <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
+      {pageColors.coverScrim > 0 && <div data-cover-dim style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${pageColors.coverScrim})`, pointerEvents: 'none' }} />}
+    </>
+  );
 
   // Legibility gradient weighted toward the anchor edge so the type always
   // lands on the darkest part of the photo.
@@ -220,7 +230,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
           data-style-target="image" data-style-label="Cover logo"
           onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
           onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
-          style={{ ...logoHeightStyle(logoEntry?.overrides, 70), maxWidth: logoMaxW('60%'), width: 'auto', objectFit: 'contain', marginBottom: 26, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
+          style={{ ...logoHeightStyle(logoEntry?.overrides, 70), maxWidth: logoMaxW('60%'), width: 'auto', objectFit: 'contain', marginBottom: 26, filter: logoToneFilter(logoEntry?.overrides, onDark ? 'brightness(0) invert(1)' : undefined), cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
         />
       )}
 
@@ -308,7 +318,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
               data-style-target="image" data-style-label="Cover logo"
               onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
               onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
-              style={{ ...logoHeightStyle(logoEntry?.overrides, 40), maxWidth: logoMaxW('55%'), width: 'auto', objectFit: 'contain', marginBottom: 22, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
+              style={{ ...logoHeightStyle(logoEntry?.overrides, 40), maxWidth: logoMaxW('55%'), width: 'auto', objectFit: 'contain', marginBottom: 22, filter: logoToneFilter(logoEntry?.overrides, onDark ? 'brightness(0) invert(1)' : undefined), cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
             />
           )}
           {(eyebrow || editingField === 'frontEyebrow') && (
@@ -363,7 +373,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
         {hasImage
           ? (
             <div style={{ flex: '1 1 auto', position: 'relative', overflow: 'hidden', marginTop: '8%', border: `1px solid ${hairline}` }}>
-              <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
+              {heroDimmed}
             </div>
           )
           : <div style={{ flex: '1 1 auto' }} />}
@@ -386,7 +396,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
       <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: bandBg, overflow: 'hidden' }}>
         <div style={{ flex: '1 1 60%', position: 'relative', overflow: 'hidden' }}>
           {hasImage
-            ? <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
+            ? heroDimmed
             : <div style={{ position: 'absolute', inset: 0, background: ds.accentColor || bandBg }} />}
         </div>
         <div style={{ flex: '0 0 auto', background: bandBg, padding: '8% 8% 9%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}>
@@ -398,7 +408,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
               data-style-target="image" data-style-label="Cover logo"
               onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
               onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
-              style={{ ...logoHeightStyle(logoEntry?.overrides, 40), maxWidth: logoMaxW('55%'), width: 'auto', objectFit: 'contain', marginBottom: 18, filter: 'brightness(0) invert(1)', cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
+              style={{ ...logoHeightStyle(logoEntry?.overrides, 40), maxWidth: logoMaxW('55%'), width: 'auto', objectFit: 'contain', marginBottom: 18, filter: logoToneFilter(logoEntry?.overrides, 'brightness(0) invert(1)'), cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
             />
           )}
           {(eyebrow || editingField === 'frontEyebrow') && (
@@ -476,7 +486,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
               data-style-target="image" data-style-label="Cover logo"
               onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
               onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
-              style={{ ...logoHeightStyle(logoEntry?.overrides, 42), maxWidth: logoMaxW('55%'), width: 'auto', objectFit: 'contain', cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
+              style={{ ...logoHeightStyle(logoEntry?.overrides, 42), maxWidth: logoMaxW('55%'), width: 'auto', objectFit: 'contain', filter: logoToneFilter(logoEntry?.overrides, undefined), cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
             />
           ) : (brandName || companyName) ? (
             // No logo image → a compact type wordmark of the brand name keeps the
@@ -520,7 +530,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
         {/* Framed, treated photo panel — or an accent block when no image */}
         <div style={{ flex: '1 1 auto', position: 'relative', overflow: 'hidden', margin: '26px 0', boxShadow: COVER_PANEL_SHADOW }}>
           {hasImage ? (
-            <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
+            heroDimmed
           ) : (
             <div style={{ position: 'absolute', inset: 0, background: muted, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <div style={{ width: 1, height: '38%', background: onAccent, opacity: 0.5 }} />
@@ -555,14 +565,17 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   if (isSplit) {
     return (
       <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', overflow: 'hidden', background: bgColor }}>
-        <div style={{ flex: '0 0 44%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', textAlign: 'left', padding: '11% 8%', position: 'relative', zIndex: 1 }}>
+        {/* minWidth 0: en flexdel krymper annars aldrig under sitt innehåll, så en
+            förstorad logga vidgade kolumnen och knuffade bildhalvan 378 px åt höger
+            (Calle 2026-12-03). Loggan sticker i stället ut över bilden. */}
+        <div style={{ flex: '0 0 44%', minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', textAlign: 'left', padding: '11% 8%', position: 'relative', zIndex: 1 }}>
           {typeBlock}
         </div>
         {/* Right side: the photo, or a tonal accent panel so the cover never
             gaps empty when there's no image. */}
-        <div style={{ flex: '1 1 56%', position: 'relative', overflow: 'hidden', background: hasImage ? undefined : (ds.accentColor || pickTextColor(bgColor)) }}>
+        <div style={{ flex: '1 1 56%', minWidth: 0, position: 'relative', overflow: 'hidden', background: hasImage ? undefined : (ds.accentColor || pickTextColor(bgColor)) }}>
           {hasImage
-            ? <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
+            ? heroDimmed
             : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 1, height: '40%', background: pickTextColor(ds.accentColor || '#000'), opacity: 0.4 }} /></div>}
         </div>
       </div>

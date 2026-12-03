@@ -612,10 +612,16 @@ const useCatalogPageStore = create((set, get) => ({
       if (mergedStyle[k] === null || mergedStyle[k] === undefined) delete mergedStyle[k];
     }
     const next = { ...prev };
-    if (Object.keys(mergedStyle).length === 0) {
+    // Syskonnycklarna (imgSrc, text) ligger på samma post och följer med.
+    // Förut skrev den här posten om från noll, så en flyttad eller förstorad
+    // utbytt logga föll tillbaka på varumärkets logga (2026-12-03).
+    const siblings = {};
+    if (existing?.imgSrc) siblings.imgSrc = existing.imgSrc;
+    if (existing?.text) siblings.text = existing.text;
+    if (Object.keys(mergedStyle).length === 0 && Object.keys(siblings).length === 0) {
       delete next[elementId];
     } else {
-      next[elementId] = { role: role ?? existing?.role ?? null, overrides: mergedStyle };
+      next[elementId] = { role: role ?? existing?.role ?? null, overrides: mergedStyle, ...siblings };
     }
     set({ overrides: next });
     persist(get);

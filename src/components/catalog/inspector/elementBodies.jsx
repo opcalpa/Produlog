@@ -85,7 +85,7 @@ const PAGE_CFG = {
     contact: true,
   },
   back: {
-    image: { src: 'page', key: 'heroImage', focus: true, scrim: false },
+    image: { src: 'page', key: 'heroImage', focus: true, scrim: true },
     text: [
       { label: 'elHeading', src: 'page', key: 'backHeading', ph: 'elPhThankYou' },
       { label: 'elMessage', src: 'page', key: 'backMessage', ph: 'elPhClosingNote', multiline: true },
@@ -170,13 +170,17 @@ export function CoverBody({ single, onSnapshot }) {
   const effectiveCoverLayout = page.coverLayout || documentStyles.coverLayout
     || (documentStyles.coverAlign === 'left' ? 'bottom-left' : 'center');
 
-  // Scrim-logiken är framsidans egen (bara den lägger typ på foto).
-  const cl = page.coverLayout || '';
-  const onPhoto = cl !== 'panel' && cl !== 'split-left';
-  const showScrim = !!(img && img.scrim) && hasImage && onPhoto;
-  const autoScrim = useAutoScrim(showScrim ? imgVal : null, showScrim);
+  // "Mörka bilden" visas på varje framsida och baksida med en bild, i alla
+  // upplägg (Calle 2026-12-03: en flyttad logga kan ligga på fotot även när
+  // mallen själv inte lägger text där). Automatiken gäller bara uppläggen där
+  // mallen lägger text på fotot; i övriga är förvalet Av. Läses ur den
+  // EFFEKTIVA kompositionen, inte sidans nyckel, så mallens val räknas.
+  const onPhoto = kind !== 'front'
+    || !['panel', 'split-left', 'band-bottom', 'type-led'].includes(effectiveCoverLayout);
+  const showScrim = !!(img && img.scrim) && hasImage;
+  const autoScrim = useAutoScrim(showScrim && onPhoto ? imgVal : null, showScrim && onPhoto);
   const scrim = page.coverScrim;
-  const effectiveScrim = scrim ?? autoScrim;
+  const effectiveScrim = scrim ?? (onPhoto ? autoScrim : 0);
 
   const px = page.heroPosX ?? 50;
   const py = page.heroPosY ?? 50;
@@ -298,18 +302,18 @@ export function CoverBody({ single, onSnapshot }) {
         {showScrim && (
           <div style={ROW}>
             <span className="pl-mono pl-caps" style={LABEL}>{t('s3Dim')}</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
               <input type="range" min={0} max={0.7} step={0.02} value={effectiveScrim ?? 0.3}
                 onChange={(e) => set({ coverScrim: parseFloat(e.target.value) })}
-                style={{ flex: 1, accentColor: 'var(--accent)' }} />
+                style={{ flex: 1, minWidth: 0, accentColor: 'var(--accent)' }} />
               <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 44, textAlign: 'right' }}>
                 {scrim == null
-                  ? (autoScrim != null ? t('elAutoValue', Math.round(autoScrim * 100)) : t('elAuto'))
+                  ? (!onPhoto ? t('elDimOff') : autoScrim != null ? t('elAutoValue', Math.round(autoScrim * 100)) : t('elAuto'))
                   : `${Math.round(scrim * 100)}%`}
               </span>
               {scrim != null && (
                 <button onClick={() => set({ coverScrim: null })} className="pl-mono pl-caps"
-                  style={{ fontSize: 9, padding: '2px 4px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}>{t('elAuto')}</button>
+                  style={{ fontSize: 9, padding: '2px 4px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}>{onPhoto ? t('elAuto') : t('elDimOff')}</button>
               )}
             </div>
           </div>
@@ -1551,6 +1555,24 @@ export function LogoBody({ single, hasOverride, onSnapshot, onReplaceImage }) {
               onChange={(e) => { onSnapshot?.(); setOverride(single.id, 'pageLogo', { logoScale: Number(e.target.value) / 100 }); }}
               style={{ flex: 1, accentColor: 'var(--warn)' }} />
             <span className="pl-mono" style={{ fontSize: 11, width: 38, textAlign: 'right' }}>{Math.round(scale * 100)}%</span>
+          </div>
+        </div>
+
+        {/* Loggans färg — för en logga som flyttats ut på ett foto där mallens
+            ljus/mörk-val blir oläsligt (Calle 2026-12-03, Studio Argile). */}
+        <div style={ROW}>
+          <span className="pl-mono pl-caps" style={LABEL}>{t('elLogoTone')}</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, minWidth: 0 }} data-testid="logo-tone">
+            {[['', 'elLogoToneTemplate'], ['light', 'elLogoToneLight'], ['dark', 'elLogoToneDark']].map(([v, k]) => {
+              const on = (entry?.overrides?.logoTone || '') === v;
+              return (
+                <button key={k} onClick={() => { onSnapshot?.(); setOverride(single.id, 'pageLogo', { logoTone: v || null }); }}
+                  aria-pressed={on} className="pl-mono pl-caps"
+                  style={{ fontSize: 9, padding: '4px 6px', cursor: 'pointer', background: on ? 'var(--fg)' : 'transparent', color: on ? 'var(--bg)' : 'var(--fg-2)', border: '1px solid var(--rule-2)' }}>
+                  {t(k)}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

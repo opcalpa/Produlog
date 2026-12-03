@@ -6,7 +6,7 @@ import { pickTextColor, luminance } from '../../utils/contrast';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
 import CoverContactBlock from './CoverContactBlock';
-import { coverContactGroups, coverTransform, logoMaxWidth, logoHeightStyle } from '../../lib/coverObjects';
+import { coverContactGroups, coverTransform, logoMaxWidth, logoHeightStyle, logoToneFilter } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
@@ -87,6 +87,8 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
   // a bright image. Hook kept above the early return below.
   const treatFilter = coverImageFilterFor(ds, pageColors.imgColor);
   const autoScrim = useAutoScrim(pageColors.heroImage, hasImage);
+  // "Mörka bilden" i panelen vinner över automatiken, som på framsidan (2026-12-03).
+  const backScrim = pageColors.coverScrim ?? autoScrim;
   const guard = (d, fn) => () => {
     if (d.wasDragged.current) { d.wasDragged.current = false; return; }
     fn();
@@ -125,7 +127,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
       {hasImage && (
         <>
           <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Closing image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
-          {autoScrim > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${autoScrim})`, pointerEvents: 'none' }} />}
+          {backScrim > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${backScrim})`, pointerEvents: 'none' }} />}
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.18) 50%, rgba(0,0,0,0.28) 100%)', pointerEvents: 'none' }} />
         </>
       )}
@@ -139,7 +141,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
             data-style-target="image" data-style-label="Closing logo"
             onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
             onClick={canDrag ? guard(dLogo, () => select('back-logo', 'pageLogo')) : undefined}
-            style={{ ...logoHeightStyle(logoEntry?.overrides, (isQuiet ? 84 : 56)), maxWidth: logoMaxWidth(logoEntry?.overrides, '50%'), width: 'auto', objectFit: 'contain', marginBottom: isQuiet ? 0 : 26, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('back-logo') }}
+            style={{ ...logoHeightStyle(logoEntry?.overrides, (isQuiet ? 84 : 56)), maxWidth: logoMaxWidth(logoEntry?.overrides, '50%'), width: 'auto', objectFit: 'contain', marginBottom: isQuiet ? 0 : 26, filter: logoToneFilter(logoEntry?.overrides, onDark ? 'brightness(0) invert(1)' : undefined), cursor: canDrag ? 'move' : undefined, ...offOf('back-logo') }}
           />
         )}
 

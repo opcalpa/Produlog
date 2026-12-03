@@ -30,6 +30,16 @@ export function coverTransform(o) {
   return { transform: parts.join(' '), position: 'relative', zIndex: 2 };
 }
 
+// Loggans färg. Mallen väljer ljus eller mörk efter sidans BAKGRUND (`onDark`),
+// men en flyttad logga kan ligga på ett foto där mallens val blir oläsligt
+// (Studio Argile 2026-12-03: mörk logga på ljust foto). `logoTone` i loggans
+// override låter henne välja själv: 'light' | 'dark', annars mallens filter.
+export function logoToneFilter(o, templateFilter) {
+  if (o?.logoTone === 'light') return 'brightness(0) invert(1)';
+  if (o?.logoTone === 'dark') return 'brightness(0)';
+  return templateFilter;
+}
+
 // Logo width resolution shared by every cover: the template default (`def`)
 // until the user takes manual control on the canvas — an explicit width box
 // (logoW, from an e/w resize) wins; any manual scale (logoScale ≠ 1) uncaps the

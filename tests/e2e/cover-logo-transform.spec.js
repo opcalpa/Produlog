@@ -53,3 +53,37 @@ test('loggan på framsidan går att förstora och vrida med handtagen', async ({
   await drag(page, knob, 80, 30);
   await expect.poll(async () => (await logoOverride(page))?.rotation ?? 0, { timeout: 5_000 }).not.toBe(0);
 });
+
+// Calle 2026-12-03, Studio Argile (delat omslag): att förstora loggan knuffade
+// bildhalvan 378 px åt höger, och en logga som drogs över mitten hamnade bakom
+// fotot. Bilden ska stå still och loggan ska ligga ovanpå.
+test('delat omslag: förstorad och flyttad logga knuffar inte bilden och ligger ovanpå', async ({ page }) => {
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Studio Argile/ }).click();
+  await page.goto('/demo/catalog');
+  const logo = page.locator(LOGO).first();
+  await expect(logo).toBeVisible({ timeout: 45_000 });
+  const img = page.locator('[data-page] img[data-style-label="Cover image"]').first();
+  const before = await img.boundingBox();
+
+  await page.evaluate(async () => {
+    const st = (await import('/src/store/useCatalogPageStore.js')).default;
+    st.getState().setPageColors('page_front', { coverLayout: 'split-left' });
+    st.getState().setOverride('front-logo', 'pageLogo', { logoScale: 3, dx: 300 });
+  });
+  await expect.poll(async () => (await logoOverride(page))?.logoScale).toBe(3);
+  const after = await img.boundingBox();
+  expect(Math.round(after.x)).toBe(Math.round(before.x));
+  expect(Math.round(after.width)).toBe(Math.round(before.width));
+
+  // Där loggan och fotot överlappar är det loggan som syns.
+  const onTop = await page.evaluate((sel) => {
+    const l = document.querySelector(sel);
+    const i = document.querySelector('[data-page] img[data-style-label="Cover image"]');
+    const r = l.getBoundingClientRect();
+    const ir = i.getBoundingClientRect();
+    const x = (Math.max(r.left, ir.left) + Math.min(r.right, ir.right)) / 2;
+    return document.elementFromPoint(x, r.top + r.height / 2) === l;
+  }, LOGO);
+  expect(onTop).toBe(true);
+});
