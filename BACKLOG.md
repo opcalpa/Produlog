@@ -283,6 +283,40 @@ Byggt och pushat: (a) fasta bredder per kolumn-ID, (c) handlingarna i verktygsra
 - **Kortet bygger bara det som ersätter något som finns:** Sätt värde (ersätter FYLL-raden), Dölj, Ta bort, Gruppera. Inget nytt.
 - **Parkerat tills ett samtal ber om det:** custom-skiss av de markerade (studion per klubb), be Kaisa skriva/översätta för de markerade.
 ---
+id: cover-image-crop-zoom
+status: todo
+priority: P2
+tags: [cover, images, ui, direction]
+created: 2026-12-03
+---
+## Omslagsbilden går att beskära: dra för att flytta utsnittet, zooma in, återställ
+
+**Calle 2026-12-03:** "om jag vill ändra från mallen genom att selektera bilden och ändra den croppa, vrida, flytta, ändra storlek (med relativa mått) ... så att min vision om att allt i mallen går att ändra (om man vill)". Frågan i sin helhet står på `overlay-legibility-on-images`.
+
+### Dom 2026-12-03 (omdömesmodellen, läst i koden, inget byggt)
+
+**Visionen "allt i mallen går att ändra" får tre nivåer, och varje del av mallen ska ha dem i den här ordningen:**
+1. **Innehållet i rutan** (det här kortet): byt, färg, mörka, och NYTT beskär = flytta utsnittet + zooma. Sparas som procent (`heroPosX/Y` finns redan som tal, `heroScale` är ny), så det följer med när upplägg, mall eller pappersformat byts. Det är detta nio av tio menar med "croppa".
+2. **Rutans proportion** (eget kort, byggs först om Calle saknar det efter nivå 1): där upplägget har en kant mellan bild och text går kanten att dra. Delat = andelen 44/56, band = bildens höjd. Ett relativt tal per upplägg, aldrig fria mått.
+3. **Lösgör delen** (parkerat, design fastställd här): "Gör bilden fri" flyttar bilden till ett fritt objekt på samma plats (`PageElementsOverlay`, som redan har flytta, vrid, storlek, lager), och upplägget faller till sin variant utan bild. Det är Keynote-utgången: allt går, men delen följer inte längre med ett mallbyte, och det sägs i knappen. Vrida och fri flytt bor BARA här. Byggs när ett samtal ber om det (lägesdomen, läsdatum 2026-12-27).
+
+Skälet till ordningen: nivå 1 och 2 håller mallens löfte (byter du mall eller titel flyttar allt rätt), nivå 3 bryter det med öppna ögon. Vrida bilden inne i rutan byggs inte: det ger tomma hörn eller tvingar fram dold zoom.
+
+**Verktyget finns redan.** `BgCropOverlay.jsx` (dra = flytta, hörn = zooma, hela bilden nedtonad utanför rutan) används för fria sidors bakgrund och räknar med samma geometri som utskriften: `object-position` + `transform: scale()` med `transformOrigin` i fokuspunkten (`DocumentPreview.jsx:893-898`). Omslagsbilden har i dag bara Fokus 3×3 (0/50/100) och ingen zoom.
+
+**Exakt bygge (arbetshäst-jobb, hypotes: mät före första kodraden):**
+- a) `heroScale` (1–3, förval 1) på sidan. `heroDimmed` och de två helbildsgrenarna i `FrontCoverContent.jsx` samt `BackCoverContent.jsx:127` får `transform: scale(heroScale)` + `transformOrigin: posX% posY%`. Lyft bild-taggen till EN delad hjälpare så sex kopior blir en.
+- b) Beskärningsläge: dubbelklick på bilden, eller knappen "Beskär bilden" i panelen. `BgCropOverlay` monteras över bildens RUTA (generalisera `pageWidthPx/pageHeightPx` till rutans mått och läge; rutan mäts i DOM:en, härleds inte). Klar = Esc, Retur eller klick utanför.
+- c) Panelen (`elementBodies.jsx`, raden Fokus): 3×3-rutnätet ERSÄTTS av "Beskär bilden" + reglaget "Zooma" + "Återställ" (WOW-grinden: nytt element anger vad det ersätter). Datat är detsamma, inget befintligt omslag ändras.
+- d) Varumärkes- och säsongssidan i ett andra steg: bilden bor i profilen, men utsnittet är sidans, så nycklarna skrivs på `page_brand`/`page_season`.
+- e) Test: e2e som drar utsnittet, zoomar, laddar om och jämför; PDF-paritet enligt `reference_measure_dont_derive` (rendera samma sida i delningsvyn och mät bildens rect).
+
+- **Action:** a–c (framsida + baksida), sedan d.
+- **Goal:** den som vill ha ett annat utsnitt av sitt omslagsfoto drar och zoomar på plats, utan att byta bild eller mall.
+- **Evidence:** sett: bara nio fasta lägen och ingen zoom i dag. Att beskärning är det som efterfrågas mest är min bedömning.
+- **Measure:** Calle zoomar in på skålarna i Argiles omslag och får utsnittet han vill på under 15 sekunder, och PDF:en visar samma utsnitt.
+- **Plan B:** känns läget krångligt: bara reglaget Zooma + dra direkt på den markerade bilden, utan eget läge.
+---
 id: form-view-images-and-columns
 status: todo
 priority: P2
@@ -329,6 +363,9 @@ Rör: src/components/catalog/FrontCoverContent.jsx, BackCoverContent.jsx
 
 ### Läge 2026-12-03 (Opus, lokalt i 5d522ba, ej pushat)
 Mätt före: bildhalvan flyttade 378 px. Efter: 0 px (e2e "delat omslag" i tests/e2e/cover-logo-transform.spec.js). I band, panel och typledd krymper fotot ~160 px på höjden när loggan förstoras (mätt). Det är inte rättat: där delar fotot och texten samma kolumn, och om det ska vara så är Calles beslut. Väntar: Calles prov på localhost.
+
+### Dom 2026-12-03 (omdömesmodellen): band, panel och typledd
+Regeln: **storlek tar plats i sin kolumn, flytt tar ingen plats.** I band, panel och typledd ligger loggan och fotot i samma kolumn, så att fotot ger plats åt en större logga är mallen som gör sitt jobb (samma sak som en lång rubrik). På det delade omslaget var det ett fel för att kolumnens bredd är fast. Behålls alltså, med ETT golv: fotorutan får `minHeight: 30%` av sidan (`FrontCoverContent.jsx`, de tre `flex: 1 1`-rutorna), så en mycket stor logga aldrig äter upp fotot helt; därefter sticker loggan ut över fotot. Arbetshäst-jobb, mät före och efter.
 ---
 id: overlay-legibility-on-images
 status: doing
