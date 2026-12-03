@@ -24,7 +24,10 @@ export function coverTransform(o) {
   const parts = [];
   if (dx || dy) parts.push(`translate(${dx}px, ${dy}px)`);
   if (rot) parts.push(`rotate(${rot}deg)`);
-  return { transform: parts.join(' ') };
+  // Ett flyttat objekt ligger ALLTID ovanpå sidans bilder. Utan det hamnade
+  // loggan bakom bildhalvan när hon drog den över mitten på det delade omslaget
+  // (bilden kommer senare i DOM:en och vann). Calle 2026-12-03.
+  return { transform: parts.join(' '), position: 'relative', zIndex: 2 };
 }
 
 // Logo width resolution shared by every cover: the template default (`def`)

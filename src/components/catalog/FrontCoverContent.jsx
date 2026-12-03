@@ -555,7 +555,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   if (isSplit) {
     return (
       <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', overflow: 'hidden', background: bgColor }}>
-        <div style={{ flex: '0 0 44%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', textAlign: 'left', padding: '11% 8%', position: 'relative' }}>
+        <div style={{ flex: '0 0 44%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', textAlign: 'left', padding: '11% 8%', position: 'relative', zIndex: 1 }}>
           {typeBlock}
         </div>
         {/* Right side: the photo, or a tonal accent panel so the cover never
