@@ -9,7 +9,7 @@ import { isCategoryRole, categoryColumnName, levelOfRole } from '../../lib/categ
 import { notice } from '../../lib/notice';
 import { effectiveColumnColor } from '../../utils/langVariants';
 
-function ColTypeGlyph({ type, role }) {
+export function ColTypeGlyph({ type, role }) {
   // A category role wins the glyph — category is a tag on a (text) column now,
   // not a data type, so a role-tagged column reads as ◇ regardless of its type.
   if (isCategoryRole(role)) return <span className="pl-coltype">◇</span>;

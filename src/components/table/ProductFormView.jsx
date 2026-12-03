@@ -1,10 +1,16 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { readOneImage } from '../../lib/imageUpload';
 import useTableStore from '../../store/useTableStore';
 import useImageStore from '../../store/useImageStore';
 import { useT } from '../../i18n/useI18n';
 import LibraryPickerModal from '../images/LibraryPickerModal';
 import { liveImagesOf } from '../../lib/imageResolve';
+import { groupImagesByProduct } from '../../lib/productImages';
+import { addFilesToProduct, attachLibraryImageToProduct } from '../../lib/productImageAdd';
+import { resolveRole } from '../../utils/imageAnalyzer';
+import { isCategoryRole } from '../../lib/categoryLevels';
+import { ColTypeGlyph } from './TableHeader';
+import ImagePreviewModal from '../images/ImagePreviewModal';
 
 function findFolder(folders, id) {
   for (const f of folders) {
@@ -17,7 +23,7 @@ function findFolder(folders, id) {
   return null;
 }
 
-function ImageField({ header, value, onChange }) {
+function ImageField({ header, value, onChange, onPreview }) {
   const t = useT();
   const folders = useImageStore((s) => s.folders);
   const fileRef = useRef(null);
@@ -54,9 +60,10 @@ function ImageField({ header, value, onChange }) {
   return (
     <div className="space-y-2">
       {isUrl && (
-        <div className="w-24 h-24 rounded-lg border border-gray-200 overflow-hidden bg-gray-50">
+        <button type="button" onClick={() => onPreview?.({ id: `cell:${thumbnail}`, src: thumbnail, name: String(thumbnail).split('/').pop()?.split('?')[0] || 'image', tags: {} })}
+          title={t('formClickToEnlarge')} className="block w-24 h-24 rounded-lg border border-gray-200 overflow-hidden bg-gray-50 p-0" style={{ cursor: 'zoom-in' }}>
           <img src={thumbnail} alt="" className="w-full h-full object-cover" />
-        </div>
+        </button>
       )}
       <div className="flex items-center gap-2">
         <input
@@ -103,11 +110,131 @@ function ImageField({ header, value, onChange }) {
   );
 }
 
+// Kolumnsortens namn, samma ord som tabellens typmeny (ColumnHeaderMenu).
+const TYPE_LABEL = {
+  text: 'columnTypeText', number: 'columnTypeNumber', price: 'columnTypePrice', date: 'columnTypeDate',
+  image: 'columnTypeImage', 'image-library': 'columnTypeImage', category: 'columnTypeCategory',
+  colors: 'columnTypeColors', accessory: 'columnTypeAccessory',
+};
+const typeLabelKey = (h) => (isCategoryRole(h.role) ? 'columnTypeCategory' : TYPE_LABEL[h.type] || 'columnTypeText');
+
+// Produktens bilder ur biblioteket (kopplade via SKU), samma gruppering som
+// Bilder › Produkter, så formuläret och Bilder kan aldrig säga olika saker.
+// Kort form-view-images-and-columns (Calle 2026-12-03).
+function ProductImages({ product, onPreview }) {
+  const t = useT();
+  const customRoles = useImageStore((s) => s.customRoles);
+  const fileRef = useRef(null);
+  const [picking, setPicking] = useState(false);
+  const images = product?.images || [];
+  const sku = product?.sku || '';
+  const roleOf = (img) => {
+    if (img === product.hero) return t('libMainImage');
+    const r = (img.tags?.roles || [])[0];
+    return r ? resolveRole(r, customRoles, t)?.label || '—' : '—';
+  };
+
+  return (
+    <div data-form-images>
+      <div className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
+        <ColTypeGlyph type="image-library" />
+        <span>{t('formImages')}</span>
+        <span className="font-normal text-gray-500">
+          · {sku ? (images.length ? t('formImagesLinked', images.length, sku) : t('formNoImages')) : t('formNoSku')}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-3 items-start">
+        {images.map((img, i) => (
+          <div key={img.id} className="flex flex-col items-start gap-1.5" style={{ width: 96 }}>
+            <button type="button" onClick={() => onPreview(i)} title={t('formClickToEnlarge')} data-form-image
+              className="block p-0 rounded-md border border-gray-200 overflow-hidden bg-gray-50 hover:ring-2 hover:ring-gray-400"
+              style={{ width: 96, height: 96, cursor: 'zoom-in' }}>
+              <img src={img.src} alt={img.name || ''} loading="lazy" className="w-full h-full object-cover block" />
+            </button>
+            <span className="pl-mono pl-caps text-[10px] text-gray-600 border border-gray-300 rounded px-1.5 py-0.5 max-w-full truncate">{roleOf(img)}</span>
+          </div>
+        ))}
+        {sku && (
+          <div className="flex flex-col gap-1" style={{ width: 96 }}>
+            <button type="button" onClick={() => setPicking(true)} title={t('formAddImageHint')}
+              className="rounded-md border border-dashed border-gray-300 text-gray-500 text-xs hover:bg-gray-50"
+              style={{ width: 96, height: 66 }}>{t('formAddFromLibrary')}</button>
+            <button type="button" onClick={() => fileRef.current?.click()}
+              className="rounded-md border border-dashed border-gray-300 text-gray-500 text-xs hover:bg-gray-50"
+              style={{ width: 96, height: 26 }}>{t('uploadFile')}</button>
+            <input ref={fileRef} type="file" accept="image/*" multiple hidden
+              onChange={(e) => { const files = Array.from(e.target.files || []); e.target.value = ''; if (files.length) addFilesToProduct(files, sku); }} />
+          </div>
+        )}
+      </div>
+      {picking && (
+        <LibraryPickerModal
+          onSelect={(img) => { attachLibraryImageToProduct(img, sku); setPicking(false); }}
+          onClose={() => setPicking(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+// "+ Ny kolumn": samma väg som tabellens + (addColumn), sedan namn och sort.
+const NEW_COLUMN_TYPES = ['text', 'number', 'price', 'date'];
+function NewColumn({ total }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [type, setType] = useState('text');
+  function add() {
+    const st = useTableStore.getState();
+    st.addColumn();
+    const idx = useTableStore.getState().headers.length - 1;
+    const clean = name.trim();
+    if (clean) st.updateHeader(idx, clean);
+    if (type !== 'text') st.updateHeaderType(idx, type);
+    setOpen(false); setName(''); setType('text');
+  }
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} data-form-new-column
+        className="w-full text-left rounded-lg border border-dashed border-gray-300 px-3.5 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50">
+        {t('formNewColumn')}
+      </button>
+    );
+  }
+  return (
+    <div className="rounded-lg border border-gray-300 p-3.5 space-y-2.5 bg-gray-50" data-form-new-column-form>
+      <div className="flex gap-2.5">
+        <label className="flex-1 flex flex-col gap-1 text-xs text-gray-500">{t('formColName')}
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') setOpen(false); }}
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-900" />
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-gray-500" style={{ width: 150 }}>{t('formColType')}
+          <select value={type} onChange={(e) => setType(e.target.value)} className="border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white text-gray-900">
+            {NEW_COLUMN_TYPES.map((v) => <option key={v} value={v}>{t(TYPE_LABEL[v])}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="flex items-center gap-3 flex-wrap">
+        <button type="button" onClick={add} className="pl-mono pl-caps px-3.5 py-2 text-xs font-medium"
+          style={{ background: 'var(--accent)', color: 'var(--bg)', border: 0 }}>{t('formAddColToAll', total)}</button>
+        <button type="button" onClick={() => setOpen(false)} className="text-sm text-gray-500">{t('cancel')}</button>
+        <span className="text-xs text-gray-500">{t('formColAlsoTable')}</span>
+      </div>
+    </div>
+  );
+}
+
 export default function ProductFormView({ searchQuery }) {
   const t = useT();
   const { headers, rows, updateCell, addRow, removeRow } = useTableStore();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const folders = useImageStore((st) => st.folders);
+  const imageSelections = useImageStore((st) => st.imageSelections);
+  // Förhandsvisningen: { list, i } — produktens bilder, eller en enskild cellbild.
+  const [preview, setPreview] = useState(null);
+  const grouped = useMemo(() => groupImagesByProduct(headers, rows, folders, imageSelections), [headers, rows, folders, imageSelections]);
 
   // Filter rows by search query (same logic as DataTable)
   const filteredRows = searchQuery
@@ -121,6 +248,7 @@ export default function ProductFormView({ searchQuery }) {
   const total = filteredRows.length;
   const safeIndex = Math.min(currentIndex, Math.max(0, total - 1));
   const row = filteredRows[safeIndex];
+  const product = row ? grouped.products.find((p) => p.rowId === row.id) : null;
 
   function handlePrev() {
     setCurrentIndex((i) => Math.max(0, i - 1));
@@ -210,20 +338,24 @@ export default function ProductFormView({ searchQuery }) {
 
       {/* Form fields */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-5">
+        <ProductImages product={product} onPreview={(i) => setPreview({ list: product.images, i })} />
         {headers.map((header, colIndex) => {
           const isImage = header.type === 'image' || header.type === 'image-library';
           const cellValue = row.cells[colIndex] ?? '';
 
           return (
             <div key={header.id}>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1.5">
+                <ColTypeGlyph type={header.type} role={header.role} />
                 {header.name}
+                <span className="font-normal text-xs text-gray-400">{t(typeLabelKey(header))}</span>
               </label>
               {isImage ? (
                 <ImageField
                   header={header}
                   value={cellValue}
                   onChange={(val) => handleCellChange(colIndex, val)}
+                  onPreview={(img) => setPreview({ list: [img], i: 0 })}
                 />
               ) : (
                 <input
@@ -237,7 +369,19 @@ export default function ProductFormView({ searchQuery }) {
             </div>
           );
         })}
+        <NewColumn total={rows.length} />
       </div>
+
+      {preview && preview.list[preview.i] && (
+        <ImagePreviewModal
+          key={preview.list[preview.i].id}
+          image={preview.list[preview.i]}
+          onClose={() => setPreview(null)}
+          onPrev={preview.list.length > 1 ? () => setPreview((p) => ({ ...p, i: (p.i + p.list.length - 1) % p.list.length })) : undefined}
+          onNext={preview.list.length > 1 ? () => setPreview((p) => ({ ...p, i: (p.i + 1) % p.list.length })) : undefined}
+          position={preview.list.length > 1 ? `${preview.i + 1} / ${preview.list.length}` : undefined}
+        />
+      )}
 
       {/* Action buttons */}
       <div className="flex items-center justify-between mt-6">

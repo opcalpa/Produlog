@@ -34,7 +34,9 @@ function formatDate(ts) {
   }
 }
 
-export default function ImagePreviewModal({ image, onClose }) {
+// onPrev/onNext (valfria): bläddra mellan flera bilder, t.ex. en produkts bilder
+// i formulärvyn (kort form-view-images-and-columns). ← → och knappar på sidorna.
+export default function ImagePreviewModal({ image, onClose, onPrev, onNext, position }) {
   const t = useT();
   const updateImageTags = useImageStore((s) => s.updateImageTags);
   const renameImage = useImageStore((s) => s.renameImage);
@@ -67,10 +69,13 @@ export default function ImagePreviewModal({ image, onClose }) {
   useEffect(() => {
     function handleKey(e) {
       if (e.key === 'Escape') onClose();
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
+      if (!typing && e.key === 'ArrowLeft' && onPrev) { e.preventDefault(); onPrev(); }
+      if (!typing && e.key === 'ArrowRight' && onNext) { e.preventDefault(); onNext(); }
     }
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
-  }, [onClose]);
+  }, [onClose, onPrev, onNext]);
 
   function handleStartRename() {
     setNameValue(image.name);
@@ -107,6 +112,19 @@ export default function ImagePreviewModal({ image, onClose }) {
       className="fixed inset-0 bg-black/70 flex items-center justify-center z-[80] p-2 sm:p-8"
       onClick={onClose}
     >
+      {onPrev && (
+        <button type="button" aria-label={t('previewPrevImage')} data-preview-prev
+          onClick={(e) => { e.stopPropagation(); onPrev(); }}
+          className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 hover:bg-white text-gray-800 text-lg shadow">←</button>
+      )}
+      {onNext && (
+        <button type="button" aria-label={t('previewNextImage')} data-preview-next
+          onClick={(e) => { e.stopPropagation(); onNext(); }}
+          className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 hover:bg-white text-gray-800 text-lg shadow">→</button>
+      )}
+      {position && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 text-white/90 text-sm pl-mono" data-preview-position>{position}</div>
+      )}
       <div
         className="bg-white rounded-lg shadow-xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
