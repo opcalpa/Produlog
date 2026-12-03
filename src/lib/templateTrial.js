@@ -8,7 +8,7 @@
 // 2. Prova-läget: storen visar mallen (`showTemplateTrial`) men sparar den
 //    fastställda stilen tills Använd. "Min version" är den stil hon hade
 //    innan hon senast använde en annan mall, sparad per katalog.
-import { mapTemplateToDocumentStyles } from '../data/catalogTemplates';
+import { mapTemplateToDocumentStyles, CATALOG_TEMPLATES } from '../data/catalogTemplates';
 import { templateApplyPatch, brandOf } from './applyTemplate';
 import { normalizeLayout, pickRenderer } from './layoutNormalize';
 import { catalogKey } from './workspaceKey';
@@ -77,6 +77,31 @@ export function templateDrift(template, ds = {}) {
     if (k === 'layout') return asRendered(ds) !== asRendered({ ...ds, ...pure });
     return !sameValue(pure[k], ds[k]);
   });
+}
+
+// Flaggor som är val av mall/varumärke, inte formjusteringar.
+const NOT_ADJUSTMENTS = new Set(['templateId', 'brandColours', 'brandFonts', 'tone']);
+
+/**
+ * Hennes formjusteringar på den mall hon står i: textstorlek, antal per rad,
+ * avstånd och liknande som skiljer från mallens original. Tom = inga.
+ */
+export function myAdjustments(savedDs = {}) {
+  const tpl = CATALOG_TEMPLATES.find((x) => x.id === savedDs?.templateId);
+  if (!tpl) return {};
+  const out = {};
+  for (const k of templateDrift(tpl, savedDs)) if (!NOT_ADJUSTMENTS.has(k)) out[k] = savedDs[k];
+  return out;
+}
+
+/** Växeln i prova-raden: lägg hennes justeringar ovanpå mallen, eller ta bort dem. */
+export function keepAdjustments(on) {
+  const store = useCatalogPageStore.getState();
+  const tr = store.templateTrial;
+  if (!tr || tr.peek || tr.id === 'mine') return;
+  const base = tr.base || tr.patch;
+  const patch = on ? { ...base, ...myAdjustments(tr.savedDs), templateId: base.templateId } : base;
+  store.showTemplateTrial({ id: tr.id, label: tr.label, patch, base, keep: !!on });
 }
 
 /** Prova mallens original (samma ton), som ett vanligt prov: Använd fastställer. */

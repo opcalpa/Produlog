@@ -96,3 +96,25 @@ describe('"· ändrad" utan falska träffar (mätt i demot 2026-12-03)', () => {
     expect(templateDrift(tpl, seeded)).toEqual([]);
   });
 });
+
+describe('"Behåll mina justeringar" (tillägg 1 punkt 2)', () => {
+  it('lägger hennes formjusteringar ovanpå nästa mall, och tar bort dem igen', async () => {
+    const { defaultDocumentStyles } = await import('../../src/data/catalogDefaults');
+    const m = await import('../../src/lib/templateTrial');
+    const noir = CATALOG_TEMPLATES.find((x) => x.id === 'luxury-noir');
+    const sand = CATALOG_TEMPLATES.find((x) => x.id === 'warm-sand');
+    const base = { ...defaultDocumentStyles, ...m.templatePatchFor(noir, defaultDocumentStyles) };
+    const mine = { ...base, fontSize: (base.fontSize || 10) + 4 };
+    useCatalogPageStore.setState({ templateTrial: null, documentStyles: mine });
+    expect(m.myAdjustments(mine)).toEqual({ fontSize: mine.fontSize });
+    m.tryTemplate(sand, 'Warm Sand');
+    const sandFont = useCatalogPageStore.getState().documentStyles.fontSize;
+    m.keepAdjustments(true);
+    expect(useCatalogPageStore.getState().documentStyles.fontSize).toBe(mine.fontSize);
+    expect(useCatalogPageStore.getState().documentStyles.templateId).toBe('warm-sand');
+    m.keepAdjustments(false);
+    expect(useCatalogPageStore.getState().documentStyles.fontSize).toBe(sandFont);
+    m.cancelTrial();
+    expect(useCatalogPageStore.getState().documentStyles).toEqual(mine);
+  });
+});

@@ -58,3 +58,31 @@ test('en justerad mall säger "· ändrad", och Tillbaka till mallens original s
   await expect(page.locator('[data-template-original]')).toHaveCount(0);
   await expect(page.locator('[data-template-card="mine"]')).toBeVisible();
 });
+
+// Tillägg 1 punkt 2: hennes justeringar kan följa med till nästa mall, med ett klick.
+test('Behåll mina justeringar slår om katalogen under provet, och Tillbaka ger exakt det förra', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ } });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Nordbrenn/ }).first().click();
+  await page.goto('/demo/catalog');
+  const section = page.locator('[data-tour="section-template"]');
+  await expect(section).toBeVisible({ timeout: 30_000 });
+  if ((await section.getAttribute('data-collapsible')) !== 'open') await section.locator('button').first().click();
+  await expect(page.locator('[data-template-state="active"]')).toBeVisible();
+
+  const font = () => page.evaluate(async () => (await import('/src/store/useCatalogPageStore.js')).default.getState().documentStyles.fontSize);
+  await page.evaluate(async () => {
+    const store = (await import('/src/store/useCatalogPageStore.js')).default;
+    store.getState().setDocumentStyle({ fontSize: 31 });
+  });
+  await page.locator('[data-template-try="warm-sand"]').click();
+  const keep = page.locator('[data-template-trial] [data-trial-keep]');
+  await expect(keep).toHaveAttribute('aria-pressed', 'false');
+  expect(await font()).not.toBe(31);
+  await keep.click();
+  await expect(keep).toHaveAttribute('aria-pressed', 'true');
+  expect(await font()).toBe(31);
+  await page.locator('[data-trial-back]').click();
+  expect((await saved(page)).fontSize).toBe(31);
+  expect((await saved(page)).templateId).not.toBe('warm-sand');
+});

@@ -9,6 +9,7 @@ import { trackActivation, ACTIVATION } from '../../lib/activation';
 import { MiniCatalogPreview, templatePreviewStyles, dsToPreviewStyles, sampleProductsFromTable } from './templatePreview';
 import { preloadTemplateFonts } from './TemplatePickerPanel';
 import { builtInFormLine, templateFormLine, tryTemplate, commitTrial, cancelTrial, readMyVersion, templateDrift, tryTemplateOriginal } from '../../lib/templateTrial';
+import { KeepAdjustmentsToggle } from './TemplateTrialBar';
 import { resolveTemplateCardFields } from '../../lib/templateCardFields';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 
@@ -177,6 +178,7 @@ export default function MobileAdjustSheet({
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 50 }} data-mobile-adjust data-mobile-trial={trial.id}>
         <div style={{ background: 'var(--fg)', color: 'var(--bg)', padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span style={{ fontSize: 14, lineHeight: 1.35 }}>{t('tplTrying', trial.label || '')}</span>
+          <KeepAdjustmentsToggle trial={trial} t={t} />
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" data-trial-apply onClick={applyTrial} style={{ flex: 1, height: 44, border: 0, borderRadius: 4, background: 'var(--accent)', color: '#0a0a0a', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>{t('tplTryApply')}</button>
             <button type="button" data-trial-back onClick={() => cancelTrial()} style={{ flex: 1, height: 44, borderRadius: 4, border: '1px solid color-mix(in srgb, var(--bg) 40%, transparent)', background: 'transparent', color: 'var(--bg)', fontSize: 14, cursor: 'pointer' }}>{t('tplTryBack')}</button>

@@ -457,12 +457,14 @@ const useCatalogPageStore = create((set, get) => ({
 
   // `peek` = en titt medan musen vilar på kortet; `pinned` = det hon klickat
   // på och provar, dit titten återvänder när musen lämnar.
-  showTemplateTrial({ id, label, patch, replace = false, peek = false }) {
+  // `base` = mallens rena patch, `keep` = hennes justeringar ligger ovanpå
+  // ("Behåll mina 3 justeringar", tillägg 1 punkt 2). Båda följer med en titt.
+  showTemplateTrial({ id, label, patch, replace = false, peek = false, base, keep = false }) {
     const cur = get().templateTrial;
     const savedDs = cur ? cur.savedDs : get().documentStyles;
     const next = replace ? { ...patch } : { ...savedDs, ...patch };
-    const pinned = peek ? (cur?.pinned || null) : { id, label, patch };
-    set({ templateTrial: { savedDs, id, label, patch, peek, pinned }, documentStyles: next });
+    const pinned = peek ? (cur?.pinned || null) : { id, label, patch, base, keep };
+    set({ templateTrial: { savedDs, id, label, patch, peek, pinned, base: base || patch, keep }, documentStyles: next });
   },
 
   // Musen lämnade kortet: tillbaka till det hon provar, eller till sin katalog.
