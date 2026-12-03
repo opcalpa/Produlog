@@ -1066,6 +1066,13 @@ För varje dörr: tid till WOW, första stället en ny person skulle fastna, kon
 **Done:** en tabell med tre dörrar × två bredder i `specs/lagesanalys-traction-2026-11-11.md`, och noll stoppande fynd öppna.
 **End user:** den som klickar på Calles länk kommer fram till sin katalog eller sin sko utan att fastna.
 
+
+### Läge 2026-12-03 (Opus): dörr 2 i telefon gången, lokalt med dagens kod
+Isolerad flik, 390×844, localhost:5003 (som proxar till prod), allbirds.com (1 av dagens 5 gästimporter):
+- Startsidan → Bygg min katalog → tänkande skärm ("24 av 321") → katalogen efter **≈10 s**. Omslag med logga och foto, 7 sidor, Nordic Minimal, priser i **USD** (rätt), **0 konsolfel**.
+- Anpassa-tipset syns en gång, Dela öppnar arket "Skapa länk" (ingen länk skapad: det hade publicerat ett annat varumärkes katalog).
+- **Fynd (inte stoppande):** i telefonen ritas sidan i ~330 px bredd, så produktnamn och pris blir mycket små (≈5 px upplevt). Läsaren måste zooma. Rubriken "Dela katalog" i arket ser avstängd ut (ljusgrå).
+- Kvar: dörr 1 (ägarlänken) och 3 (provlänken) i telefon, och samma pass på getprodulog.com efter push.
 ---
 id: custom-sketch-delete
 status: todo
