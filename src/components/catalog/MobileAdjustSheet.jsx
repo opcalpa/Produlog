@@ -30,7 +30,6 @@ const chipStyle = (on) => ({
   color: on ? 'var(--fg)' : 'var(--fg-3)',
 });
 
-const secStyle = { fontSize: 11, color: 'var(--fg-3)', paddingTop: 14, borderTop: '1px solid var(--rule)' };
 const labelStyle = { fontSize: 13, color: 'var(--fg-2)' };
 const rowBtn = {
   display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%',
@@ -56,6 +55,10 @@ export default function MobileAdjustSheet({
 }) {
   const t = useT();
   const [expanded, setExpanded] = useState(false);
+  // Startvyn (kort mobile-adjust-start-view, Calle 2026-12-03): tre rader som
+  // säger läget, en del öppen åt gången. Förut en lång lista där produkterna
+  // låg under elva mallar.
+  const [part, setPart] = useState('start');
   const [q, setQ] = useState('');
 
   const changed = (what) => trackActivation(ACTIVATION.MOBILE_ADJUST_CHANGE, { what });
@@ -173,6 +176,14 @@ export default function MobileAdjustSheet({
     changed('field');
   }
 
+  const activeTpl = CATALOG_TEMPLATES.find((x) => x.id === activeId);
+  const lookSummary = [
+    activeId === 'mine' ? t('tplMine') : (activeTpl?.name || t('tplMine')),
+    layout === 'table' ? t('mcAdjustTable') : t('mcAdjustVisual'),
+  ].join(' · ');
+  const fieldsSummary = [headers[nameColumnIndex]?.name || t('mcAdjustName'),
+    ...fieldIdx.filter((i) => Array.isArray(selectedColumns) && selectedColumns.includes(i)).map((i) => headers[i].name)].join(', ');
+
   if (trying) {
     return (
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 50 }} data-mobile-adjust data-mobile-trial={trial.id}>
@@ -231,8 +242,59 @@ export default function MobileAdjustSheet({
         {/* Grid med raderna i full höjd (max-content): annars krymper de vågräta
             raderna (overflow-x) till nära noll höjd när arket är lågt. */}
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '4px 16px 28px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gridAutoRows: 'max-content', alignContent: 'start', gap: 12, borderTop: '1px solid var(--rule)' }}>
+          {part === 'start' && (<>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 46, padding: '0 12px', border: '1px solid var(--rule-2)', background: 'var(--bg-2)' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" style={{ color: 'var(--fg-3)' }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={t('mcAdjustFind')}
+              aria-label={t('mcAdjustFind')}
+              style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', fontSize: 16, color: 'var(--fg)' }}
+            />
+          </label>
+          {q.trim() && (
+            <div style={{ display: 'flex', flexDirection: 'column', marginTop: -6 }}>
+              {hits.map((r) => {
+                const name = String(r.cells[nameColumnIndex] ?? '');
+                return (
+                  <button key={r.id} data-adjust-hit style={rowBtn} onClick={() => { changed('find'); onJump(name); }}>
+                    <span>{name}</span>
+                    <span className="pl-mono" style={{ fontSize: 11, color: 'var(--accent)' }}>{t('mcAdjustShowIt')} ›</span>
+                  </button>
+                );
+              })}
+              {hits.length === 0 && (
+                <div style={{ fontSize: 13, color: 'var(--fg-3)', padding: '10px 2px' }}>{t('mcAdjustNoHit')}</div>
+              )}
+            </div>
+          )}
+
+          {[
+            ['look', t('mcAdjustLook'), lookSummary],
+            ['products', t('mcAdjustProducts'), t('mcAdjustCount', includedRows.length, rows.length)],
+            ['fields', t('mcAdjustFields'), fieldsSummary],
+          ].map(([id, label, summary]) => (
+            <button key={id} data-adjust-part={id} onClick={() => setPart(id)} style={{ ...rowBtn, minHeight: 64, alignItems: 'center' }}>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 16, fontWeight: 600, color: 'var(--fg)' }}>{label}</span>
+                <span data-adjust-part-summary style={{ display: 'block', fontSize: 13, color: 'var(--fg-3)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{summary}</span>
+              </span>
+              <span aria-hidden="true" style={{ fontSize: 20, color: 'var(--fg-3)' }}>›</span>
+            </button>
+          ))}
+          <div style={{ fontSize: 13, color: 'var(--fg-3)', lineHeight: 1.45, padding: '10px 12px', background: 'var(--bg-2)' }}>
+            {t('mcAdjustDesktop')}
+          </div>
+          </>)}
+          {part !== 'start' && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
+            <button data-adjust-back onClick={() => setPart('start')} style={{ height: 44, padding: '0 12px 0 2px', border: 0, background: 'transparent', color: 'var(--accent)', fontSize: 15, cursor: 'pointer' }}>‹ {t('mcAdjustBack')}</button>
+            <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--fg)' }}>{{ look: t('mcAdjustLook'), products: t('mcAdjustProducts'), fields: t('mcAdjustFields') }[part]}</span>
+          </div>
+          )}
+          {part === 'look' && (<>
           {/* 1 · Utseende */}
-          <div className="pl-mono pl-caps" style={{ ...secStyle, borderTop: 0, paddingTop: 10 }}>1 · {t('mcAdjustLook')}</div>
           <div style={labelStyle}>{t('tplTryHintTouch')}</div>
           {templateRow}
 
@@ -276,35 +338,9 @@ export default function MobileAdjustSheet({
             </>
           )}
 
+          </>)}
+          {part === 'products' && (<>
           {/* 2 · Produkter */}
-          <div className="pl-mono pl-caps" style={secStyle}>2 · {t('mcAdjustProducts')}</div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 46, padding: '0 12px', border: '1px solid var(--rule-2)', background: 'var(--bg-2)' }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" style={{ color: 'var(--fg-3)' }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={t('mcAdjustFind')}
-              aria-label={t('mcAdjustFind')}
-              style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', fontSize: 16, color: 'var(--fg)' }}
-            />
-          </label>
-          {q.trim() && (
-            <div style={{ display: 'flex', flexDirection: 'column', marginTop: -6 }}>
-              {hits.map((r) => {
-                const name = String(r.cells[nameColumnIndex] ?? '');
-                return (
-                  <button key={r.id} data-adjust-hit style={rowBtn} onClick={() => { changed('find'); onJump(name); }}>
-                    <span>{name}</span>
-                    <span className="pl-mono" style={{ fontSize: 11, color: 'var(--accent)' }}>{t('mcAdjustShowIt')} ›</span>
-                  </button>
-                );
-              })}
-              {hits.length === 0 && (
-                <div style={{ fontSize: 13, color: 'var(--fg-3)', padding: '10px 2px' }}>{t('mcAdjustNoHit')}</div>
-              )}
-            </div>
-          )}
-
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 40 }}>
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--fg)' }} data-adjust-count>
               {t('mcAdjustCount', includedRows.length, rows.length)}
@@ -349,8 +385,9 @@ export default function MobileAdjustSheet({
             </div>
           )}
 
+          </>)}
+          {part === 'fields' && (<>
           {/* 3 · Uppgifter */}
-          <div className="pl-mono pl-caps" style={secStyle}>3 · {t('mcAdjustFields')}</div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <div style={{ ...rowBtn, cursor: 'default', color: 'var(--fg-3)' }}>
               <span>{headers[nameColumnIndex]?.name || t('mcAdjustName')}</span>
@@ -367,9 +404,7 @@ export default function MobileAdjustSheet({
             })}
           </div>
 
-          <div style={{ fontSize: 13, color: 'var(--fg-3)', lineHeight: 1.45, padding: '10px 12px', background: 'var(--bg-2)' }}>
-            {t('mcAdjustDesktop')}
-          </div>
+          </>)}
         </div>
       </div>
     </div>

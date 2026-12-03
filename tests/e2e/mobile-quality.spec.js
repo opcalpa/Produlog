@@ -96,17 +96,34 @@ test('arket Anpassa: urval, layout och uppgifter ändrar katalogen och syns i r�
   await fresh(page);
   await page.goto('/demo/catalog');
   await page.locator('[data-mobile-adjust-open]').click({ timeout: 30_000 });
+  // Startvyn (kort mobile-adjust-start-view): tre rader som säger läget.
+  const summary = (id) => page.locator(`[data-adjust-part="${id}"] [data-adjust-part-summary]`);
+  await expect(summary('products')).toHaveText(/8 (av|of) 8/);
+  await expect(page.locator('[data-adjust-templates]')).toHaveCount(0);
+  const open = (id) => page.locator(`[data-adjust-part="${id}"]`).click();
+  const back = () => page.locator('[data-adjust-back]').click();
+  await open('products');
   const count = page.locator('[data-adjust-count]');
   await expect(count).toHaveText(/8 (av|of) 8/);
   await page.locator('[data-adjust-chip="Outdoor"]').click();
   await expect(count).toHaveText(/6 (av|of) 8/);
+  await back();
+  await expect(summary('products')).toHaveText(/6 (av|of) 8/);
+  await open('look');
   await page.locator('[data-adjust-layout="table"]').click();
   await expect(page.locator('[data-adjust-layout="table"]')).toHaveAttribute('aria-pressed', 'true');
+  await back();
+  await expect(summary('look')).toHaveText(/Tabell|Table/);
+  await open('fields');
   const material = page.locator('[data-adjust-field="Material"]');
   await material.click();
   await expect(material).toHaveAttribute('aria-pressed', 'true');
+  await back();
+  await expect(summary('fields')).toContainText('Material');
+  await open('products');
   await page.getByRole('button', { name: /^(Visa alla|Show all)$/ }).click();
   await expect(count).toHaveText(/8 (av|of) 8/);
+  await back();
   // Hitta en produkt: arket stängs och sidan med produkten visas.
   await page.locator('[data-mobile-adjust] input').fill('glöd');
   await page.locator('[data-adjust-hit]', { hasText: 'Glöd Table Lamp' }).click();
@@ -122,6 +139,7 @@ test('mobilens mallrad: tryck = prova, Tillbaka sparar inget, Använd byter', as
   await page.locator('[data-mobile-adjust-open]').click({ timeout: 30_000 });
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('produlog-catalog-pages') || '{}').documentStyles?.templateId);
   const before = await saved();
+  await page.locator('[data-adjust-part="look"]').click();
   await expect(page.locator('[data-adjust-template="warm-sand"] [data-adjust-template-line]')).toHaveText(/·.*·/);
   await page.locator('[data-adjust-template="warm-sand"]').click();
   await expect(page.locator('[data-mobile-trial="warm-sand"]')).toBeVisible();

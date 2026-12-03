@@ -4126,6 +4126,11 @@ Rör: src/components/catalog/MobileAdjustSheet.jsx, src/i18n/translations.js, te
 
 ## ▶ TOPPEN AV EDITORN: TVÅ RADER, FÖR MÅNGA KNAPPAR — Calles reflektion 2026-11-30, väntar omdömesmodellen
 
+
+### Läge 2026-12-03 (Opus): byggt lokalt, väntar Calles prov
+Calle: "kan du köra igenom alla dom kvarstående?" Ritat först: https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Mobil-anpassa-start-2026-12-03
+- `MobileAdjustSheet.jsx`: state `part` ('start' | 'look' | 'products' | 'fields'). Startvyn: Hitta en produkt, tre rader med läget (`data-adjust-part`, sammanfattning `data-adjust-part-summary`: "Luxury Noir · Bilder", "8 av 8 produkter visas", "Name, Price, Colors"), Finjustera på datorn. En del öppen åt gången med ‹ Tillbaka (`data-adjust-back`). Prova-läget behåller delen (Tillbaka i provet landar i Utseende).
+- Test: `mobile-quality.spec.js` 6/6 (startvy, del, tillbaka, sammanfattningen följer valet).
 ---
 id: editor-top-bars-cleanup
 status: doing
@@ -18601,6 +18606,13 @@ Calle samma dag: "ska vi ändå aktivera en väldigt bra mobilanpassad meny där
 - Test: `mobile-quality.spec.js` 4/4, enhetstester 1795 gröna. Kvar: B (Kaisa som chatt), C (en verktygsrad i tabellen).
 
 **Ordning:** A, B, C. Alla tre ritas på förslags-canvasen (390 px-ram, Nordbrenns data) före bygge; arbetshästen ritar och bygger efter Calles ja.
+
+### Läge 2026-12-03 (Opus): B och C byggda lokalt, väntar Calles prov
+- **B · Kaisa som chatt:** på telefon helskärmsark (`inset: 0`), stäng 44 px, hälsningen 14 px, ett fält (16 px, rundat) + Skicka; Kalkylark · Mapp · Prata bakom + (`data-kaisa-plus`). Förslagschipsen bara när tråden är tom. Hälsningens exempel nämner katalogens första produkt (var "Cloudberry Hand Wash" i alla demon).
+- **C · tabellen:** på telefon sök + antal + ⋯ (`data-tbl-more`) på EN rad; i ⋯ ligger Läs in/Spara, Ordna, Skriv i cellerna, Luftiga rader och Formulärvy (samma handlingar som datorn). Första produkten syns utan scroll i 390×627.
+- **Småfel:** Luxury Noir som tabell, kolumnrubriken svart på #0a0a0a (`columnHeaderStyle` gav `color: undefined` som nollade läsbarhetsvakten, `PreviewTable.jsx`); mallrutan ("Mallen är bytt · Ångra") och + Lägg till på svenska, samma stil som Filter och Design.
+- **Fem inaktuella e2e rättade** (toppradsstädningen 1 dec): profile-drawer och custom-studio via huvudmenyn, chrome-consistency mäter canvasraden, kaisa-anchors skickar registrets `prep`-händelse som Kaisa gör.
+- Commit 200ca31 + startvyns commit. Alla tre (A, B, C) klara när Calle provat.
 ---
 id: fresh-start-images-reflektion
 status: todo
