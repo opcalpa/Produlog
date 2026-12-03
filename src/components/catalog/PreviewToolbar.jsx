@@ -4,7 +4,7 @@ import { resizeImage } from '../../utils/resizeImage';
 import FontPicker from './FontPicker';
 import ColorField from './ColorField';
 import { PANEL_BAR_H } from './PanelEdge';
-import { CAPS, TOOLBAR_CONTROL_H } from '../../lib/chromeMetrics';
+import { TOOLBAR_CONTROL_H } from '../../lib/chromeMetrics';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { useT } from '../../i18n/useI18n';
 
@@ -153,9 +153,9 @@ function AddMenu({ onInsert, onPickImage }) {
   };
   // data-add-item är testets fäste. Etiketten är copy och kan bli en
   // hover-titel i morgon — det var precis så smoke-sviten blev röd 2026-08-27.
-  const Row = ({ label, path, fn }) => (
+  const Row = ({ id, label, path, fn }) => (
     <button onClick={() => { fn(); setOpen(false); }} className="pl-mono"
-      data-add-item={String(label).toLowerCase()}
+      data-add-item={id}
       style={{ display: 'flex', alignItems: 'center', gap: 9, width: '100%', textAlign: 'left', padding: '7px 10px', fontSize: 11, background: 'transparent', border: 0, color: 'var(--fg-2)', cursor: 'pointer' }}>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--fg-3)', flexShrink: 0 }}>{path}</svg>
       {label}
@@ -163,18 +163,18 @@ function AddMenu({ onInsert, onPickImage }) {
   );
   return (
     <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
-      <button onClick={() => setOpen((o) => !o)} title="Add object" data-add-menu-trigger className="pl-iconbtn pl-mono pl-caps"
-        style={{ display: 'flex', alignItems: 'center', gap: 6, width: 'auto', height: TOOLBAR_CONTROL_H, padding: '0 10px', background: open ? 'var(--bg-3)' : 'transparent', border: 0, borderRadius: 0, color: 'var(--fg-2)', cursor: 'pointer', fontSize: CAPS.fontSize, fontWeight: CAPS.fontWeight }}>
+      <button onClick={() => setOpen((o) => !o)} title={t('tbAddTitle')} data-add-menu-trigger className="pl-iconbtn"
+        style={{ display: 'flex', alignItems: 'center', gap: 6, width: 'auto', height: TOOLBAR_CONTROL_H, padding: '0 10px', background: open ? 'var(--bg-3)' : 'transparent', border: 0, borderRadius: 0, color: 'var(--fg-2)', cursor: 'pointer', fontSize: 12, fontWeight: 400 }}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-        Add
+        {t('tbAdd')}
       </button>
       {open && (
         <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 60, width: 220, background: 'var(--bg-2)', border: '1px solid var(--rule)', boxShadow: '0 12px 28px rgba(0,0,0,0.4)', padding: 4 }}>
-          <Row label="Text" path={<><polyline points="4 7 4 4 20 4 20 7" /><line x1="9" y1="20" x2="15" y2="20" /><line x1="12" y1="4" x2="12" y2="20" /></>} fn={() => onInsert('text')} />
-          <Row label="Square" path={<rect x="4" y="4" width="16" height="16" rx="1" />} fn={() => onInsert('square')} />
-          <Row label="Circle" path={<circle cx="12" cy="12" r="8" />} fn={() => onInsert('circle')} />
-          <Row label="Line" path={<line x1="4" y1="12" x2="20" y2="12" />} fn={() => onInsert('line')} />
-          <Row label="Image" path={<><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></>} fn={pickImage} />
+          <Row id="text" label={t('tbAddText')} path={<><polyline points="4 7 4 4 20 4 20 7" /><line x1="9" y1="20" x2="15" y2="20" /><line x1="12" y1="4" x2="12" y2="20" /></>} fn={() => onInsert('text')} />
+          <Row id="square" label={t('tbAddSquare')} path={<rect x="4" y="4" width="16" height="16" rx="1" />} fn={() => onInsert('square')} />
+          <Row id="circle" label={t('tbAddCircle')} path={<circle cx="12" cy="12" r="8" />} fn={() => onInsert('circle')} />
+          <Row id="line" label={t('tbAddLine')} path={<line x1="4" y1="12" x2="20" y2="12" />} fn={() => onInsert('line')} />
+          <Row id="image" label={t('tbAddImage')} path={<><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></>} fn={pickImage} />
           {siteImageCount > 0 && (
             <button onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent('produlog:open-site-images')); }} className="pl-mono"
               data-site-images-entry

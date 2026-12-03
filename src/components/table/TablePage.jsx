@@ -608,70 +608,7 @@ export default function TablePage() {
     e.target.value = '';
   }
 
-  const TB_BTN = { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 10, padding: '5px 9px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-2)', border: '1px solid var(--rule-2)', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.06em' };
-
-  // Höjden är förälderns (main), inte "skärmen minus 57 px": den gissningen
-  // missade demoraden och telefonens bottenmeny, och i iOS räknas skärmen
-  // utan verktygsfälten, så det blev en tom remsa ovanför menyn (Calle 2026-11-07).
-  return (
-    <div className="flex flex-col min-w-0 overflow-hidden" style={{ height: '100%', background: 'var(--bg)' }}>
-      {/* Direction B — Data mode SecondaryBar (chunk 5.1; grid below stays
-          light until 5.2). Every handler preserved 1:1. */}
-      {showProducts && (
-        <div data-tbl-toolbar style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '0 14px', minHeight: 42, position: 'sticky', top: 0, zIndex: 40 }}>
-          {/* Vänstra delen är platsen där markeringens handlingar läggs OVANPÅ
-              (DataTable portalar dit), så raden aldrig byter höjd och tabellen
-              aldrig knuffas (kort tbl-select-no-layout-shift). */}
-          {/* flex-basis 340 px: på en telefon får slotten en egen rad i stället för
-              att krympa till 28 px under ett 240 px sökfält som då låg ovanpå
-              Skriv och Läs in (mätt 390 px, 2026-12-02). */}
-          <div data-tbl-sel-slot style={{ flex: '1 1 340px', minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, position: 'relative', alignSelf: 'stretch' }}>
-          {/* Click the title to collapse the grid below, keeping this bar. */}
-          <button
-            onClick={() => setProductsCollapsed((c) => !c)}
-            className="flex items-center gap-2 cursor-pointer select-none"
-            style={{ background: 'transparent', border: 0, padding: 0, color: 'inherit' }}
-            title={productsCollapsed ? t('expandTable') : t('collapseTable')}
-          >
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--fg-4)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: productsCollapsed ? 'rotate(-90deg)' : 'none', transition: 'transform 120ms' }}><polyline points="6 9 12 15 18 9" /></svg>
-            <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{t('tblRowsCount', rows.length)}</span>
-          </button>
-          <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 4px' }} />
-
-          {/* Search */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--bg-3)', padding: '4px 10px', border: '1px solid var(--rule-2)', flex: '1 1 160px', maxWidth: 240, minWidth: 0 }}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--fg-3)" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('searchAllColumns')}
-              className="pl-mono"
-              style={{ background: 'transparent', border: 0, outline: 'none', fontSize: 11, color: 'var(--fg)', flex: 1, width: '100%' }}
-            />
-          </div>
-          </div>
-
-          {/* Edit lock: ON = cells read-only until opened via pencil/Edit row;
-              OFF (default) = type straight into cells, Sheets-style. */}
-          <button
-            onClick={() => setPref('tableEditLock', !editLock)}
-            style={{ ...TB_BTN, borderColor: editLock ? 'var(--accent)' : 'var(--rule-2)', color: editLock ? 'var(--accent)' : 'var(--fg-2)', background: editLock ? 'rgba(212,237,31,0.07)' : 'transparent' }}
-            title={editLock ? t('tblTypingOffTitle') : t('tblTypingOnTitle')}
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="5" y="11" width="14" height="10" rx="2" />
-              {editLock ? <path d="M8 11V7a4 4 0 0 1 8 0v4" /> : <path d="M8 11V7a4 4 0 0 1 7.83-1.2" />}
-            </svg>
-            {editLock ? t('tblTypingOff') : t('tblTypingOn')}
-          </button>
-
-          <ToolbarMenu
-            label={t('tblImportExport')}
-            tour="csv-menu"
-            triggerStyle={TB_BTN}
-            icon={<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>}
-            items={[
+  const csvItems = [
               // Butiks-adressen ligger FÖRST: den är den lättare vägen in för
               // alla som inte lever i Excel, och den enda som tar med bilderna.
               // Menyetiketten förblir "CSV" — rundturen hänger på tour-id:t.
@@ -693,14 +630,8 @@ export default function TablePage() {
                 onClick: handleExport,
                 icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>,
               },
-            ]}
-          />
-          <ToolbarMenu
-            label={t('tblTools')}
-            tour="tools-menu"
-            triggerStyle={TB_BTN}
-            icon={<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></svg>}
-            items={[
+            ];
+  const toolItems = [
               {
                 label: t('tblGuessTypes'),
                 title: t('tblGuessTypesTitle'),
@@ -713,7 +644,97 @@ export default function TablePage() {
                 onClick: () => setShowSkuBuilder(true),
                 icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 8h2M7 12h2M7 16h2M13 8h4M13 12h4M13 16h4" /></svg>,
               },
-            ]}
+            ];
+
+  const TB_BTN = { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 10, padding: '5px 9px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-2)', border: '1px solid var(--rule-2)', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.06em' };
+
+  // Höjden är förälderns (main), inte "skärmen minus 57 px": den gissningen
+  // missade demoraden och telefonens bottenmeny, och i iOS räknas skärmen
+  // utan verktygsfälten, så det blev en tom remsa ovanför menyn (Calle 2026-11-07).
+  return (
+    <div className="flex flex-col min-w-0 overflow-hidden" style={{ height: '100%', background: 'var(--bg)' }}>
+      {/* Direction B — Data mode SecondaryBar (chunk 5.1; grid below stays
+          light until 5.2). Every handler preserved 1:1. */}
+      {showProducts && (
+        <div data-tbl-toolbar style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '0 14px', minHeight: 42, position: 'sticky', top: 0, zIndex: 40 }}>
+          {/* Vänstra delen är platsen där markeringens handlingar läggs OVANPÅ
+              (DataTable portalar dit), så raden aldrig byter höjd och tabellen
+              aldrig knuffas (kort tbl-select-no-layout-shift). */}
+          {/* flex-basis 340 px: på en telefon får slotten en egen rad i stället för
+              att krympa till 28 px under ett 240 px sökfält som då låg ovanpå
+              Skriv och Läs in (mätt 390 px, 2026-12-02). */}
+          <div data-tbl-sel-slot style={{ flex: isMobile ? '1 1 0' : '1 1 340px', minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, position: 'relative', alignSelf: 'stretch' }}>
+          {/* Click the title to collapse the grid below, keeping this bar. */}
+          <button
+            onClick={() => setProductsCollapsed((c) => !c)}
+            className="flex items-center gap-2 cursor-pointer select-none"
+            style={{ background: 'transparent', border: 0, padding: 0, color: 'inherit' }}
+            title={productsCollapsed ? t('expandTable') : t('collapseTable')}
+          >
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--fg-4)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: productsCollapsed ? 'rotate(-90deg)' : 'none', transition: 'transform 120ms' }}><polyline points="6 9 12 15 18 9" /></svg>
+            <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', whiteSpace: 'nowrap' }}>{t('tblRowsCount', rows.length)}</span>
+          </button>
+          <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 4px' }} />
+
+          {/* Search */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--bg-3)', padding: '4px 10px', border: '1px solid var(--rule-2)', flex: '1 1 160px', maxWidth: isMobile ? 'none' : 240, minWidth: 0 }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--fg-3)" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t('searchAllColumns')}
+              className="pl-mono"
+              style={{ background: 'transparent', border: 0, outline: 'none', fontSize: 11, color: 'var(--fg)', flex: 1, width: '100%' }}
+            />
+          </div>
+          </div>
+
+          {/* Telefonen (kort mobile-quality-2026-12, C): sök och antal syns, allt
+              annat ligger bakom ⋯ så första produkten syns utan scroll i 390×627.
+              Samma handlingar som på datorn, bara samlade i en meny. */}
+          {isMobile ? (
+            <ToolbarMenu
+              label=""
+              tour="csv-menu"
+              triggerStyle={{ ...TB_BTN, padding: '6px 10px' }}
+              icon={<span aria-label={t('tblMoreMenu')} data-tbl-more style={{ fontSize: 14, lineHeight: 1, letterSpacing: 1 }}>⋯</span>}
+              items={[
+                ...csvItems,
+                ...toolItems,
+                { label: editLock ? t('tblTypingOff') : t('tblTypingOn'), title: editLock ? t('tblTypingOffTitle') : t('tblTypingOnTitle'), onClick: () => setPref('tableEditLock', !editLock) },
+                { label: compact ? t('tblDenseRows') : t('tblRoomyRows'), title: compact ? t('normalView') : t('compactView'), onClick: () => setPref('tableCompact', !compact) },
+                { label: viewMode === 'form' ? t('tableViewMode') : t('formView'), onClick: () => setPref('tableViewMode', viewMode === 'form' ? 'table' : 'form') },
+              ]}
+            />
+          ) : (<>
+          {/* Edit lock: ON = cells read-only until opened via pencil/Edit row;
+              OFF (default) = type straight into cells, Sheets-style. */}
+          <button
+            onClick={() => setPref('tableEditLock', !editLock)}
+            style={{ ...TB_BTN, borderColor: editLock ? 'var(--accent)' : 'var(--rule-2)', color: editLock ? 'var(--accent)' : 'var(--fg-2)', background: editLock ? 'rgba(212,237,31,0.07)' : 'transparent' }}
+            title={editLock ? t('tblTypingOffTitle') : t('tblTypingOnTitle')}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="5" y="11" width="14" height="10" rx="2" />
+              {editLock ? <path d="M8 11V7a4 4 0 0 1 8 0v4" /> : <path d="M8 11V7a4 4 0 0 1 7.83-1.2" />}
+            </svg>
+            {editLock ? t('tblTypingOff') : t('tblTypingOn')}
+          </button>
+
+          <ToolbarMenu
+            label={t('tblImportExport')}
+            tour="csv-menu"
+            triggerStyle={TB_BTN}
+            icon={<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>}
+            items={csvItems}
+          />
+          <ToolbarMenu
+            label={t('tblTools')}
+            tour="tools-menu"
+            triggerStyle={TB_BTN}
+            icon={<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></svg>}
+            items={toolItems}
           />
           <button
             onClick={() => setPref('tableCompact', !compact)}
@@ -737,6 +758,7 @@ export default function TablePage() {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="7" y1="8" x2="17" y2="8" /><line x1="7" y1="12" x2="17" y2="12" /><line x1="7" y1="16" x2="13" y2="16" /></svg>
             </button>
           </div>
+          </>)}
 
           <input ref={fileInputRef} type="file" accept=".csv" onChange={handleFileSelect} className="hidden" />
         </div>

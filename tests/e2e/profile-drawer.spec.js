@@ -21,7 +21,9 @@ test('samma profilknapp i Custom och på Bilder, och den gamla gubbikonen är bo
     await expect(page.locator('nav button[title="Sign out"]')).toHaveCount(0);
   };
   await check();
-  await page.locator('[data-tour="images"]').first().click();
+  // Bilder nås ur huvudmenyn sedan toppradsstädningen 2026-12-01.
+  await page.locator('[data-main-menu-trigger]').first().click();
+  await page.locator('[data-main-place="images"]').click();
   await expect(page).toHaveURL(/\/demo\/images/);
   await check();
 });

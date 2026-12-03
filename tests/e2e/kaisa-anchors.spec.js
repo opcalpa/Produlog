@@ -16,6 +16,10 @@ const onPage = (surface, alsoNeeds = []) => Object.entries(TOUR_TARGETS)
 
 async function expectAnchors(page, ids) {
   for (const id of ids) {
+    // Ställen i huvudmenyn finns bara när den är öppen; Kaisa öppnar den själv
+    // via registrets `prep` innan hon pekar, så testet gör samma sak.
+    const ev = TOUR_TARGETS[id]?.prep?.event;
+    if (ev) await page.evaluate((name) => window.dispatchEvent(new CustomEvent(name)), ev);
     await expect(page.locator(`[data-tour="${id}"]`).first(), `ankaret ${id} saknas på sidan`).toBeAttached({ timeout: 20_000 });
   }
 }

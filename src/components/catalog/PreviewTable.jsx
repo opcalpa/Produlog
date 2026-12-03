@@ -215,6 +215,8 @@ const PreviewTable = forwardRef(function PreviewTable(
   // while it's readable against its background. Mismatched stored styles
   // (light-template text on a stale dark cell fill) must never render
   // illegible — the guard falls back to a readable pick instead.
+  // columnHeaderStyle har color: undefined utan egen kolumnrubrikfärg, vilket
+  // nollade vaktens färg (Luxury Noir som tabell: svart på #0a0a0a, mätt 2026-12-03).
   const thStyle = {
     fontFamily: ds.headerFontFamily,
     fontSize: ds.headerFontSize ? scaledPx(ds, ds.headerFontSize) : undefined,
@@ -489,7 +491,7 @@ const PreviewTable = forwardRef(function PreviewTable(
                   className={`${cellBorderClass} px-3 py-2 text-left`}
                   // fieldStyle sist: position:relative för greppet, user-select
                   // none, och lyft klippning vid hover — samma som på korten.
-                  style={Object.assign(applyStyle({ ...thStyle, ...columnHeaderStyle(ds) }, overrideStyle(overrides, thEid)), columnDrag.fieldStyle(TH_ROW, col.realIndex))}
+                  style={Object.assign(applyStyle({ ...thStyle, ...columnHeaderStyle(ds), color: ensureReadable(ds.columnHeaderColor || ds.headerColor, headerBg) }, overrideStyle(overrides, thEid)), columnDrag.fieldStyle(TH_ROW, col.realIndex))}
                   data-style-target="header-bg" data-style-label="Header bg & color"
                   data-element-id={thEid}
                   data-role={ROLE.columnHeader}

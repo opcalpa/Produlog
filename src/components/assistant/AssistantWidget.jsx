@@ -84,6 +84,15 @@ function ingestResultLine(result, t) {
   return { text, tone: 'ok', nav: result.nav, needLogin: result.designNeedsLogin };
 }
 
+// Hälsningens exempel nämner en produkt som FINNS i katalogen (Nordbrenn-demot
+// sa "Cloudberry Hand Wash", ett annat varumärkes produkt, mätt 2026-12-02).
+function greetingProductName() {
+  const { headers = [], rows = [] } = useTableStore.getState();
+  const col = headers.findIndex((h) => /^(name|namn|product ?name|produktnamn|title)$/i.test(String(h?.name || '').trim()));
+  const name = String(rows[0]?.cells?.[col >= 0 ? col : 0] ?? '').trim();
+  return name && name.length <= 40 ? name : (name ? `${name.slice(0, 38)}…` : 'Product 1');
+}
+
 export default function AssistantWidget() {
   const t = useT();
   // 🔑 MOBILMENYN LIGGER UNDER OSS. Navigation renderar `fixed bottom-0` med
@@ -120,6 +129,8 @@ export default function AssistantWidget() {
   const [batchState, setBatchState] = useState({});
   const [listening, setListening] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  // Telefonen: fil, mapp och mikrofon bakom ett "+" (kort mobile-quality-2026-12, B).
+  const [plusOpen, setPlusOpen] = useState(false);
   const threadRef = useRef(null);
   const inputRef = useRef(null);
   const recognitionRef = useRef(null);
@@ -993,15 +1004,23 @@ export default function AssistantWidget() {
           onDragLeave={() => setDragOver(false)}
           onDrop={handleDrop}
           style={{
-            position: 'fixed', right: fabRight, bottom: isMobile ? `calc(${mobileBase}px + env(safe-area-inset-bottom) + 64px)` : 68, zIndex: 91,
-            // dvh = den synliga höjden; vh räknas i iOS utan verktygsfälten.
-            width: PANEL_W, maxWidth: 'calc(100vw - 36px)', height: 460, maxHeight: `calc(100dvh - ${isMobile ? mobileBase + 84 : 120}px)`,
+            // Telefonen: ett helskärmsark som en vanlig chatt, inte en svävande
+            // ruta mitt på sidan (Calle 2026-12-02: "helt kaos … likt en mobil
+            // chatt-dialog"). Ritat på förslags-canvasen 2026-12-02.
+            ...(isMobile ? {
+              position: 'fixed', inset: 0, zIndex: 120, width: '100%', height: '100dvh',
+              paddingBottom: 'env(safe-area-inset-bottom)',
+            } : {
+              position: 'fixed', right: fabRight, bottom: 68, zIndex: 91,
+              // dvh = den synliga höjden; vh räknas i iOS utan verktygsfälten.
+              width: PANEL_W, maxWidth: 'calc(100vw - 36px)', height: 460, maxHeight: 'calc(100dvh - 120px)',
+            }),
             display: 'flex', flexDirection: 'column', overflow: 'hidden',
             outline: dragOver ? '2px dashed var(--accent)' : 'none', outlineOffset: -4,
           }}
         >
           {/* Header */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '10px 13px 9px', borderBottom: '1px solid var(--rule-2)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7, padding: isMobile ? '12px 8px 10px 16px' : '10px 13px 9px', borderBottom: '1px solid var(--rule-2)' }}>
             <span className="pl-mono pl-caps" style={{ ...mono9, fontSize: 10, color: 'var(--fg)' }}>{t('assistantName')}</span>
             {messages.length > 0 && (
               <button
@@ -1013,7 +1032,7 @@ export default function AssistantWidget() {
             )}
             <button
               onClick={() => setOpen(false)}
-              style={{ marginLeft: messages.length > 0 ? 6 : 'auto', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 0, color: 'var(--fg-3)', cursor: 'pointer', fontSize: 13 }}
+              style={{ marginLeft: messages.length > 0 ? 6 : 'auto', width: isMobile ? 44 : 20, height: isMobile ? 44 : 20, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 0, color: 'var(--fg-3)', cursor: 'pointer', fontSize: 13 }}
               aria-label={t('close')}
             >✕</button>
           </div>
@@ -1021,8 +1040,8 @@ export default function AssistantWidget() {
           {/* Tråd */}
           <div ref={threadRef} style={{ flex: 1, overflowY: 'auto', padding: '11px 13px', display: 'flex', flexDirection: 'column', gap: 9 }}>
             {messages.length === 0 && (
-              <div style={{ fontSize: 11.5, color: 'var(--fg-2)', lineHeight: 1.55, whiteSpace: 'pre-line' }}>
-                {t('assistantGreeting')}
+              <div style={{ fontSize: isMobile ? 14 : 11.5, color: 'var(--fg-2)', lineHeight: 1.55, whiteSpace: 'pre-line' }}>
+                {t('assistantGreeting', greetingProductName())}
               </div>
             )}
             {messages.map((m) => (
@@ -1312,7 +1331,7 @@ export default function AssistantWidget() {
           </div>
 
           {/* Preset-chips: batch-transform-genvägar (skickar kanoniska kommandon) */}
-          {(showPresets || showGapChip) && (
+          {(showPresets || showGapChip) && (!isMobile || messages.length === 0) && (
             <div style={{ display: 'flex', gap: 5, padding: '7px 13px 0', overflowX: 'auto', scrollbarWidth: 'none', flexShrink: 0, borderTop: '1px solid var(--rule-2)' }}>
               {showGapChip && (
                 <button
@@ -1339,8 +1358,26 @@ export default function AssistantWidget() {
             </div>
           )}
 
+          {/* Telefonen: "+" fäller ut fil, mapp och mikrofon som en rad med ord. */}
+          {isMobile && plusOpen && (
+            <div data-kaisa-plus-row style={{ display: 'flex', gap: 8, padding: '10px 12px 0', borderTop: '1px solid var(--rule-2)' }}>
+              <button onClick={() => { setPlusOpen(false); fileInputRef.current?.click(); }} style={{ ...btnGhost, flex: 1, padding: '10px 6px', fontSize: 12 }}>{t('kaisaPlusFile')}</button>
+              <button onClick={() => { setPlusOpen(false); pickFolder(); }} style={{ ...btnGhost, flex: 1, padding: '10px 6px', fontSize: 12 }}>{t('kaisaPlusFolder')}</button>
+              {SpeechRec && <button onClick={() => { setPlusOpen(false); toggleMic(); }} style={{ ...btnGhost, flex: 1, padding: '10px 6px', fontSize: 12 }}>{t('kaisaPlusMic')}</button>}
+            </div>
+          )}
           {/* Input */}
-          <div style={{ display: 'flex', gap: 7, padding: '9px 13px', borderTop: (showPresets || showGapChip) ? 0 : '1px solid var(--rule-2)' }}>
+          <div style={{ display: 'flex', gap: 7, padding: isMobile ? '10px 12px' : '9px 13px', borderTop: (showPresets || showGapChip || (isMobile && plusOpen)) ? 0 : '1px solid var(--rule-2)' }}>
+            {isMobile && (
+              <button
+                onClick={() => setPlusOpen((o) => !o)}
+                aria-expanded={plusOpen}
+                aria-label={t('kaisaPlusTitle')}
+                title={t('kaisaPlusTitle')}
+                data-kaisa-plus
+                style={{ width: 44, flexShrink: 0, fontSize: 20, lineHeight: 1, background: plusOpen ? 'var(--bg-3)' : 'transparent', color: 'var(--fg-2)', border: '1px solid var(--rule-2)', borderRadius: 22, cursor: 'pointer' }}
+              >{plusOpen ? '×' : '+'}</button>
+            )}
             <input
               ref={fileInputRef}
               type="file"
@@ -1348,7 +1385,7 @@ export default function AssistantWidget() {
               style={{ display: 'none' }}
               onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = ''; }}
             />
-            <button
+            {!isMobile && <button
               onClick={() => fileInputRef.current?.click()}
               title={t('assistantAttach')}
               aria-label={t('assistantAttach')}
@@ -1358,14 +1395,14 @@ export default function AssistantWidget() {
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
               </svg>
-            </button>
+            </button>}
             <input
               ref={folderInputRef}
               type="file"
               style={{ display: 'none' }}
               onChange={handleFolderPick}
             />
-            <button
+            {!isMobile && <button
               onClick={pickFolder}
               title={t('assistantPickFolder')}
               aria-label={t('assistantPickFolder')}
@@ -1375,16 +1412,16 @@ export default function AssistantWidget() {
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
               </svg>
-            </button>
+            </button>}
             <input
               ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') send(); }}
               placeholder={listening ? t('assistantListening') : t('assistantPlaceholder')}
-              style={{ flex: 1, fontSize: 12, padding: '7px 10px', background: 'var(--bg-3)', border: `1px solid ${listening ? 'var(--accent)' : 'var(--rule-2)'}`, color: 'var(--fg)', outline: 'none' }}
+              style={{ flex: 1, minWidth: 0, fontSize: isMobile ? 16 : 12, padding: isMobile ? '10px 14px' : '7px 10px', borderRadius: isMobile ? 22 : 0, background: 'var(--bg-3)', border: `1px solid ${listening ? 'var(--accent)' : 'var(--rule-2)'}`, color: 'var(--fg)', outline: 'none' }}
             />
-            {SpeechRec && (
+            {SpeechRec && !isMobile && (
               <button
                 onClick={toggleMic}
                 title={listening ? t('assistantListening') : t('assistantMic')}
@@ -1407,7 +1444,7 @@ export default function AssistantWidget() {
               onClick={send}
               disabled={!input.trim()}
               className="pl-mono pl-caps"
-              style={{ ...btnSmall, opacity: input.trim() ? 1 : 0.5 }}
+              style={{ ...btnSmall, ...(isMobile ? { borderRadius: 22, padding: '0 16px', minHeight: 44 } : {}), opacity: input.trim() ? 1 : 0.5 }}
             >
               {t('assistantSend')}
             </button>

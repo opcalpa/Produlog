@@ -154,10 +154,12 @@ test('högerklick på en produkt → custom edition → ny produkt i tabellen oc
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
 
-  // Katalog-menyn (förr Design) leder till studion.
+  // Huvudmenyn leder till studion.
   await page.goto('/demo');
-  await page.getByRole('button', { name: /^(CATALOG|KATALOG)$/i }).hover();
-  await expect(page.locator('[data-rail-custom-editions]')).toBeVisible();
+  // Sedan 2026-12-01 är Custom en egen rad i huvudmenyn.
+  await page.locator('[data-main-menu-trigger]').first().click();
+  await expect(page.locator('[data-main-place="custom"]')).toBeVisible();
+  await page.keyboard.press('Escape');
 
   const row = page.locator('tbody tr:has(td[data-row-handle])').first();
   await expect(row).toBeVisible({ timeout: 20_000 });
@@ -357,8 +359,7 @@ test('välj produkt, rätta konturen, ångra, måla, zooma — och högerklick p
   await expect.poll(async () => Math.round((await canvas.boundingBox()).width)).toBe(Math.round(before));
 
   // Dörr 3: högerklick på produktkortet i katalogen.
-  await page.locator('a, button').filter({ hasText: /^(CATALOG|KATALOG)$/i }).first().hover();
-  await page.locator('[data-rail-custom-editions]').locator('xpath=..').getByText(/katalogen|catalog/i).first().click().catch(async () => { await page.goto('/demo/catalog'); });
+  await page.goto('/demo/catalog');
   const card = page.locator('[data-page] [data-role="productCard"]').first();
   await expect(card).toBeVisible({ timeout: 30_000 });
   await card.locator('[data-role="productImage"]').first().click({ button: 'right' });

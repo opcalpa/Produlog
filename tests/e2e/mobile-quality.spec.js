@@ -39,7 +39,7 @@ test('ingen tom remsa under Dela-raden, och den stängda lådan kastar ingen sku
   expect(drawer).toBe('hidden');
 });
 
-test('tabellens verktygsrad: inget ligger ovanpå något annat, och Ordna-menyn ryms på skärmen', async ({ page }) => {
+test('tabellens verktygsrad: EN rad (sök + ⋯), första produkten syns, och ⋯-menyn ryms på skärmen', async ({ page }) => {
   await fresh(page);
   const bar = page.locator('[data-tbl-toolbar]');
   await expect(bar).toBeVisible({ timeout: 20_000 });
@@ -56,12 +56,38 @@ test('tabellens verktygsrad: inget ligger ovanpå något annat, och Ordna-menyn 
     return n;
   });
   expect(overlaps).toBe(0);
-  await page.locator('[data-tbl-toolbar] button').filter({ hasText: /^(Ordna|Organize)/i }).click();
+  // C (dom 2026-12-02): sök och antal syns, resten bakom ⋯, så raden är EN rad.
+  expect((await bar.boundingBox()).height).toBeLessThan(70);
+  const firstRow = page.locator('tbody tr').first();
+  const fr = await firstRow.boundingBox();
+  expect(fr.y + fr.height).toBeLessThanOrEqual(627);
+  await page.locator('[data-tbl-more]').click();
   const menu = page.locator('.pl-grid-menu').last();
   await expect(menu).toBeVisible();
   const r = await menu.boundingBox();
   expect(r.x).toBeGreaterThanOrEqual(0);
   expect(r.x + r.width).toBeLessThanOrEqual(390);
+  await expect(menu).toContainText(/Skriv i cellerna|Type in cells/i);
+});
+
+// B (dom 2026-12-02): Kaisa i telefonen är en chatt, inte en svävande ruta.
+test('Kaisa i telefonen: helskärm, ett fält, och + fäller ut fil, mapp och prata', async ({ page }) => {
+  await fresh(page);
+  await page.goto('/demo/catalog');
+  await page.locator('[data-mobile-adjust-open]').waitFor({ timeout: 30_000 });
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => /kaisa/i.test(b.getAttribute('aria-label') || b.title || ''))?.click());
+  const panel = page.getByTestId('assistant-panel');
+  await expect(panel).toBeVisible();
+  const box = await panel.boundingBox();
+  expect(Math.round(box.width)).toBe(390);
+  expect(box.y).toBeLessThanOrEqual(1);
+  await expect(page.getByTestId('assistant-attach')).toHaveCount(0);
+  await page.locator('[data-kaisa-plus]').click();
+  await expect(page.locator('[data-kaisa-plus-row] button')).toHaveCount(2, { timeout: 5_000 }).catch(async () => {
+    await expect(page.locator('[data-kaisa-plus-row] button')).toHaveCount(3);
+  });
+  // Hälsningen nämner en produkt ur katalogen, aldrig ett annat varumärkes.
+  await expect(panel).not.toContainText('Cloudberry');
 });
 
 // Arket Anpassa (kort mobile-quality-2026-12, dom 2 dec): telefonen väljer för
