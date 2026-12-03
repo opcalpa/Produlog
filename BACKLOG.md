@@ -283,6 +283,23 @@ Byggt och pushat: (a) fasta bredder per kolumn-ID, (c) handlingarna i verktygsra
 - **Kortet bygger bara det som ersätter något som finns:** Sätt värde (ersätter FYLL-raden), Dölj, Ta bort, Gruppera. Inget nytt.
 - **Parkerat tills ett samtal ber om det:** custom-skiss av de markerade (studion per klubb), be Kaisa skriva/översätta för de markerade.
 ---
+id: cover-split-logo-pushes-image
+status: todo
+priority: P1
+tags: [bug, cover, ui]
+created: 2026-12-03
+---
+## Att förstora loggan på det delade omslaget knuffar bilden åt höger
+
+**Calle 2026-12-03 (Studio Argile, framsidan):** "ifall jag förstorar loggan på framsidan, så skjuts bilden ut mer mot höger, lite konstigt och troligen oönskat hos users".
+
+**Orsak (omdömesmodellen, läst i koden, hypotes: mät först):** textkolumnen i `FrontCoverContent.jsx` rad 558 är `flex: '0 0 44%'` utan `minWidth: 0`. En flexdel krymper aldrig under sitt innehålls bredd, så en logga som är bredare än kolumnen (`logoMaxWidth` ger `'none'` efter förstoring) vidgar kolumnen och bildhalvan trycks ut.
+
+**Exakt fix:** `minWidth: 0` på textkolumnen, så den står kvar på 44 % och loggan får sticka ut över bilden (den ligger ovanpå sedan 841fdb8). Kontrollera samma sak i de andra uppläggen (band, panel, magasin) och på baksidan: förstora loggan till dubbla sidbredden och mät att bildrutans `getBoundingClientRect()` inte ändras. Ett e2e-test som mäter bildrutan före och efter.
+
+- **Goal:** den som förstorar sin logga ser bara loggan ändras, resten av omslaget står still.
+- **Measure:** bildhalvans vänsterkant är densamma före och efter förstoringen.
+---
 id: overlay-legibility-on-images
 status: todo
 priority: P2
