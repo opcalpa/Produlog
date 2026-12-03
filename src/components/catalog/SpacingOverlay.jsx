@@ -6,7 +6,7 @@ import { useState, useCallback, useRef } from 'react';
  */
 export default function SpacingOverlay({
   pageWidth,
-  pageHeight,
+  pageHeight: _pageHeight,
   pageMargin,
   imageTextGap,
   gridGap,
@@ -56,7 +56,7 @@ export default function SpacingOverlay({
 
     window.addEventListener('pointermove', handleMove);
     window.addEventListener('pointerup', handleUp);
-  }, [zoom, onChangeMargin, onChangeImageTextGap, onChangeProductImageSize]);
+  }, [zoom, onChangeMargin, onChangeImageTextGap, onChangeProductImageSize, onChangeGridGap]);
 
   const guideColor = '#6366f1';
   const guideColorFaint = 'rgba(99, 102, 241, 0.15)';
