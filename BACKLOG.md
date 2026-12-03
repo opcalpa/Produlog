@@ -283,6 +283,30 @@ Byggt och pushat: (a) fasta bredder per kolumn-ID, (c) handlingarna i verktygsra
 - **Kortet bygger bara det som ersätter något som finns:** Sätt värde (ersätter FYLL-raden), Dölj, Ta bort, Gruppera. Inget nytt.
 - **Parkerat tills ett samtal ber om det:** custom-skiss av de markerade (studion per klubb), be Kaisa skriva/översätta för de markerade.
 ---
+id: form-view-images-and-columns
+status: todo
+priority: P2
+tags: [table, images, ui]
+created: 2026-12-03
+---
+## Formulärvyn visar produktens bilder med sin roll, stor bild vid klick, och + Ny kolumn
+
+**Calle 2026-12-03 (Studio Argile, formulärvyn):** "kan jag se alla kolumner fast i denna list vy på 1 kort? kan jag skapa nya kolumner också? ... vill att bilder ska kunna ses också kopplat till varje produkt jag tittar på, beskriven med sin typ precis som alla andra sorters kolumndata ... kunna förstora upp dom små cell bild thumbnails, så jag får en snygg större preview popup".
+
+**Läget (Opus, mätt):** formulärvyn (`src/components/table/ProductFormView.jsx`) visar ALLA kolumner (Argile: 7, alla text). Bilderna syns inte, för de är inga kolumner: de kopplas ur biblioteket via SKU. Bildfält som finns (typ image) visar en liten ruta utan förstoring, och slår upp bilden med en egen mappsökning i stället för den delade (`liveImagesOf` + `pickHero` som `ProductImagesView`). Tabellerna har redan stor förhandsvisning (`ImagePreviewModal`). Specen `granskning-tabell-bibliotek-2026-11-01.md` §2.4 sa samma sak: "utan bild, två ytor, noll ny information".
+
+**Förslag (canvas, ritning "2026-12-03 · Formulärvyn"):** https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Formular-2026-12-03
+- Bilder överst: produktens bilder ur biblioteket med rollchip (samma `Thumb`/data som `ProductImagesView`), "+ Lägg till bild".
+- Klick på en bild (även i bildfält) öppnar `ImagePreviewModal`, ← → mellan produktens bilder.
+- Varje fält visar sin sort med samma tecken som tabellens rubriker.
+- "+ Ny kolumn" sist: namn + sort, läggs på alla produkter via tabellens befintliga addColumn.
+
+- **Action:** bygg förslaget efter Calles ja.
+- **Goal:** den som går igenom sina produkter en i taget ser varje produkts bilder och kan lägga till en uppgift utan att byta vy.
+- **Evidence:** sett 2026-12-03 (Argile: noll bilder i formuläret trots tre i biblioteket). Att det används är min bedömning.
+- **Measure:** Calle bläddrar igenom Argiles 8 produkter i formuläret och ser bilderna och förstorar en utan förklaring.
+- **Plan B:** används formuläret ändå inte: slå ihop det med radens inspektor i tabellen i stället för att ha två ytor.
+---
 id: cover-split-logo-pushes-image
 status: doing
 priority: P1
