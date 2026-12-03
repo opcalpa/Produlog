@@ -4104,6 +4104,26 @@ Resten ur domen byggd: (1) **"Warm Sand · ändrad" + "Tillbaka till mallens ori
 Hela e2e-sviten i tre delar (hela körningen kraschade två gånger i Node efter test 26, utan stackspår): 257 av 263 gröna. Röda men inte härifrån: chrome-consistency (ADD 11 px mot menyns 13 px sedan a95db51), profile-drawer och custom-studio ×2 (letar efter `data-tour="images"` och knappen CATALOG som toppstädningen 1 dec tog bort), kaisa-anchors (känd sedan tidigare), pdf-guest-own-brand (grön vid omkörning).
 (4) **"Behåll mina 3 justeringar"** i prova-raden (dator och mobil): syns bara när hon har formjusteringar och provar en annan mall, slår om katalogen direkt (`myAdjustments`/`keepAdjustments`, bygger på `templateDrift`). Allt ur domen och tilläggen är nu byggt. Väntar Calles prov och "pusha".
 
+---
+id: mobile-adjust-start-view
+status: todo
+priority: P2
+tags: [mobile, ux, catalog]
+created: 2026-12-03
+---
+## Mobilens Anpassa: en startvy med tre rader, tryck för att öppna en del
+Rör: src/components/catalog/MobileAdjustSheet.jsx, src/i18n/translations.js, tests/e2e/mobile-quality.spec.js
+
+**Calle 2026-12-03:** "ska man inte kunna minimera dom olika meny sektionerna, adjust, i mobil versionen, så att man inte måste se alla mallar om man ändå vill filtrera bort en produkt? snarare klicka för att öppna upp från startvy i menyn?"
+
+**Mätt i koden:** arket är EN lång lista i tre delar: 1 · Utseende (elva mallar + Visa som), 2 · Produkter (sök, räknare, kategorichips, kollektioner), 3 · Uppgifter (fältlistan). Den som vill välja bort en produkt scrollar förbi elva mallminiatyrer först.
+
+**Förslag (arbetshästens, ritas före bygge):** startvyn = tre rader som säger läget, samma mönster som datorns inspektorrot (Mall · Varumärke · Layout): "Utseende · Luxury Noir · 2 per rad ›", "Produkter · 8 av 8 ›", "Uppgifter · Namn, Pris, Material ›". Tryck = delen öppnas i arket med ‹ Tillbaka överst; sökfältet "Hitta en produkt" ligger kvar i startvyn, eftersom att hitta en produkt är det snabbaste ärendet. Prova-läget (arket krymper till mallraden) är oförändrat. Ett dragspel där flera delar kan vara öppna samtidigt väljs bort: det ger tillbaka den långa listan.
+
+**Action:** startvy med tre läges-rader + en del i taget. **Goal:** hon når produkterna med ett tryck utan att se mallarna. **Evidence:** Calles upplevelse i telefonen; inget mätt hos användare. **Measure:** antal tryck från öppnat ark till bortvald produkt (i dag scroll förbi 11 mallar, sedan 1 tryck; mål 2 tryck). **Plan B:** känns ett extra tryck segt för mallar: Utseende öppen som förval, de andra stängda.
+
+**Ordning:** rita startvyn och en öppen del på förslags-canvasen (mobil 390 px, Nordbrenn), Calles ja, sedan bygge.
+
 ## ▶ TOPPEN AV EDITORN: TVÅ RADER, FÖR MÅNGA KNAPPAR — Calles reflektion 2026-11-30, väntar omdömesmodellen
 
 ---
