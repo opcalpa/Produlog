@@ -4140,15 +4140,12 @@ Calle: "kan du köra igenom alla dom kvarstående?" Ritat först: https://claude
 - Test: `mobile-quality.spec.js` 6/6 (startvy, del, tillbaka, sammanfattningen följer valet).
 ---
 id: editor-top-bars-cleanup
-status: doing
+status: todo
 priority: P2
 tags: [ux, editor, ia, reflektion, fable]
 created: 2026-11-30
-owner: produlog-9d [4161a9]
-claimed: 2026-11-30 23:20
 ---
 ## Toppen av editorn: städa de två raderna, samla under föräldrar, ikoner där ordet inte behövs
-Rör: EditorAppBar.jsx, SectionRail.jsx, PreviewToolbar.jsx, ToolbarContent.jsx, ColumnFilter.jsx, PageRail.jsx, inspector/CatalogRoot.jsx, inspector/selectionBodies.jsx, CatalogPage.jsx, translations.js
 
 **Calle 2026-11-30 (tänker vilt, ska dömas och ritas före bygge):**
 1. Urvalsknapparna: renare, kanske bara ordet som tydlig knapp. Döpa om till **Items / Item info**? (öppen fråga sedan 5 nov, kort `design-name-products-vs-items`.) Kanske båda under EN förälder **Filter**: "det är ju ändå bara olika slags filter, filtrera på produkt/items och på kolumner/info".
@@ -4239,6 +4236,10 @@ Produkter, Katalog, Bilder och Custom på samma yta, en meny längst till vänst
 
 **Ordning:** steg 1 ger störst effekt och är reversibelt. Varje steg shippas helt, ingen flagga, inget dubbelt visat. Thor-domen gäller: P2, tas efter nästa användarsamtal, inte före. Timing mot `share-partner-requests` avgör Calle.
 
+### Läge 2026-12-03
+Byggt och live (pushat 2026-12-03). Kvar: Calles eget prov, sedan done.
+
+
 ---
 id: insp-root-design
 status: done
@@ -4269,15 +4270,12 @@ created: 2026-11-06
 
 ---
 id: insp-root-content
-status: doing
+status: todo
 priority: P2
 tags: [ux, inspector, ia, refactor]
 created: 2026-11-06
-owner: produlog-9d [4161a9]
-claimed: 2026-11-30 20:00
 ---
 ## Steg 2: Produkter och Produktinfo flyttar in under scope Produktsidor; vänstermenyn har bara Bilder kvar
-Rör: CatalogSidebar.jsx, CatalogPage.jsx, PreviewToolbar.jsx, nya toolbar-popovers, selectionToMenu.js, tourTargets.js, e2e-specs mot sidomenyn
 
 **Beror på:** `insp-root-design`.
 
@@ -4316,17 +4314,18 @@ Calle sa ja på ritningen, med en ändring: + Add står SIST, efter Products och
 **Mät först (Opus):** toppradens bredd vid 1280 px med två nya knappar; antal rader i Produkter för en import på 60; PostHog 30 dagar: hur ofta öppnas Innehåll och Resurser i editorn. **Grindar:** WOW (en kolumn ersätts av två tysta knappar, + Add förblir enda promotade), PLG (yta toppraden · gest klick · mätning `content_popover_opened {which}`), skyddsräcke 1 (bara monteringsplats byter). Rundturen/Kaisa (`produlog:sidebar-tab`, tourTargets) och e2e `[data-sidebar-section="content"]` pekas om. Mobil rörs inte.
 
 
+### Läge 2026-12-03
+Byggt och live (pushat 2026-12-03). Kvar: Calles eget prov, sedan done.
+
+
 ---
 id: insp-insert-from-library
-status: doing
+status: todo
 priority: P2
 tags: [ux, inspector, ia, images, insert, refactor]
 created: 2026-11-06
-owner: produlog-9d [4161a9]
-claimed: 2026-11-30 21:22
 ---
 ## Steg 3: "+ Add → Bild" hämtar ur biblioteket; Resurser lämnar vänstermenyn; sidremsan ensam till vänster
-Rör: CatalogSidebar.jsx (raderas), CatalogPage.jsx, PreviewToolbar.jsx, AddImageDialog.jsx, site-image-picker.spec
 
 **Ersätter `insp-root-assets-flyout` (Calle 2026-11-06):** ingen ny flytande panel. Principen: **högerpanelen = inställningar för det markerade (Hela katalogen när inget är markerat); toppraden = handlingar som inte är inställningar** (Infoga, Granska, Exportera), som Slides Infoga-meny. Bildbiblioteket i editorn är en INFOGA-handling, alltså hör det till +-knappen.
 
@@ -4350,6 +4349,10 @@ Rör: CatalogSidebar.jsx (raderas), CatalogPage.jsx, PreviewToolbar.jsx, AddImag
 **Skyddsräcke 1:** biblioteket och placeringen rörs inte invändigt, bara var gesten börjar. `reference_e2e_panel_traps` uppdateras.
 
 **End user:** till vänster bara sidorna, i mitten katalogen, till höger inställningarna för det du klickat på. Vill du lägga in en bild trycker du på + och väljer den ur ditt bibliotek, precis som i Slides.
+
+### Läge 2026-12-03
+Byggt och live (pushat 2026-12-03). Kvar: Calles eget prov, sedan done.
+
 
 ---
 id: ingest-versatility-findings-2026-11-06
@@ -18552,15 +18555,12 @@ created: 2026-12-01
 Registret `src/lib/pageParts.js` (sidhuvud, kapitelrubrik, kapitelbild, kortets överrad och linje, färgprickar, sidfot, sidnummer; nycklarna oförändrade). Listan `inspector/PagePartsList.jsx` överst i Produktsidor och i stället för de tre växlarna under Layout (samma rader). Namnet slår på och markerar (`showAndSelect`). Sidhuvud/sidfot fylls vid på om de är tomma (logga eller varumärkets namn; webbplats · e-post). Av ger kvittot "X slogs av. Slå på igen under Produktsidor › Delar på sidan." med Visa igen (`notice(text, action)`). Smulmenyn för Produktsidor listar avslagna delar med Visa. Delens egen Visa-växel (sidhuvud, sidfot, sidnummer) går samma väg. Tester: `pageParts.test.js` (11), e2e `page-parts.spec.js`. **Kvar:** (c) omslagen och övriga sidtyper på registret, (d) Kaisa. **Fynd:** Nordbrenns logga är ljus; i sidhuvudet på ljus ton syns den knappt (omslaget har vit/svart-val för loggan, sidhuvudet inte).
 ---
 id: mobile-quality-2026-12
-status: doing
+status: todo
 priority: P1
 tags: [mobile, ux, reflektion]
 created: 2026-12-02
-owner: produlog-9d [4161a9]
-claimed: 2026-12-02 13:18
 ---
 ## Mobilen: fyra fel rättade, tre frågor om hur telefonen ska kännas
-Rör: src/components/catalog/CatalogMobile.jsx, src/components/catalog/CatalogPage.jsx, src/i18n/translations.js, tests/e2e/mobile-quality.spec.js
 
 **Calle 2026-12-02:** "mobil kvalitet är inte bra när jag testade demo". Bilder i `~/Documents/AI iCloud/Screenshots Produlog/` (2026-11-07 och 2026-12-01, Brave iOS, prod).
 
@@ -18625,6 +18625,10 @@ Calle samma dag: "ska vi ändå aktivera en väldigt bra mobilanpassad meny där
 - `.pl-cell-clamp` klipper till EN rad (var två), hovring visar hela texten från 30 tecken (var 90), klick öppnar cellen som förut.
 - Kategoritabellens Beskrivning klipps nu också (bröt på fyra rader), min-bredd 13rem, klick öppnar raden för redigering. Raderna lika höga (57 px, bilden bestämmer). Kategoritabellens engelska rester översatta.
 - Test: `tests/e2e/table-uniform-rows.spec.js`; table-import-first-view och mobile-quality gröna.
+
+### Läge 2026-12-03
+A, B, C + startvyn + tabelltext på en rad live 9d6e94f (2026-12-03). Kvar: Calles prov i telefonen, sedan done.
+
 ---
 id: fresh-start-images-reflektion
 status: todo
