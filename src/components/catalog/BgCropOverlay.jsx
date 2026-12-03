@@ -26,6 +26,12 @@ export default function BgCropOverlay({
   opacity = 1,
   zoom = 1,
   onChange,
+  // Omslagsbilden fyller alltid sin ruta (cover): zoom under 1 skulle ge tomma
+  // kanter, så den beskärs med minScale 1. Sidbakgrunden behåller 0,5.
+  minScale = 0.5,
+  maxScale = 4,
+  // Handtagen inuti ramen när ramen klipper (omslagets bildruta har overflow: hidden).
+  insideHandles = false,
 }) {
   const drag = useRef(null);
 
@@ -115,7 +121,7 @@ export default function BgCropOverlay({
       const scaleFromH = newSpanH / baseH;
       const newScale = clamp(
         Math.abs(dx) >= Math.abs(dy) ? scaleFromW : scaleFromH,
-        0.5, 4
+        minScale, maxScale
       );
 
       const dW = baseW * newScale;
@@ -192,8 +198,8 @@ export default function BgCropOverlay({
             onPointerDown={(e) => onHandlePointerDown(e, c)}
             style={{
               position: 'absolute',
-              left: clamp(p.x, -8, pageWidthPx + 8) - 7,
-              top: clamp(p.y, -8, pageHeightPx + 8) - 7,
+              left: (insideHandles ? clamp(p.x, 9, pageWidthPx - 9) : clamp(p.x, -8, pageWidthPx + 8)) - 7,
+              top: (insideHandles ? clamp(p.y, 9, pageHeightPx - 9) : clamp(p.y, -8, pageHeightPx + 8)) - 7,
               width: 14, height: 14,
               background: '#fff',
               border: '2px solid #6366f1',

@@ -31,6 +31,9 @@ export default function useMarqueeSelect(containerRef, enabled = true) {
     // sent: lassot startade, tömde markeringen efter 4 px och handtaget
     // tappade sitt objekt mitt i dragningen.
     if (e.target.closest('[data-transform-handle]')) return;
+    // Beskärningsläget (CoverImageCrop): ett grepp i bilden är inget lasso, och
+    // markeringen ska stå kvar så panelens zoomreglage syns medan hon beskär.
+    if (e.target.closest('[data-cover-crop]')) return;
     // A free object is draggable — let useFreeElementDrag own it.
     if (e.target.closest('[data-elements-overlay] [data-element-id]')) return;
     // A real (non-background) object click should select that object, not lasso.

@@ -9,6 +9,7 @@ import useTableStore from '../../../store/useTableStore';
 import useProfileStore from '../../../store/useProfileStore';
 import useCatalogSelectionStore from '../../../hooks/useCatalogSelection';
 import useAutoScrim from '../../../hooks/useAutoScrim';
+import useCoverCrop from '../../../hooks/useCoverCrop';
 import PageImagePicker from '../PageImagePicker';
 import ColorField from '../ColorField';
 import ImageColorControl from '../ImageColorControl';
@@ -184,7 +185,7 @@ export function CoverBody({ single, onSnapshot }) {
 
   const px = page.heroPosX ?? 50;
   const py = page.heroPosY ?? 50;
-  const focusCells = [0, 50, 100];
+  const startCrop = useCoverCrop((st) => st.start);
 
   const colorRow = (label, key, emptyLabel) => (
     <div style={ROW}>
@@ -280,24 +281,35 @@ export function CoverBody({ single, onSnapshot }) {
             />
           </div>
         )}
+        {/* Utsnitt: ERSÄTTER rutnätet Fokus 3×3 (kort cover-image-crop-zoom,
+            dom 2026-12-03). Samma data (heroPosX/Y) plus zoom (heroScale). */}
         {img && img.focus && hasImage && (
-          <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Focus')}</span>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 18px)', gap: 3 }}>
-              {focusCells.flatMap((y) => focusCells.map((x) => {
-                const active = px === x && py === y;
-                return (
-                  <button key={`${x}-${y}`} type="button" title={t('elFocusXY', x, y)}
-                    onClick={() => set({ heroPosX: x, heroPosY: y })}
-                    style={{
-                      width: 18, height: 18, cursor: 'pointer', padding: 0,
-                      border: '1px solid ' + (active ? 'var(--accent)' : 'var(--rule-2)'),
-                      background: active ? 'var(--accent)' : 'var(--bg-3)',
-                    }} />
-                );
-              }))}
+          <>
+            <div style={ROW}>
+              <span className="pl-mono pl-caps" style={LABEL}>{t('elCrop')}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                <button type="button" data-testid="crop-image" onClick={() => startCrop(page.id)}
+                  title={t('elCropHint')} className="pl-mono pl-caps"
+                  style={{ fontSize: 10, padding: '5px 8px', cursor: 'pointer', background: 'transparent', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
+                  {t('elCropImage')}
+                </button>
+                {(px !== 50 || py !== 50 || (page.heroScale ?? 1) !== 1) && (
+                  <button type="button" onClick={() => set({ heroPosX: 50, heroPosY: 50, heroScale: 1 })} className="pl-mono pl-caps"
+                    style={{ fontSize: 9, padding: '2px 4px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}>{t('elCropReset')}</button>
+                )}
+              </div>
             </div>
-          </div>
+            <div style={ROW}>
+              <span className="pl-mono pl-caps" style={LABEL}>{t('elZoom')}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                <input type="range" min={100} max={300} step={5} value={Math.round((page.heroScale ?? 1) * 100)}
+                  data-testid="crop-zoom"
+                  onChange={(e) => set({ heroScale: Number(e.target.value) / 100 })}
+                  style={{ flex: 1, minWidth: 0, accentColor: 'var(--accent)' }} />
+                <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 38, textAlign: 'right' }}>{Math.round((page.heroScale ?? 1) * 100)}%</span>
+              </div>
+            </div>
+          </>
         )}
         {showScrim && (
           <div style={ROW}>

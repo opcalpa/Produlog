@@ -9,6 +9,8 @@ import CoverContactBlock from './CoverContactBlock';
 import { coverContactGroups, coverTransform, logoMaxWidth, logoHeightStyle, logoToneFilter } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
+import useCoverCrop from '../../hooks/useCoverCrop';
+import CoverImageCrop from './CoverImageCrop';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
 import CoverDivider, { dividerColorFor } from './CoverDivider';
@@ -152,6 +154,9 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
 
   // Drag-to-move — one hook per movable object (fixed set, so unconditional).
   const canDrag = editable && !bareMode;
+  // Beskärningsläget för den här sidans bild (kort cover-image-crop-zoom).
+  const cropping = useCoverCrop((st) => st.pageId) === pageColors.id && canDrag;
+  const startCrop = useCoverCrop((st) => st.start);
   const dLogo = useCoverDrag({ eid: 'front-logo', role: 'pageLogo', zoom, enabled: canDrag });
   const dEyebrow = useCoverDrag({ eid: EID.frontEyebrow, role: ROLE.frontEyebrow, zoom, enabled: canDrag });
   const dTitle = useCoverDrag({ eid: EID.frontTitle, role: ROLE.frontTitle, zoom, enabled: canDrag });
@@ -207,10 +212,24 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   // ingen text på fotot, så de mörkar inte av sig själva. Men en flyttad logga
   // eller rubrik kan ligga där, så "Mörka bilden" gäller dem också; förval 0,
   // så inget befintligt omslag ändras (Calle 2026-12-03).
+  // EN bildtagg för alla upplägg: utsnitt (heroPosX/Y) och zoom (heroScale),
+  // samma geometri som BgCropOverlay räknar med (scale kring fokuspunkten).
+  const heroX = pageColors.heroPosX ?? 50;
+  const heroY = pageColors.heroPosY ?? 50;
+  const heroScale = pageColors.heroScale ?? 1;
+  const heroImg = (
+    <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image"
+      onDoubleClick={canDrag ? () => startCrop(pageColors.id) : undefined}
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', maxWidth: 'none', objectFit: 'cover', objectPosition: `${heroX}% ${heroY}%`, transform: heroScale !== 1 ? `scale(${heroScale})` : undefined, transformOrigin: `${heroX}% ${heroY}%`, display: 'block', filter: treatFilter }} />
+  );
+  const cropTool = cropping && pageColors.heroImage
+    ? <CoverImageCrop pageId={pageColors.id} src={pageColors.heroImage} posX={heroX} posY={heroY} scale={heroScale} zoom={zoom} />
+    : null;
   const heroDimmed = (
     <>
-      <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
+      {heroImg}
       {pageColors.coverScrim > 0 && <div data-cover-dim style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${pageColors.coverScrim})`, pointerEvents: 'none' }} />}
+      {cropTool}
     </>
   );
 
@@ -591,9 +610,10 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
       {/* Full-bleed hero image + scrim veil + anchor-weighted gradient */}
       {textOnImage && (
         <>
-          <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
+          {heroImg}
           {scrim > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${scrim})`, pointerEvents: 'none' }} />}
           <div style={{ position: 'absolute', inset: 0, background: gradient, pointerEvents: 'none' }} />
+          {cropTool}
         </>
       )}
       {/* Technical frame motif (Tokyo) */}

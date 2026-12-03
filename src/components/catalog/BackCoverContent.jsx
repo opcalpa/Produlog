@@ -9,6 +9,8 @@ import CoverContactBlock from './CoverContactBlock';
 import { coverContactGroups, coverTransform, logoMaxWidth, logoHeightStyle, logoToneFilter } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
+import useCoverCrop from '../../hooks/useCoverCrop';
+import CoverImageCrop from './CoverImageCrop';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
 import CoverDivider, { dividerColorFor } from './CoverDivider';
@@ -89,6 +91,12 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
   const autoScrim = useAutoScrim(pageColors.heroImage, hasImage);
   // "Mörka bilden" i panelen vinner över automatiken, som på framsidan (2026-12-03).
   const backScrim = pageColors.coverScrim ?? autoScrim;
+  // Beskärning + zoom, samma som framsidan (kort cover-image-crop-zoom).
+  const cropping = useCoverCrop((st) => st.pageId) === pageColors.id && editable && !bareMode;
+  const startCrop = useCoverCrop((st) => st.start);
+  const heroX = pageColors.heroPosX ?? 50;
+  const heroY = pageColors.heroPosY ?? 50;
+  const heroScale = pageColors.heroScale ?? 1;
   const guard = (d, fn) => () => {
     if (d.wasDragged.current) { d.wasDragged.current = false; return; }
     fn();
@@ -126,9 +134,12 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
     <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       {hasImage && (
         <>
-          <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Closing image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
+          <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Closing image"
+            onDoubleClick={editable && !bareMode ? () => startCrop(pageColors.id) : undefined}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${heroX}% ${heroY}%`, transform: heroScale !== 1 ? `scale(${heroScale})` : undefined, transformOrigin: `${heroX}% ${heroY}%`, display: 'block', filter: treatFilter }} />
           {backScrim > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${backScrim})`, pointerEvents: 'none' }} />}
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.18) 50%, rgba(0,0,0,0.28) 100%)', pointerEvents: 'none' }} />
+          {cropping && <CoverImageCrop pageId={pageColors.id} src={pageColors.heroImage} posX={heroX} posY={heroY} scale={heroScale} zoom={zoom} />}
         </>
       )}
 
