@@ -283,6 +283,20 @@ Byggt och pushat: (a) fasta bredder per kolumn-ID, (c) handlingarna i verktygsra
 - **Kortet bygger bara det som ersätter något som finns:** Sätt värde (ersätter FYLL-raden), Dölj, Ta bort, Gruppera. Inget nytt.
 - **Parkerat tills ett samtal ber om det:** custom-skiss av de markerade (studion per klubb), be Kaisa skriva/översätta för de markerade.
 ---
+id: overlay-legibility-on-images
+status: todo
+priority: P2
+tags: [reflektion, cover, design, ui]
+created: 2026-12-03
+---
+## Logga och text ovanpå en bild ska gå att läsa: mörka eller sudda bakgrundsbilden bakom dem
+
+**Calle 2026-12-03 (Studio Argile, delat omslag):** "man vill väl kunna skapa ovanpåliggande loggor, kanske dra ned lite darkness eller blur på bakgrundsbild för att förtydliga ovanpåliggande logga, dessa är lite generell funktion runt om i katalogen tror jag som är bra, objekt, och texter ovanpå bakgrundsbilder alltså"
+
+**Redan gjort (Opus, 841fdb8, lokalt):** ett flyttat objekt (logga, rubrik, text) ligger alltid ovanpå sidans bilder. Förut hamnade loggan bakom bildhalvan på det delade omslaget. Nu syns den, men den mörka loggan är svår att läsa mot ljusa partier i fotot.
+
+**Öppet, dömas på omdömesmodellen:** var mörkningen eller suddningen bor (bilden, sidan eller objektet), om den slås på av sig själv när ett objekt dras in över en bild, och hur den hänger ihop med det som finns: `useAutoScrim`/scrim och `treatFilter` på helbildsomslaget (`src/components/catalog/FrontCoverContent.jsx`), samt fria objekt i `PageElementsOverlay`. Följ handarbetsgrinden och PLG-grinden.
+---
 id: traction-linkedin-store-import
 status: doing
 priority: P1
