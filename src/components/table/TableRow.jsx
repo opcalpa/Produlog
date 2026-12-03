@@ -383,7 +383,7 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
                 <span
                   className={`${clamped ? 'pl-cell-clamp' : 'block'} ${hasWidth ? 'truncate' : ''} ${isNumericType(header.type) ? 'text-right tabular-nums' : ''}`}
                   style={isDupSku ? { color: '#b45309' } : undefined}
-                  title={isDupSku ? t('duplicateSkuWarn') : (clamped && String(row.cells[ci] ?? '').length > 90 ? String(row.cells[ci]) : undefined)}
+                  title={isDupSku ? t('duplicateSkuWarn') : (clamped && String(row.cells[ci] ?? '').length > 30 ? String(row.cells[ci]) : undefined)}
                 >
                   {isDupSku && <span className="mr-1">⚠</span>}
                   {isMissing

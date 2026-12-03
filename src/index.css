@@ -297,14 +297,16 @@ table[data-style-target]::before,
   opacity: 1;
 }
 
-/* Tabellcell: lång text klipps efter två rader som standard (kort
-   tbl-import-first-view). Maxbredden behövs för att kolumnen utan satt bredd
-   annars tar textens hela radlängd som sin bredd. */
+/* Tabellcell: lång text klipps till EN rad i alla tabeller (Calle 2026-12-03:
+   "så ser alla rader mer enhetliga ut"; var två rader sedan kort
+   tbl-import-first-view, och kategoritabellen klippte inte alls). Hela texten
+   visas när musen hålls över, ett klick öppnar cellen. Maxbredden behövs för att
+   kolumnen utan satt bredd annars tar textens hela radlängd som sin bredd. */
 .pl-cell-clamp {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
   overflow: hidden;
   max-width: 22rem;
   overflow-wrap: anywhere;

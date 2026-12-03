@@ -18620,6 +18620,11 @@ Calle samma dag: "ska vi ändå aktivera en väldigt bra mobilanpassad meny där
 - **Småfel:** Luxury Noir som tabell, kolumnrubriken svart på #0a0a0a (`columnHeaderStyle` gav `color: undefined` som nollade läsbarhetsvakten, `PreviewTable.jsx`); mallrutan ("Mallen är bytt · Ångra") och + Lägg till på svenska, samma stil som Filter och Design.
 - **Fem inaktuella e2e rättade** (toppradsstädningen 1 dec): profile-drawer och custom-studio via huvudmenyn, chrome-consistency mäter canvasraden, kaisa-anchors skickar registrets `prep`-händelse som Kaisa gör.
 - Commit 200ca31 + startvyns commit. Alla tre (A, B, C) klara när Calle provat.
+
+### Tillägg 2026-12-03 em: tabellernas text på en rad (Calle: "så ser alla rader mer enhetliga ut")
+- `.pl-cell-clamp` klipper till EN rad (var två), hovring visar hela texten från 30 tecken (var 90), klick öppnar cellen som förut.
+- Kategoritabellens Beskrivning klipps nu också (bröt på fyra rader), min-bredd 13rem, klick öppnar raden för redigering. Raderna lika höga (57 px, bilden bestämmer). Kategoritabellens engelska rester översatta.
+- Test: `tests/e2e/table-uniform-rows.spec.js`; table-import-first-view och mobile-quality gröna.
 ---
 id: fresh-start-images-reflektion
 status: todo

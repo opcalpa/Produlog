@@ -251,7 +251,7 @@ function CategoryRow({ cat, compact = false, selected, onSelect, image, onImageC
             onClick={(e) => { e.stopPropagation(); setEditing(!editing); }}
             className="p-1 rounded transition-colors"
             style={{ color: editing ? 'var(--accent)' : 'var(--fg-3)' }}
-            title={editing ? 'Done editing' : 'Edit category'}
+            title={editing ? t('catDoneEditing') : t('catEditCategory')}
           >
             {editing ? (
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12" /></svg>
@@ -295,11 +295,20 @@ function CategoryRow({ cat, compact = false, selected, onSelect, image, onImageC
             value={description}
             onChange={(e) => onDescriptionChange(e.target.value)}
             onClick={(e) => e.stopPropagation()}
-            placeholder="Category description"
+            placeholder={t('catDescPlaceholder')}
             className="pl-mono px-1.5 py-0.5 text-xs w-full focus:outline-none"
           />
         ) : (
-          <span className="text-xs" style={{ color: 'var(--fg-2)' }}>{description || <span className="italic" style={{ color: 'var(--fg-4)' }}>No description</span>}</span>
+          // En rad, som produkttabellen (Calle 2026-12-03): hela texten när
+          // musen hålls över, ett klick öppnar fältet. Annars bestämmer textens
+          // längd radens höjd och raderna blir olika höga.
+          <span
+            data-cat-desc
+            className="pl-cell-clamp text-xs"
+            title={description || undefined}
+            onClick={(e) => { e.stopPropagation(); setEditing(true); }}
+            style={{ color: 'var(--fg-2)', cursor: 'text', minWidth: '13rem' }}
+          >{description || <span className="italic" style={{ color: 'var(--fg-4)' }}>{t('catNoDescription')}</span>}</span>
         )}
       </td>
       <td className={cellCls}>
@@ -336,6 +345,7 @@ function CategoryRow({ cat, compact = false, selected, onSelect, image, onImageC
 }
 
 function CategoryImageCell({ image, onImageChange, catName, editing }) {
+  const t = useT();
   const [showInput, setShowInput] = useState(false);
   const [urlValue, setUrlValue] = useState('');
   const fileRef = useRef(null);
@@ -371,7 +381,7 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
           <button
             onClick={() => onImageChange('')}
             className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover/img:opacity-100 transition-opacity shadow-sm"
-            title="Remove image"
+            title={t('catRemoveImage')}
           >
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
           </button>
@@ -389,7 +399,7 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
           className="flex items-center justify-center w-10 h-10 rounded cursor-pointer transition-colors group"
           style={{ background: 'var(--bg-3)', border: '1px dashed var(--rule-2)' }}
           onClick={() => setShowInput(true)}
-          title="Click to add image"
+          title={t('catAddImage')}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--fg-4)" strokeWidth="1.5">
             <path d="M12 5v14M5 12h14" strokeLinecap="round" />
@@ -403,14 +413,14 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
               value={urlValue}
               onChange={(e) => setUrlValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleUrlSubmit()}
-              placeholder="Paste image URL"
+              placeholder={t('catPasteImageUrl')}
               className="pl-mono flex-1 px-1.5 py-1 text-xs outline-none"
               style={{ background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)' }}
               autoFocus
             />
             {urlValue && (
               <button onClick={handleUrlSubmit} className="text-xs px-1" style={{ color: 'var(--accent)' }}>
-                Add
+                {t('catAddShort')}
               </button>
             )}
           </div>
@@ -419,14 +429,14 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
             className="w-full text-xs py-1 rounded transition-colors"
             style={{ color: 'var(--fg-2)' }}
           >
-            Upload file
+            {t('catUploadFile')}
           </button>
           <button
             onClick={() => { setShowInput(false); setUrlValue(''); }}
             className="w-full text-xs py-0.5"
             style={{ color: 'var(--fg-3)' }}
           >
-            Cancel
+            {t('cancel')}
           </button>
         </div>
       )}
