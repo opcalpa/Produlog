@@ -33,6 +33,7 @@ import { categoryColumnsOf } from './categoryColumns';
 import { groupingFromHeaders, chaptersCarry } from './grouping';
 import { pickCoverImage, pickSiteCoverImage, pickChapterImages } from '../agent/coverCandidates';
 import useTableStore from '../store/useTableStore';
+import { applyStartTemplate } from './startTemplate';
 import { canWrite, isSeedOwned, makeSource, staleImportValues, hostKey, USER, SEED, storeMayWriteColours } from './brandSources';
 import { dedupeSiteImages } from './siteImageCandidates';
 import { pickShopCollection } from './siteCollections';
@@ -883,6 +884,8 @@ export function finishImport({ headers = [], rows = [], brandName = '', url = ''
   result.released = releasePreviousImport(url);
   result.brandName = seedBrandName(brandName);
   if (fresh) {
+    // Samma första mall i alla dörrar (rör inte en katalog som redan har en).
+    result.template = applyStartTemplate();
     // Tre produktrader per sida (kort `fit-three-rows`): redigeraren mäter och
     // tar minsta förminskning som behövs. Bara på en färsk katalog.
     useCatalogPageStore.getState().setDocumentStyle({ fitRows: 'pending', fitRowsFrom: undefined, fitRowsStep: undefined });

@@ -27,6 +27,7 @@ import useIsMobile from '../../hooks/useIsMobile';
 import { deriveCategories } from '../../utils/deriveCategories';
 import { deriveCollections } from '../../utils/deriveCollections';
 import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
+import { applyStartTemplate } from '../../lib/startTemplate';
 
 let mergeNextId = Date.now();
 function mergeGenId() { return `merge_${mergeNextId++}`; }
@@ -156,6 +157,8 @@ function ImportDialog({ csvText, fileName, onClose }) {
       const r = parsed.rows.map((pr) => ({ id: mergeGenId(), cells: pr.cells.slice(0, h.length) }));
       setHeaders(h);
       setRows(r);
+      // Tom tabell före = färsk katalog: samma första mall som startsidans dörr.
+      if (!(currentHeaders.length > 0 && currentRows.length > 0)) applyStartTemplate();
     }
     onClose();
   }

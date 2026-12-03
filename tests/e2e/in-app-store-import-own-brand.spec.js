@@ -65,6 +65,8 @@ test('appens butiksimport ger ett eget varumärke, och Maja står orörd', async
   expect(disk.maja).not.toContain('Teststore Ocean Steel');
   expect(disk.maja).toBe(majaBefore);
   expect(disk.claim?.workspaceId).toBe(disk.id);
+  // Samma första mall som startsidans dörr (kort template-journey-preview-revert).
+  await expect.poll(() => page.evaluate((id) => JSON.parse(localStorage.getItem(`ws-${id}-produlog-catalog-pages`) || '{}').documentStyles?.templateId, disk.id), { timeout: 10_000 }).toBe('nordic-minimal');
 
   // Ångra-kopian finns, precis som från startsidan.
   expect(await page.evaluate(() => !!localStorage.getItem('pl-ingest-undo'))).toBe(true);

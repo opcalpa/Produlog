@@ -38,6 +38,7 @@ import { releasePreviousImport } from './afterImport';
 import { FONT_LIST } from '../hooks/useGoogleFonts';
 import { CATALOG_TEMPLATES } from '../data/catalogTemplates';
 import { lookPatch, brandOf, brandLookAvailable } from './applyTemplate';
+import { applyStartTemplate } from './startTemplate';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -601,7 +602,9 @@ async function pullProductsFromUrl(url, source = 'ingest', mode = INGEST_MODES.R
   } else {
     // Ny butik ersätter: förra butikens orörda logga och omslag släpps först.
     releasePreviousImport(url);
+    const fresh = (useTableStore.getState().rows || []).length === 0;
     useTableStore.getState().importData(table.headers, table.rows);
+    if (fresh) applyStartTemplate();
   }
   // Samma spegling som CSV-, onboarding- och dialogvägen gör: bild-URL:erna
   // blir länkade poster i bildbiblioteket (ingen kopia, ingen lagring), taggade
@@ -810,7 +813,9 @@ export async function runIngestIntent(token, cls, payload = {}) {
             const m = useTableStore.getState().mergeImport(table.headers, table.rows, null);
             return { ok: true, kind: 'replaceTable', nav: 'data', rows: table.rows.length, columns: table.headers.length, mode: INGEST_MODES.APPEND, appended: m.added, updated: m.updated };
           }
+          const fresh = (useTableStore.getState().rows || []).length === 0;
           useTableStore.getState().importData(table.headers, table.rows);
+          if (fresh) applyStartTemplate();
           return { ok: true, kind: 'replaceTable', nav: 'data', rows: table.rows.length, columns: table.headers.length };
         }
         const m = useTableStore.getState().mergeColumns(table.headers, table.rows);
