@@ -296,6 +296,10 @@ created: 2026-12-03
 **Redan gjort (Opus, 841fdb8, lokalt):** ett flyttat objekt (logga, rubrik, text) ligger alltid ovanpå sidans bilder. Förut hamnade loggan bakom bildhalvan på det delade omslaget. Nu syns den, men den mörka loggan är svår att läsa mot ljusa partier i fotot.
 
 **Öppet, dömas på omdömesmodellen:** var mörkningen eller suddningen bor (bilden, sidan eller objektet), om den slås på av sig själv när ett objekt dras in över en bild, och hur den hänger ihop med det som finns: `useAutoScrim`/scrim och `treatFilter` på helbildsomslaget (`src/components/catalog/FrontCoverContent.jsx`), samt fria objekt i `PageElementsOverlay`. Följ handarbetsgrinden och PLG-grinden.
+
+**Calle 2026-12-03, följdfråga:** "men ska man inte också själv kunna markera mall sidors alla objekts, varse sig det är bilder, text eller annat, och flytta, vrida samt ändra lager nivå på dessa? likt i keynote eller liknande? vilket hade kunnat låta användaren självhjälpa här? även fast vi kanske ska ha annan struktur på våra templates"
+
+Läget (Opus, läst i koden): fria objekt ("Lägg till") har flytta, Arrangera (`ArrangePanel.jsx`) och "Flytta längst fram" (`PreviewToolbar.jsx:546`). Mallens delar (logga, rubrik, kontakt) går bara att flytta och vrida (`coverTransform`), utan lagerordning, och omslagsbilden är inget objekt. Frågan till omdömesmodellen: blir mallens delar vanliga objekt (mallen = en startuppställning), och vad betyder det för mallstrukturen (`specs/omslagsmodell-2026-08.md`, `specs/mall-verktyg-paritet-2026-08-28.md`)?
 ---
 id: traction-linkedin-store-import
 status: doing
