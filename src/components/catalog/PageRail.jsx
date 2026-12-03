@@ -5,6 +5,7 @@ import useProfileStore from '../../store/useProfileStore';
 import useProfileDrawer from '../../store/useProfileDrawer';
 import { useT } from '../../i18n/useI18n';
 import SpecialPagePreview from './SpecialPagePreview';
+import PageClone from './PageClone';
 import { PANEL_TITLE_STYLE } from './PanelEdge';
 
 // Fixed display order for the special (template) pages in the "Add page" menu —
@@ -286,10 +287,12 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
         {/* Thumbnail surface */}
         {isData ? (
           <div
-            className="flex items-center justify-center text-gray-300 bg-white rounded-t-lg relative"
+            className="flex items-center justify-center text-gray-300 bg-white rounded-t-lg relative overflow-hidden"
             style={{ height: thumbHeight }}
           >
             <TypeIcon type={type} className="w-6 h-6" />
+            {/* Den riktiga sidan, nedskalad, ovanpå ikonen (ikonen syns tills duken ritat). */}
+            <PageClone index={idx} width={thumbW} pageWidthPx={pageWidthPx} pageHeightPx={pageHeightPx} />
             {dataTotal > 1 && (
               <span className="absolute top-1 right-1 text-[9px] bg-gray-900 text-white rounded-full px-1.5 py-0.5 font-medium">
                 {dataSub + 1}/{dataTotal}
