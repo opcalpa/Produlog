@@ -17,6 +17,10 @@ import { vectorShadow } from '../../utils/vectorShadow';
 // Samma mjuka panelskugga som förr (0 22px 48px), som vektor: PDF:en rastrerar
 // annars den suddiga varianten (utils/vectorShadow.js).
 const COVER_PANEL_SHADOW = vectorShadow(22, 48, [0, 0, 0], 0.16);
+// Fotorutans golv i uppläggen där loggan och fotot delar kolumn (band, panel,
+// magasin). Storlek tar plats i sin kolumn, men en mycket stor logga får aldrig
+// äta upp fotot: under 30 % sticker loggan i stället ut över det (dom 2026-12-03).
+const PHOTO_FLOOR = '30%';
 
 const EID = { frontEyebrow: 'front-eyebrow', frontTitle: 'front-title' };
 // Field (page-data key) → universal semantic text-role. Each text keeps a
@@ -372,7 +376,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
         </div>
         {hasImage
           ? (
-            <div style={{ flex: '1 1 auto', position: 'relative', overflow: 'hidden', marginTop: '8%', border: `1px solid ${hairline}` }}>
+            <div style={{ flex: '1 1 auto', minHeight: PHOTO_FLOOR, position: 'relative', overflow: 'hidden', marginTop: '8%', border: `1px solid ${hairline}` }}>
               {heroDimmed}
             </div>
           )
@@ -394,7 +398,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
     const bandEyebrow = furnitureColor(bandBg, '#ffffff', 4.5);
     return (
       <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: bandBg, overflow: 'hidden' }}>
-        <div style={{ flex: '1 1 60%', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ flex: '1 1 60%', minHeight: PHOTO_FLOOR, position: 'relative', overflow: 'hidden' }}>
           {hasImage
             ? heroDimmed
             : <div style={{ position: 'absolute', inset: 0, background: ds.accentColor || bandBg }} />}
@@ -528,7 +532,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
         )}
 
         {/* Framed, treated photo panel — or an accent block when no image */}
-        <div style={{ flex: '1 1 auto', position: 'relative', overflow: 'hidden', margin: '26px 0', boxShadow: COVER_PANEL_SHADOW }}>
+        <div style={{ flex: '1 1 auto', minHeight: PHOTO_FLOOR, position: 'relative', overflow: 'hidden', margin: '26px 0', boxShadow: COVER_PANEL_SHADOW }}>
           {hasImage ? (
             heroDimmed
           ) : (
