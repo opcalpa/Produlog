@@ -1209,6 +1209,9 @@ Isolerad flik, 390×844, localhost:5003 (som proxar till prod), allbirds.com (1 
 - Anpassa-tipset syns en gång, Dela öppnar arket "Skapa länk" (ingen länk skapad: det hade publicerat ett annat varumärkes katalog).
 - **Fynd (inte stoppande):** i telefonen ritas sidan i ~330 px bredd, så produktnamn och pris blir mycket små (≈5 px upplevt). Läsaren måste zooma. Rubriken "Dela katalog" i arket ser avstängd ut (ljusgrå).
 - Kvar: dörr 1 (ägarlänken) och 3 (provlänken) i telefon, och samma pass på getprodulog.com efter push.
+
+### Läge 2026-12-04 (Opus): fyndet med den lilla texten rättat, live 1d32742
+Mobilkatalogen ritade sidan i fast skala 0,42. Nu fyller sidan bredden (366 px på 390, förut ~333) utan sidledsglapp, och Förstora i sidremsan eller dubbeltryck visar sidan i full storlek (794 px) med samma punkt under fingret (bc09c17, e2e i mobile-quality.spec.js). Dörr 1 och 3 INTE gångna: båda är Calles utskickslänkar, och att öppna dem räknas som en visning. Gå dem i en färsk profil när Calle säger att det är ok, eller med en egen testlänk.
 ---
 id: custom-sketch-delete
 status: todo
