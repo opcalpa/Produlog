@@ -351,6 +351,10 @@ Läget (Opus, läst i koden): fria objekt ("Lägg till") har flytta, Arrangera (
 - **Measure:** Calle gör om samma drag på localhost och får loggan läsbar på under tio sekunder utan förklaring.
 - **Plan B:** hittar han inte reglaget när loggan ligger på bilden, visas en rad vid loggan ("Svårläst? Mörka bilden") i stället för mer automatik.
 
+**Calle 2026-12-03, tredje frågan (vision):** "man kan selektera flesta text och form objekten och ändra deras karaktär, byta färger, tjocklek, vrida osv ... men bilder verkar lite annorlunda? ... om jag vill ändra från mallen genom att selektera bilden och ändra den croppa, vrida, flytta, ändra storlek (med relativa mått) ... så att min vision om att allt i mallen går att ändra (om man vill)"
+
+Läget (Opus, läst i koden): omslagsbilden har byt/ta bort, Färg, Fokus (3×3) och Mörka bilden. Ingen fri beskärning, zoom, flytt, vridning eller storlek på rutan. Beskärning finns redan för fria sidors bakgrund (`BgCropOverlay.jsx`, bgPositionX/Y + bgScale, Slides-gest) men är inte kopplad till omslagsbilden. Till omdömesmodellen: hur långt "allt i mallen går att ändra" ska gå, vad som händer med ändringarna vid mallbyte, och om beskär/zoom på omslagsbilden (troligen mellanstort, verktyget finns) är första steget.
+
 ### Läge 2026-12-03 (Opus, lokalt i 5d522ba, ej pushat)
 a) "Mörka bilden" (förut Dämpa) på framsidan i alla upplägg och på baksidan, förval Av där mallen inte lägger text på fotot. b) "Loggans färg: Som mallen / Ljus / Mörk" på loggan. Fynd på vägen, rättat: setOverride tappade en utbytt logga när den flyttades eller förstorades (enhetstest i tests/unit/coverObjectOverlay.test.js). Inte gjort: varumärkes- och säsongssidan (deras bild ligger i profilen och har ingen flyttbar logga). Väntar: Calles prov på localhost.
 ---
