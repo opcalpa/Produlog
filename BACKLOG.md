@@ -284,12 +284,15 @@ Byggt och pushat: (a) fasta bredder per kolumn-ID, (c) handlingarna i verktygsra
 - **Parkerat tills ett samtal ber om det:** custom-skiss av de markerade (studion per klubb), be Kaisa skriva/översätta för de markerade.
 ---
 id: cover-split-logo-pushes-image
-status: todo
+status: doing
 priority: P1
 tags: [bug, cover, ui]
 created: 2026-12-03
+owner: produlog-9d [4161a9]
+claimed: 2026-12-03 23:08
 ---
 ## Att förstora loggan på det delade omslaget knuffar bilden åt höger
+Rör: src/components/catalog/FrontCoverContent.jsx, BackCoverContent.jsx
 
 **Calle 2026-12-03 (Studio Argile, framsidan):** "ifall jag förstorar loggan på framsidan, så skjuts bilden ut mer mot höger, lite konstigt och troligen oönskat hos users".
 
@@ -299,14 +302,20 @@ created: 2026-12-03
 
 - **Goal:** den som förstorar sin logga ser bara loggan ändras, resten av omslaget står still.
 - **Measure:** bildhalvans vänsterkant är densamma före och efter förstoringen.
+
+### Läge 2026-12-03 (Opus, lokalt i 5d522ba, ej pushat)
+Mätt före: bildhalvan flyttade 378 px. Efter: 0 px (e2e "delat omslag" i tests/e2e/cover-logo-transform.spec.js). I band, panel och typledd krymper fotot ~160 px på höjden när loggan förstoras (mätt). Det är inte rättat: där delar fotot och texten samma kolumn, och om det ska vara så är Calles beslut. Väntar: Calles prov på localhost.
 ---
 id: overlay-legibility-on-images
-status: todo
+status: doing
 priority: P2
 tags: [reflektion, cover, design, ui]
 created: 2026-12-03
+owner: produlog-9d [4161a9]
+claimed: 2026-12-03 23:08
 ---
 ## Logga och text ovanpå en bild ska gå att läsa: mörka eller sudda bakgrundsbilden bakom dem
+Rör: FrontCoverContent.jsx, BackCoverContent.jsx, SeasonContent.jsx, BrandIntroContent.jsx, inspector/elementBodies.jsx
 
 **Calle 2026-12-03 (Studio Argile, delat omslag):** "man vill väl kunna skapa ovanpåliggande loggor, kanske dra ned lite darkness eller blur på bakgrundsbild för att förtydliga ovanpåliggande logga, dessa är lite generell funktion runt om i katalogen tror jag som är bra, objekt, och texter ovanpå bakgrundsbilder alltså"
 
@@ -341,6 +350,9 @@ Läget (Opus, läst i koden): fria objekt ("Lägg till") har flytta, Arrangera (
 - **Evidence:** sett 2026-12-03 på Studio Argile (mörk logga på ljust foto, inget reglage i delat upplägg). Att två kontroller räcker är min bedömning.
 - **Measure:** Calle gör om samma drag på localhost och får loggan läsbar på under tio sekunder utan förklaring.
 - **Plan B:** hittar han inte reglaget när loggan ligger på bilden, visas en rad vid loggan ("Svårläst? Mörka bilden") i stället för mer automatik.
+
+### Läge 2026-12-03 (Opus, lokalt i 5d522ba, ej pushat)
+a) "Mörka bilden" (förut Dämpa) på framsidan i alla upplägg och på baksidan, förval Av där mallen inte lägger text på fotot. b) "Loggans färg: Som mallen / Ljus / Mörk" på loggan. Fynd på vägen, rättat: setOverride tappade en utbytt logga när den flyttades eller förstorades (enhetstest i tests/unit/coverObjectOverlay.test.js). Inte gjort: varumärkes- och säsongssidan (deras bild ligger i profilen och har ingen flyttbar logga). Väntar: Calles prov på localhost.
 ---
 id: traction-linkedin-store-import
 status: doing
