@@ -1219,7 +1219,7 @@ Mobilkatalogen ritade sidan i fast skala 0,42. Nu fyller sidan bredden (366 px p
 | 1 Ägarlänken (Björk) | Första sidan efter 7,3 s, 8 sidor, Download PDF och ägardörren synliga, 0 konsolfel | Produktnamn ~5,7 px. **Rättat:** Zoom in / Fit page + dubbeltryck i läsrummet (3c6c1ac) |
 | 2 Startsidan (allbirds) | Gången 12-03: ≈10 s, USD, 0 fel | Liten text i editorn rättad (bc09c17) |
 | 3 Provlänken (Goatlane) | Studion med skon och märket efter ≈2 s, 0 konsolfel | AI-finish och logguppladdning inte provade (kostar fal-anrop) |
-Inget stoppande fynd öppet. Små, inte stoppande: cookie-raden är på svenska medan läsrummet är på engelska; Zoom in-knappen ligger under cookie-raden tills den besvarats.
+Inget stoppande fynd öppet. Två små fynd (cookie-raden på svenska i det engelska läsrummet, Zoom in under cookie-raden) rättade samma natt.
 ---
 id: custom-sketch-delete
 status: todo
