@@ -369,6 +369,26 @@ table[data-style-target]::before,
   border-color: rgba(255, 255, 255, 0.3);
 }
 .pl-share-bar-btn:disabled { cursor: progress; opacity: 0.75; }
+/* Förstora i telefonen (mottagarpasset 2026-12-04): flytande knapp nere till
+   höger, samma mörka glas som sidhuvudet. Ligger under cookie-raden (z 70). */
+.pl-share-zoom {
+  position: fixed;
+  right: 14px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 40;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(28, 28, 30, 0.86);
+  color: #fff;
+  font: 600 14px system-ui, -apple-system, 'Segoe UI', sans-serif;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.pl-share-zoom[aria-pressed='true'] { background: rgba(255, 255, 255, 0.92); color: #111; }
 .pl-share-door {
   display: block;
   padding: 10px 20px;

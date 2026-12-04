@@ -225,7 +225,7 @@ export default function CatalogMobile({
 
       {/* Read-only page browser */}
       <style>{'[data-mobile-pages] .preview-canvas{padding:12px !important}'}</style>
-      <div ref={containerRef} className="pl-gridbg" data-mobile-pages onDoubleClick={(e) => toggleBig(e.clientX, e.clientY)} style={{ flex: 1, overflow: 'auto', background: 'var(--bg-3)', minHeight: 0 }}>
+      <div ref={containerRef} className="pl-gridbg" data-mobile-pages onDoubleClick={(e) => toggleBig(e.clientX, e.clientY)} style={{ flex: 1, overflow: 'auto', background: 'var(--bg-3)', minHeight: 0, touchAction: 'manipulation' }}>
         <DocumentPreview
           headers={headers}
           rows={rows}

@@ -263,6 +263,33 @@ export default function ShareViewer() {
   useShareAnalytics(id, phase === 'ready' && !bare);
   useProductLinks(id, phase === 'ready' && !bare);
   const { stageRef, fit } = useFitToWidth(phase === 'ready' && !bare);
+  // Förstora i telefonen (mottagarpasset 2026-12-04: produktnamnen ~5,7 px i
+  // 390 px). Knapp eller dubbeltryck växlar mellan hela sidan och full storlek,
+  // och punkten under fingret står kvar. Nypa-zoom fungerar fortfarande.
+  const [big, setBig] = useState(false);
+  const shelfRef = useRef(null);
+  const zoomAnchor = useRef(null);
+  const toggleBig = (clientX, clientY) => {
+    const shelf = shelfRef.current;
+    if (shelf) {
+      const r = shelf.getBoundingClientRect();
+      const x = clientX != null ? clientX - r.left : window.innerWidth / 2;
+      const y = clientY != null ? clientY - r.top : window.innerHeight / 2 - r.top;
+      const from = big ? 1 : fit.scale;
+      const to = big ? fit.scale : 1;
+      zoomAnchor.current = { x, y, left: shelf.scrollLeft, top: r.top, k: to / from };
+    }
+    setBig((b) => !b);
+  };
+  useLayoutEffect(() => {
+    const z = zoomAnchor.current;
+    const shelf = shelfRef.current;
+    if (!z || !shelf) return;
+    zoomAnchor.current = null;
+    shelf.scrollLeft = Math.max(0, (z.left + z.x) * z.k - z.x);
+    const r = shelf.getBoundingClientRect();
+    window.scrollBy(0, (r.top + z.y * z.k) - (z.top + z.y));
+  }, [big]);
   const profileForBar = phase === 'ready' ? useProfileStore.getState() : null;
   const brandLabel = (profileForBar?.brandName || profileForBar?.companyName || meta?.title || '').trim();
   const host = shopHost(profileForBar?.websiteUrl);
@@ -415,6 +442,7 @@ export default function ShareViewer() {
     );
   }
   const scaled = fit.scale < 1;
+  const stageScale = scaled && !big ? fit.scale : 1;
 
   return (
     // `pl-share-view`: läsrummet runt PDF-vägens bare-rendering (kort
@@ -465,19 +493,30 @@ export default function ShareViewer() {
       <div
         // Skalad: fast höjd = den skalade katalogens. `flex-1` (basis 0 i en
         // kolumn) hade skrivit över höjden och lämnat 5 000 px tom svans (mätt).
+        // Förstorad: full höjd och sidledsscroll i den här hyllan.
+        ref={shelfRef}
+        data-share-shelf
+        onDoubleClick={scaled ? (e) => toggleBig(e.clientX, e.clientY) : undefined}
         className={scaled ? 'min-w-0' : 'flex-1 min-w-0'}
-        style={scaled ? { height: fit.height * fit.scale, overflow: 'hidden', flex: 'none' } : undefined}
+        style={scaled ? { height: fit.height * stageScale + (big ? STAGE_GUTTER : 0), overflowX: big ? 'auto' : 'hidden', overflowY: 'hidden', flex: 'none', touchAction: 'manipulation' } : undefined}
       >
         <div
           ref={stageRef}
           data-share-stage
           style={scaled
-            ? { width: fit.width, transform: `scale(${fit.scale})`, transformOrigin: 'top left', marginLeft: STAGE_GUTTER }
+            ? { width: fit.width, transform: stageScale !== 1 ? `scale(${stageScale})` : undefined, transformOrigin: 'top left', marginLeft: STAGE_GUTTER }
             : undefined}
         >
           {seeded.current && <CatalogPage forceBare />}
         </div>
       </div>
+      {scaled && (
+        <button type="button" onClick={() => toggleBig()} aria-pressed={big} data-share-zoom
+          title="Shows the page at full size so the text is easy to read. Double-tap the page does the same."
+          className="pl-share-zoom">
+          {big ? 'Fit page' : 'Zoom in'}
+        </button>
+      )}
       {/* 🔑 BADGEN ÄR LOOPEN, INTE EN ARTIGHET (kort `share-powered-by-loop`).
           Raden fanns redan och är medvetet stillsam — Calles regel: känns en
           delad katalog reklamig används den inte, och då finns ingen loop alls.
