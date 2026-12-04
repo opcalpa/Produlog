@@ -906,15 +906,12 @@ Klart. Mätt i prod före fixen: `/demo/custom?row=13&via=try` i en isolerad fli
 
 ---
 id: custom-pattern-as-instruction
-status: doing
+status: todo
 priority: P1
 tags: [custom, studio, ai, polish, goatlane]
 created: 2026-12-04
-owner: Opus 5.5 produlog
-claimed: 2026-12-04 13:54
 ---
 ## Ett mönster blir ett platt klistermärke efter Make it real så fort produkten också har en färgyta
-Rör: supabase/functions/_shared/recolour.js, supabase/functions/custom-polish/index.ts, src/components/customizer/CustomStudioPage.jsx, tests/unit/recolour*.test.js
 
 **Sett av Calle 2026-12-04** (provlänken till Gustav, vågränder blått/gult + hälflik): "inge bra". Bilden: ränderna ligger som en platt rektangel tvärs över sömmarna och slutar i ett rakt snitt vid snörningen.
 **Orsak (mätt i koden + fångat anrop i prod):** med minst en färgyta går putsen färgvägen (`CustomStudioPage.jsx:2422`): bild 1 = fotot med alla icke-färglager MÅLADE i pixlar (`marksOnly`), och prompten (`recolourPrompt`, `marks: true`) säger "every mark stays exactly as it is". Ett generiskt mönster behandlas alltså som en logga och lämnas platt.
@@ -934,6 +931,10 @@ Byggt: `src/lib/customizer/patternInstruction.js` (vilka mönster går som ord: 
 
 **End user:** ett mönster ser tryckt ut på skon, inte som en klisterlapp ovanpå bilden.
 - Kaisa: ingen ändring.
+
+### Läge 2026-12-04
+LIVE db50561 (verifierad i prod-bundlen, CI/edge-guards/Pages gröna). Kvar = Calles beslut om förval: exempelskons Sidan och handritade ytor startar på Bara formen, så Gustav får klisterlappen tills Kant = Hela delen. Val: (a) exemplets Sidan till seam, (b) studion föreslår Hela delen när ett mönster läggs på en yta.
+
 
 ---
 id: custom-last-step-two-outcomes
