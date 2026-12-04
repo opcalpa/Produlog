@@ -500,7 +500,7 @@ created: 2026-11-26
 **Grindar:** PLG-grinden (ny förmåga: yta = verktygsraden, gest = bock + knapp, tillstånd = den nya katalogen öppnas, mätning = event). Kräver `tbl-select-no-layout-shift` (verktygsraden) först.
 ---
 id: tbl-cell-range-visible
-status: todo
+status: done
 priority: P1
 tags: [table, ui, sheets-feel, bug, ux-rond-2026-11-23]
 created: 2026-11-23
@@ -517,9 +517,12 @@ created: 2026-11-23
 ### Läge 2026-11-23
 Byggt lokalt (commit ovan), väntar på Calles prov på localhost:5003 före push.
 
+### Läge 2026-12-04
+Klart. Live i origin/main (56968b9). Calle provade i prod och sa ok 2026-12-04.
+
 ---
 id: tbl-header-rename-in-place
-status: todo
+status: done
 priority: P1
 tags: [table, ui, sheets-feel, bug, ux-rond-2026-11-23]
 created: 2026-11-23
@@ -535,6 +538,9 @@ created: 2026-11-23
 
 ### Läge 2026-11-23
 Byggt lokalt, väntar på Calles prov på localhost:5003 före push. 250 ms-fördröjningen på rubrikklick tas bort med tbl-select-no-layout-shift.
+
+### Läge 2026-12-04
+Klart. Live i origin/main (5ceab69). Calle provade i prod och sa ok 2026-12-04.
 
 ---
 id: tbl-cell-menu-like-sheets
