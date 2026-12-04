@@ -906,7 +906,7 @@ Klart. Mätt i prod före fixen: `/demo/custom?row=13&via=try` i en isolerad fli
 
 ---
 id: custom-pattern-as-instruction
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ai, polish, goatlane]
 created: 2026-12-04
@@ -934,6 +934,10 @@ Byggt: `src/lib/customizer/patternInstruction.js` (vilka mönster går som ord: 
 
 ### Läge 2026-12-04
 LIVE db50561 (verifierad i prod-bundlen, CI/edge-guards/Pages gröna). Kvar = Calles beslut om förval: exempelskons Sidan och handritade ytor startar på Bara formen, så Gustav får klisterlappen tills Kant = Hela delen. Val: (a) exemplets Sidan till seam, (b) studion föreslår Hela delen när ett mönster läggs på en yta.
+
+
+### Läge 2026-12-04
+LIVE 73e024a: exempelskons Sidan = Hela delen (val a). Calles följdfråga 2026-12-04: ytan borde visa dragbara noder direkt i stället för en grov rektangel (Rita konturen som standard?), och hur det ska bete sig på andra produkter. Tas på omdömesmodellen, ej kort än.
 
 
 ---
