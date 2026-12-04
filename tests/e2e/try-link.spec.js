@@ -87,6 +87,32 @@ test('provlänken: rakt in i studion med produkten och designen, i ett eget varu
   expect(again.layers).toBe(1);
 });
 
+// Kort try-link-redirect-not-shareable: Calle kopierade adressfältet efter omdirigeringen och
+// skickade DEN till Gustav; i en ren webbläsare visade den fel produkt (13 nov) och en tom studio (4 dec).
+test('provlänken: adressen den landar på visar samma sko i en annan webbläsare', async ({ page, browser }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ } });
+  await mockLink(page);
+  await page.goto('/try/goatlane-abc123');
+  await expect(page).toHaveURL(/\/demo\/custom\?row=row-try-tour&via=try&try=goatlane-abc123/, { timeout: 30_000 });
+  const copied = page.url();
+
+  const other = await browser.newContext();
+  try {
+    await other.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ } });
+    await mockLink(other);
+    const p2 = await other.newPage();
+    await p2.goto(copied);
+    await expect(p2).toHaveURL(/\/demo\/custom\?row=row-try-tour&via=try&try=goatlane-abc123/, { timeout: 30_000 });
+    const canvas = p2.locator('[data-custom-canvas]');
+    await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+    const sid = await p2.evaluate(() => {
+      const ws = localStorage.getItem('produlog-guest-workspace-id');
+      return JSON.parse(localStorage.getItem('pl-guest-brands') || '[]').find((b) => b.id === ws)?.sid;
+    });
+    expect(sid).toBe('goatlane-abc123');
+  } finally { await other.close(); }
+});
+
 test('provlänken med lösenord frågar efter det, och fel lösenord släpper inte in', async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ } });
   await mockLink(page, { password: 'klubb' });

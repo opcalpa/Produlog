@@ -40,6 +40,32 @@ export function safeTryNext(next) {
   return qs ? `${path}?${qs}` : path;
 }
 
+const TRY_ID = /^[A-Za-z0-9_-]{4,80}$/;
+
+/**
+ * Kort try-link-redirect-not-shareable: the address the door lands on carries
+ * `try=<id>`, so the address bar can be copied and sent on. `row=13` alone
+ * means row 13 in whatever brand the next browser happens to hold (mätt
+ * 2026-11-13: handtvålar; 2026-12-04: en tom studio).
+ */
+export function withTryId(next, id) {
+  if (!TRY_ID.test(String(id || ''))) return next;
+  const [path, query = ''] = String(next || '/').split('?');
+  const q = new URLSearchParams(query);
+  q.set('try', id);
+  return `${path}?${q.toString()}`;
+}
+
+/**
+ * An address with `?try=<id>` opened in a browser whose active brand is not
+ * that link's copy: the door address to go through first, else null.
+ */
+export function tryDoorFor(search, activeSid) {
+  const id = new URLSearchParams(search || '').get('try');
+  if (!id || !TRY_ID.test(id) || id === activeSid) return null;
+  return `/demo/try/${encodeURIComponent(id)}`;
+}
+
 /** The id in /demo/try/<id>, or null. */
 export function tryIdFromPath(pathname) {
   const m = String(pathname || '').match(/^\/demo\/try\/([A-Za-z0-9_-]{4,80})\/?$/);
@@ -94,14 +120,14 @@ export async function runTryDoor(id, password = null) {
     applyTrySnapshot(row.snapshot);
     try { sessionStorage.removeItem(PENDING_KEY); } catch { /* ignore */ }
     markGuestWork('try', { sid: id });
-    return { next: safeTryNext(row.snapshot.try?.next) };
+    return { next: withTryId(safeTryNext(row.snapshot.try?.next), id) };
   }
 
   // Opened before in this browser: back to HER copy, her changes win.
   const known = listGuestBrands().find((b) => b.sid === id);
   if (known) {
     activateGuestBrand(known.id);
-    return { next: safeTryNext(known.next), reloadTo: true };
+    return { next: withTryId(safeTryNext(known.next), id), reloadTo: true };
   }
 
   // Step 1: check the link, make an empty brand for it, reload into it.

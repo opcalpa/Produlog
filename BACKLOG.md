@@ -888,18 +888,24 @@ Pushat på Calles "vi kör" utan lokalt prov. Hela sviten 219+1 grön (store-url
 
 ---
 id: try-link-redirect-not-shareable
-status: todo
+status: doing
 priority: P1
 tags: [custom, share, outreach, bug, goatlane]
 created: 2026-11-13
+owner: produlog-9d [4161a9]
+claimed: 2026-12-04 09:02
 ---
 ## Adressen provlänken landar på går inte att skicka vidare: i en annan webbläsare visar den fel produkt
+Rör: src/pages/Try*, src/App routes för /try, custom-studions row-param, tests/e2e/try-link*
 
 **Mätt 2026-11-13 (Opus, Chrome i isolerat läge = en ny besökare):** `/try/goatlane-oqx67auoqp6h` läser in Goatlane och skickar vidare till `/demo/custom?row=13&via=try`, där Tour-skon visas. Calle kopierade adressfältet och skickade DEN adressen till Gustav (WhatsApp 13 nov 00:28). Öppnad i en ren webbläsare visar den studion med en lista handtvålar "ingen bild" och ingen sko: `row=13` betyder rad 13 i det demovarumärke webbläsaren råkar ha. I Calles egen webbläsare (Maja Linen vald) visade samma adress ett lakan.
 **Fix (hypotes, mät först):** adressfältet ska efter omdirigeringen bära något som fungerar i en annan webbläsare. Antingen behåller `/try/` sin egen adress (ingen `replace` till `/demo/custom?row=…`), eller så får studioadressen `try=<id>` så att en ny besökare läser in samma varumärke först. Och `row=N` utan inläst varumärke ska aldrig visa ett annat varumärkes rad: tom väljare med "Länken gäller en produkt som inte finns här" är bättre än en annan produkt.
 **Done:** öppna adressen efter omdirigeringen i ett isolerat fönster → samma sko. e2e: två kontexter, kopiera `location.href` från den första, öppna i den andra.
 **End user:** länken du kopierar ur adressfältet och skickar till en kund visar samma sko för kunden som för dig.
 **CTO:** det här är dörren till varje utskick från studion; en trasig länk kostar det enda intryck en kund ger oss.
+
+### Läge 2026-12-04
+Klart. Mätt i prod före fixen: `/demo/custom?row=13&via=try` i en isolerad flik visade en tom studio (handtvålarna borta sedan custom-guest-lands-in-the-studio, men ingen sko). Fix: dörren lägger `try=<id>` i adressen den landar på (`withTryId`, src/lib/tryLink.js), och DemoPage skickar en adress med `try=` genom `/demo/try/<id>` när webbläsarens aktiva varumärke inte är länkens kopia (`tryDoorFor`). Test: tests/unit/tryLinkShareable.test.js (8) + e2e två kontexter i tests/e2e/try-link.spec.js. ⚠️ Adressen Gustav fick 13 nov saknar `try=` och lagas inte i efterhand; skicka `/try/goatlane-oqx67auoqp6h` igen.
 
 ---
 id: custom-last-step-two-outcomes

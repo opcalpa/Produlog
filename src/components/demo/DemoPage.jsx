@@ -28,7 +28,8 @@ import DemoBanner from './DemoBanner';
 import DemoBrandPicker from './DemoBrandPicker';
 import GuestSignupModal from './GuestSignupModal';
 import useWorkspaceStore from '../../store/useWorkspaceStore';
-import { runTryDoor, tryIdFromPath } from '../../lib/tryLink';
+import { runTryDoor, tryIdFromPath, tryDoorFor } from '../../lib/tryLink';
+import { listGuestBrands } from '../../lib/guestBrands';
 import useAppTheme from '../../hooks/useAppTheme';
 import PanelBoundary from '../common/PanelBoundary';
 
@@ -137,6 +138,15 @@ export default function DemoPage() {
         // katalog i besökarens EGET gästvarumärke och går dit avsändaren
         // pekade. Före allt annat: den bestämmer själv vilket utrymme som gäller.
         const tryId = tryIdFromPath(window.location.pathname);
+        // Kort try-link-redirect-not-shareable: en kopierad adress (`/demo/custom?row=13&try=<id>`)
+        // i en webbläsare som inte har den länkens kopia aktiv går genom dörren först, så
+        // mottagaren ser samma produkt som avsändaren.
+        if (!tryId) {
+          const activeId = getGuestWorkspaceId();
+          const activeSid = listGuestBrands().find((b) => b.id === activeId)?.sid || null;
+          const door = tryDoorFor(window.location.search, activeSid);
+          if (door) { window.location.replace(door); return; }
+        }
         if (tryId) {
           await useWorkspaceStore.getState().enterGuestMode('__onboarding_blank__');
           const res = await runTryDoor(tryId, new URLSearchParams(window.location.search).get('p'));
