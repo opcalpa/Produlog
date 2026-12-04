@@ -374,7 +374,8 @@ table[data-style-target]::before,
 .pl-share-zoom {
   position: fixed;
   right: 14px;
-  bottom: calc(18px + env(safe-area-inset-bottom));
+  /* Över cookie-raden medan den syns (--consent-h sätts av ConsentBanner). */
+  bottom: calc(18px + env(safe-area-inset-bottom) + var(--consent-h, 0px));
   z-index: 40;
   min-height: 44px;
   padding: 0 16px;

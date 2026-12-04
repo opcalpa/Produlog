@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useT } from '../../i18n/useI18n';
+import { translations } from '../../i18n/translations';
 
 // GDPR/ePrivacy consent gate. Analytics ship default-denied (see index.html:
 // gtag consent 'default' denied + PostHog opt_out_capturing_by_default). This
@@ -7,8 +8,14 @@ import { useT } from '../../i18n/useI18n';
 // choice, which is persisted so it never re-nags.
 const KEY = 'pl-analytics-consent';
 
+// Läsrummet (/share/…) är på engelska oavsett webbläsarens språk, så raden
+// följer sidan: en svensk cookie-rad på en engelsk katalog såg ut som två
+// olika tjänster (mottagarpasset 2026-12-04).
+const onEnglishPage = () => typeof window !== 'undefined' && window.location.pathname.startsWith('/share/');
+
 export default function ConsentBanner() {
-  const t = useT();
+  const appT = useT();
+  const t = onEnglishPage() ? (k) => translations.en[k] ?? appT(k) : appT;
   const [visible, setVisible] = useState(false);
   const rootRef = useRef(null);
 
