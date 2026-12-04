@@ -888,15 +888,12 @@ Pushat på Calles "vi kör" utan lokalt prov. Hela sviten 219+1 grön (store-url
 
 ---
 id: try-link-redirect-not-shareable
-status: doing
+status: done
 priority: P1
 tags: [custom, share, outreach, bug, goatlane]
 created: 2026-11-13
-owner: produlog-9d [4161a9]
-claimed: 2026-12-04 09:02
 ---
 ## Adressen provlänken landar på går inte att skicka vidare: i en annan webbläsare visar den fel produkt
-Rör: src/pages/Try*, src/App routes för /try, custom-studions row-param, tests/e2e/try-link*
 
 **Mätt 2026-11-13 (Opus, Chrome i isolerat läge = en ny besökare):** `/try/goatlane-oqx67auoqp6h` läser in Goatlane och skickar vidare till `/demo/custom?row=13&via=try`, där Tour-skon visas. Calle kopierade adressfältet och skickade DEN adressen till Gustav (WhatsApp 13 nov 00:28). Öppnad i en ren webbläsare visar den studion med en lista handtvålar "ingen bild" och ingen sko: `row=13` betyder rad 13 i det demovarumärke webbläsaren råkar ha. I Calles egen webbläsare (Maja Linen vald) visade samma adress ett lakan.
 **Fix (hypotes, mät först):** adressfältet ska efter omdirigeringen bära något som fungerar i en annan webbläsare. Antingen behåller `/try/` sin egen adress (ingen `replace` till `/demo/custom?row=…`), eller så får studioadressen `try=<id>` så att en ny besökare läser in samma varumärke först. Och `row=N` utan inläst varumärke ska aldrig visa ett annat varumärkes rad: tom väljare med "Länken gäller en produkt som inte finns här" är bättre än en annan produkt.
