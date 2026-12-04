@@ -905,6 +905,26 @@ created: 2026-11-13
 Klart. Mätt i prod före fixen: `/demo/custom?row=13&via=try` i en isolerad flik visade en tom studio (handtvålarna borta sedan custom-guest-lands-in-the-studio, men ingen sko). Fix: dörren lägger `try=<id>` i adressen den landar på (`withTryId`, src/lib/tryLink.js), och DemoPage skickar en adress med `try=` genom `/demo/try/<id>` när webbläsarens aktiva varumärke inte är länkens kopia (`tryDoorFor`). Test: tests/unit/tryLinkShareable.test.js (8) + e2e två kontexter i tests/e2e/try-link.spec.js. ⚠️ Adressen Gustav fick 13 nov saknar `try=` och lagas inte i efterhand; skicka `/try/goatlane-oqx67auoqp6h` igen.
 
 ---
+id: custom-pattern-as-instruction
+status: todo
+priority: P1
+tags: [custom, studio, ai, polish, goatlane]
+created: 2026-12-04
+---
+## Ett mönster blir ett platt klistermärke efter Make it real så fort produkten också har en färgyta
+
+**Sett av Calle 2026-12-04** (provlänken till Gustav, vågränder blått/gult + hälflik): "inge bra". Bilden: ränderna ligger som en platt rektangel tvärs över sömmarna och slutar i ett rakt snitt vid snörningen.
+**Orsak (mätt i koden + fångat anrop i prod):** med minst en färgyta går putsen färgvägen (`CustomStudioPage.jsx:2422`): bild 1 = fotot med alla icke-färglager MÅLADE i pixlar (`marksOnly`), och prompten (`recolourPrompt`, `marks: true`) säger "every mark stays exactly as it is". Ett generiskt mönster behandlas alltså som en logga och lämnas platt.
+**Motbevisförsök (bake-off, Nano Banana Pro, samma fångade indata, `evals/custom-real/shots/waves-recolour/`):**
+- Gammal prompt 2/2: platt rektangel.
+- Ny promptrad "mönster är tryck, följ ytan" med mönstret kvar i bild 1, 2/2: lika platt. **Prompten ensam räcker inte**, modellen rör inte pixlarna i bild 1.
+- Mönstret som INSTRUKTION (bild 1 = rent foto, bild 2 = kartan med mönstret, en rad som namnger delen, mönstret och de två hexen), 2/2: trycket följer sidopanelen, slutar vid sömmarna och kragen, lädrets narv syns igenom. Samma lärdom som färgen fick 2026-11-10 (ex-colour).
+**Exakt ändring:** i färgvägen ritas bara loggor och logomönster (`tile === 'logo'`) i bild 1; generiska mönster (stripes, waves, checks, dots …) går som poster i `recolour` med `{ part, pattern: { tile, a, b } }`, och `cleanRecolour`/`recolourPrompt` får en mönsterrad (formuleringen i `prompt-c.txt`). Ett mönster utan färgyta tar också den här vägen. Edge-funktionen är bakåtkompatibel (nytt valfritt fält), så den deployas först.
+**Klart när:** enhetstest på cleanRecolour/recolourPrompt för mönsterposten; samma fångade design i prod ger ett tryck som följer panelen (2/2); Calle provar på localhost:5003 med Gustav-skon.
+**End user:** ett mönster ser tryckt ut på skon, inte som en klisterlapp ovanpå bilden.
+- Kaisa: ingen ändring.
+
+---
 id: custom-last-step-two-outcomes
 status: todo
 priority: P1
