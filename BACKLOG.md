@@ -919,6 +919,10 @@ created: 2026-12-04
 - Gammal prompt 2/2: platt rektangel.
 - Ny promptrad "mönster är tryck, följ ytan" med mönstret kvar i bild 1, 2/2: lika platt. **Prompten ensam räcker inte**, modellen rör inte pixlarna i bild 1.
 - Mönstret som INSTRUKTION (bild 1 = rent foto, bild 2 = kartan med mönstret, en rad som namnger delen, mönstret och de två hexen), 2/2: trycket följer sidopanelen, slutar vid sömmarna och kragen, lädrets narv syns igenom. Samma lärdom som färgen fick 2026-11-10 (ex-colour).
+**Fler produkttyper (2026-12-04, samma metod, `shots/mug-pattern`, `shots/apron-pattern`, generisk mönsterrad i `generic-ab.mjs`):**
+- Mugg (rund, inga sömmar), vågränder + färgat handtag: instruktion 2/2 bättre. I dag tar muggen kartans kantiga form; med instruktion behåller den sin riktiga form och ränderna böjer runt den. Men vågorna blir nästan raka: mönstrets exakta form tappas.
+- Förkläde (platt textil, rutor på bröstet + färgad ficka): instruktion 1/2 som i dag (rektangeln kvar), 1/2 hittade på (gingham över hela förklädet). Ingen vinst, och regeln "slutar vid delens egna kanter" bjuder in att hitta på där produkten saknar sömmar.
+- **Dom (bedömning):** vinsten finns där produkten har FORM (sko, mugg), inte på en platt tryckyta. Kandidat att pröva före bygget: zonens Kant styr som för färg (Tryckt = exakt formen, som ett tryck; Söm = till delens kanter). Ett tredje test: Kant = Tryckt-raden på förklädet och skon.
 **Exakt ändring:** i färgvägen ritas bara loggor och logomönster (`tile === 'logo'`) i bild 1; generiska mönster (stripes, waves, checks, dots …) går som poster i `recolour` med `{ part, pattern: { tile, a, b } }`, och `cleanRecolour`/`recolourPrompt` får en mönsterrad (formuleringen i `prompt-c.txt`). Ett mönster utan färgyta tar också den här vägen. Edge-funktionen är bakåtkompatibel (nytt valfritt fält), så den deployas först.
 **Klart när:** enhetstest på cleanRecolour/recolourPrompt för mönsterposten; samma fångade design i prod ger ett tryck som följer panelen (2/2); Calle provar på localhost:5003 med Gustav-skon.
 **End user:** ett mönster ser tryckt ut på skon, inte som en klisterlapp ovanpå bilden.
