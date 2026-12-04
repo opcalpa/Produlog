@@ -23,6 +23,22 @@ export const MATERIALS = Object.freeze({
 });
 
 /**
+ * Kort custom-pattern-as-instruction (mätt 2026-12-04, sko/mugg/förkläde): a generic pattern on an
+ * area whose Kant is Söm goes as an instruction on the clean photo, never as pixels in image 1. The
+ * key travels; only this text reaches the model.
+ */
+export const PATTERN_TILES = Object.freeze({ stripes: 'stripes', waves: 'wavy stripes', checks: 'checks', dots: 'dots', diamonds: 'diamonds' });
+
+const hexOf = (v) => { const h = String(v ?? '').trim().toLowerCase(); return /^#[0-9a-f]{6}$/.test(h) ? h : ''; };
+/** { tile, a, b? } with a known tile and at least one colour, else null. */
+function cleanPattern(raw) {
+  if (!raw || !Object.hasOwn(PATTERN_TILES, String(raw.tile ?? ''))) return null;
+  const a = hexOf(raw.a); const b = hexOf(raw.b);
+  if (!a) return null;
+  return { tile: String(raw.tile), a, ...(b && b !== a ? { b } : {}) };
+}
+
+/**
  * The client's list → at most 8 { part, hex, edge } with a short name and a #rrggbb colour; [] when
  * nothing usable. Kort custom-recolour-edge-to-prompt: edge 'exact' = paint only the shape on the
  * map (the area's Kant = Tryckt); anything else = 'part', the whole part to its seams.
@@ -36,14 +52,20 @@ export function cleanRecolour(raw) {
     const material = Object.hasOwn(MATERIALS, String(r?.material ?? '')) ? String(r.material) : '';
     // A colour, a new material, or both; neither = nothing to ask for.
     const okHex = /^#[0-9a-f]{6}$/.test(hex);
-    if (!okHex && !material) continue;
+    const pattern = cleanPattern(r?.pattern);
+    if (!okHex && !material && !pattern) continue;
     // A part name is words, nothing that could carry an instruction of its own.
     const part = String(r?.part ?? '').replace(/[^\p{L}\p{N} '-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
     if (!part) continue;
     const key = part.toLowerCase();
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      // The same part with a colour and a pattern: the pattern joins the colour's entry.
+      const prev = out.find((o) => o.part.toLowerCase() === key);
+      if (pattern && prev && !prev.pattern) prev.pattern = pattern;
+      continue;
+    }
     seen.add(key);
-    out.push({ part, ...(okHex ? { hex } : {}), edge: r?.edge === 'exact' ? 'exact' : 'part', ...(material ? { material } : {}) });
+    out.push({ part, ...(okHex ? { hex } : {}), edge: r?.edge === 'exact' && !pattern ? 'exact' : 'part', ...(material ? { material } : {}), ...(pattern ? { pattern } : {}) });
     if (out.length >= MAX_PARTS) break;
   }
   return out;
@@ -64,7 +86,7 @@ export function recolourPrompt(list, { marks = false } = {}) {
   }
   // Kort custom-ai-colours-only-what-was-drawn (ux-rond 2026-11-12b): with no seam in the photo the
   // model invented a whole panel to fit the part's name. A seam only counts where image 1 shows it.
-  if (whole.length || list.some((r) => r.material)) lines.push(SEAM_RULE);
+  if (whole.length || list.some((r) => r.material || r.pattern)) lines.push(SEAM_RULE);
   for (const { part, hex } of exact) {
     lines.push(`Paint ONLY the exact shape image 2 shows for ${part}, in ${hex}, as a painted or dyed patch with the shape's own edge; do not extend it to the rest of the part.`);
   }
@@ -72,6 +94,11 @@ export function recolourPrompt(list, { marks = false } = {}) {
   const changed = list.filter((r) => r.material && MATERIALS[r.material]);
   for (const { part, hex, material } of changed) {
     lines.push(`Change the material of ${part} to ${MATERIALS[material]}. ${hex ? `Its colour is ${hex}.` : 'Keep its colour.'} It ends at the part's own seams; the parts around it keep their own material.`);
+  }
+  // Kort custom-pattern-as-instruction: the pattern printed into the part, after its colour and material.
+  for (const { part, pattern } of list.filter((r) => r.pattern)) {
+    const { tile, a, b } = pattern;
+    lines.push(`Also print a pattern on ${part}: the ${PATTERN_TILES[tile]} image 2 shows there, in ${b ? `${a} and ${b}` : a}, with the same shape, size and direction as on the map. It is printed into the material: it follows the part's surface and curve, takes the same texture, folds, highlights and shadows as image 1, and ends at the part's own edges; it never covers other parts. The map's shape is NOT the print's edge and its flat colour is NOT the finish.`);
   }
   const sameMaterial = changed.length ? 'Recoloured parts without a new material change like a real dyed material, and every other part keeps its own material' : 'The parts change like a real dyed material';
   return `You are retouching a product photo for a premium wholesale catalog.

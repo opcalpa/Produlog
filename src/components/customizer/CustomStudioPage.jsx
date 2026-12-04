@@ -18,6 +18,7 @@ import {
 } from '../../lib/customizer/compose';
 import { keyOutBackground, trimTransparent, logoPalette } from '../../lib/customizer/logo';
 import { LAYOUTS, GENERIC_TILES, LINE_TILES, genericTileSvg } from '../../lib/customizer/pattern';
+import { instructedPatterns, patternEntries } from '../../lib/customizer/patternInstruction';
 import { exampleRecipe, EXAMPLE_RECIPE } from './example';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useDemoMode } from '../demo/DemoContext';
@@ -2416,11 +2417,13 @@ export default function CustomStudioPage() {
       const colours = recipe.layers.filter((l) => l.kind === 'color' && !l.hidden);
       const recolourAll = recolourList(recipe, colours);
       // `mark` is ours (which area the map marks), never sent.
-      const recolour = recolourAll.map(({ mark, ...r }) => r); // eslint-disable-line no-unused-vars
+      // Kort custom-pattern-as-instruction: a pattern on an area with Kant Söm/Mjuk goes as words too.
+      const worded = new Set(instructedPatterns(recipe).map((l) => l.id));
+      const recolour = [...recolourAll.map(({ mark, ...r }) => r), ...patternEntries(recipe)]; // eslint-disable-line no-unused-vars
       const marked = recolourAll.filter((r) => r.mark).map((r) => r.mark);
       let first = designUrl; let second;
       if (recolour.length) {
-        const marksOnly = await renderDesign(cache, { ...recipe, layers: recipe.layers.filter((l) => l.kind !== 'color') }, logoCanvases.current, surfaceRef.current);
+        const marksOnly = await renderDesign(cache, { ...recipe, layers: recipe.layers.filter((l) => l.kind !== 'color' && !worded.has(l.id)) }, logoCanvases.current, surfaceRef.current);
         sctx.fillRect(0, 0, send.width, send.height);
         sctx.drawImage(canvasOf(marksOnly), pad.x * k, pad.y * k, W * k, H * k);
         first = send.toDataURL('image/jpeg', 0.9);
@@ -2443,7 +2446,7 @@ export default function CustomStudioPage() {
         aspectRatio: aspect, size: '2K',
         originalDataUrl: second, note: polishNote.trim() || undefined,
         recolour: recolour.length ? recolour : undefined,
-        marks: recolour.length ? recipe.layers.some((l) => l.kind !== 'color' && !l.hidden) : undefined,
+        marks: recolour.length ? recipe.layers.some((l) => l.kind !== 'color' && !l.hidden && !worded.has(l.id)) : undefined,
       });
       if (res.error) {
         trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'polish', billing: !!res.billing, ms: Math.round(performance.now() - t0) });
@@ -2632,7 +2635,7 @@ export default function CustomStudioPage() {
       setPolishes((list) => [{ id: n, n, thumb, key, at: Date.now(), img, src, frame, warn, invented: inventedPx, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model, marks, panels, overflow: overflow.filter((o) => o.over) }, ...list].slice(0, KEEP_POLISHES));
       setPickId(n);
       setShowAi(true);
-      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', recolour: recolour.length, exact: recolour.filter((r) => r.edge === 'exact').length, marks: marks.length, warn, agree: marks.length ? Math.min(...marks.map((m) => m.agree)) : null, panelsHeld: panels.filter((p) => !p.kept).length, note: !!polishNote.trim(), invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', recolour: recolour.length, exact: recolour.filter((r) => r.edge === 'exact').length, patterns: worded.size, marks: marks.length, warn, agree: marks.length ? Math.min(...marks.map((m) => m.agree)) : null, panelsHeld: panels.filter((p) => !p.kept).length, note: !!polishNote.trim(), invented: inventedPx, recoloured, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
       // The frame note stands in the section with its own button; the rest under the versions.
       setStatus(''); setPolishMsg(frame ? '' : restored ? s.polishMarkKept : '');
     } catch (e) {
