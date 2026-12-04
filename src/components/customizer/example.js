@@ -25,7 +25,9 @@ export const EXAMPLE_RECIPE = {
   zones: [
     { id: 'zone-heel', name: 'Hälflik', kind: 'poly', pts: [[316, 805], [337, 808], [353, 819], [369, 835], [375, 849], [384, 870], [389, 886], [388, 900], [360, 913], [337, 925], [328, 939], [309, 939], [286, 937], [265, 928], [262, 923], [272, 895], [282, 872], [293, 849], [302, 826], [308, 815]], feather: 2, edge: 'seam' },
     { id: 'zone-back', name: 'Hälkappa bak', kind: 'poly', pts: [[262, 918], [274, 922], [270, 960], [266, 1000], [260, 1080], [257, 1132], [245, 1132], [247, 1080], [251, 1000]], feather: 1 },
-    { id: 'zone-side', name: 'Sidan', kind: 'poly', pts: [[300, 940], [560, 930], [900, 940], [1150, 990], [1150, 1110], [300, 1115]], feather: 2, edge: 'print' },
+    // Kort custom-pattern-as-instruction (Calle 2026-12-04, val a): Hela delen, så ett mönster på
+    // sidan blir tryckt i lädret ut till sömmarna efter Gör den riktig, inte en platt lapp.
+    { id: 'zone-side', name: 'Sidan', kind: 'poly', pts: [[300, 940], [560, 930], [900, 940], [1150, 990], [1150, 1110], [300, 1115]], feather: 2, edge: 'seam' },
   ],
   layers: [
     { id: 'layer-heel', kind: 'color', zone: 'zone-heel', color: '#1f3a5f', opacity: 1, gloss: 0.6, contrast: 1.6 },
