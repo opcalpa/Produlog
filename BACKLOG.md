@@ -906,12 +906,15 @@ Klart. Mätt i prod före fixen: `/demo/custom?row=13&via=try` i en isolerad fli
 
 ---
 id: custom-pattern-as-instruction
-status: todo
+status: doing
 priority: P1
 tags: [custom, studio, ai, polish, goatlane]
 created: 2026-12-04
+owner: Opus 5.5 produlog
+claimed: 2026-12-04 13:54
 ---
 ## Ett mönster blir ett platt klistermärke efter Make it real så fort produkten också har en färgyta
+Rör: supabase/functions/_shared/recolour.js, supabase/functions/custom-polish/index.ts, src/components/customizer/CustomStudioPage.jsx, tests/unit/recolour*.test.js
 
 **Sett av Calle 2026-12-04** (provlänken till Gustav, vågränder blått/gult + hälflik): "inge bra". Bilden: ränderna ligger som en platt rektangel tvärs över sömmarna och slutar i ett rakt snitt vid snörningen.
 **Orsak (mätt i koden + fångat anrop i prod):** med minst en färgyta går putsen färgvägen (`CustomStudioPage.jsx:2422`): bild 1 = fotot med alla icke-färglager MÅLADE i pixlar (`marksOnly`), och prompten (`recolourPrompt`, `marks: true`) säger "every mark stays exactly as it is". Ett generiskt mönster behandlas alltså som en logga och lämnas platt.
@@ -926,6 +929,9 @@ created: 2026-12-04
 - **Tredje provet, Kant=Tryckt som instruktion (2026-12-04, variant `exact` i `generic-ab.mjs`, rent foto + rad "ONLY in the exact shape image 2 shows"):** sko 2/2 platt rektangel igen (= dagens klisterlapp); mugg 2/2 som instruktion (rak rand, vågorna kom inte tillbaka); förkläde 2/2 rutorna i rätt form på tyget, som i dag. **Slutsats:** exakt form ger samma platta resultat som dagens väg, så Tryckt behöver ingen ny väg. **Regel att bygga:** mönster med Kant=Söm går som instruktion (rent foto), Kant=Tryckt ritas i bild 1 som i dag. Öppet före bygget: vilken Kant en ny mönsterzon får som förval (Gustav-skons sidomönster ska bli Söm). Vågformen på runda produkter tappas i båda vägarna, eget kort om det stör.
 **Exakt ändring:** i färgvägen ritas bara loggor och logomönster (`tile === 'logo'`) i bild 1; generiska mönster (stripes, waves, checks, dots …) går som poster i `recolour` med `{ part, pattern: { tile, a, b } }`, och `cleanRecolour`/`recolourPrompt` får en mönsterrad (formuleringen i `prompt-c.txt`). Ett mönster utan färgyta tar också den här vägen. Edge-funktionen är bakåtkompatibel (nytt valfritt fält), så den deployas först.
 **Klart när:** enhetstest på cleanRecolour/recolourPrompt för mönsterposten; samma fångade design i prod ger ett tryck som följer panelen (2/2); Calle provar på localhost:5003 med Gustav-skon.
+### Läge 2026-12-04 em (Opus, lokalt committat 30af2f3, ej pushat; edge-funktionen custom-polish DEPLOYAD, bakåtkompatibel)
+Byggt: `src/lib/customizer/patternInstruction.js` (vilka mönster går som ord: generiska rutor på yta med Kant Söm/Mjuk; Tryckt, loggor och loggrutor stannar pixlar) + mönsterposten i `cleanRecolour`/`recolourPrompt` (sammanslås med färgen på samma del) + `polishNow` ritar inte de mönstren i bild 1. 7 enhetstester, hela enhetssviten grön. Byggda prompten i bake-off på skon 2/2 bra (`shots/waves-recolour/built-*`). Självprovat på localhost: exempelskon, vågor på Sidan, Kant Söm → anropet bär `{part:'Sidan', pattern}`, Sidan drogs till sömmarna (6→26 punkter), svaret: trycket i lädret till sömmen, loggan skarp. **Öppet, Calles beslut:** exemplets Sidan och varje handritad yta har Kant Tryckt som förval, så utan byte ser Gustav dagens klisterlapp.
+
 **End user:** ett mönster ser tryckt ut på skon, inte som en klisterlapp ovanpå bilden.
 - Kaisa: ingen ändring.
 
