@@ -6011,11 +6011,43 @@ Klart. Escape lyssnas på dokumentet (capture) medan radläget är öppet, så d
 **Calle 2026-11-06:** dubbelklick på en rad aktiverar redigering av hela raden, och han vill snabbt ur med Escape; kanske Enter om man faktiskt ändrat. **Mätt:** `TableRow.jsx:270` sätter `editing` för hela raden vid dubbelklick när Redigeringslåset är PÅ eller kolumnen är bild. `handleEditKeyDown` (rad 101) returnerar på allt utom Enter, så Escape gör ingenting. Varje ändring skrivs redan direkt (`updateCell` i onChange), alltså finns inget "osparat" att skydda med Enter. **Fix:** i `handleEditKeyDown`: `if (e.key === 'Escape') { e.stopPropagation(); setEditing(false); return; }` (stopPropagation så DataTables Escape-hanterare, rad 980, inte också tömmer markeringen). Inget villkor på "ändrat": Escape stänger alltid, Cmd+Z ångrar. E2e: lås PÅ, dubbelklick, skriv i en cell, Escape → raden visar värdet och inga inputs finns kvar.
 **End user:** Escape tar henne ur raden direkt, som i Sheets, och det hon skrev finns kvar.
 ---
+id: ur-table-and-order-questions
+status: todo
+priority: P2
+tags: [user-research, table, wholesale, calle]
+created: 2026-12-06
+---
+## Tre frågor i nästa samtal: orderarket, återförsäljarens mall, order direkt i katalogen (Calles uppgift, ingen kod)
+
+**Calle 2026-12-06:** vilka features håller i en AI-värld, hur blir tabellen mer än en sämre Sheets-kopia,
+och kan den delade katalogen bli en lätt B2B-butik? Domen och hela flödet: `specs/tabell-och-order-2026-12-06.md`.
+
+**Dom (omdömesmodellen):** tabellen kan bära eget värde som hemmet för grossistdatat (grossistpris, MOQ,
+storlekskurva), inte som ett bättre rutnät. Ordern hör hemma i delningslänken som en förfrågan säljaren
+bekräftar, utan betalning och lager. Inget byggs före samtalen: bara orderarket är sett (Goatlane), och
+ingen har fått frågan om det gör ont.
+
+**Frågorna (H8 till H10 i `specs/intervjukit-2026-08-28.md` §5):**
+1. "Hur gör ni orderarket i dag, och vad kostar det när det blir fel?"
+2. "Ber era återförsäljare om produktdata i sin egen mall? Hur lång tid tar en sådan?"
+3. "Om klubben eller butiken kunde beställa direkt i däcket eller katalogen, vad slipper du då?" (Gustav först)
+
+**Klart när:** svaren står i hypotestabellen. Två märken med ett datum och en person som får ont före
+2026-12-27: minsta steget byggs (antalskolumnen ifyllbar i läsrummet, mejl med Excel till säljaren),
+ritat som förslag på Produlog-canvasen först. Annars byggs inget.
+
+**End user:** inget ändras för henne nu. Det här avgör om hon senare kan ta emot en beställning direkt i
+katalogen hon delar.
+
+---
 id: ur-goatlane-order-form-excel
 status: todo
 priority: P3
 tags: [user-research, wholesale, export]
 created: 2026-09-11
+
+### Läge 2026-12-06 (omdömesmodellen)
+Flödet för order via delningslänken är nedskrivet i `specs/tabell-och-order-2026-12-06.md` §4 (förfrågan, inte butik; köparen utan inloggning; Excel i säljarens arkform ut). Byggs fortfarande inte: frågan om arket gör ont ställs först, kort `ur-table-and-order-questions`.
 ---
 ## Excelen som följer linesheeten: ÅF fyller i, skickas till fabrik (be om filen)
 **Gustav 2026-09-11:** *"sen har vi en Excel som följer med som ÅF/inköp fyller i som skickas till

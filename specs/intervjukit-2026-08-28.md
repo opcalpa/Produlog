@@ -152,6 +152,12 @@ vitamin_eller_smartstillande: <v / s> — skäl:
 | H4 Grundaren är köpare, användare och beslutare i en person | 0 | 1 | 1 | hypotes (Goatlane: Gustav köper, Ellen använder) |
 | H5 Butiks-URL → katalog är det som får dem att säga "oj" | 1 | 0 | 1 | hypotes ("Ser bra ut", sedan direkt "var är vår värld?") |
 | H6 PDF:en är leverabeln; delningslänken är trevlig | 1 | 0 | 1 | hypotes (linesheet-PDF + Excel till fabrik) |
+| H8 Orderarket (storlekskurva per rad, ett ark per köpare) kostar tid eller fel när det hålls för hand | 0 | 0 | 0 | hypotes (2026-12-06: Goatlanes ark är mätt, men ingen har fått frågan om det gör ont) |
+| H9 Återförsäljare ber om produktdata i sin egen mall, och den fylls i för hand per återförsäljare | 0 | 0 | 0 | hypotes (2026-12-06: antagande, omätt) |
+| H10 En köpare som kan lägga en orderförfrågan direkt i katalogen eller däcket sparar säljaren ett steg hon känner av | 0 | 0 | 0 | hypotes (2026-12-06: antagande) |
+
+H7 är reserverad i `lagesanalys-traction-2026-11-11.md` (custom och butiksimport är samma produkt). H8 till H10
+och deras frågor: `specs/tabell-och-order-2026-12-06.md` §5.
 
 Samtal 1: Goatlane 2026-09-11 (`specs/intervjuer/2026-09-11-goatlane.md`, brief i
 `specs/anvandarfeedback-gustav-goatlane-2026-09-11.md`).
