@@ -26,7 +26,9 @@
         var plLight = false;
         var plKeys = Object.keys(localStorage);
         var plSession = plKeys.some(function (k) { return /^sb-.*-auth-token$/.test(k); });
-        if (plSession) {
+        // /share, /embed och /try ritar sin egen (mörka) yta utan appens läge.
+        var plOwnSurface = /^\/(share|embed|try)\//.test(location.pathname);
+        if (plSession && !plOwnSurface) {
           var plPrefKey = plKeys.filter(function (k) { return /produlog-ui-prefs$/.test(k); })[0];
           var plMode = ((plPrefKey && JSON.parse(localStorage.getItem(plPrefKey))) || {}).appColorMode || 'system';
           plLight = plMode === 'light' || (plMode === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
