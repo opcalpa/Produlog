@@ -1,5 +1,5 @@
 import { columnTypeOf, FORM_NEW_COLUMN_TYPES } from '../../lib/columnTypes';
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import { readOneImage } from '../../lib/imageUpload';
 import useTableStore from '../../store/useTableStore';
 import useImageStore from '../../store/useImageStore';
@@ -230,10 +230,15 @@ export default function ProductFormView({ searchQuery }) {
   const [preview, setPreview] = useState(null);
   const grouped = useMemo(() => groupImagesByProduct(headers, rows, folders, imageSelections), [headers, rows, folders, imageSelections]);
 
+  // En ny produkt skapad under en sökning syns tills sökningen ändras (småskav, UX-rond
+  // 2026-12-07: "Ny produkt" landade på en rad som sökningen dolde).
+  const [newRowId, setNewRowId] = useState(null);
+  useEffect(() => { setNewRowId(null); }, [searchQuery]);
+
   // Filter rows by search query (same logic as DataTable)
   const filteredRows = searchQuery
     ? rows.filter((row) =>
-        row.cells.some((cell) =>
+        row.id === newRowId || row.cells.some((cell) =>
           String(cell || '').toLowerCase().includes(searchQuery.toLowerCase())
         )
       )
@@ -256,9 +261,13 @@ export default function ProductFormView({ searchQuery }) {
 
   function handleNew() {
     addRow();
-    // Navigate to the new row (last in unfiltered list)
-    // If not filtering, it's the last row
-    if (!searchQuery) {
+    const after = useTableStore.getState().rows;
+    const added = after[after.length - 1];
+    if (searchQuery && added) {
+      // Den nya raden hålls synlig i sökningen och läggs sist i listan.
+      setNewRowId(added.id);
+      setCurrentIndex(filteredRows.length);
+    } else {
       setCurrentIndex(rows.length); // will be length after addRow
     }
     setDeleteConfirm(false);

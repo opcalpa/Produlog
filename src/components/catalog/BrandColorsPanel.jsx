@@ -1,6 +1,7 @@
 import { followBrandColours } from '../../lib/followBrand';
 import { takeCoalescedUndoSnapshot } from '../../lib/undoBus';
 import useProfileStore from '../../store/useProfileStore';
+import { useT } from '../../i18n/useI18n';
 import { fieldOfPaletteName } from '../../lib/brandSources';
 
 // Mini-panel exposing brand colors directly in the DESIGN tab. The colors
@@ -14,6 +15,7 @@ import { fieldOfPaletteName } from '../../lib/brandSources';
 // Brand Kit preview, and Onboarding all read and write.
 
 export default function BrandColorsPanel() {
+  const t = useT();
   const brandColors = useProfileStore((s) => s.brandColors);
   const setBrandColors = useProfileStore((s) => s.setBrandColors);
 
@@ -52,8 +54,7 @@ export default function BrandColorsPanel() {
         ))}
       </div>
       <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5 }}>
-        Brand colors apply across the catalog where templates reference them.
-        Edit by clicking a swatch.
+        {t('bcHint')}
       </p>
     </div>
   );

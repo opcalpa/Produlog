@@ -465,6 +465,7 @@ function SetValuePopover({ headers, count, t, onApply, onClose }) {
 
 export default function DataTable({
   searchQuery = '',
+  onShownCount,
   compact,
   onImportCsv,
   selectedRows: selectedRowsProp,
@@ -924,6 +925,9 @@ export default function DataTable({
     Object.values(columnFilters).some((v) => v && v.trim());
 
   const allVisibleIds = useMemo(() => new Set(filteredAndSortedRows.map((r) => r.id)), [filteredAndSortedRows]);
+  // Rubrikens antal följer filtret (småskav 4, UX-rond 2026-12-07: "8 RADER" när 2 syntes).
+  const shownCount = hasActiveFilters ? filteredAndSortedRows.length : null;
+  useEffect(() => { onShownCount?.(shownCount); }, [shownCount, onShownCount]);
 
   // ── Sheets-style multi-cell selection + copy/paste/fill ──────────────────
   // selectedCells holds "rowId:ci" keys (state declared up by the column
@@ -1960,7 +1964,7 @@ export default function DataTable({
         </tfoot>
       </table>
       {hasActiveFilters && (
-        <div className="mt-1 text-xs text-gray-400">
+        <div className="mt-1 text-xs text-gray-400" style={{ position: 'sticky', left: 0, width: 'max-content' }}>
           {t('showingXofY', filteredAndSortedRows.length, rows.length)}
         </div>
       )}

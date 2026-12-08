@@ -97,7 +97,7 @@ export default function BrandKit({ documentStyles, onDocumentStyleChange }) {
           one collapsible. */}
       <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 8, marginTop: 8 }}>
         <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, margin: '0 0 8px' }}>
-          Style presets
+          {t('bkStylePresets')}
         </div>
       </div>
 
@@ -169,13 +169,13 @@ export default function BrandKit({ documentStyles, onDocumentStyleChange }) {
             <polyline points="17 21 17 13 7 13 7 21" />
             <polyline points="7 3 7 8 15 8" />
           </svg>
-          Save current as Brand Kit
+          {t('bkSaveCurrent')}
         </button>
       )}
 
       {kits.length === 0 && !showSave && (
         <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', textAlign: 'center' }}>
-          Save your fonts, colors & styling for quick reuse
+          {t('bkSaveHint')}
         </p>
       )}
     </div>

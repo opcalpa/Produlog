@@ -354,6 +354,7 @@ function cellNum(v) {
 
 // Bottom aggregate strip — dark Direction-B (chunk 5.3).
 function DataStatusFooter({ visibleRows, total, headers, selectedRows }) {
+  const t = useT();
   const priceIdx = headers.findIndex((h) => h.type === 'price' || /pris|price/i.test(h.name));
   const stockIdx = headers.findIndex((h) => /lager|stock|antal|qty/i.test(h.name));
   const priceHeader = priceIdx >= 0 ? headers[priceIdx] : null;
@@ -369,7 +370,7 @@ function DataStatusFooter({ visibleRows, total, headers, selectedRows }) {
   return (
     <div style={{ height: 30, flexShrink: 0, background: 'var(--bg-2)', borderTop: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 14px', fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--fg-3)', gap: 12 }}>
       <span className="pl-dot" />
-      <span>{selectedRows.size} of {total} selected</span>
+      <span>{t('tblStatusSelected', selectedRows.size, total)}</span>
       {/* En markerad kolumn: DataTable skriver "Color · 8 ifyllda · 0 tomma" hit. */}
       <span data-tbl-footer-sel style={{ display: 'contents' }} />
       {priceIdx >= 0 && (
@@ -381,7 +382,7 @@ function DataStatusFooter({ visibleRows, total, headers, selectedRows }) {
       {stockIdx >= 0 && stockN > 0 && (
         <>
           <span style={{ color: 'var(--fg-4)' }}>·</span>
-          <span>Avg {stockHeader.name}: {(stockSum / stockN).toLocaleString('sv-SE', { maximumFractionDigits: 1 })}</span>
+          <span>{t('tblStatusAvg', stockHeader.name)}: {(stockSum / stockN).toLocaleString('sv-SE', { maximumFractionDigits: 1 })}</span>
         </>
       )}
       <span style={{ flex: 1 }} />
@@ -464,6 +465,7 @@ export default function TablePage() {
   } = useTableStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [productsCollapsed, setProductsCollapsed] = useState(false);
+  const [shownCount, setShownCount] = useState(null); // antal som syns när ett filter står på
   const navigate = useNavigate();
   // Tips-kortet `drop-images-on-products` (TryThisCard i after-import-sloten)
   // skickar hit; navigeringen ägs av sidan, inte av registret.
@@ -695,7 +697,7 @@ export default function TablePage() {
             title={productsCollapsed ? t('expandTable') : t('collapseTable')}
           >
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--fg-4)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: productsCollapsed ? 'rotate(-90deg)' : 'none', transition: 'transform 120ms' }}><polyline points="6 9 12 15 18 9" /></svg>
-            <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', whiteSpace: 'nowrap' }}>{t('tblRowsCount', rows.length)}</span>
+            <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', whiteSpace: 'nowrap' }}>{shownCount == null ? t('tblRowsCount', rows.length) : t('showingXofY', shownCount, rows.length)}</span>
           </button>
           <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 4px' }} />
 
@@ -841,6 +843,7 @@ export default function TablePage() {
           {showProducts && !productsCollapsed && viewMode === 'table' && !onrampVisible && (
             <DataTable
               searchQuery={searchQuery}
+              onShownCount={setShownCount}
               compact={compact}
               onImportCsv={() => fileInputRef.current?.click()}
               selectedRows={selectedRows}

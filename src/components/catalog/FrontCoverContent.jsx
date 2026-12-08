@@ -517,7 +517,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
             // kept their own brand name, and hasn't uploaded a logo yet). The big
             // serif title still closes the cover below; this mirrors the logo+title
             // structure a brand WITH a logo gets.
-            <span style={{ fontFamily: ds.headingFont || ds.fontFamily || bodyFont, fontWeight: 600, fontSize: 15, letterSpacing: '0.14em', textTransform: 'uppercase', color: ink, maxWidth: '60%' }}>
+            <span style={{ fontFamily: ds.headerFontFamily || ds.fontFamily || bodyFont, fontWeight: 600, fontSize: 15, letterSpacing: '0.14em', textTransform: 'uppercase', color: ink, maxWidth: '60%' }}>
               {brandName || companyName}
             </span>
           ) : <span />}

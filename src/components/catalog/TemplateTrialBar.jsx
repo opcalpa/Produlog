@@ -57,7 +57,8 @@ export default function TemplateTrialBar({ onApply, style }) {
   };
   const back = () => { cancelTrial(); trackActivation(FUNNEL.TEMPLATE_TRIAL, { action: 'back', id: trial.id }); };
   return (
-    <div data-template-trial={trial.id} style={{ position: 'fixed', top: 96, left: '50%', transform: 'translateX(-50%)', zIndex: 450, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 10px 8px 16px', background: 'var(--fg)', color: 'var(--bg)', borderRadius: 6, boxShadow: '0 10px 28px rgba(0,0,0,0.25)', fontSize: 13, maxWidth: 'calc(100vw - 32px)', ...style }}>
+  // Nederkant, inte 96 px från toppen: där låg raden över sidans rubrik (småskav 5, UX-rond 2026-12-07).
+    <div data-template-trial={trial.id} style={{ position: 'fixed', bottom: 28, left: '50%', transform: 'translateX(-50%)', zIndex: 450, display: 'flex', alignItems: 'center', gap: 12, padding: '8px 10px 8px 16px', background: 'var(--fg)', color: 'var(--bg)', borderRadius: 6, boxShadow: '0 10px 28px rgba(0,0,0,0.25)', fontSize: 13, maxWidth: 'calc(100vw - 32px)', ...style }}>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span>{t('tplTrying', trial.label || '')}</span>
         <KeepAdjustmentsToggle trial={trial} t={t} />

@@ -103,6 +103,14 @@ const repairedSpecialPages = stored?.specialPages && Object.keys(stored.specialP
   : { ...defaultSpecialPages() };
 
 const useCatalogPageStore = create((set, get) => ({
+  // Ångra/gör om i katalogen (kort ux-rond-2026-12-07-smaskav): samma sparning som varje
+  // annan ändring, alltså även till molnet. Förut skrev ångra bara lokalt, och utan
+  // guestSeedId, så en ångrad katalog kom tillbaka efter nästa inloggning.
+  restoreFromUndo(state) {
+    if (!state) return;
+    set(state);
+    persist(get);
+  },
   specialPages: repairedSpecialPages,
   pageOrder: repairedPageOrder,
   _nextId: stored?._nextId ?? 1,

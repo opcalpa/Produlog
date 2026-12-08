@@ -190,7 +190,8 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
       // 🔑 Panelen rullar själv (Calle 2026-12-01): utan egen rullning växte
       // den förbi skärmen, och ett hopp till Layout drog hela editorn uppåt.
       data-inspector-scroll
-      style={{ width, flexShrink: 0, background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)', overflowY: 'auto', minHeight: 0 }}
+      style={{ width, flexShrink: 0, background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)', overflowY: 'auto', minHeight: 0, paddingBottom: 72 }}
+      // paddingBottom: Kaisa-knappen (fast i hörnet) låg över CENTRERA längst ned (småskav 1, UX-rond 2026-12-07).
     >
       {/* Panelens identitet: raden läser ALLTID "Selection", också tom. Förut
           hette den tomma panelen "Inspector" och den fyllda "Selection · X" —

@@ -80,7 +80,7 @@ export default function DataRowInspector({
   const formBody = cardRow && selCount <= 1 ? (
     <>
     <div style={{ flex: 1, overflow: 'auto', padding: '14px 18px' }}>
-      <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>All fields</div>
+      <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>{t('tblAllFields')}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {headers.map((h, ci) => {
           const isImage = h.type === 'image' || h.type === 'image-library';

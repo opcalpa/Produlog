@@ -37,7 +37,6 @@ import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useSyncStore from '../../store/useSyncStore';
 import useWorkspaceStore from '../../store/useWorkspaceStore';
 import { hydrateSelectedColumns, installSelectedColumnsMirror } from '../../lib/catalogColumnsDoc';
-import { catalogKey } from '../../lib/workspaceKey';
 import { collectValidIds } from '../../lib/catalogOverrides';
 import { collectionColumnIndex, parseCollections, uniqueCollections } from '../../lib/collectionColumns';
 import { accessoryColumnIndex, buildAccessoryMap } from '../../lib/accessoryColumns';
@@ -152,12 +151,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
     useCallback((state) => {
       const { catalogSelectedColumns, profile, ...pageState } = state;
       if (profile) useProfileStore.getState().restoreFromUndo(profile);
-      useCatalogPageStore.setState(pageState);
+      useCatalogPageStore.getState().restoreFromUndo(pageState);
       // setPref persisterar uiPrefs på sitt eget sätt — gå via den publika
       // vägen i stället för att skriva nyckeln här (skyddsräcke 1).
       useUiPrefsStore.getState().setPref('catalogSelectedColumns', catalogSelectedColumns ?? null);
-      const { specialPages, pageOrder, _nextId, documentStyles, overrides } = useCatalogPageStore.getState();
-      localStorage.setItem(catalogKey(), JSON.stringify({ specialPages, pageOrder, _nextId, documentStyles, overrides }));
     }, [])
   );
 
@@ -936,7 +933,8 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // här sidan jag jobbar på". Scrolla dit OCH flytta insert-ankaret.
   const scrollToPageAndAnchor = useCallback((idx) => {
     const container = previewContainerRef.current;
-    scrollPreviewToPage(container, idx);
+    // Sidans överkant, inte dess mitt (småskav 7, UX-rond 2026-12-07): en hög sida landade mitt i.
+    scrollPreviewToPage(container, idx, { block: 'start' });
     const node = container?.querySelectorAll('[data-page]')?.[idx];
     const anchor = anchorFromNode(node);
     if (anchor) useCatalogSelectionStore.getState().setAnchorPage(anchor);

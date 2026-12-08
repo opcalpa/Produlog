@@ -54,11 +54,11 @@ export default function PaletteLibrary({ documentStyles, onDocumentStyleChange }
           the result, straight from the shared strategy descriptor. */}
       <div
         className="pl-mono"
-        title={strategy.desc}
+        title={t(`plStratDesc_${strategy.key}`) || strategy.desc}
         style={{ fontSize: 9, color: 'var(--fg-3)', margin: '0 0 8px', padding: '5px 7px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', lineHeight: 1.5 }}
       >
-        <span style={{ color: 'var(--accent)' }}>Mappning: {strategy.label}</span>
-        <span style={{ color: 'var(--fg-4)' }}> — {strategy.desc}</span>
+        <span style={{ color: 'var(--accent)' }}>{t('plMapping')}: {t(`plStrat_${strategy.key}`) || strategy.label}</span>
+        <span style={{ color: 'var(--fg-4)' }}> — {t(`plStratDesc_${strategy.key}`) || strategy.desc}</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
         {currentTemplate && (
