@@ -1437,7 +1437,7 @@ created: 2026-11-13
 - **Action:** färger får samma följ-regel som typsnitt, och panelen får en växel i stället för tre knappar. **Goal:** "min färg" syns i katalogen på ett klick, vilket hela löftet om skräddarsytt vilar på. **Evidence:** raderna lästa (mätt), panelen sedd i prod. **Measure:** kontrollkörning av rondens test C2. **Plan B:** vill Calle behålla palettbiblioteket under Varumärke: behåll platsen, byt bara rubriken.
 
 ### Läge 2026-12-08 (produlog-46)
-e553480: `followBrandColours` lägger varumärkets färger på igen efter varje färgändring när katalogen står på Varumärkets; Apply/Revert ersatta av växeln (knappen kvar när varumärket saknar färgroller, som demots); palettbiblioteket säger att det inte ändrar varumärket och har "Gör X till mina färger". e2e brand-colours-follow. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+e553480: `followBrandColours` lägger varumärkets färger på igen efter varje färgändring när katalogen står på Varumärkets; Apply/Revert ersatta av växeln (knappen kvar när varumärket saknar färgroller, som demots); palettbiblioteket säger att det inte ändrar varumärket och har "Gör X till mina färger". e2e brand-colours-follow. LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ## ▶ Profilen nås från varje sida och känns som resten av appen (Calle 2026-11-13)
 
@@ -1548,7 +1548,7 @@ created: 2026-11-13
 - **Action:** profilknappen öppnar varumärket också i demot. **Goal:** den som provar hittar logga, färger och kontakt på ett klick, i stället för att lämna appen. **Evidence:** sett i prod (bild), raderna lästa. **Measure:** kontrollkörning av rondens fria uppdrag C: klick från tabellen till varumärket, mål ett. **Plan B:** ska demot inte ha en låda: låt "Logga in" öppna inloggningen ovanpå sidan, så att arbetet syns bakom.
 
 ### Läge 2026-12-08 (produlog-46)
-38e188b: i demot heter knappen Varumärke och öppnar lådan; kontots rader ersatta av "Logga in eller skapa konto för att spara"; hjälptexterna säger varumärke. Logga ut-ordningen prövas nu i ett enhetstest. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+38e188b: i demot heter knappen Varumärke och öppnar lådan; kontots rader ersatta av "Logga in eller skapa konto för att spara"; hjälptexterna säger varumärke. Logga ut-ordningen prövas nu i ett enhetstest. LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ## ▶ Calles andra provkörning 2026-11-12 (Fable-dom, två kort)
 
@@ -4367,7 +4367,7 @@ Hela e2e-sviten i tre delar (hela körningen kraschade två gånger i Node efter
 - **Action:** ändringar under ett mallprov följer med vid Använd. **Goal:** provläget blir tryggt nog att visa i ett samtal. **Evidence:** mätt i storen, inte i Chrome. **Measure:** e2e ovan. **Plan B:** lås panelen under provet.
 
 ### Läge 2026-12-08 (produlog-46)
-00a3357: mätt att panelen går att använda under provet (77 kontroller). En ändring under provet läggs i provets patch (Använd tar med den, nästa prov också); Tillbaka kastar den och säger "kastar N ändring(ar)". Enhetstest + e2e. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+00a3357: mätt att panelen går att använda under provet (77 kontroller). En ändring under provet läggs i provets patch (Använd tar med den, nästa prov också); Tillbaka kastar den och säger "kastar N ändring(ar)". Enhetstest + e2e. LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ---
 id: mobile-adjust-start-view
@@ -7478,7 +7478,7 @@ mitt i en mening läser som halvfärdig, oavsett hur bra katalogen blev.
 - **Action:** sex nycklar, ett test, och resterna i användarens ordning. **Goal:** ingen svensk användare ser `setUpInProfile` eller en halvt engelsk panel i sitt första pass. **Evidence:** nycklarna mätta med skript, strängarna sedda i prod av tre testare. **Measure:** enhetstestet, och nattloopens `language-mix` på demots tabell och katalog. **Plan B:** tar Granska för lång tid: lämna den och säg det här.
 
 ### Läge 2026-12-08 (produlog-46)
-bc5db8b: de sex råa nycklarna finns, med enhetstestet `i18nKeysExist` som stoppar nästa; punkt 1 (tabellens statusrad, radpanelen) och 2 (Varumärke, paletten, strategins namn) på båda språken. KVAR: punkt 3 till 6 (sidtyper, Mall/Layout, typsnittslistan, Granska, Custom) och "Column 8" (namnet sparas i datat). Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+bc5db8b: de sex råa nycklarna finns, med enhetstestet `i18nKeysExist` som stoppar nästa; punkt 1 (tabellens statusrad, radpanelen) och 2 (Varumärke, paletten, strategins namn) på båda språken. KVAR: punkt 3 till 6 (sidtyper, Mall/Layout, typsnittslistan, Granska, Custom) och "Column 8" (namnet sparas i datat). LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ---
 id: wow-guest-share-dead-end
@@ -19007,15 +19007,12 @@ Tre testare på arbetshästen körde prod-demot utloggat (katalogen som Vanessa,
 
 ---
 id: cloud-profile-merge-keeps-brand
-status: doing
+status: done
 priority: P1
 tags: [bug, data-loss, cloud, profile, brand, ux-rond-2026-12-07]
 created: 2026-12-07
-owner: produlog-46 [4e7553]
-claimed: 2026-12-08 08:37
 ---
 ## På en ny dator kommer varumärkets färger, typsnitt och kontakter aldrig tillbaka, och första ändringen skriver över dem i molnet
-Rör: src/App.jsx src/store/useProfileStore.js tests/unit
 
 **Sett (buggjakten, ingen skärmbild):** `src/App.jsx:222-229` fyller bara profilfält där det lokala värdet är tomt (`!state[k]`). Men `brandColors` föds som platshållarpaletten (#1a1a2e, #c9a96e, #e94560) och `customFonts`, `brandSources`, `brandFieldSources`, `contacts` föds som tom lista eller tomt objekt (`src/store/useProfileStore.js:65-75`), och de räknas som ifyllda. Samma loop anropar `setField` (`useProfileStore.js:101-104`), som sparar HELA profilen med platshållarna till molnet. Vakten mot samtidiga skrivningar släpper igenom den, eftersom `loadStoreForTeam` nyss satte baslinjen (`src/lib/cloudStorage.js:449`).
 **Orsak: mätt.** Buggjaktens enhetstest (`profile.test.js`): efter loopen är färgerna platshållarna, 0 typsnitt, 0 kontakter, tom källbok, och samma värden ligger i kön mot molnet. Domaren har läst raderna i App.jsx och storen. Troligen samma orsak som mätningen i `share-page-wears-the-brand` ("Goatlanes palett = platshållaren").
@@ -19036,7 +19033,7 @@ Rör: src/App.jsx src/store/useProfileStore.js tests/unit
 - **Plan B:** faller provet i Chrome stryks kortet och fyndet skrivs i rondens dom som fallet.
 
 ### Läge 2026-12-08 (produlog-46)
-145e8fa: `mergeCloudProfile` i `src/lib/cloudMerge.js` (molnet fyller förval, rör aldrig fält hon ägt), en `applyCloudProfile` och en sparning. 10 enhetstester. Provet i två webbläsare kräver inloggning: bara Calle. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+145e8fa: `mergeCloudProfile` i `src/lib/cloudMerge.js` (molnet fyller förval, rör aldrig fält hon ägt), en `applyCloudProfile` och en sparning. 10 enhetstester. Provet i två webbläsare kräver inloggning: bara Calle. LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ---
 id: cloud-older-local-overwrites-newer
@@ -19062,19 +19059,16 @@ created: 2026-12-07
 - **Plan B:** visar provet att vakten redan stoppar skrivningen: stryk kortet, skriv varför i domen.
 
 ### Läge 2026-12-08 (produlog-46)
-ed16d09: sparmärke per nyckel (`produlog-synced-at::`), `cloudChangedElsewhere` vid start tar molnets version och lägger den lokala kopian i `produlog-backup::` i 7 dagar. Bara Calle kan prova (två inloggade webbläsare). Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+ed16d09: sparmärke per nyckel (`produlog-synced-at::`), `cloudChangedElsewhere` vid start tar molnets version och lägger den lokala kopian i `produlog-backup::` i 7 dagar. Bara Calle kan prova (två inloggade webbläsare). LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ---
 id: cloud-table-load-drops-collection-meta
-status: doing
+status: done
 priority: P1
 tags: [bug, data-loss, cloud, table, collections, ux-rond-2026-12-07]
 created: 2026-12-07
-owner: produlog-46 [4e7553]
-claimed: 2026-12-08 08:37
 ---
 ## Kollektionernas bilder och beskrivningar raderas på en ny dator vid första ändringen i tabellen
-Rör: src/App.jsx src/lib/shareCatalog.js tests/unit
 
 **Sett (buggjakten, ingen skärmbild):** när tabellen hämtas från molnet läggs bara fyra fält in i minnet (`src/App.jsx:184-189`: headers, rows, categoryImages, categoryDescriptions). Vid nästa ändring sparar tabellen sex fält ur minnet (`src/store/useTableStore.js:88-95`), och `collectionImages` och `collectionDescriptions` är då tomma (`:170-171`). De tomma värdena går till både disk och moln.
 **Orsak: mätt.** Buggjaktens enhetstest (`bj.test.js`): efter en cellredigering är båda `{}` på disk. Domaren har läst raderna.
@@ -19091,19 +19085,16 @@ Rör: src/App.jsx src/lib/shareCatalog.js tests/unit
 - **Plan B:** ingen behövs, ändringen är två rader plus test.
 
 ### Läge 2026-12-08 (produlog-46)
-145e8fa: `tableStateFromCloud` läser alla sex tabellfälten; delningens snapshot och `planToSnapshot` bär kollektionernas bilder och texter (paritetstestet grönt). Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+145e8fa: `tableStateFromCloud` läser alla sex tabellfälten; delningens snapshot och `planToSnapshot` bär kollektionernas bilder och texter (paritetstestet grönt). LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ---
 id: demo-says-what-is-kept
-status: doing
+status: done
 priority: P1
 tags: [demo, guest, trust, copy, wow, ux-rond-2026-12-07]
 created: 2026-12-07
-owner: produlog-46 [4e7553]
-claimed: 2026-12-08 08:42
 ---
 ## Demot säger "Auto-saved" men läser om tabellen vid omladdning, och byte av demovarumärke kastar allt utan ett ord
-Rör: src/components/table/TablePage.jsx src/store/useWorkspaceStore.js src/components/DemoBanner*
 
 **Sett (alla tre testare):** Håkan ändrade ett pris, väntade fem sekunder, laddade om: priset var det gamla, namnbytet och den nya kolumnen var borta (`b-32`), medan statusraden hela tiden sa "Auto-saved" (`b-01`, urklipp `t1-auto-saved.jpg`). Vanessa bytte mall, titel och lade till en sida, bytte till Nordbrenn och tillbaka: allt borta, ingen varning (`a-51`, `c-31`). Samtidigt fanns hennes typsnittsbyte kvar efter en vanlig omladdning (`c-14`).
 **Orsak: mätt, och det mesta är avsiktligt.** `src/store/useWorkspaceStore.js:163-180`: i ett demovarumärke sparas katalogens utseende över en omladdning (stämpeln `guestSeedId`), men "tabell, profil och bilder seedas om ändå: de persisteras inte i demot". Att välja ett annat demovarumärke seedar om allt med flit (`:83-88`). Det som inte är avsiktligt är att det inte sägs: "Auto-saved" är en hårdkodad sträng som alltid visas (`src/components/table/TablePage.jsx:386`), också i demot där den är osann. Följden är dessutom att katalogen och tabellen glider isär efter en omladdning: mallen finns kvar, namnbytet inte.
@@ -19125,7 +19116,7 @@ Rör: src/components/table/TablePage.jsx src/store/useWorkspaceStore.js src/comp
 - **Plan B:** ändras inget i siffran före läsdatumet 2026-12-27 behålls texterna och inget mer byggs på demots sparande.
 
 ### Läge 2026-12-08 (produlog-46)
-76f36eb + 4df0149: statusraden säger "Exempel: sparas bara i den här webbläsaren · Spara som ditt eget", demots ändringar står kvar vid omladdning, byte av exempel går att ångra i 6 s. Rättelse efter e2e: demosidans städning lade demots tabell över en importerad butik (fångat av demo-import-starts-clean). 80 demotester gröna. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+76f36eb + 4df0149: statusraden säger "Exempel: sparas bara i den här webbläsaren · Spara som ditt eget", demots ändringar står kvar vid omladdning, byte av exempel går att ångra i 6 s. Rättelse efter e2e: demosidans städning lade demots tabell över en importerad butik (fångat av demo-import-starts-clean). 80 demotester gröna. LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ---
 id: cat-text-size-field-bounds
@@ -19157,7 +19148,7 @@ created: 2026-12-07
 - **Plan B:** ingen behövs för fältet. Visar mätningen att draget är skyldigt skrivs det kortet samma dag.
 
 ### Läge 2026-12-08 (produlog-46)
-6e80e89: `CommitNumberField` (utkast, Enter/klick utanför, Esc ångrar, inom reglagets gränser, ett ångra-steg). Självprovat. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+6e80e89: `CommitNumberField` (utkast, Enter/klick utanför, Esc ångrar, inom reglagets gränser, ett ångra-steg). Självprovat. LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ---
 id: cat-inspector-follows-the-page
@@ -19188,7 +19179,7 @@ created: 2026-12-07
 - **Plan B:** visar det sig att markering vid klick i listan stör dra-för-att-flytta-sidor: markera vid klick utan drag, och låt draget vara.
 
 ### Läge 2026-12-08 (produlog-46)
-8ed91ac: klick i sidlistan markerar sidan; färgrutan visar färgen som ritas, märkt "auto". Självprovat (Framsida, #ffffff auto). Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+8ed91ac: klick i sidlistan markerar sidan; färgrutan visar färgen som ritas, märkt "auto". Självprovat (Framsida, #ffffff auto). LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ---
 id: cat-edit-heading-shows-whole-text
@@ -19214,7 +19205,7 @@ created: 2026-12-07
 - **Plan B:** blir fältet med radbrytning stökigt i de strukturerade omslagen: behåll enradigt fält men krymp texten i redigeringsläget så att allt syns.
 
 ### Läge 2026-12-08 (produlog-46)
-8762019: rubriken redigeras i en ruta som bryter rad som på sidan, hela texten markerad. Självprovat. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+8762019: rubriken redigeras i en ruta som bryter rad som på sidan, hela texten markerad. Självprovat. LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ---
 id: undo-covers-text-and-brand
@@ -19247,7 +19238,7 @@ created: 2026-12-07
 - **Plan B:** blir profilen i ögonblicksbilden för tung (loggans data-URL): lägg bara de fält som ritas i katalogen.
 
 ### Läge 2026-12-08 (produlog-46)
-b0476ac: profilens fält som ritas i katalogen ligger i ångras ögonblicksbild (inte loggan); text på sidan tar ett steg per redigering; panelens textfält och färgväljaren ett steg per följd. e2e undo-covers-brand. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+b0476ac: profilens fält som ritas i katalogen ligger i ångras ögonblicksbild (inte loggan); text på sidan tar ett steg per redigering; panelens textfält och färgväljaren ett steg per följd. e2e undo-covers-brand. LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ---
 id: tbl-sort-and-group-where-the-hand-looks
@@ -19277,7 +19268,7 @@ created: 2026-12-07
 - **Plan B:** tycker Calle att menyn blir för lång: döp tillbaka knappen till "Städa" och låt sorteringen bo i kolumnen.
 
 ### Läge 2026-12-08 (produlog-46)
-70c65d1: "Sortera efter" överst i Ordna (samma sortering som kolumnmenyn), Esc stänger. "Visa bara" ligger kvar i kolumnmenyn. e2e table-sort-in-ordna. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+70c65d1: "Sortera efter" överst i Ordna (samma sortering som kolumnmenyn), Esc stänger. "Visa bara" ligger kvar i kolumnmenyn. e2e table-sort-in-ordna. LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ---
 id: tbl-image-swap-from-the-cell
@@ -19309,7 +19300,7 @@ created: 2026-12-07
 - **Plan B:** är menyn vid cellen svår att få stabil i den rullande tabellen: lägg "Byt bild" i rutan som redan öppnas.
 
 ### Läge 2026-12-08 (produlog-46)
-fcdc41d: klick på en bild i tabellen ger valen vid cellen (bibliotek, ladda upp, bildadress, Visa stor); vald/ny bild får rollen och blir vald; kolumner på alla mappar lägger nya bilder i Uploads; bildrutan tar Esc först (mätt: tabellens lyssnare höll den öppen efter ett riktigt klick); formulärvyn matchar på `skus` och visar `src`. KVAR: "Gör till huvudbild" i bildväljaren och formulärvyn, bildrutans ljusa tema. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+fcdc41d: klick på en bild i tabellen ger valen vid cellen (bibliotek, ladda upp, bildadress, Visa stor); vald/ny bild får rollen och blir vald; kolumner på alla mappar lägger nya bilder i Uploads; bildrutan tar Esc först (mätt: tabellens lyssnare höll den öppen efter ett riktigt klick); formulärvyn matchar på `skus` och visar `src`. KVAR: "Gör till huvudbild" i bildväljaren och formulärvyn, bildrutans ljusa tema. LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ---
 id: tbl-column-types-one-list
@@ -19335,7 +19326,7 @@ created: 2026-12-07
 - **Plan B:** ingen behövs.
 
 ### Läge 2026-12-08 (produlog-46)
-326e3c0: `src/lib/columnTypes.js`, läst av plusmenyn (Färger tillagd), kolumnmenyn (Samling tillagd), formulärvyn, rubrikens ikon och radpanelen. Enhetstest + e2e. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+326e3c0: `src/lib/columnTypes.js`, läst av plusmenyn (Färger tillagd), kolumnmenyn (Samling tillagd), formulärvyn, rubrikens ikon och radpanelen. Enhetstest + e2e. LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ---
 id: brand-tagline-harvested-but-dropped
@@ -19362,7 +19353,7 @@ created: 2026-12-07
 - **Plan B:** ger färre än tre av elva butiker en användbar slogan: sluta läsa in den i stället, så att inget skördas som inte används.
 
 ### Läge 2026-12-08 (produlog-46)
-5067285: tagline sparas, rad under Berättelse i profillådan, förval för omslagets överrubrik när ingen satt en. OBS: demovarumärkena har slogans, så ett demoomslag utan egen överrubrik visar nu sloganen. Enhetstest taglineKept; e2e efter riktig butiksimport inte gjord (gästkvoten). Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+5067285: tagline sparas, rad under Berättelse i profillådan, förval för omslagets överrubrik när ingen satt en. OBS: demovarumärkena har slogans, så ett demoomslag utan egen överrubrik visar nu sloganen. Enhetstest taglineKept; e2e efter riktig butiksimport inte gjord (gästkvoten). LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
 ---
 id: ux-rond-2026-12-07-smaskav
@@ -19394,4 +19385,4 @@ Oöversatta strängar ligger inte här utan i `editor-i18n-slice-4` (påfyllt sa
 - **Action:** tolv små rättningar i ett pass. **Goal:** första intrycket i katalogen och tabellen har inga synliga skavanker när Calle visar den. **Evidence:** sett i prod, bildnamn per punkt; hypoteser märkta. **Measure:** kontrollkörning punkt för punkt, stängt eller inte. **Plan B:** en punkt som tar mer än en timme får eget kort.
 
 ### Läge 2026-12-08 (produlog-46)
-bc5db8b: gjort punkt 1 (luft under Kaisa i panelen), 4 ("Visar 2 av 8" står still, rubriken följer filtret), 5 (provraden nere), 7 (sidlistan landar i överkant), 10 (krysset har namn, länken ensam fylld), 12 ("Klar att dela") och buggjaktens tre (ordmärkets typsnitt, ångra till molnet, ny produkt under sökning). KVAR: 2 (fält klipps i panelen), 3 (låst kolumn över SKU), 6 (mallistan hoppar), 8 (Brand Introduction-miniatyren), 9 (Granska listar Back), 11 (ljusa typsnittslistor). Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+bc5db8b: gjort punkt 1 (luft under Kaisa i panelen), 4 ("Visar 2 av 8" står still, rubriken följer filtret), 5 (provraden nere), 7 (sidlistan landar i överkant), 10 (krysset har namn, länken ensam fylld), 12 ("Klar att dela") och buggjaktens tre (ordmärkets typsnitt, ångra till molnet, ny produkt under sökning). KVAR: 2 (fält klipps i panelen), 3 (låst kolumn över SKU), 6 (mallistan hoppar), 8 (Brand Introduction-miniatyren), 9 (Granska listar Back), 11 (ljusa typsnittslistor). LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
