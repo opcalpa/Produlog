@@ -1099,6 +1099,30 @@ Byggt steg 1, kryssrutan: "En ruta för antal på varje produkt" under Produktin
 ### Läge 2026-11-18
 Kryssrutan Ruta för antal lokalt committad b26cf34, ej pushad: Calles lokala prov. Galleriets rad ritas efter sidan Förslag.
 
+### Läge 2026-12-07 (UX-rond natt): strategidom om mallarnas utbud och kategorisering
+Underlag: rondens `rapport-a.md` (test 1) och `jamforelse.md` (tolv verktyg, källor per rad). Calles fråga: borde mallarna kategoriseras tydligare, och vad krävs för att utbudet ska kännas imponerande mot Canva?
+
+**Rakt svar om kategorisering: inte nu, och inte efter stil.** Elva utseenden ryms på två skärmhöjder. Delas de i stilgrupper blir det två till tre kort per grupp, och ett bibliotek som ser tunt ut lovar mer än det håller (samma dom som punkt 4 ovan). Jämförelsen stöder ordningen i det här kortet: de bästa delar in efter användning först (Pitch, YeeCatalog, Catalog Machine), form sedan, och låter stilen skötas av varumärket och provas på eget innehåll (Gamma). Stilgrupper blir rätt vid ungefär 25 utseenden eller när ett samtal ber om "fler som den här". Ändamålsraden (prislista, bara bilder, custom-blad) är fortfarande den enda kategorisering som ska ritas, i den ordning kortet redan säger.
+**Det som finns och läcker:** valet Ton (Ljus, Mörk) är redan ett stilfilter, men Luxury Noir visas också när Ljus är valt (`a-11`). Rätta det före något nytt filter.
+
+**Mest Canva-känsla per byggtimme, i ordning (min bedömning, byggd på det testaren såg):**
+1. **Varumärkets färg ska synas i varje mall.** Majas accent (#c47a4a) syntes inte tydligt i någon av nio mallar, "Apply brand colors" gav nästan ingen skillnad (`a-20`), och Maja i Luxury Noir såg nästan ut som Nordbrenn (`a-24` mot `a-49`). Det är löftet "skräddarsytt efter varumärket" som inte hålls i bild. Mät per mall vilka platser som tar varumärkets accent i dag (`lookPatch`, axeln colours) och ge varje mall minst två synliga accentplatser (överrubrik, linje, pris). Se `tpl-accent-swatch` och påfyllnaden på `brand-fetch-preview-and-template-fonts`.
+2. **Miniatyrerna visar hennes egna produkter.** Hovringen gör det redan på hela sidan, och det är något ingen konkurrent har en källa på för kataloger (jämförelsens punkt 7 under "det de alla gör dåligt"). Men korten i listan visar grå rutor (`a-05`, urklipp `m-mallista.jpg`), så listan ser ut som elva varianter av samma gråa sida. Lägg de tre första produktbilderna i miniatyren. Hypotes om kostnaden: `templatePreview.jsx` tar redan stilar, bilderna är en prop till; mät.
+3. **De två halvtomma mallarna rättas före nya mallar.** Tokyo Precision fyller en tredjedel av sidan och Editorial Bold lämnar en halv sida tom med åtta produkter (`a-09`, `a-10`). Den minst påkostade mallen sätter intrycket av hela biblioteket.
+4. **"Blanda" (Canvas Shuffle):** en knapp som roterar varumärkets egna färger över mallens platser, så att hon väljer genom att se. Bygger på det som finns (`PaletteLibrary`, `mapPaletteToTemplate`). Ny förmåga: PLG-grinden gäller, och den byggs först efter punkt 1, annars finns inget att blanda.
+5. **Fler mallar: nej.** Lägesanalysen säger att flaskhalsen är samtal. Elva utseenden gånger varumärkets färger och sju upplägg räcker om punkt 1 till 3 håller.
+
+**Det Produlog redan gör bättre än alla tolv, och som ska sägas i samtalen:** varumärke OCH produkter ur samma butiksadress (ingen källa visar båda i ett), mallen provad på egna produkter på under en sekund, och data som hänger ihop med sidan efteråt.
+
+**Handarbetsgrinden:** punkt 1 lägger inga nya nycklar i mallarna utan använder kontrollen "Färger: Varumärkets". **WOW-grinden:** punkt 2 ändrar första katalogvyns mallista: inget nytt element, grå rutor ERSÄTTS av bilder.
+**End user:** varje mall ser ut som din redan i listan, med dina bilder och din färg.
+- **Action:** gör varumärket synligt i varje mall och i varje miniatyr, före fler mallar och före stilkategorier.
+- **Goal:** Calle kan visa "samma produkter, elva utseenden, alla dina" på tio sekunder, och Vanessa ser skillnad mellan sitt varumärke och ett annat i samma mall.
+- **Evidence:** sett i prod av en testare (bilder ovan); jämförelsen bygger på verktygens egna sidor, inget är provat i verktygen. Att det här är vad som saknas för "Canva-känsla" är min bedömning.
+- **Measure:** samma två bilder som i natt (Maja och Nordbrenn i Luxury Noir bredvid varandra): syns det på två sekunder vilket varumärke som är vilket? Och `template_preview` per session.
+- **Plan B:** säger de första samtalen att utseendet redan räcker: stanna efter punkt 1 och lägg tiden på orderfrågorna (H8 till H10).
+
+
 ---
 id: custom-save-points-to-catalog
 status: todo
@@ -1397,6 +1421,16 @@ created: 2026-11-13
 
 **Ordning för arbetshästen:** B först (det Calle fastnade på), sedan A. Båda stannar för Calles provning på localhost före full svit och push.
 
+### Läge 2026-12-07 (UX-rond natt): färgerna följer inte med, och panelen Varumärke har två sanningar
+- **Sett:** en färdig palett ur "PALETTE LIBRARY" (Sage Studio) ändrade katalogens bakgrund och linjer, men varumärkets fyra färgprickar stod kvar (`c-10`, urklipp `p1-varumarke-panel.jpg`). "APPLY BRAND COLORS" gav nästan ingen synlig skillnad (`a-20`). Tre knappar gör nästan samma sak: APPLY BRAND COLORS, REVERT TO TEMPLATE DEFAULT och TEMPLATE DEFAULT. Hela delen är på engelska i svenskt läge.
+- **Mätt i koden (buggjakten, fynd 16):** typsnitt som ändras i varumärket skrivs till den öppna katalogen när `brandFonts !== false` (`src/components/profile/ProfilePage.jsx:188-195`). Färger gör det inte: `setColor` och `BrandColorsPanel` rör bara profilen (`ProfilePage.jsx:174-179`, `src/components/catalog/BrandColorsPanel.jsx:18-24`), och ingen prenumererar på `brandColors`. Paletten läggs på först när växeln slås om (`TemplateLookToggle.jsx:75-80`). Katalogen kan alltså stå på "Färger: Varumärkets" och ändå visa de gamla.
+- **Exakt ändring:** (1) när katalogen står på Varumärkets färger läggs `lookPatch(axis: 'colours', on: true)` på efter varje färgändring, samma väg som växeln. (2) Palettbiblioteket är mallens färger, inte varumärkets: flytta det till Mall, eller ge det rubriken "Prova en färdig palett (ändrar inte ditt varumärke)" med "Gör till mina färger" som val. (3) En knapp i stället för tre: växeln "Färger: Varumärkets / Mallens" finns redan och ersätter de tre.
+- **Föll:** färgväljaren som klipptes i högerkanten (`c-07`) är webbläsarens egen ruta i testmiljön, inte vår.
+- **Done:** e2e: ändra accentfärgen i Varumärke med katalogen på Varumärkets färger: katalogens accent byts utan fler klick.
+- **End user:** byter du färg i ditt varumärke byter katalogen färg direkt.
+- **Action:** färger får samma följ-regel som typsnitt, och panelen får en växel i stället för tre knappar. **Goal:** "min färg" syns i katalogen på ett klick, vilket hela löftet om skräddarsytt vilar på. **Evidence:** raderna lästa (mätt), panelen sedd i prod. **Measure:** kontrollkörning av rondens test C2. **Plan B:** vill Calle behålla palettbiblioteket under Varumärke: behåll platsen, byt bara rubriken.
+
+
 ## ▶ Profilen nås från varje sida och känns som resten av appen (Calle 2026-11-13)
 
 ### Läge 2026-11-13
@@ -1495,6 +1529,16 @@ created: 2026-11-13
 - Sedan en ux-rond (`ux-rond`) på flödet "byt en färg, byt varumärke, lägg till säljkontakt".
 
 **Skivor för arbetshästen, i ordning:** (a) punkt 7, (b) punkt 2 med test, (c) punkt 6, (d) punkt 5 (typsnitt), (e) punkt 8 (kontakt), (f) punkt 3 + 4. Punkt 6 byggs efter ritningen ovan och passerar copywriter + ux-rond före done.
+
+### Läge 2026-12-07 (UX-rond natt): i demot finns ingen väg till profilen, och texterna pekar på den ändå
+- **Sett:** "Logga in" i katalogens överkant lämnade appen och landade på startsidan, utan inloggningsruta och utan varning (`c-21`, urklipp `p2-logga-in-startsidan.jpg`). Bakåtknappen gav tillbaka arbetet. Texterna "Delas med Profilen." (loggan) och "Värden sparas i din Profil och återanvänds överallt." (kontaktblocket) pekar på en profil som inte går att hitta i demot. Kontaktlistans val säger "E-mail (fyll i under Varumärke)", men panelen Varumärke har inga sådana fält. Från tabellen var det tre klick till varumärket och 15 sekunders letande.
+- **Mätt:** att knappen går till startsidan i demot står redan i det här kortet ("I demoläget leder personikonen till startsidan", 2026-11-13) och blev kvar när initialknappen byggdes. Texten finns i `src/i18n/translations.js:3558` (`ctlContactFillInBrand`). Sidlistans "Lägg till sida" öppnar redan lådan med `useProfileDrawer.getState().openProfile()` (`src/components/catalog/PageRail.jsx:441`), så vägen finns.
+- **Exakt ändring:** (1) i demot öppnar knappen samma låda med demovarumärkets kort (logga, färger, typsnitt, kontakt), och överst raden "Logga in eller skapa konto för att spara". Knappen heter "Varumärke" i demot, inte "Logga in". (2) "(fyll i under Varumärke)" blir ett klick som öppnar lådan på rätt fält. (3) "Profilen" i hjälptexterna byts mot "Varumärke", samma ord som panelen.
+- **WOW-grinden:** demots överkant är en förstavy. Knappen ERSÄTTER "Logga in" (som flyttar in i lådan), inget läggs till.
+- **Done:** e2e i demot: klick på knappen öppnar lådan, ingen navigering. Klick på "(fyll i …)" öppnar lådan med e-postfältet i fokus.
+- **End user:** du hittar ditt varumärke från varje sida, också när du bara provar.
+- **Action:** profilknappen öppnar varumärket också i demot. **Goal:** den som provar hittar logga, färger och kontakt på ett klick, i stället för att lämna appen. **Evidence:** sett i prod (bild), raderna lästa. **Measure:** kontrollkörning av rondens fria uppdrag C: klick från tabellen till varumärket, mål ett. **Plan B:** ska demot inte ha en låda: låt "Logga in" öppna inloggningen ovanpå sidan, så att arbetet syns bakom.
+
 
 ## ▶ Calles andra provkörning 2026-11-12 (Fable-dom, två kort)
 
@@ -4302,6 +4346,16 @@ Test: enhet 1804 (nya `templateTrial.test.js`), e2e template-trial + template-wr
 Resten ur domen byggd: (1) **"Warm Sand · ändrad" + "Tillbaka till mallens original"** på aktiva kortet (dator) och i mobilens rad (tryck = prova originalet). Ändringen räknas bara på nycklarna mallen skriver (`templateDrift`); mätt att den är ren för alla elva efter ett mallbyte, och två falska träffar i demot rättade (null mot false, layoutens två namn grid/visual). Tonen räknas inte som ändring. Egna sparade mallar minns `basedOn` och visar "Bygger på X". (2) **Samma första mall i alla dörrar:** `applyStartTemplate()` (`src/lib/startTemplate.js`) ger en färsk katalog utan mall Nordic Minimal i varumärkets färger: CSV-dialogen, butiksadress i tabellen, släppt fil, appens butiksimport (`finishImport` fresh). Rör aldrig en katalog med mall eller produkter. Mätt: appens butiksimport ger nordic-minimal (e2e), sajtens färger vinner fortfarande. (3) **Riktiga miniatyrer i sidremsan:** datasidorna visar en nedskalad kopia av sidan på duken (`PageClone.jsx`), uppdaterad 300 ms efter att duken ändrats, utan data-attribut. Mätt i demot: 6 sidor = 23 ms kopiera + 57 ms rita. Inte mätt på 78 rader.
 Hela e2e-sviten i tre delar (hela körningen kraschade två gånger i Node efter test 26, utan stackspår): 257 av 263 gröna. Röda men inte härifrån: chrome-consistency (ADD 11 px mot menyns 13 px sedan a95db51), profile-drawer och custom-studio ×2 (letar efter `data-tour="images"` och knappen CATALOG som toppstädningen 1 dec tog bort), kaisa-anchors (känd sedan tidigare), pdf-guest-own-brand (grön vid omkörning).
 (4) **"Behåll mina 3 justeringar"** i prova-raden (dator och mobil): syns bara när hon har formjusteringar och provar en annan mall, slår om katalogen direkt (`myAdjustments`/`keepAdjustments`, bygger på `templateDrift`). Allt ur domen och tilläggen är nu byggt. Väntar Calles prov och "pusha".
+
+### Läge 2026-12-07 (UX-rond natt)
+- **Status att se över:** kortet står som todo, men hovring, provläge med Använd och Tillbaka, och "Min version" överst är live i prod (rondens bilder `a-06`, `a-07`, `a-17`). Testaren räknade det till det som fungerade bäst i hela katalogen: bytet tog under en sekund och loggan följde med genom nio mallar.
+- **Nytt fel i provläget (mätt i storen av buggjakten, `bj.test.js`):** allt man ändrar MEDAN man provar en mall försvinner, både vid Använd och vid Tillbaka. Under provet sparar `persist` den fastställda stilen (`src/store/useCatalogPageStore.js:445-449`), `endTemplateTrial` återställer den och `commitTrial` lägger på provets ursprungliga patch (`:478-483`, `src/lib/templateTrial.js:157-168`). Mätt: 2 per rad, prov, sätt 5: disk 2, efter Använd 2, efter Tillbaka 2. Hypotes: att panelen går att nå under provet (inte provat i Chrome). Mät först.
+- **Exakt ändring:** en ändring under provet skrivs i både det visade och provets patch, så att Använd tar med den. Tillbaka kastar den, och provraden säger det: "Tillbaka (kastar 1 ändring)". Går det inte rent: lås panelen under provet med raden "Använd eller gå tillbaka först".
+- **Done:** e2e: prova en mall, ändra antal per rad, Använd: ändringen finns kvar efter omladdning.
+- **End user:** det du ändrar medan du provar en mall följer med när du trycker Använd.
+- **Småsaker i samma yta** ligger i `ux-rond-2026-12-07-smaskav` (provraden över sidans rubrik, listan som hoppar).
+- **Action:** ändringar under ett mallprov följer med vid Använd. **Goal:** provläget blir tryggt nog att visa i ett samtal. **Evidence:** mätt i storen, inte i Chrome. **Measure:** e2e ovan. **Plan B:** lås panelen under provet.
+
 
 ---
 id: mobile-adjust-start-view
@@ -7396,6 +7450,21 @@ Kvarvarande strängar sitter i ytor man når EFTER importen — därför P2 och 
 varje skiva; den mäter ytan som SUMMA och säger när blandningen är borta.
 **End user:** hon slipper möta halva appen på ett språk hon inte valde. En produkt som byter språk
 mitt i en mening läser som halvfärdig, oavsett hur bra katalogen blev.
+
+### Läge 2026-12-07 (UX-rond natt): sex råa nycklar syns i UI:t, och listan över engelska rester från tre testare
+- **Mätt (buggjakten, node-skript mot `translations.js` och alla `t('…')`):** sex nycklar saknas i både en och sv. `t()` ger då nyckeln själv (`src/i18n/useI18n.js:36`), så reservtexten efter `||` körs aldrig. Menyn "Lägg till sida" visar `allTemplatePagesOn` och knappen `setUpInProfile` (`PageRail.jsx:426,444,557`), tabellens bildfilter heter `productImages` (`DataTable.jsx:42`), och tooltips visar `collapse` och `dismiss` (`TryThisCard.jsx:178-179`, `AssistantWidget.jsx:265`). Lägg till nycklarna och ett enhetstest som säger nej till `t('x')` där x saknas.
+- **Sett i svenskt läge, i den ordning en ny användare möter det:**
+  1. Tabellens statusrad, hårdkodad: "0 of 8 selected" (`TablePage.jsx:370`), "Auto-saved" (`:386`, byts i `demo-says-what-is-kept`), "Avg". Ny kolumn heter "Column 8". Panelen: "ALL FIELDS", "text", "colors", "image-library".
+  2. Katalogens Varumärke: INK, PAPER, ACCENT, MUTED, APPLY BRAND COLORS, REVERT TO TEMPLATE DEFAULT, STYLE PRESETS, SAVE CURRENT AS BRAND KIT, PALETTE LIBRARY, TEMPLATE DEFAULT och två hela hjälpstycken (`BrandKit.jsx`, `PaletteLibrary.jsx`, `BrandColorsPanel.jsx`).
+  3. Sidtyper och sidlistan: Front Page, Collection, Table of Contents, Brand Introduction, Back Page, DONE, Undo (Ctrl+Z).
+  4. Mall och Layout: Save current as template, Table, Visual, Letter, Custom, Portrait, Landscape. Typsnittslistan: Search fonts..., SYSTEM, GOOGLE FONTS, Upload custom font, vikterna Thin till Bold.
+  5. Hela Granska (`ReviewMode.jsx`): REVIEW · READ-ONLY, OPEN, ALL, RESOLVED, MINE, BACK TO DESIGN, COMMENTS, NO COMMENTS MATCH THIS FILTER, Drop a pin…, NEW COMMENT, DROP, Cover, Page 2, Back (`a-47`).
+  6. Custom: menyn säger "Custom", sidrubriken "Custom editions".
+- **Åt andra hållet:** "Mappning: Jordnära …" står kvar på svenska i engelskt läge (`c-12`).
+- **Ordning:** punkt 1 och 2 först (det en ny användare ser inom en minut), Granska sist (nås efter ett aktivt val).
+- **End user:** appen talar ett språk, det du valt.
+- **Action:** sex nycklar, ett test, och resterna i användarens ordning. **Goal:** ingen svensk användare ser `setUpInProfile` eller en halvt engelsk panel i sitt första pass. **Evidence:** nycklarna mätta med skript, strängarna sedda i prod av tre testare. **Measure:** enhetstestet, och nattloopens `language-mix` på demots tabell och katalog. **Plan B:** tar Granska för lång tid: lämna den och säg det här.
+
 
 ---
 id: wow-guest-share-dead-end
@@ -18917,3 +18986,350 @@ created: 2026-12-02
 Parkerat tills ett samtal visar ett kalkylark som bor online (dom på `fresh-start-images-reflektion`, 2026-12-02).
 **Form:** samma ruta som butiksadressen känner igen `docs.google.com/spreadsheets/…`, hämtar `…/export?format=csv&gid=…` genom befintlig edge-funktion (arket måste vara delat med "alla med länken") och lämnar texten till samma inläsning som en .csv-fil. Ingen synk, ingen ny datamodell. Felrad som säger vad hon ska göra: "Arket är inte delat. Välj Dela, Alla med länken, och klistra in igen."
 **End user:** hon klistrar in länken till sitt ark i stället för att först spara det som fil.
+
+## ▶ UX-rond 2026-12-07 (natt)
+
+Tre testare på arbetshästen körde prod-demot utloggat (katalogen som Vanessa, tabellerna som Håkan, profilen som Vanessa), plus en jämförelse mot tolv verktyg och en buggjakt i koden. Underlag, bildrapport och dom: `/Users/calpa/PA/Documents/Projekt/Produlog/Tester/ux-rond-2026-12-07/` (`dom.md`, `ux-rond.html`). Varje orsak är märkt "mätt" (raden är läst) eller "hypotes" (med vad som ska mätas). Tretton nya kort nedan. Fem befintliga kort är påfyllda med `### Läge 2026-12-07 (UX-rond natt)`: `template-journey-preview-revert`, `tpl-gallery-by-purpose`, `brand-fetch-preview-and-template-fonts`, `profile-drawer-everywhere-and-polished`, `editor-i18n-slice-4`. Rangordningen följer lägesanalysen: det som tappar data och det en första användare ser går före nya förmågor.
+
+---
+id: cloud-profile-merge-keeps-brand
+status: todo
+priority: P1
+tags: [bug, data-loss, cloud, profile, brand, ux-rond-2026-12-07]
+created: 2026-12-07
+---
+## På en ny dator kommer varumärkets färger, typsnitt och kontakter aldrig tillbaka, och första ändringen skriver över dem i molnet
+
+**Sett (buggjakten, ingen skärmbild):** `src/App.jsx:222-229` fyller bara profilfält där det lokala värdet är tomt (`!state[k]`). Men `brandColors` föds som platshållarpaletten (#1a1a2e, #c9a96e, #e94560) och `customFonts`, `brandSources`, `brandFieldSources`, `contacts` föds som tom lista eller tomt objekt (`src/store/useProfileStore.js:65-75`), och de räknas som ifyllda. Samma loop anropar `setField` (`useProfileStore.js:101-104`), som sparar HELA profilen med platshållarna till molnet. Vakten mot samtidiga skrivningar släpper igenom den, eftersom `loadStoreForTeam` nyss satte baslinjen (`src/lib/cloudStorage.js:449`).
+**Orsak: mätt.** Buggjaktens enhetstest (`profile.test.js`): efter loopen är färgerna platshållarna, 0 typsnitt, 0 kontakter, tom källbok, och samma värden ligger i kön mot molnet. Domaren har läst raderna i App.jsx och storen. Troligen samma orsak som mätningen i `share-page-wears-the-brand` ("Goatlanes palett = platshållaren").
+**Motbevis:** `readiness-cloud-save-data-safety` (done) skyddar två samtidiga sessioner, inte den här ordningen. Inget kort fanns.
+
+**Exakt ändring:**
+1. Molnet vinner per fält när det lokala värdet är förvalet: tom sträng, tom lista, tomt objekt eller exakt platshållarpaletten. En ren hjälpare `isProfileDefault(key, value)` bredvid storen, enhetstestad.
+2. Sammanslagningen gör EN `setState` och EN sparning efter loopen, inte en `setField` per fält.
+3. Ett värde användaren själv ändrat (källboken säger USER) skrivs aldrig över.
+
+**Done:** enhetstest: en tom lokal profil + en molnprofil med färger, två typsnitt och en kontakt ger molnets värden i minnet, på disk och i det som skickas. Prov i två webbläsare: ändra accentfärgen i A, logga in i en ren B, färgen är A:s, och A har kvar den efter omladdning.
+**End user:** loggar du in på en ny dator har katalogen dina färger och typsnitt, inte våra exempel.
+
+- **Action:** låt molnets varumärke fylla förvalen på en ny enhet, och spara en gång.
+- **Goal:** Calle kan visa Produlog på en annan dator än sin egen utan att varumärket blir blålila, och en användare som byter dator tappar inget.
+- **Evidence:** mätt med körda enhetstester och lästa rader. Att någon riktig användare råkat ut för det är inte sett.
+- **Measure:** provet i två webbläsare ovan, en kvart.
+- **Plan B:** faller provet i Chrome stryks kortet och fyndet skrivs i rondens dom som fallet.
+
+---
+id: cloud-older-local-overwrites-newer
+status: todo
+priority: P1
+tags: [bug, data-loss, cloud, table, catalog, ux-rond-2026-12-07]
+created: 2026-12-07
+---
+## En dator med en gammal kopia skriver över det nyare arbetet från en annan dator
+
+**Sett (buggjakten, ingen skärmbild):** tabellen och katalogen hämtas från molnet bara när det lokala är tomt (`src/App.jsx:181-207`). Har den här datorn en äldre kopia vinner den. `loadStoreForTeam` sätter ändå baslinjen till molnets senaste datum (`src/lib/cloudStorage.js:449`), så den gamla datorns första ändring går förbi vakten och ersätter arbetet från den andra.
+**Orsak: mätt i koden, flödet är en hypotes.** Raderna är lästa av både buggjakten och domaren. Två enheter är inte körda. Mät så här före första kodraden: ändra en cell i Chrome A, öppna Safari B som har en äldre lokal kopia, ändra en annan cell i B, ladda om A. Är A:s ändring borta är fyndet bekräftat.
+**Motbevis:** `readiness-cloud-save-data-safety` täcker två flikar som skriver samtidigt, inte en gammal kopia som vaknar.
+
+**Exakt ändring (efter mätningen):** spara lokalt "senast sparad"-datum per nyckel. Vid start: är molnets datum nyare än det lokala hämtas molnet, och den lokala kopian läggs undan under en reservnyckel i sju dagar. Är det lokala nyare skickas det upp som i dag. Ingen dialog i normalfallet; bara när båda ändrats sedan senaste gemensamma läget visas en rad: "Den här datorn har en äldre version. Vi hämtade den senaste. Öppna den gamla".
+**Done:** provet ovan ger A:s och B:s läge enligt regeln, och enhetstest på jämförelsen.
+**End user:** jobbar du på två datorer ser du alltid det senaste, och ingen ändring försvinner för att en gammal flik vaknade.
+
+- **Action:** jämför datum vid start i stället för "lokalt vinner om det finns".
+- **Goal:** Calle kan lova en användare att arbetet finns kvar när hon byter dator, vilket varje samtal med en riktig användare förutsätter.
+- **Evidence:** läst i koden (mätt), flödet inte kört (hypotes).
+- **Measure:** provet med två webbläsare.
+- **Plan B:** visar provet att vakten redan stoppar skrivningen: stryk kortet, skriv varför i domen.
+
+---
+id: cloud-table-load-drops-collection-meta
+status: todo
+priority: P1
+tags: [bug, data-loss, cloud, table, collections, ux-rond-2026-12-07]
+created: 2026-12-07
+---
+## Kollektionernas bilder och beskrivningar raderas på en ny dator vid första ändringen i tabellen
+
+**Sett (buggjakten, ingen skärmbild):** när tabellen hämtas från molnet läggs bara fyra fält in i minnet (`src/App.jsx:184-189`: headers, rows, categoryImages, categoryDescriptions). Vid nästa ändring sparar tabellen sex fält ur minnet (`src/store/useTableStore.js:88-95`), och `collectionImages` och `collectionDescriptions` är då tomma (`:170-171`). De tomma värdena går till både disk och moln.
+**Orsak: mätt.** Buggjaktens enhetstest (`bj.test.js`): efter en cellredigering är båda `{}` på disk. Domaren har läst raderna.
+**Motbevis:** inget kort fanns. Delningens ögonblicksbild (`src/lib/shareCatalog.js:84-89`) har samma lucka och rättas i samma kort.
+
+**Exakt ändring:** ta med `collectionImages` och `collectionDescriptions` i `setState` på molnvägen i App.jsx och i delningens snapshot. Ett enhetstest som säger nej om molnvägen sätter färre fält än `persist` sparar, så att nästa nya fält inte tappas på samma sätt.
+**Done:** testet ovan grönt, och ett prov: kollektion med bild i A, logga in i ren B, ändra en cell, ladda om A: bilden finns kvar.
+**End user:** bilderna och texterna du lagt på dina kollektioner finns kvar när du öppnar Produlog på en annan dator.
+
+- **Action:** låt molnvägen läsa in samma fält som sparningen skriver.
+- **Goal:** ingen kollektionstext eller kollektionsbild försvinner vid byte av dator.
+- **Evidence:** mätt med kört enhetstest.
+- **Measure:** provet i två webbläsare, tio minuter.
+- **Plan B:** ingen behövs, ändringen är två rader plus test.
+
+---
+id: demo-says-what-is-kept
+status: todo
+priority: P1
+tags: [demo, guest, trust, copy, wow, ux-rond-2026-12-07]
+created: 2026-12-07
+---
+## Demot säger "Auto-saved" men läser om tabellen vid omladdning, och byte av demovarumärke kastar allt utan ett ord
+
+**Sett (alla tre testare):** Håkan ändrade ett pris, väntade fem sekunder, laddade om: priset var det gamla, namnbytet och den nya kolumnen var borta (`b-32`), medan statusraden hela tiden sa "Auto-saved" (`b-01`, urklipp `t1-auto-saved.jpg`). Vanessa bytte mall, titel och lade till en sida, bytte till Nordbrenn och tillbaka: allt borta, ingen varning (`a-51`, `c-31`). Samtidigt fanns hennes typsnittsbyte kvar efter en vanlig omladdning (`c-14`).
+**Orsak: mätt, och det mesta är avsiktligt.** `src/store/useWorkspaceStore.js:163-180`: i ett demovarumärke sparas katalogens utseende över en omladdning (stämpeln `guestSeedId`), men "tabell, profil och bilder seedas om ändå: de persisteras inte i demot". Att välja ett annat demovarumärke seedar om allt med flit (`:83-88`). Det som inte är avsiktligt är att det inte sägs: "Auto-saved" är en hårdkodad sträng som alltid visas (`src/components/table/TablePage.jsx:386`), också i demot där den är osann. Följden är dessutom att katalogen och tabellen glider isär efter en omladdning: mallen finns kvar, namnbytet inte.
+**Motbevis:** `demo-save-loses-the-work` (done) gäller gästens EGEN butik, som sparas. Bifyndet står redan som en rad i `fresh-start-images-reflektion` (BACKLOG rad 18883) men fick aldrig ett kort.
+
+**Exakt ändring:**
+1. Statusraden i ett demovarumärke säger sanningen i stället för "Auto-saved": "Exempel: sparas inte" med länken "Spara som ditt eget" (samma väg som den gula knappen). I gästens eget varumärke och inloggat: "Sparat".
+2. Byte i listan Demovarumärke när något är ändrat: bytet sker direkt, och en rad med Ångra visas i sex sekunder: "Dina ändringar i Maja Linen Studio är borttagna. Ångra". Ångra går tillbaka till förra varumärket med ändringarna (ögonblicksbild i minnet). Ingen "Säker?"-dialog.
+3. Välj EN regel för omladdning i ett demovarumärke och låt tabell och katalog följa samma: antingen sparas båda eller ingen. Förslag: båda sparas under passet (sessionStorage-stämpeln finns redan), så att en omladdning aldrig tappar något.
+
+**WOW-grinden:** demot är en förstavy. Raden i punkt 1 ERSÄTTER "Auto-saved", ingen ny yta. Raden i punkt 2 syns bara efter ett byte.
+**Done:** e2e: ändra pris i demot, ladda om, priset är kvar (eller raden säger att det inte sparas, enligt vald regel). Byt demovarumärke efter en ändring: raden med Ångra syns och Ångra ger tillbaka ändringen. Strängen "Auto-saved" finns inte kvar i `TablePage.jsx`.
+**End user:** när du provar med exempeldata ser du att det är ett prov, och ingenting du gjort försvinner utan att du får veta det.
+
+- **Action:** demot säger vad som sparas, och ett byte av exempel går att ångra.
+- **Goal:** den som provar i tio minuter före ett samtal litar på verktyget, och Calle slipper förklara "det var bara demot" när någon säger att arbetet försvann.
+- **Evidence:** sett av tre testare av tre i prod (bilder ovan), orsaken läst i koden. Att riktiga besökare lämnar av det skälet är ett antagande.
+- **Measure:** `guest_signup_started` efter minst en ändring i demot, före och efter. Kontrollkörning av rondens test B5.1.
+- **Plan B:** ändras inget i siffran före läsdatumet 2026-12-27 behålls texterna och inget mer byggs på demots sparande.
+
+---
+id: cat-text-size-field-bounds
+status: todo
+priority: P1
+tags: [catalog, inspector, bug, ux, ux-rond-2026-12-07]
+created: 2026-12-07
+---
+## Textstorleken kan bli 1 eller 818: alla produktnamn försvinner eller täcker sidan, och Ångra hjälper inte
+
+**Sett:** efter ett drag på ett produktnamn var alla åtta namn 1 px höga, alltså osynliga (`a-37`, `a-38`, urklipp `k1-namn-borta.jpg`). Två tryck på Ångra gav inte namnen tillbaka. När testaren skulle rätta storleken blev "18" först 8 och sedan 818, och bokstäverna täckte sidan och miniatyrerna (`a-41`, urklipp `k1-818.jpg`).
+**Orsak, två delar:**
+- **Mätt:** sifferfältet bredvid reglaget har inga gränser och skriver till katalogen vid VARJE tangenttryck (`src/components/catalog/inspector/elementBodies.jsx:1202-1205`, `onChange → apply('fontSize', Number(value))`). Reglaget bredvid har 6 till 72 (`:1199`). Skriver man "18" skrivs först 1, sedan 18; markeras inte allt blir det 818. Varje tangenttryck tar dessutom en ögonblicksbild för Ångra (`:1084-1085`), så två tryck på Ångra backar två tecken, inte två ändringar.
+- **Hypotes:** att själva draget satte storleken till 1. Inget i fältgreppet (`useFieldDrag.jsx`) rör storlek. Mät så här: Luxury Noir, klicka ett produktnamn, dra det till kortet bredvid, läs `documentStyles` före och efter. Sker inget var det testverktygets tangenter som hamnade i fältet.
+**Motbevis:** `tpl-slider-ranges` gäller mallarnas värden mot reglagens intervall, inte fältet. Inget kort fanns.
+
+**Exakt ändring:**
+1. Fältet håller ett eget utkast medan man skriver och skriver till katalogen på Enter, Tab eller när fältet lämnas, klämt till reglagets 6 till 72. Ett ångra-steg per ändring.
+2. Samma hjälpare på alla sifferfält i inspektorn som sitter bredvid ett reglage (sök `type="number"` i `inspector/` och `panelControls.jsx`), så att regeln finns på ett ställe.
+3. Kör mätningen i hypotesen. Flyttar ett drag verkligen storleken: eget kort.
+
+**Done:** e2e: skriv 818 i fältet, värdet blir 72; skriv 1, värdet blir 6; skriv 18 tecken för tecken, namnen är aldrig mindre än startvärdet på vägen; ett tryck på Ångra ger startvärdet.
+**End user:** du kan inte råka göra texten osynlig eller jättelik, och ett tryck på Ångra tar tillbaka hela ändringen.
+
+- **Action:** sifferfälten väntar tills du är klar och håller sig inom reglagets gränser.
+- **Goal:** ingen som provar katalogen i ett samtal får en sida utan produktnamn och ingen väg tillbaka.
+- **Evidence:** sett i prod (bilder), fältets kod läst. Dragets roll är en hypotes.
+- **Measure:** kontrollkörning av rondens test A4, och e2e ovan.
+- **Plan B:** ingen behövs för fältet. Visar mätningen att draget är skyldigt skrivs det kortet samma dag.
+
+---
+id: cat-inspector-follows-the-page
+status: todo
+priority: P2
+tags: [catalog, inspector, ux, trust, ux-rond-2026-12-07]
+created: 2026-12-07
+---
+## Panelen till höger visar en annan sida än den man klickat på, och en färgruta som inte stämmer med texten
+
+**Sett:** "Front Page" vald i sidlistan och omslaget på skärmen, men panelen visade Kollektionssidans inställningar med titeln "Long days, slow cloth." (`a-29`, urklipp `k3-panel-fel-sida.jpg`). Rubrikens färgfält sa #1a1a1a, nästan svart, medan rubriken på sidan var vit (`a-27`, `a-28`, urklipp `k3-farg-svart.jpg`). Samma sak för e-posten på omslaget: orange på sidan, #475569 i panelen (`c-18`).
+**Orsak:**
+- **Mätt (fel sida):** ett klick i sidlistan rullar bara dit (`src/components/catalog/PageRail.jsx:271`, `onScrollToPage(idx)`). Markeringen ändras inte, så panelen visar det som var markerat förut.
+- **Mätt på sidans sida, hypotes på panelens:** sidan ritar färgen som eget val, annars katalogens värde, annars en färg som räknas fram för kontrast mot bakgrunden (`src/lib/pageTextStyle.js:125`, `fallbackColor`). Hypotes: panelen läser bara de två första och visar därför grundfärgen. Mät: vilken källa `eff.color` har i `elementBodies.jsx` för rollen `pageTitle`.
+**Motbevis:** `preview-reveals-first-affected-page` gäller åt andra hållet (en ändring rullar till sidan). `custom-inspector-follows-selection` gäller studion. Inget kort för katalogen.
+
+**Exakt ändring:**
+1. Ett klick på en sida i sidlistan markerar sidan, så att panelen visar just den sidans inställningar (samma markering som ett klick på sidans bakgrund ger).
+2. Färgrutan visar färgen som faktiskt ritas. När den är framräknad står "auto" bredvid, som redan görs för Bakgrund och Text på kollektionssidan (`a-29`: "auto"). Väljer man en färg blir den ens egen.
+
+**Done:** e2e: klick på sida 1 i listan ger panelrubriken Framsida. Rubrikens färgruta på en mörk kollektionssida visar en ljus färg och ordet auto.
+**End user:** panelen handlar alltid om den sida du tittar på, och färgen i rutan är färgen du ser.
+
+- **Action:** sidlistan markerar sidan, och färgrutan visar den ritade färgen.
+- **Goal:** Vanessa ändrar rätt sida första gången, i stället för att skriva omslagets rubrik i kollektionssidans fält.
+- **Evidence:** sett i prod (två bilder), `PageRail.jsx:271` och `pageTextStyle.js:125` lästa. Panelens källa är en hypotes.
+- **Measure:** kontrollkörning av rondens test A3.
+- **Plan B:** visar det sig att markering vid klick i listan stör dra-för-att-flytta-sidor: markera vid klick utan drag, och låt draget vara.
+
+---
+id: cat-edit-heading-shows-whole-text
+status: todo
+priority: P2
+tags: [catalog, editor, ux, ux-rond-2026-12-07]
+created: 2026-12-07
+---
+## Dubbelklick på en rubrik visar bara slutet av texten: "AYS, SLOW CLOTH."
+
+**Sett:** dubbelklick på kollektionssidans rubrik "LONG DAYS, SLOW CLOTH." gav en ruta på en rad där början var borta (`a-28`, urklipp `k2-rubrik-avklippt.jpg`). På omslaget hamnade ny text efter den gamla: "MAJA LINEN STUDIOWHOLESALE 2027" (`a-31`).
+**Orsak: mätt.** Redigeringsläget är ett enradigt textfält med rubrikens fulla storlek och spärrning (`src/components/catalog/EditablePageText.jsx:61-68`, `input type="text"`, bredd 100 %). En rubrik som bryts på två rader på sidan får inte plats på en, så fältet rullar till markören sist. Texten markeras inte när fältet öppnas (ingen `select()` vid fokus), så det man skriver läggs till. Att Cmd+A inte markerade är troligen testverktyget: katalogens egen Cmd+A hoppar över textfält (`src/hooks/useFreeObjectKeys.js:55`). `SeasonContent` har sin egen kopia av samma fält.
+**Motbevis:** inget kort. `discovery_inline_canvas_edit` (parkerad idé) gäller produkttext, inte sidrubriker.
+
+**Exakt ändring:** rubriker redigeras i ett fält som bryter rad som texten gör på sidan (`textarea` med automatisk höjd, eller `contentEditable` med samma stil), hela texten markerad när det öppnas. Enter sparar, Esc ångrar, som i dag. Samma komponent för omslag, kollektionssida och baksida, så att `SeasonContent` inte har en egen.
+**Done:** e2e: dubbelklick på en tvåradig rubrik visar hela texten, och att skriva ett ord ersätter den.
+**End user:** dubbelklickar du på en rubrik ser du hela texten och kan skriva en ny direkt.
+
+- **Action:** rubrikens redigeringsruta visar hela texten och markerar den.
+- **Goal:** att byta rubrik på sidan tar ett dubbelklick och ett Enter, som i Canva och Keynote.
+- **Evidence:** sett i prod (bild), raden läst.
+- **Measure:** kontrollkörning av rondens test A2 och A3.
+- **Plan B:** blir fältet med radbrytning stökigt i de strukturerade omslagen: behåll enradigt fält men krymp texten i redigeringsläget så att allt syns.
+
+---
+id: undo-covers-text-and-brand
+status: todo
+priority: P2
+tags: [catalog, undo, profile, ux, ux-rond-2026-12-07]
+created: 2026-12-07
+---
+## Ångra tar inte alltid tillbaka det senaste: text skriven på sidan och byten i varumärket står utanför
+
+**Sett:** efter typsnittsbyte och palettbyte i Varumärke var Ångra grå (rapport C 2.2, uppmätt `disabled`). Två tryck på Ångra efter en annan ändring tog bort den nya omslagsbilden i stället (`a-39`), och titeln som nyss skrivits i panelen hade tappat sitt sista tecken i presentationen: "MAJA WHOLESALE 202" (`a-45`, urklipp `k5-titel-202.jpg`; i redigeraren stod "2027", `a-36`).
+**Orsak:**
+- **Mätt:** text som skrivs direkt på omslag, baksida, Brand story och kollektionssida tar ingen ögonblicksbild (`FrontCoverContent.jsx:53-55`, `BackCoverContent.jsx:43`, `BrandIntroContent.jsx:43`, `SeasonContent.jsx:58`), och Brand story och kollektionstexterna bor i profilen, som inte finns i ångra-historiken alls (`src/components/catalog/CatalogPage.jsx:134-139` listar bara katalogens fält).
+- **Hypotes:** det tappade tecknet är ett ångra-steg per tangenttryck i panelens textfält. Titeln är centrerad i bilden, alltså inte avklippt. Mät: skriv fyra tecken i TITEL, tryck Ångra en gång.
+- **Hypotes:** typsnitt och palett valda i Varumärke skriver till profilen och katalogen utan ögonblicksbild. Mät: `canUndo` före och efter ett typsnittsbyte.
+**Motbevis:** "Förena de TVÅ parallella undo-systemen" (2026-08-21) löste katalogen via undoBus men lämnade punkt c, profilen, öppen. `tbl-undo-via-undobus` gäller tabellen. Inget öppet kort för det här.
+
+**Exakt ändring:**
+1. Ögonblicksbild när en text på sidan börjar redigeras (`startEdit`), en per redigering.
+2. Profilens textfält som ritas i katalogen (brandStory, season-fälten) och varumärkets typsnitt och färger läggs i samma ögonblicksbild som katalogen (`CatalogPage.jsx:136`).
+3. Textfält i panelen ger ett ångra-steg per fältbesök, inte per tecken (samma utkastregel som `cat-text-size-field-bounds`).
+
+**Done:** e2e: byt rubriktypsnitt i Varumärke, Ångra är tänd och tar tillbaka det. Skriv ny titel på omslaget, ett tryck på Ångra ger hela den gamla.
+**End user:** Ångra tar alltid tillbaka det du gjorde sist, vad det än var.
+
+- **Action:** allt som ändrar katalogens utseende går in i samma ångra.
+- **Goal:** Vanessa vågar prova typsnitt och texter, för att ett tryck alltid tar henne tillbaka.
+- **Evidence:** raderna för text på sidan är lästa (mätt), de två andra delarna är hypoteser med mätning angiven.
+- **Measure:** e2e ovan och kontrollkörning av rondens test A3 och C2.
+- **Plan B:** blir profilen i ögonblicksbilden för tung (loggans data-URL): lägg bara de fält som ritas i katalogen.
+
+---
+id: tbl-sort-and-group-where-the-hand-looks
+status: todo
+priority: P2
+tags: [table, ui, sheets-feel, ux-rond-2026-12-07]
+created: 2026-12-07
+---
+## "Ordna" i tabellen innehåller inte sortering, och gruppering finns inte alls i tabellen
+
+**Sett:** Håkan letade efter sortering under ORDNA. Där finns "Gissa kolumntyper igen" och "Bygg SKU:er av kolumner" (`b-17`, urklipp `t2-ordna.jpg`). Sorteringen låg i varje kolumns ⋯ (`b-18`). Gruppering hittades inte i tabellen. Esc stängde inte ORDNA-menyn.
+**Orsak: mätt.** Knappen heter `tblTools: 'Ordna'` (`src/i18n/translations.js:2479`) efter omdöpningen från TOOLS i `tbl-one-language-say-what-happens`. Namnet lovar sortering, innehållet är två städverktyg. Sortera finns bara i `ColumnHeaderMenu.jsx`.
+**Motbevis:** `sidebar-group-by-back` och "Gruppera efter" gäller katalogen. `tbl-cell-menu-like-sheets` gäller cellmenyn. Inget kort säger var sortering ska bo.
+
+**Exakt ändring:**
+1. ORDNA får det namnet lovar, överst: "Sortera efter" med kolumnlistan (A till Ö, Ö till A) och "Visa bara" (samma filter som kolumnmenyn). De två städverktygen ligger kvar under en linje. Kolumnmenyns sortering står kvar: samma handling, två ingångar, en mekanism.
+2. Gruppering i tabellen byggs INTE nu. Den är en ny förmåga, och ordningen i tabellen styr i dag inte katalogen (`b-31`). Frågan "ska tabellens ordning bli katalogens ordning" hör till samtalen (`specs/tabell-och-order-2026-12-06.md`).
+3. Esc stänger menyn.
+
+**Done:** e2e: ORDNA → Sortera efter → Category ger sorterade rader och pilen i rubriken. Esc stänger menyn.
+**End user:** vill du sortera listan trycker du på Ordna, där du letar först.
+
+- **Action:** sortering och filter läggs under knappen som heter Ordna.
+- **Goal:** en Excel-van säljchef hittar sortering på första klicket.
+- **Evidence:** sett: ett felklick av fyra i det fria uppdraget, och knappens innehåll läst. En testare, ingen riktig användare.
+- **Measure:** kontrollkörning av rondens fria uppdrag B: noll felklick till sortering.
+- **Plan B:** tycker Calle att menyn blir för lång: döp tillbaka knappen till "Städa" och låt sorteringen bo i kolumnen.
+
+---
+id: tbl-image-swap-from-the-cell
+status: todo
+priority: P2
+tags: [table, images, library, ux, ux-rond-2026-12-07]
+created: 2026-12-07
+---
+## Ett klick på en bild i tabellen visar bilden men kan inte byta den, och en bild vald ur biblioteket blir aldrig huvudbild
+
+**Sett:** bildkolumnen finns inte förrän man lägger till den via "+" → Bild (över tio sekunders tvekan). Klick på bilden öppnar en ljus ruta i den mörka appen med Taggar, Roll och "Redigera taggar", ingen knapp för att byta bild (`b-24`, urklipp `t3-bildruta.jpg`). Esc stängde inte rutan (`b-25`). I formulärvyn gick det att välja ur biblioteket, men bilden lades till som en fjärde bild, "Detalj", och hur den blir huvudbild syntes inte (`b-29`).
+**Orsak:** **mätt i bild**, koden inte läst rad för rad: rutan är bibliotekets förhandsvisning (`src/components/images/ImagePreviewModal.jsx`), byggd för att tagga, inte för att byta. **Hypotes:** Esc fångas inte för att fokus ligger kvar i tabellen; filen har en Escape-lyssnare, mät var den sitter. Buggjakten fann dessutom (mätt, `ProductFormView.jsx:36-46`) att formulärvyns bildfält läser `tags.sku` fast taggen heter `skus`, så matchningen går via filnamn och kan visa fel bild.
+**Motbevis:** `lib-products-view-add` och `lib-autolink-short-sku` gäller Bilder-sidan och autolänkningen. `tbl-row-edit-esc` gäller radläget. Inget kort för att byta bild från cellen.
+
+**Exakt ändring:**
+1. Klick på en bildcell öppnar en liten meny vid cellen, samma fyra val som omslagets "Byt / ta bort" (`a-34`): Välj ur biblioteket, Ladda upp, Klistra in en bildadress, Visa stor. Valet ersätter cellens bild i den rollen (Huvudbild i huvudbildskolumnen).
+2. I bildväljaren och i formulärvyn: "Gör till huvudbild" på varje bild (bilden under pekaren, inte en ny panel).
+3. Formulärvyn läser bilder via `candidatesFor`/`pickHero` i `imageResolve.js`, samma som tabellen och katalogen.
+4. Rutan "Visa stor" stänger med Esc och följer appens tema.
+
+**PLG-grinden:** ingen ny förmåga, en befintlig (byta bild) får en kortare väg. Ytan är cellen, gesten ett klick, tillståndet syns i cellen. Ingen registerpost behövs.
+**Done:** e2e: klick på Galet Vases huvudbild → Välj ur biblioteket → en annan bild: cellen och katalogens kort visar den nya. Esc stänger rutan.
+**End user:** klicka på bilden i listan och välj en annan, så byts den också i katalogen.
+
+- **Action:** bildcellen får samma byt-meny som omslaget.
+- **Goal:** "se till att varje produkt har rätt bild" görs i tabellen på två klick per produkt, utan att lämna listan.
+- **Evidence:** sett i prod (bilder). Jämförelsen: Airtable visar miniatyrer i cellen och byter där; ingen källa visar ett verktyg som gissar bilden åt en (`jamforelse.md` avsnitt 4).
+- **Measure:** kontrollkörning av rondens test B4: byte gick, antal klick.
+- **Plan B:** är menyn vid cellen svår att få stabil i den rullande tabellen: lägg "Byt bild" i rutan som redan öppnas.
+
+---
+id: tbl-column-types-one-list
+status: todo
+priority: P3
+tags: [table, ui, consistency, ux-rond-2026-12-07]
+created: 2026-12-07
+---
+## Samma kolumn har två olika typlistor, och typen visas på tre sätt
+
+**Sett:** "+" för ny kolumn erbjuder Text, Siffra, Kategori, Samling, Tillbehör till, Bild, Datum (`b-09`, urklipp `t4-typer-plus.jpg`). Kolumnens ⋯ har en rullista med bland annat Pris och Färger men inte Samling (`b-11`). Efter byte till Färger stod ikonen "T" kvar i rubriken, och panelen till höger sa "colors" på engelska; pris och kategori står som "text" där (`b-12`, `b-19`).
+**Orsak: mätt att listorna är två.** Rullistan byggs i `src/components/table/ColumnHeaderMenu.jsx:107-116`, plusmenyn i `src/components/table/DataTable.jsx` runt rad 1690-1705, och formulärvyn har en tredje (`ProductFormView.jsx:181`, `NEW_COLUMN_TYPES`). **Hypotes:** rubrikens ikon och panelens etikett läser `header.type` rått utan översättning och utan att ritas om vid byte; mät i `TableHeader.jsx` och radinspektorn.
+**Motbevis:** `tbl-header-type-change-keeps-meta` (done) gällde vad ett typbyte tappar, inte listorna.
+
+**Exakt ändring:** EN lista över kolumntyper (id, namn på båda språken, ikon) i en fil, läst av plusmenyn, kolumnmenyn, formulärvyn, rubrikens ikon och panelens etikett. Typer som bara går att skapa (Samling, Tillbehör till) eller bara byta till märks i listan, de försvinner inte.
+**Done:** enhetstest: de tre ytorna visar samma typer. e2e: byt Text till Färger, rubrikens ikon byts och panelen säger Färger.
+**End user:** en kolumn har samma sorter att välja på var du än ändrar den, och ikonen visar vad den är.
+
+- **Action:** en lista över kolumnsorter i stället för tre.
+- **Goal:** Håkan hittar Pris när han skapar en kolumn, inte först efteråt.
+- **Evidence:** sett i prod (två bilder), tre listor funna i koden.
+- **Measure:** enhetstestet.
+- **Plan B:** ingen behövs.
+
+---
+id: brand-tagline-harvested-but-dropped
+status: todo
+priority: P2
+tags: [bug, brand, ingest, profile, ux-rond-2026-12-07]
+created: 2026-12-07
+---
+## Butikens slogan läses in men sparas inte och visas ingenstans
+
+**Sett (buggjakten, ingen skärmbild):** `adoptSiteStoryAndContact` skriver `tagline` och bokför den i källboken (`src/lib/afterImport.js:578`), men profilens sparning listar inte fältet (`src/store/useProfileStore.js:16-32`), storen har inget startvärde, och ingen sida ritar det. Efter en omladdning är den borta.
+**Orsak: mätt.** Buggjaktens enhetstest (`bj.test.js`): `tagline` finns i minnet som "Hello" och är `null` på disk.
+**Motbevis:** `guest-generate-harvests-story-and-contact` och `guest-claim-drops-harvested-contact` gäller berättelse och kontakt. Slogan nämns inte i något kort. Regeln i CLAUDE.md "Varumärket är minnet" säger att det en import hittar sparas, syns som sparat och återanvänds.
+
+**Exakt ändring:** `tagline` blir ett riktigt fält i varumärket: startvärde i storen, med i sparningen, en rad i profillådans varumärkeskort (går att ändra), och förval för omslagets överrubrik när den är tom och mallen har en. Kvittot efter import räknar den.
+**Handarbetsgrinden:** överrubriken har redan ett fält i omslagets panel, så värdet går att skriva för hand.
+**Done:** enhetstest: tagline överlever en omladdning. e2e: efter en butiksimport med slogan står den i varumärkeskortet och som överrubrik på omslaget.
+**End user:** har din butik en slogan står den på omslaget från början, och du kan ändra den under Varumärke.
+
+- **Action:** spara slogan i varumärket och använd den på omslaget.
+- **Goal:** första katalogen ur en butiksadress känns ett steg mer som varumärkets egen, utan att hon gör något.
+- **Evidence:** mätt med kört enhetstest. Hur många butiker som har en slogan vi kan läsa är inte mätt.
+- **Measure:** `node tools/listing-probe.mjs` eller motsvarande på de elva panelbutikerna: hur många ger en tagline.
+- **Plan B:** ger färre än tre av elva butiker en användbar slogan: sluta läsa in den i stället, så att inget skördas som inte används.
+
+---
+id: ux-rond-2026-12-07-smaskav
+status: todo
+priority: P3
+tags: [catalog, table, profile, ui, polish, ux-rond-2026-12-07]
+created: 2026-12-07
+---
+## Småskav från nattronden 7 december (tolv punkter, ingen egen dag var)
+
+Oöversatta strängar ligger inte här utan i `editor-i18n-slice-4` (påfyllt samma natt).
+
+1. **Kaisa-knappen täcker knappar (sett, `a-27`, `a-47`, `c-16`):** "CENTRERA" i panelens nederkant och "DROP" i Granska. Samma fynd som i studion 2026-11-12 (BACKLOG rad 2118). Ge panelerna bottenluft lika med knappens höjd.
+2. **Fält klipps i panelens högerkant (sett, `a-24`, `a-26`, `a-28`, `c-09`):** storleksvärdet, "0.16em", "2/row" → "2/ro", och knappen B hamnar på x 1437 av 1440 efter typsnittsbyte. Hypotes: raden har fast bredd på fälten och ingen `min-width: 0` på etiketten. Mät panelens `scrollWidth` mot `clientWidth`.
+3. **Låst Name-kolumn ligger över SKU när tabellen rullat i sidled (sett, `b-18`, urklipp `s-last-kolumn.jpg`):** "U" och "01" i stället för "SKU" och "AR-301". Hypotes: tabellen rullar i sidled när kolumnmenyn öppnas (fokus eller `scrollIntoView`), och den låsta kolumnen har ingen skugga som visar att något ligger under. Mät `scrollLeft` före och efter att menyn öppnas.
+4. **"Visar 2 av 8 rader" klipps till "ader"** vid filter, och rubriken säger fortfarande "8 RADER" (sett, `b-20`).
+5. **Provraden och kvittot ligger över sidans rubrik (mätt, `a-16`, `a-17`, urklipp `k4-provrad-over-titel.jpg`):** `TemplateTrialBar.jsx:60` är fast placerad 96 px från toppen, mitt över sidan. Flytta den till verktygsraden eller låt canvasen få luft överst medan den visas.
+6. **Mallistan hoppar** när ett kort får märket PROVAS och när "Min version" läggs till (sett, `a-10`, `a-17`). Reservera plats för märket.
+7. **Ett klick i sidlistan landar mitt på sidan**, inte i dess överkant (sett, `a-08`, `a-14`). En ny sida rullas inte fram (sett, `a-43`).
+8. **"Brand Introduction" är vit som miniatyr men mörk i presentationen** (sett, `a-43`, `a-46`). Hypotes: miniatyren ritas utan mallens bakgrund för den sidtypen.
+9. **Granska listar en sida "Back" som inte finns i redigeraren**, och omslaget visas där utan text (sett, `a-47`).
+10. **Exportrutans kryss saknar namn för skärmläsare** och tog inte emot klicket (sett av testaren, ingen bild). De två gula knapparna Skapa länk och Ladda ner PDF är lika starka: en primär handling per ruta.
+11. **Typsnittslistan och bildrutorna är ljusa i den mörka appen** (sett, `c-08`, `b-24`, `a-35`).
+12. **"Klar att publicera ✓" visas i demot** där inget kan publiceras (sett, `a-04`). Visa den bara när det finns något att publicera till, eller säg "Klar att dela".
+
+**Från buggjakten, små och mätta (samma kort):** ordmärket på omslaget läser `ds.headingFont`, en nyckel som inte finns, ska vara `headerFontFamily` (`FrontCoverContent.jsx:520`). Ångra i katalogen sparas bara lokalt, aldrig till molnet (`CatalogPage.jsx:140-148`). "Ny produkt" i formulärvyn under en sökning landar på en rad som inte syns (`ProductFormView.jsx:262-270`).
+
+**End user:** inget ligger över något annat, inget klipps, och listorna står still när du klickar.
+- **Action:** tolv små rättningar i ett pass. **Goal:** första intrycket i katalogen och tabellen har inga synliga skavanker när Calle visar den. **Evidence:** sett i prod, bildnamn per punkt; hypoteser märkta. **Measure:** kontrollkörning punkt för punkt, stängt eller inte. **Plan B:** en punkt som tar mer än en timme får eget kort.
