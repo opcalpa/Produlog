@@ -44,3 +44,25 @@ test('en färg ändrad i Varumärke går att ångra från katalogen, i ett steg'
   await undo.click();
   await expect.poll(() => profileColor(page)).toBe(before);
 });
+
+// Kontrollkörningen 2026-12-08 (punkt 8): ett typsnittsbyte i menyns Varumärke lämnade
+// Ångra grå. Menyns dörr tar nu en ögonblicksbild; fet rubrik går genom samma dörr.
+test('en ändring i menyns Varumärke (fet rubrik) går att ångra', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ } });
+  await page.goto('/demo/catalog');
+  await page.getByText(/Open Maja|Öppna Maja/i).first().click();
+  await expect(page.locator('[data-catalog-root]')).toBeVisible({ timeout: 30_000 });
+  const bold = () => page.evaluate(async () => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((u) => u.includes('/src/store/useCatalogPageStore.js'));
+    return !!(await import(url)).default.getState().documentStyles.headerBold;
+  });
+  const section = page.locator('[data-tour="section-brand"]').first();
+  if ((await section.getAttribute('data-collapsible')) !== 'open') await section.locator('> button').click();
+  const before = await bold();
+  await section.getByTitle(/Bold heading|Fet rubrik/).click();
+  await expect.poll(bold).toBe(!before);
+  const undo = page.locator('button[title="Undo (Ctrl+Z)"], button[title="Ångra (Ctrl+Z)"]').first();
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect.poll(bold).toBe(before);
+});

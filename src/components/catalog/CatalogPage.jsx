@@ -23,7 +23,7 @@ import SiteImagePicker from '../images/SiteImagePicker';
 import useImageLookup from '../../hooks/useImageLookup';
 import useAutoCutout from '../../hooks/useAutoCutout';
 import useUndoRedo from '../../hooks/useUndoRedo';
-import { registerUndoImpl } from '../../lib/undoBus';
+import { registerUndoImpl, takeCoalescedUndoSnapshot } from '../../lib/undoBus';
 import PanelEdge, { PANEL_EDGE_W } from './PanelEdge';
 import { scopeOfStylePatch, pickRevealTarget, scrollPreviewToPage, pageVisibility } from '../../lib/previewReveal';
 import { menuTargetOf } from '../../lib/selectionToMenu';
@@ -727,6 +727,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // Vänstermenyns dörr. Inspektorn får INTE den här (Calle: den ligger redan
   // vid det den ändrar), och specialsidornas egna paneler inte heller.
   const setDocumentStyleFromMenu = useCallback((patch) => {
+    // Ett ångra-steg per följd på samma reglage. Menyns kontroller tog ingen
+    // ögonblicksbild alls, så ett typsnittsbyte i Varumärke lämnade Ångra grå
+    // (kontrollkörningen 2026-12-08, punkt 8). Här i dörren gäller det alla.
+    takeCoalescedUndoSnapshot('menu:' + Object.keys(patch || {}).sort().join(','));
     setDocumentStyle(patch);
     const scope = scopeOfStylePatch(Object.keys(patch || {}));
     if (scope !== 'document') {
