@@ -16,6 +16,8 @@ import BrandSwitcher from '../workspace/BrandSwitcher';
 import FontPicker from '../catalog/FontPicker';
 import useGoogleFonts from '../../hooks/useGoogleFonts';
 import DeleteAccountSection from './DeleteAccountSection';
+import { useDemoMode } from '../demo/DemoContext';
+import useGuestModal from '../../store/useGuestModal';
 import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 
 /* Profillådan (kort profile-drawer-everywhere-and-polished, ritningen 2026-11-13).
@@ -113,6 +115,8 @@ function Row({ id, title, summary, open, onToggle, children }) {
 /* ── Who is signed in ── */
 function ProfileHead({ onClose }) {
   const t = useT();
+  const isDemo = useDemoMode();
+  const brandName = useProfileStore((s) => s.brandName || s.companyName || '');
   const lang = useLang();
   const setLang = useSetLang();
   const user = useCurrentUser();
@@ -128,7 +132,7 @@ function ProfileHead({ onClose }) {
     <div className="pl-pd-head" data-profile-head>
       <span className="pl-avatar" style={{ width: 32, height: 32, fontSize: 14 }}>{user?.initial || '·'}</span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="pl-pd-who" data-profile-name>{user?.name || user?.email || ''}</div>
+        <div className="pl-pd-who" data-profile-name>{user?.name || user?.email || (isDemo ? brandName : '')}</div>
         {user?.name && <div className="pl-pd-email">{user.email}</div>}
       </div>
       <div ref={ref} style={{ position: 'relative' }}>
@@ -459,6 +463,7 @@ function DisplayName() {
 
 /* ── The drawer's content ── */
 export default function ProfilePage({ onClose }) {
+  const isDemo = useDemoMode();
   const t = useT();
   const p = useProfileStore(useShallow((s) => ({
     email: s.email, phone: s.phone, contacts: s.contacts, companyName: s.companyName, city: s.city,
@@ -533,6 +538,17 @@ export default function ProfilePage({ onClose }) {
         </div>
 
         <div className="pl-pd-divider" data-profile-account>{t('pdAccount')}</div>
+        {isDemo ? (
+          // Demot (kort profile-drawer-everywhere-and-polished, Läge 2026-12-07): "Logga in"
+          // flyttade hit från överkanten, där den lämnade appen utan varning.
+          <div className="pl-pd-rows">
+            <div className="pl-pd-row" data-profile-row="demo-signin">
+              <button type="button" className="pl-pd-row-head" data-profile-demo-signin onClick={() => { onClose?.(); useGuestModal.getState().show({ reason: 'save' }); }}>
+                <span className="pl-pd-row-title">{t('pdDemoSignIn')}</span>
+              </button>
+            </div>
+          </div>
+        ) : (<>
         <div className="pl-pd-rows">
           <Row id="you" title={t('pdYou')} summary={user?.email || ''} open={!!open.you} onToggle={() => toggle('you')}>
             <DisplayName />
@@ -556,6 +572,7 @@ export default function ProfilePage({ onClose }) {
             <DeleteAccountSection />
           </Row>
         </div>
+        </>)}
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import { test, expect } from './fixtures';
 // Kort profile-drawer-everywhere-and-polished (Calle 2026-11-13): one way into the profile on
 // every page, and the drawer shows the brand at a glance with folded rows that say what is in them.
 // The suite has no signed-in user, so the drawer is opened through its store (same module the app
-// uses) and the demo checks the shared entry: "Logga in" in the same place on every page.
+// uses) and the demo checks the shared entry: "Varumärke" in the same place on every page, opening the same drawer.
 
 async function fresh(page) {
   await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ } });
@@ -122,20 +122,21 @@ test('Hämta från sajten: fyndet visas först, ifyllt fält ersätts inte utan 
   await expect(page.locator('[data-profile-row="channels"] .pl-pd-row-sum')).toHaveText(/Lägg till|Add/);
 });
 
-// Calle 2026-11-30: "ska inte Sign out stå bredvid Delete account?" Logga ut
-// låg bara bakom ⋯ och hittades inte. Nu en rad bland kontots rader, före och
-// skild från Radera konto, och inte längre i ⋯-menyn.
-test('Logga ut står bland kontots rader, före Radera konto, och inte i ⋯', async ({ page }) => {
+// Logga ut-radens plats (Calle 2026-11-30) prövas i tests/unit/profileSignoutOrder.test.js:
+// sviten har ingen inloggad användare, och demot visar Logga in i stället för kontots rader.
+
+// Läge 2026-12-07 (UX-rond): i demot lämnade "Logga in" appen utan varning, och texterna
+// pekade på en profil som inte gick att hitta. Nu heter knappen Varumärke och öppnar lådan.
+test('i demot öppnar Varumärke lådan utan att lämna sidan, och Logga in ligger i lådan', async ({ page }) => {
   await fresh(page);
   await page.goto('/demo/custom');
-  await expect(page.locator('[data-custom-canvas]')).toBeVisible({ timeout: 20_000 });
-  await openDrawer(page);
-  const signout = page.locator('[data-profile-row="signout"] [data-profile-signout]');
-  await expect(signout).toBeVisible();
-  await expect(signout).toHaveText(/Sign out|Logga ut/);
-  const order = await page.evaluate(() => [...document.querySelectorAll('[data-profile-row]')].map((r) => r.getAttribute('data-profile-row')));
-  expect(order.indexOf('signout')).toBeGreaterThan(order.indexOf('team'));
-  expect(order.indexOf('signout')).toBeLessThan(order.indexOf('delete'));
-  await page.locator('[data-profile-more]').click();
-  await expect(page.locator('[role="menu"] [data-profile-signout]')).toHaveCount(0);
+  const btn = page.locator('[data-profile-button="demo"]').first();
+  await expect(btn).toBeVisible({ timeout: 20_000 });
+  await expect(btn).toHaveText(/Varumärke|Brand/);
+  await btn.click();
+  await expect(page.locator('[data-profile-drawer-body]')).toBeVisible();
+  await expect(page).toHaveURL(/\/demo\/custom/);
+  await expect(page.locator('[data-profile-brand]')).toBeVisible();
+  await expect(page.locator('[data-profile-demo-signin]')).toBeVisible();
+  await expect(page.locator('[data-profile-signout]')).toHaveCount(0);
 });

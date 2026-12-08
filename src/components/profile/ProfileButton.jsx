@@ -1,4 +1,3 @@
-import { useNavigate } from 'react-router-dom';
 import useProfileDrawer from '../../store/useProfileDrawer';
 import useCurrentUser from '../../lib/useCurrentUser';
 import { useDemoMode } from '../demo/DemoContext';
@@ -11,7 +10,6 @@ import { useT } from '../../i18n/useI18n';
 // sign-out icon, and neither said who was signed in.
 export default function ProfileButton({ size = 26 }) {
   const t = useT();
-  const navigate = useNavigate();
   const isDemo = useDemoMode();
   const user = useCurrentUser();
   const open = useProfileDrawer((s) => s.open);
@@ -21,10 +19,14 @@ export default function ProfileButton({ size = 26 }) {
       <button
         type="button"
         data-profile-button="demo"
-        onClick={() => navigate('/')}
+        // Öppnar demovarumärkets låda i stället för att lämna appen (Läge 2026-12-07);
+        // "Logga in" ligger överst i lådans kontodel.
+        onClick={() => useProfileDrawer.getState().openProfile()}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         className="pl-btn pl-btn-line pl-btn-sm"
       >
-        {t('navSignIn') || 'Log in'}
+        {t('pdDemoButton')}
       </button>
     );
   }
