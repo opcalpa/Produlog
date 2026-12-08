@@ -1,4 +1,4 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { useT } from '../../i18n/useI18n';
 import { BRAND_INDEX } from '../../data/demoSeeds';
 import useGuestModal from '../../store/useGuestModal';
@@ -8,6 +8,7 @@ import { clearGuestClaim, hasClaimableGuestWork } from '../../lib/guestClaim';
 import { trackActivation, FUNNEL } from '../../lib/activation';
 import { listGuestBrands, activateGuestBrand, leaveGuestBrand, activeGuestBrand, guestBrandLabel, GUEST_BRANDS_EVENT } from '../../lib/guestBrands';
 import { askConfirm } from '../../lib/ask';
+import { stashDemoWorkBeforeSwitch, readDemoUndo, applyDemoUndo, clearDemoUndo, DEMO_WORK_SEED_KEY } from '../../lib/demoWork';
 
 // Sentinelvärde, inte ett brand-id: väljaren är den enda menyn en gäst har, och
 // "tillbaka till demot" hör hemma bredvid "byt demo" snarare än i en egen knapp
@@ -16,6 +17,15 @@ const RESTORE = '__restore__';
 
 export default function DemoBanner() {
   const t = useT();
+
+  // Raden efter ett byte av demovarumärke: syns sex sekunder, Ångra tar tillbaka
+  // det förra varumärket med ändringarna. Ingen "Säker?"-ruta före bytet.
+  const [undo, setUndo] = useState(() => readDemoUndo());
+  useEffect(() => {
+    if (!undo) return undefined;
+    const timer = setTimeout(() => { clearDemoUndo(); setUndo(null); }, 6000);
+    return () => clearTimeout(timer);
+  }, [undo]);
 
   // Väljaren läser registret och pekaren direkt vid render. En inläsning som
   // skapar ett eget varumärke utan att ladda om sidan signalerar det här, så
@@ -64,6 +74,9 @@ export default function DemoBanner() {
       if (own) leaveGuestBrand();
       clearGuestClaim();
       clearIngestSnapshot();
+      // Stämpeln bort, annars behåller omladdningen gästens arbete (demoWork.js).
+      try { localStorage.removeItem(DEMO_WORK_SEED_KEY); } catch { /* ignore */ }
+      clearDemoUndo();
       window.location.reload();
       return;
     }
@@ -71,7 +84,17 @@ export default function DemoBanner() {
     // demoseeden hydrerats IN i den inlästa butikens nycklar och skrivit över
     // den import gästen nyss gjorde.
     if (own) leaveGuestBrand();
+    // Det gästen ändrat i förra demovarumärket läggs undan, så bytet går att
+    // ångra i raden som visas efter omladdningen (kort demo-says-what-is-kept).
+    else if (current) stashDemoWorkBeforeSwitch(current, BRAND_INDEX.find((b) => b.id === current)?.label || current);
     try { sessionStorage.setItem('produlog-demo-brand', id); } catch { /* ignore */ }
+    window.location.reload();
+  }
+
+  function undoSwitch() {
+    const back = applyDemoUndo();
+    if (!back) { setUndo(null); return; }
+    try { sessionStorage.setItem('produlog-demo-brand', back); } catch { /* ignore */ }
     window.location.reload();
   }
 
@@ -100,6 +123,12 @@ export default function DemoBanner() {
             samma skäl som väljaren — högergruppen är flex-shrink-0 och sköts in
             över "DEMOLÄGE" på 390 px. */}
         <span className="hidden sm:flex"><IngestUndoBar dark /></span>
+        {undo && (
+          <span className="hidden sm:flex items-center gap-2" role="status" data-demo-switch-undo>
+            <span style={{ color: '#fafaf7' }}>{t('demoSwitchDropped', undo.label)}</span>
+            <button onClick={undoSwitch} className="pl-mono pl-caps" style={{ background: 'transparent', color: LIME, border: '1px solid #3a3a33', padding: '3px 8px', fontSize: 10, cursor: 'pointer' }}>{t('demoSwitchUndo')}</button>
+          </span>
+        )}
         {(BRAND_INDEX.length > 1 || ownBrands.length > 0) && (
           <label className="hidden sm:flex items-center gap-1.5">
             <span className="hidden sm:inline pl-mono pl-caps" style={{ fontSize: 9, color: '#8a8a80' }}>{t('demoBrandLabel')}</span>

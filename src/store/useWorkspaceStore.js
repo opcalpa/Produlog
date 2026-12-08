@@ -121,13 +121,18 @@ const useWorkspaceStore = create((set, get) => ({
     // catalog the user abandoned two clicks ago.
     clearGuestClaim();
 
-    if (seed.table) useTableStore.setState(seed.table);
+    // En omladdning i samma demovarumärke behåller gästens tabell och profil
+    // (kort demo-says-what-is-kept). Stämpeln sätts när varumärket VÄLJS, nedan.
+    const { demoWorkBelongsTo, writeDemoSeedToDisk } = await import('../lib/demoWork');
+    const keepDemoWork = Boolean(opts.keepExistingWork && demoWorkBelongsTo(id));
+
+    if (seed.table && !keepDemoWork) useTableStore.setState(seed.table);
     // Seedens logga märks som VÅR i källboken (samma rena hjälpare som
     // medlemsvägens loadSeedProfile). Utan märkningen läste `adoptSiteLogo`
     // demo-loggan som ett användarval och vägrade skriva den avlästa — gästen
     // som klistrade in sin butik fick sitt namn i vår font i stället för sitt
     // eget märke (`ur-cover-logo-missing-goatlane`, mätt 2026-09-03).
-    if (seed.profile) {
+    if (seed.profile && !keepDemoWork) {
       useProfileStore.setState({
         ...seed.profile,
         // Källboken nollas: efter en butiksimport låg butikens källa kvar i
@@ -141,6 +146,7 @@ const useWorkspaceStore = create((set, get) => ({
     // (hydrated:true also short-circuits an already-running hydrate). Without
     // this, switching demo brands showed the previous brand's images.
     if (seed.imageFolders) useImageStore.setState({ folders: seed.imageFolders, hydrated: true, guestMode: true });
+    if (!keepDemoWork) writeDemoSeedToDisk(id, seed.table ? useTableStore.getState() : null, seed.profile ? useProfileStore.getState() : null);
 
     // Point the catalog image lookup at THIS brand's product folder. The
     // catalogProductImageType pref persists, so without resetting it a brand

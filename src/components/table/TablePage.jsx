@@ -23,6 +23,8 @@ import SkuBuilderModal from './SkuBuilderModal';
 import DataRowInspector from './inspectors/DataRowInspector';
 import CategoryRowInspector from './inspectors/CategoryRowInspector';
 import { useT } from '../../i18n/useI18n';
+import useWorkspaceStore from '../../store/useWorkspaceStore';
+import useGuestModal from '../../store/useGuestModal';
 import useIsMobile from '../../hooks/useIsMobile';
 import { deriveCategories } from '../../utils/deriveCategories';
 import { deriveCollections } from '../../utils/deriveCollections';
@@ -383,8 +385,29 @@ function DataStatusFooter({ visibleRows, total, headers, selectedRows }) {
         </>
       )}
       <span style={{ flex: 1 }} />
-      <span>Auto-saved</span>
+      <SaveStatusWord />
     </div>
+  );
+}
+
+// Vad som sparas, sagt rakt (kort demo-says-what-is-kept): "Auto-saved" stod här
+// fast, också i demot där det inte var sant. En gäst får veta att det bara ligger i
+// webbläsaren, med vägen till att spara på riktigt bredvid.
+function SaveStatusWord() {
+  const t = useT();
+  const isGuest = useWorkspaceStore((s) => s.isGuest);
+  if (!isGuest) return <span>{t('statusSaved')}</span>;
+  return (
+    <span data-demo-save-status style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+      <span>{t('statusDemoKeptHere')}</span>
+      <button
+        type="button"
+        onClick={() => useGuestModal.getState().show({ reason: 'save' })}
+        style={{ background: 'transparent', border: 0, padding: 0, color: 'var(--accent)', font: 'inherit', cursor: 'pointer', textDecoration: 'underline' }}
+      >
+        {t('statusDemoSaveOwn')}
+      </button>
+    </span>
   );
 }
 
