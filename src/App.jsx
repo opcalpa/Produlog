@@ -13,7 +13,7 @@ import DialogHost from './components/common/DialogHost';
 import AssistantWidget from './components/assistant/AssistantWidget';
 import BrandIngestOverlay from './components/ingest/BrandIngestOverlay';
 import OnboardingWizard from './components/onboarding/OnboardingWizard';
-import { loadStoreForTeam } from './lib/cloudStorage';
+import { loadStoreForTeam, cloudChangedElsewhere, markAdoptedFromCloud, stashLocalCopy, pruneLocalCopies } from './lib/cloudStorage';
 import { write as idbWrite } from './lib/idbStorage';
 import useTableStore from './store/useTableStore';
 import useCatalogPageStore from './store/useCatalogPageStore';
@@ -182,16 +182,24 @@ export default function App() {
         // Table: only apply cloud if local is empty
         const localTable = localStorage.getItem(tableKey);
         const localTableEmpty = !localTable || (() => { try { const p = JSON.parse(localTable); return !p.rows || p.rows.length === 0; } catch { return true; } })();
-        if (tableData?.headers && localTableEmpty) {
+        // Molnet vinner också när en annan dator sparat sedan den här senast synkade
+        // (kort cloud-older-local-overwrites-newer); den lokala kopian läggs undan i sju dagar.
+        pruneLocalCopies();
+        const tableNewerElsewhere = !localTableEmpty && cloudChangedElsewhere(activeId, tableKey);
+        if (tableData?.headers && (localTableEmpty || tableNewerElsewhere)) {
+          if (tableNewerElsewhere) stashLocalCopy(tableKey, localTable);
           // Samma fält som sparningen skriver (kort cloud-table-load-drops-collection-meta):
           // med fyra av sex sparades kollektionernas bilder och texter tomma vid första ändringen.
           useTableStore.setState(tableStateFromCloud(tableData));
           localStorage.setItem(tableKey, JSON.stringify(tableData));
+          markAdoptedFromCloud(activeId, tableKey);
         }
 
         // Catalog: only apply cloud if local is empty
         const localCatalog = localStorage.getItem(catKey);
-        if (catalogData?.specialPages && !localCatalog) {
+        const catalogNewerElsewhere = !!localCatalog && cloudChangedElsewhere(activeId, catKey);
+        if (catalogData?.specialPages && (!localCatalog || catalogNewerElsewhere)) {
+          if (catalogNewerElsewhere) stashLocalCopy(catKey, localCatalog);
           useCatalogPageStore.setState({
             specialPages: catalogData.specialPages,
             pageOrder: catalogData.pageOrder || useCatalogPageStore.getState().pageOrder,
@@ -199,9 +207,10 @@ export default function App() {
             ...(catalogData._nextId ? { _nextId: catalogData._nextId } : {}),
             // Per-catalog element overrides — previously dropped on cloud load
             // (localStorage-only), which lost per-element edits on a fresh device.
-            ...(catalogData.overrides ? { overrides: catalogData.overrides } : {}),
+            ...(catalogData.overrides ? { overrides: catalogData.overrides } : catalogNewerElsewhere ? { overrides: {} } : {}),
           });
           localStorage.setItem(catKey, JSON.stringify(catalogData));
+          markAdoptedFromCloud(activeId, catKey);
         }
 
         // Catalog registry (multi-catalog list + names): apply cloud if local is

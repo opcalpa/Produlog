@@ -46,6 +46,58 @@ function getTeamId() {
 const lastKnownUpdatedAt = {};   // "teamId::cleanKey" -> ISO string
 function ccKey(teamId, cleanKey) { return teamId + '::' + cleanKey; }
 
+// Vilken molnversion DEN HÄR datorn senast skrev eller tog emot, sparad över omstart
+// (kort cloud-older-local-overwrites-newer). Vid start: skiljer sig molnets
+// updated_at från märket har en annan dator sparat sedan dess, och då ska molnet
+// vinna över den lokala kopian. Jämförelsen är likhet, inte "större än", så att
+// två datorers olika klockor inte spelar roll. Saknas märket (en dator som inte
+// startat sedan detta byggdes) gäller det gamla: lokalt vinner, och märket sätts
+// vid första sparningen.
+const SYNC_MARK_PREFIX = 'produlog-synced-at::';
+function writeSyncMark(key, at) {
+  try { localStorage.setItem(SYNC_MARK_PREFIX + key, at); } catch { /* best effort */ }
+}
+function readSyncMark(key) {
+  try { return localStorage.getItem(SYNC_MARK_PREFIX + key); } catch { return null; }
+}
+function rememberWrite(key, at) {
+  lastKnownUpdatedAt[key] = at;
+  writeSyncMark(key, at);
+}
+
+/** Har en annan dator sparat den här nyckeln sedan den här datorn senast synkade? Anropas efter loadStoreForTeam. */
+export function cloudChangedElsewhere(teamId, storeKey) {
+  const key = ccKey(teamId, stripWsPrefix(storeKey));
+  const cloudAt = lastKnownUpdatedAt[key];
+  const mark = readSyncMark(key);
+  return !!(cloudAt && mark && cloudAt !== mark);
+}
+
+/** Den här datorn har tagit emot molnets version: märket följer med. */
+export function markAdoptedFromCloud(teamId, storeKey) {
+  const key = ccKey(teamId, stripWsPrefix(storeKey));
+  if (lastKnownUpdatedAt[key]) writeSyncMark(key, lastKnownUpdatedAt[key]);
+}
+
+const BACKUP_PREFIX = 'produlog-backup::';
+const BACKUP_DAYS = 7;
+/** Lägg undan den lokala kopian som molnet ersatte, i sju dagar. */
+export function stashLocalCopy(storeKey, raw) {
+  try { localStorage.setItem(BACKUP_PREFIX + storeKey, JSON.stringify({ at: Date.now(), raw })); } catch { /* full disk: inget att göra */ }
+}
+/** Ta bort undanlagda kopior äldre än sju dagar. */
+export function pruneLocalCopies(now = Date.now()) {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(BACKUP_PREFIX)) continue;
+      let at = 0;
+      try { at = JSON.parse(localStorage.getItem(k))?.at || 0; } catch { /* trasig: städa */ }
+      if (now - at > BACKUP_DAYS * 86400000) localStorage.removeItem(k);
+    }
+  } catch { /* best effort */ }
+}
+
 export async function loadStore(storeKey) {
   const user = await getUser();
   if (!user) return null;
@@ -202,7 +254,7 @@ async function writeUserData(user, teamId, cleanKey, data) {
       .select('updated_at');
     if (error) return 'error';
     if (rows && rows.length === 1) {
-      lastKnownUpdatedAt[key] = now;
+      rememberWrite(key, now);
       return 'ok';
     }
     // 0 rows: either the row is newer (conflict) or it no longer exists.
@@ -236,7 +288,7 @@ async function writeUserData(user, teamId, cleanKey, data) {
       updated_at: now,
     }, { onConflict: 'team_id,store_key' });
   if (error) return 'error';
-  lastKnownUpdatedAt[key] = now;
+  rememberWrite(key, now);
   return 'ok';
 }
 
@@ -406,6 +458,9 @@ function sendExitBeacons() {
       // hold the OLD updated_at, so the next guarded save reads cloud-is-newer
       // and shows a FALSE "Reload to sync". Advance the baseline to match what we
       // just wrote so a surviving session stays consistent (P3 root cause).
+      // Bara minnet, inte märket på disk: om beaconen kom fram vet vi inte. Kom den
+      // fram blir molnet != märket vid nästa start och molnet (= samma data) tas;
+      // kom den inte fram är molnet == märket och det lokala vinner, som det ska.
       if (!isDemo && row.team_id) lastKnownUpdatedAt[ccKey(row.team_id, cleanKey)] = now;
     } catch { /* best effort on exit */ }
   }
