@@ -452,7 +452,24 @@ const useCatalogPageStore = create((set, get) => ({
 
   setDocumentStyle(partial) {
     const next = { ...get().documentStyles, ...partial };
-    set({ documentStyles: next });
+    // En ändring MEDAN hon provar en mall (kort template-journey-preview-revert, mätt
+    // 2026-12-08: panelen går att använda under provet) läggs också i provets patch, så
+    // att Använd tar med den. Tillbaka kastar den, och provraden säger hur många.
+    const trial = get().templateTrial;
+    if (trial && !trial.peek) {
+      const edits = { ...(trial.edits || {}), ...partial };
+      set({
+        documentStyles: next,
+        templateTrial: {
+          ...trial,
+          edits,
+          patch: { ...trial.patch, ...partial },
+          pinned: trial.pinned ? { ...trial.pinned, patch: { ...trial.pinned.patch, ...partial } } : trial.pinned,
+        },
+      });
+    } else {
+      set({ documentStyles: next });
+    }
     persist(get);
   },
 
@@ -470,9 +487,12 @@ const useCatalogPageStore = create((set, get) => ({
   showTemplateTrial({ id, label, patch, replace = false, peek = false, base, keep = false }) {
     const cur = get().templateTrial;
     const savedDs = cur ? cur.savedDs : get().documentStyles;
-    const next = replace ? { ...patch } : { ...savedDs, ...patch };
-    const pinned = peek ? (cur?.pinned || null) : { id, label, patch, base, keep };
-    set({ templateTrial: { savedDs, id, label, patch, peek, pinned, base: base || patch, keep }, documentStyles: next });
+    // Ändringar hon gjort under provet följer med till nästa mall hon provar.
+    const edits = cur?.edits || null;
+    const withEdits = edits && !peek ? { ...patch, ...edits } : patch;
+    const next = replace ? { ...withEdits } : { ...savedDs, ...withEdits };
+    const pinned = peek ? (cur?.pinned || null) : { id, label, patch: withEdits, base, keep };
+    set({ templateTrial: { savedDs, id, label, patch: withEdits, peek, pinned, base: base || patch, keep, edits }, documentStyles: next });
   },
 
   // Musen lämnade kortet: tillbaka till det hon provar, eller till sin katalog.

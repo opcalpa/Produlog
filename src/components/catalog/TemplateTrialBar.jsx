@@ -64,7 +64,7 @@ export default function TemplateTrialBar({ onApply, style }) {
         <KeepAdjustmentsToggle trial={trial} t={t} />
       </span>
       <button type="button" data-trial-apply onClick={apply} style={{ height: 30, padding: '0 14px', borderRadius: 4, border: 0, background: 'var(--accent)', color: '#0a0a0a', fontWeight: 600, cursor: 'pointer' }}>{t('tplTryApply')}</button>
-      <button type="button" data-trial-back onClick={back} style={{ height: 30, padding: '0 14px', borderRadius: 4, border: '1px solid color-mix(in srgb, var(--bg) 40%, transparent)', background: 'transparent', color: 'var(--bg)', cursor: 'pointer' }}>{t('tplTryBack')}</button>
+      <button type="button" data-trial-back onClick={back} style={{ height: 30, padding: '0 14px', borderRadius: 4, border: '1px solid color-mix(in srgb, var(--bg) 40%, transparent)', background: 'transparent', color: 'var(--bg)', cursor: 'pointer' }}>{(() => { const n = Object.keys(trial.edits || {}).length; return n ? t('tplTryBackDiscards', n) : t('tplTryBack'); })()}</button>
     </div>
   );
 }

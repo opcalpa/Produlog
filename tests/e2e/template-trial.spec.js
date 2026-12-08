@@ -86,3 +86,28 @@ test('Behåll mina justeringar slår om katalogen under provet, och Tillbaka ger
   expect((await saved(page)).fontSize).toBe(31);
   expect((await saved(page)).templateId).not.toBe('warm-sand');
 });
+
+// Läge 2026-12-07 (UX-rond): allt man ändrade medan man provade en mall försvann vid Använd.
+test('en ändring gjord under provet följer med vid Använd och står kvar efter omladdning', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* blocked */ } });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Nordbrenn/ }).first().click();
+  await page.goto('/demo/catalog');
+  const section = page.locator('[data-tour="section-template"]');
+  await expect(section).toBeVisible({ timeout: 30_000 });
+  if ((await section.getAttribute('data-collapsible')) !== 'open') await section.locator('button').first().click();
+
+  await page.locator('[data-template-try="warm-sand"]').click();
+  await expect(page.locator('[data-template-trial="warm-sand"]')).toBeVisible();
+  // Samma väg som panelens kontroller: storens setDocumentStyle.
+  await page.evaluate(async () => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((u) => u.includes('/src/store/useCatalogPageStore.js'));
+    (await import(url)).default.getState().setDocumentStyle({ accentColor: '#0a7d4f' });
+  });
+  await expect(page.locator('[data-template-trial] [data-trial-back]')).toHaveText(/kastar 1|drops 1/);
+  await page.locator('[data-template-trial] [data-trial-apply]').click();
+  await expect.poll(async () => (await saved(page)).accentColor).toBe('#0a7d4f');
+  await page.reload();
+  await expect.poll(async () => (await saved(page)).templateId).toBe('warm-sand');
+  expect((await saved(page)).accentColor).toBe('#0a7d4f');
+});
