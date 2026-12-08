@@ -116,8 +116,9 @@ export default function AuthGuard({ children }) {
 
   if (loading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-white">
-        <div className="animate-spin w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full" />
+      // Samma mörka bakgrund som startsidan, så att det inte blinkar vitt före den.
+      <div className="h-screen flex items-center justify-center" style={{ background: 'var(--bg)' }}>
+        <div className="animate-spin w-8 h-8 border-4 rounded-full" style={{ borderColor: 'var(--rule)', borderTopColor: 'var(--fg-3)' }} />
       </div>
     )
   }
