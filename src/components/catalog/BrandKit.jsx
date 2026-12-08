@@ -2,7 +2,10 @@ import { useState, useEffect } from 'react';
 import useProfileStore from '../../store/useProfileStore';
 import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
 import { FIELD, CHROME_HEAD } from './panelControls';
-import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
+import { CATALOG_TEMPLATES } from '../../data/catalogTemplates';
+import TemplateLookToggle from './TemplateLookToggle';
+import { brandLookAvailable } from '../../lib/applyTemplate';
+import { useT } from '../../i18n/useI18n';
 import { mapPaletteToTemplate } from '../../lib/paletteMapping';
 
 function loadKits() {
@@ -17,11 +20,14 @@ function saveKits(kits) {
 }
 
 export default function BrandKit({ documentStyles, onDocumentStyleChange }) {
+  const t = useT();
   const brandColors = useProfileStore((s) => s.brandColors);
+  // Växeln finns när varumärket har färger med roller (bakgrund, text, accent, rubrik);
+  // annars ligger knappen som lägger på färgerna kvar.
+  const lookAvail = brandLookAvailable(useProfileStore((s) => s));
   const [kits, setKits] = useState(loadKits);
   const [showSave, setShowSave] = useState(false);
   const [name, setName] = useState('');
-  const [applied, setApplied] = useState(null); // last mapping decisions[] for inline feedback
 
   useEffect(() => { saveKits(kits); }, [kits]);
 
@@ -54,16 +60,10 @@ export default function BrandKit({ documentStyles, onDocumentStyleChange }) {
   // the template canvas is kept neutral. Explicit action — never auto-applied.
   function applyBrandColors() {
     const anchors = currentTemplate?.styles || documentStyles || {};
-    const { patch, decisions } = mapPaletteToTemplate(brandColors, anchors);
-    if (Object.keys(patch).length) { onDocumentStyleChange(patch); setApplied(decisions); }
+    const { patch } = mapPaletteToTemplate(brandColors, anchors);
+    if (Object.keys(patch).length) onDocumentStyleChange(patch);
   }
 
-  // Non-destructive undo: restore the current template's own colour design.
-  function revertToTemplate() {
-    if (!currentTemplate) return;
-    onDocumentStyleChange(mapTemplateToDocumentStyles(currentTemplate));
-    setApplied(null);
-  }
 
   return (
     <div className="space-y-2">
@@ -71,41 +71,25 @@ export default function BrandKit({ documentStyles, onDocumentStyleChange }) {
           mapping logic lives here; the redundant swatch preview row was
           removed since BrandColorsPanel renders the same swatches directly
           above in the merged "Brand" section). */}
-      {hasBrandColors ? (
+      {/* EN växel i stället för "Apply brand colors" + "Revert to template default"
+          (kort brand-fetch-preview-and-template-fonts, UX-rond 2026-12-07): samma
+          Färger Mallens/Varumärkets som i Mall-menyn, och står den på Varumärkets
+          följer katalogen varje färgändring ovan. */}
+      {hasBrandColors && currentTemplate && lookAvail.colours ? (
         <>
-          <button
-            onClick={applyBrandColors}
-            className="pl-mono pl-caps w-full"
-            style={{ fontSize: 10, padding: '8px 10px', cursor: 'pointer', background: 'var(--accent-tint)', color: 'var(--accent)', border: '1px solid var(--accent)' }}
-            title="Smartly map your brand colours onto this template — accent on price & lines, readable headings, canvas kept neutral"
-          >
-            Apply brand colors
-          </button>
-          {currentTemplate && (
-            <button
-              onClick={revertToTemplate}
-              className="pl-mono pl-caps w-full"
-              style={{ fontSize: 9, padding: '6px 10px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}
-              title={`Restore ${currentTemplate.name}'s original colours`}
-            >
-              Revert to template default
-            </button>
-          )}
-          {applied && (
-            <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', lineHeight: 1.6, marginTop: 2 }}>
-              {applied.map((d) => (
-                <div key={d.key} title={d.reason} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  <span style={{ width: 9, height: 9, background: d.value, border: '1px solid var(--rule-2)', flexShrink: 0 }} />
-                  <span style={{ color: 'var(--fg-4)' }}>{d.label} → {d.value}</span>
-                </div>
-              ))}
-            </div>
-          )}
+          <TemplateLookToggle axes={['colours']} embedded />
+          <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5, margin: '2px 0 0' }}>{t('brandColoursFollowHint')}</p>
         </>
+      ) : hasBrandColors ? (
+        <button
+          onClick={applyBrandColors}
+          className="pl-mono pl-caps w-full"
+          style={{ fontSize: 10, padding: '8px 10px', cursor: 'pointer', background: 'var(--accent-tint)', color: 'var(--accent)', border: '1px solid var(--accent)' }}
+        >
+          {t('brandColoursApply')}
+        </button>
       ) : (
-        <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)' }}>
-          Set brand colors in Profile → Brand Assets to apply them here.
-        </p>
+        <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)' }}>{t('brandColoursNone')}</p>
       )}
 
       {/* Style presets — separate concept from brand colors, gets a small

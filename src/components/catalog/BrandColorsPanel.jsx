@@ -1,3 +1,4 @@
+import { followBrandColours } from '../../lib/followBrand';
 import { takeCoalescedUndoSnapshot } from '../../lib/undoBus';
 import useProfileStore from '../../store/useProfileStore';
 import { fieldOfPaletteName } from '../../lib/brandSources';
@@ -23,6 +24,7 @@ export default function BrandColorsPanel() {
     // Kort brand-identity-from-store-url: a colour she sets is hers; the next store import leaves it.
     const field = fieldOfPaletteName(brandColors[idx]?.name);
     if (field) useProfileStore.getState().claimBrandField(field);
+    followBrandColours();
   }
 
   return (

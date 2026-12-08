@@ -64,7 +64,7 @@ export function ToneSwitch({ labelWidth = 64, compact = false, inMenu = false })
   );
 }
 
-export default function TemplateLookToggle() {
+export default function TemplateLookToggle({ axes = ['tone', 'colours', 'fonts'], embedded = false } = {}) {
   const t = useT();
   const current = useCatalogPageStore((s) => s.documentStyles) || {};
   const profile = useProfileStore((s) => s);
@@ -82,13 +82,13 @@ export default function TemplateLookToggle() {
   const Seg = ({ axis, label }) => {
     const on = !!current[axis === 'colours' ? 'brandColours' : 'brandFonts'];
     return (
-      <div style={{ display: 'grid', gridTemplateColumns: '64px 1fr', alignItems: 'center', gap: 8 }} data-template-look={axis}>
+      <div style={{ display: 'grid', gridTemplateColumns: '64px 1fr', alignItems: 'center', gap: 8 }} data-template-look={embedded ? undefined : axis} data-brand-look={embedded ? axis : undefined}>
         <span style={{ fontSize: 11, color: 'var(--fg-3)' }}>{label}</span>
         <div role="radiogroup" aria-label={label} style={{ display: 'flex', border: '1px solid var(--rule-2)', borderRadius: 6, overflow: 'hidden' }}>
           {[[false, t('tlTemplate'), 'template'], [true, t('tlBrand'), 'brand']].map(([val, text, id]) => {
             const active = on === val;
             return (
-              <button key={id} type="button" role="radio" aria-checked={active} onClick={() => set(axis, val)} data-template-look-option={id}
+              <button key={id} type="button" role="radio" aria-checked={active} onClick={() => set(axis, val)} data-template-look-option={embedded ? undefined : id} data-brand-look-option={embedded ? id : undefined}
                 style={{ flex: 1, padding: '5px 8px', fontSize: 11, lineHeight: 1.3, border: 0, cursor: 'pointer',
                   borderLeft: val ? '1px solid var(--rule-2)' : 0,
                   background: active ? 'var(--accent)' : 'transparent', color: active ? 'var(--bg)' : 'var(--fg-2)', fontWeight: active ? 600 : 400 }}>
@@ -101,10 +101,10 @@ export default function TemplateLookToggle() {
     );
   };
   return (
-    <div style={{ display: 'grid', gap: 6, marginBottom: 4 }} data-template-look-toggle data-tour="template-look">
-      <ToneSwitch />
-      {avail.colours && <Seg axis="colours" label={t('tlColours')} />}
-      {avail.fonts && <Seg axis="fonts" label={t('tlFonts')} />}
+    <div style={{ display: 'grid', gap: 6, marginBottom: 4 }} data-template-look-toggle={embedded ? undefined : true} {...(embedded ? {} : { 'data-tour': 'template-look' })}>
+      {axes.includes('tone') && <ToneSwitch />}
+      {avail.colours && axes.includes('colours') && <Seg axis="colours" label={t('tlColours')} />}
+      {avail.fonts && axes.includes('fonts') && <Seg axis="fonts" label={t('tlFonts')} />}
     </div>
   );
 }

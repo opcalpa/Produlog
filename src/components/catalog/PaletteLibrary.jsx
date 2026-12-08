@@ -3,6 +3,11 @@ import { CURATED_PALETTES } from '../../data/palettes';
 import { mapPaletteToTemplate, paletteStrategyOf } from '../../lib/paletteMapping';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
 import { CHROME_HEAD } from './panelControls';
+import useProfileStore from '../../store/useProfileStore';
+import { fieldOfPaletteName } from '../../lib/brandSources';
+import { followBrandColours } from '../../lib/followBrand';
+import { takeUndoSnapshot } from '../../lib/undoBus';
+import { useT } from '../../i18n/useI18n';
 
 // Curated palettes you can try on the current template in one click. Same smart,
 // contrast-guarded engine as "Apply brand colors" — the only difference is the
@@ -10,6 +15,7 @@ import { CHROME_HEAD } from './panelControls';
 // through 6–7 combinations on one template and keep the one you like; revert to
 // the template's own colours anytime.
 export default function PaletteLibrary({ documentStyles, onDocumentStyleChange }) {
+  const t = useT();
   const [activeId, setActiveId] = useState(null);
   const currentTemplate = CATALOG_TEMPLATES.find((t) => t.id === documentStyles?.templateId) || null;
   // The active mapping strategy (Fas 2) — shown so the user sees WHY palettes
@@ -22,6 +28,18 @@ export default function PaletteLibrary({ documentStyles, onDocumentStyleChange }
     if (Object.keys(patch).length) { onDocumentStyleChange(patch); setActiveId(p.id); }
   };
 
+  // "Gör till mina färger": paletten blir varumärkets (det är bara där den ändrar varumärket).
+  const active = CURATED_PALETTES.find((p) => p.id === activeId) || null;
+  const makeMine = () => {
+    if (!active) return;
+    takeUndoSnapshot();
+    const ps = useProfileStore.getState();
+    const names = (ps.brandColors || []).map((c) => c.name);
+    ps.setBrandColors(active.colors.map((hex, i) => ({ name: names[i] || `Color ${i + 1}`, hex })));
+    for (const c of ps.brandColors || []) { const f = fieldOfPaletteName(c.name); if (f) ps.claimBrandField(f); }
+    followBrandColours();
+  };
+
   const revert = () => {
     if (!currentTemplate) return;
     onDocumentStyleChange(mapTemplateToDocumentStyles(currentTemplate));
@@ -30,10 +48,8 @@ export default function PaletteLibrary({ documentStyles, onDocumentStyleChange }
 
   return (
     <div>
-      <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, margin: '0 0 6px' }}>Palette Library</div>
-      <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 6px' }}>
-        Try a curated palette on this template — click to preview, contrast-safe. Revert anytime.
-      </p>
+      <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, margin: '0 0 6px' }} data-palette-library-title>{t('plTryTitle')}</div>
+      <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 6px' }}>{t('plTryHint')}</p>
       {/* How this template maps a palette (Fas 2 strategy) — the "why" behind
           the result, straight from the shared strategy descriptor. */}
       <div
@@ -48,11 +64,11 @@ export default function PaletteLibrary({ documentStyles, onDocumentStyleChange }
         {currentTemplate && (
           <button
             onClick={revert}
-            title="Restore the template's original colours"
+            title={t('plTemplateDefaultTitle')}
             className="pl-mono pl-caps"
             style={{ gridColumn: '1 / -1', fontSize: 9, padding: '6px 8px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-3)', border: '1px dashed var(--rule-2)' }}
           >
-            Template default
+            {t('elTemplateDefault')}
           </button>
         )}
         {CURATED_PALETTES.map((p) => {
@@ -61,7 +77,7 @@ export default function PaletteLibrary({ documentStyles, onDocumentStyleChange }
             <button
               key={p.id}
               onClick={() => applyPalette(p)}
-              title={`Apply ${p.name}`}
+              title={t('plTryOne', p.name)}
               style={{
                 display: 'flex', flexDirection: 'column', gap: 4, padding: 6, cursor: 'pointer',
                 background: 'var(--bg-3)', textAlign: 'left',
@@ -76,6 +92,12 @@ export default function PaletteLibrary({ documentStyles, onDocumentStyleChange }
           );
         })}
       </div>
+      {active && (
+        <button type="button" onClick={makeMine} data-palette-make-mine className="pl-mono pl-caps w-full"
+          style={{ marginTop: 6, fontSize: 9, padding: '6px 8px', cursor: 'pointer', background: 'transparent', color: 'var(--accent)', border: '1px solid var(--accent)' }}>
+          {t('plMakeMine', active.name)}
+        </button>
+      )}
     </div>
   );
 }

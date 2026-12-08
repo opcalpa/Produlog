@@ -1,3 +1,4 @@
+import { followBrandColours } from '../../lib/followBrand';
 import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import useProfileStore from '../../store/useProfileStore';
@@ -179,14 +180,19 @@ function BrandCard() {
     ps.setBrandColors(next);
     const field = fieldOfPaletteName(brandColors[i]?.name);
     if (field) ps.claimBrandField(field);
+    followBrandColours(); // katalogen på Varumärkets färger byter direkt
   }
   function removeColor(i) {
     if (brandColors.length <= 1) return;
+    takeUndoSnapshot();
     useProfileStore.getState().setBrandColors(brandColors.filter((_, j) => j !== i));
+    followBrandColours();
   }
   function addColor() {
     if (brandColors.length >= 6) return;
+    takeUndoSnapshot();
     useProfileStore.getState().setBrandColors([...brandColors, { name: `Color ${brandColors.length + 1}`, hex: '#888888' }]);
+    followBrandColours();
   }
   function setFont(key, catalogKey, value) {
     takeUndoSnapshot();
