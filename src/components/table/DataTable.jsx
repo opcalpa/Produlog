@@ -1806,6 +1806,14 @@ export default function DataTable({
                         onHover={() => setOpenFlyout(null)}
                         onClick={() => { const n = headers.length; addColumnOfType('date'); setShowAddMenu(false); setEditingCol(n); }}
                       />
+
+                      {/* Färger — direkt (kort tbl-column-types-one-list: fanns bara i kolumnmenyn) */}
+                      <MenuLeafRow
+                        glyph="●"
+                        label={t('columnTypeColors')}
+                        onHover={() => setOpenFlyout(null)}
+                        onClick={() => { const n = headers.length; addColumnOfType('colors'); setShowAddMenu(false); setEditingCol(n); }}
+                      />
                     </div>
                   )}
                 </div>

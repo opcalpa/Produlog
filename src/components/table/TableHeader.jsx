@@ -5,25 +5,15 @@ import ColumnHeaderMenu from './ColumnHeaderMenu';
 import ConfirmDialog from './ConfirmDialog';
 import useImageStore from '../../store/useImageStore';
 import { SKU_PATTERNS } from '../../utils/cardColumns';
+import { columnTypeOf } from '../../lib/columnTypes';
 import { isCategoryRole, categoryColumnName, levelOfRole } from '../../lib/categoryLevels';
 import { notice } from '../../lib/notice';
 import { effectiveColumnColor } from '../../utils/langVariants';
 
 export function ColTypeGlyph({ type, role }) {
-  // A category role wins the glyph — category is a tag on a (text) column now,
-  // not a data type, so a role-tagged column reads as ◇ regardless of its type.
-  if (isCategoryRole(role)) return <span className="pl-coltype">◇</span>;
-  const map = {
-    image: { g: '▦', img: true },
-    'image-library': { g: '▦', img: true },
-    number: { g: '#' },
-    price: { g: '#' },
-    category: { g: '◇' },
-    date: { g: '◔' },
-    enum: { g: '○' },
-  };
-  const m = map[type] || { g: 'T' };
-  return <span className={`pl-coltype${m.img ? ' img' : ''}`}>{m.g}</span>;
+  // Ikonen ur samma lista som menyerna (kort tbl-column-types-one-list); rollen vinner.
+  const c = columnTypeOf({ type, role });
+  return <span className={`pl-coltype${c.img ? ' img' : ''}`} data-coltype={c.id}>{c.glyph}</span>;
 }
 
 export default function TableHeader({

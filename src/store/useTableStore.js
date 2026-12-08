@@ -583,6 +583,7 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
       number: 'Number',
       price: 'Amount',
       date: 'Date',
+      colors: 'Colors',
       text: `Column ${headers.length + 1}`,
     };
     const name = DEFAULT_NAME[type] || `Column ${headers.length + 1}`;

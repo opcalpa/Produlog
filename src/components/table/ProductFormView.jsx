@@ -1,3 +1,4 @@
+import { columnTypeOf, FORM_NEW_COLUMN_TYPES } from '../../lib/columnTypes';
 import { useState, useRef, useMemo } from 'react';
 import { readOneImage } from '../../lib/imageUpload';
 import useTableStore from '../../store/useTableStore';
@@ -8,7 +9,6 @@ import { liveImagesOf } from '../../lib/imageResolve';
 import { groupImagesByProduct } from '../../lib/productImages';
 import { addFilesToProduct, attachLibraryImageToProduct } from '../../lib/productImageAdd';
 import { resolveRole } from '../../utils/imageAnalyzer';
-import { isCategoryRole } from '../../lib/categoryLevels';
 import { ColTypeGlyph } from './TableHeader';
 import ImagePreviewModal from '../images/ImagePreviewModal';
 
@@ -110,13 +110,8 @@ function ImageField({ header, value, onChange, onPreview }) {
   );
 }
 
-// Kolumnsortens namn, samma ord som tabellens typmeny (ColumnHeaderMenu).
-const TYPE_LABEL = {
-  text: 'columnTypeText', number: 'columnTypeNumber', price: 'columnTypePrice', date: 'columnTypeDate',
-  image: 'columnTypeImage', 'image-library': 'columnTypeImage', category: 'columnTypeCategory',
-  colors: 'columnTypeColors', accessory: 'columnTypeAccessory',
-};
-const typeLabelKey = (h) => (isCategoryRole(h.role) ? 'columnTypeCategory' : TYPE_LABEL[h.type] || 'columnTypeText');
+// Kolumnsortens namn ur den enda listan (kort tbl-column-types-one-list).
+const typeLabelKey = (h) => columnTypeOf(h).label;
 
 // Produktens bilder ur biblioteket (kopplade via SKU), samma gruppering som
 // Bilder › Produkter, så formuläret och Bilder kan aldrig säga olika saker.
@@ -178,7 +173,6 @@ function ProductImages({ product, onPreview }) {
 }
 
 // "+ Ny kolumn": samma väg som tabellens + (addColumn), sedan namn och sort.
-const NEW_COLUMN_TYPES = ['text', 'number', 'price', 'date'];
 function NewColumn({ total }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -211,7 +205,7 @@ function NewColumn({ total }) {
         </label>
         <label className="flex flex-col gap-1 text-xs text-gray-500" style={{ width: 150 }}>{t('formColType')}
           <select value={type} onChange={(e) => setType(e.target.value)} className="border border-gray-300 rounded-lg px-2 py-2 text-sm bg-white text-gray-900">
-            {NEW_COLUMN_TYPES.map((v) => <option key={v} value={v}>{t(TYPE_LABEL[v])}</option>)}
+            {FORM_NEW_COLUMN_TYPES.map((v) => <option key={v} value={v}>{t(columnTypeOf({ type: v }).label)}</option>)}
           </select>
         </label>
       </div>

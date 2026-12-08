@@ -1,3 +1,5 @@
+import { COLUMN_TYPES, columnTypeIdOf } from '../../lib/columnTypes';
+import { COLLECTION_ROLE } from '../../lib/collectionColumns';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '../../i18n/useI18n';
@@ -79,6 +81,11 @@ export default function ColumnHeaderMenu({
   const isAcc = isAccessoryRole(header.role);
 
   function setType(type) {
+    if (type === 'collection') {
+      if (header.type !== 'text') onUpdateType(colIndex, 'text', {});
+      onSetRole?.(COLLECTION_ROLE);
+      return;
+    }
     if (type === 'accessory') {
       if (!isAcc && header.type !== 'text') onUpdateType(colIndex, 'text', {});
       onSetRole?.(ACCESSORY_ROLE);
@@ -105,21 +112,9 @@ export default function ColumnHeaderMenu({
     onUpdateType(colIndex, 'image-library', { imageRole: role });
   }
 
-  const typeOptions = [
-    { value: 'text',          label: t('columnTypeText') },
-    { value: 'number',        label: t('columnTypeNumber') },
-    { value: 'price',         label: t('columnTypePrice') },
-    { value: 'date',          label: t('columnTypeDate') },
-    { value: 'image-library', label: t('columnTypeImage') },
-    { value: 'category',      label: t('columnTypeCategory') },
-    { value: 'colors',        label: t('columnTypeColors') },
-    { value: 'accessory',     label: t('columnTypeAccessory') },
-  ];
-  const typeValue = isCat
-    ? 'category'
-    : isAcc
-      ? 'accessory'
-      : (typeOptions.some((o) => o.value === header.type && o.value !== 'category' && o.value !== 'accessory') ? header.type : 'text');
+  // Sorterna ur den enda listan (kort tbl-column-types-one-list).
+  const typeOptions = COLUMN_TYPES.map((c) => ({ value: c.id, label: t(c.label) }));
+  const typeValue = columnTypeIdOf(header);
 
   // Portal to <body> so the menu escapes the table's stacking/overflow context
   // — otherwise the neighbouring category table's sticky header paints over it.

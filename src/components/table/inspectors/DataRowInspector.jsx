@@ -1,3 +1,4 @@
+import { columnTypeOf } from '../../../lib/columnTypes';
 import { useState } from 'react';
 import useTableStore from '../../../store/useTableStore';
 import { useT } from '../../../i18n/useI18n';
@@ -91,7 +92,7 @@ export default function DataRowInspector({
                 <span className="pl-mono pl-caps" style={{ fontSize: 9, color: isActive ? 'var(--accent)' : 'var(--fg-3)', letterSpacing: '0.1em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
                   {h.name}
                 </span>
-                <span className="pl-mono" style={{ fontSize: 8, color: 'var(--fg-4)' }}>{h.type || 'text'}</span>
+                <span className="pl-mono" style={{ fontSize: 8, color: 'var(--fg-4)' }}>{t(columnTypeOf(h).label)}</span>
               </div>
               {isImage ? (() => {
                 if (h.type === 'image-library') {
