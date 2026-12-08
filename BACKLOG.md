@@ -7432,12 +7432,15 @@ din nästa kollektion?". Ändringar skrivs i landingCopy.js.
 
 ---
 id: editor-i18n-slice-4
-status: todo
+status: doing
 priority: P2
 tags: [i18n, editor, ux]
 created: 2026-09-04
+owner: produlog-46 [4e7553]
+claimed: 2026-12-08 10:55
 ---
 ## 182 hårdkodade strängar kvar i editorn — skiva 4 av en serie som stannade i augusti
+Rör: src/i18n/translations.js, src/components/catalog/*, src/components/review/ReviewMode.jsx
 
 **Mätt 2026-09-04** (extraktion av synlig text mellan taggar, `src/components/catalog/` +
 `src/components/table/`): **182 strängar i 41 filer**. Tyngst: `PreviewToolbar` (12),
@@ -7479,6 +7482,10 @@ mitt i en mening läser som halvfärdig, oavsett hur bra katalogen blev.
 
 ### Läge 2026-12-08 (produlog-46)
 bc5db8b: de sex råa nycklarna finns, med enhetstestet `i18nKeysExist` som stoppar nästa; punkt 1 (tabellens statusrad, radpanelen) och 2 (Varumärke, paletten, strategins namn) på båda språken. KVAR: punkt 3 till 6 (sidtyper, Mall/Layout, typsnittslistan, Granska, Custom) och "Column 8" (namnet sparas i datat). LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
+
+
+### Läge 2026-12-08 em (produlog-46): punkt 3 till 6 byggda LOKALT, väntar Calles prov
+Sidnamnen (`src/lib/pageLabels.js`: ett förvalt engelskt namn i datat visas på användarens språk, ett eget namn står kvar), verktygsraden (Ångra, Klar, Passa bredden …), Layout (Tabell/Bilder), sidstorlek (Egen, Stående, Liggande), mallistans grupper och Spara som mall, mallens detaljruta, typsnittslistan och vikterna, hjälptexten under Typsnitt, hela Granska, och Custom heter Custom-varianter i både menyn och sidrubriken. En ny kolumn får namnet på användarens språk (`tNow`). Enhetstest pageLabels. KVAR: "Mappning: Jordnära" i engelskt läge hittades inte i koden (troligen data).
 
 ---
 id: wow-guest-share-dead-end
@@ -19240,6 +19247,10 @@ created: 2026-12-07
 ### Läge 2026-12-08 (produlog-46)
 b0476ac: profilens fält som ritas i katalogen ligger i ångras ögonblicksbild (inte loggan); text på sidan tar ett steg per redigering; panelens textfält och färgväljaren ett steg per följd. e2e undo-covers-brand. LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
+
+### Läge 2026-12-08 em (produlog-46): kontrollkörningen fann ett hål, rättat LOKALT
+Typsnittsbyte i menyns Varumärke (Rubrik Lora → Courier New) lämnade Ångra grå i prod. Orsak mätt: menyns dörr `setDocumentStyleFromMenu` tog ingen ögonblicksbild. Nu ett ångra-steg per följd på samma reglage, för alla menyns kontroller. e2e i undo-covers-brand (fet rubrik).
+
 ---
 id: tbl-sort-and-group-where-the-hand-looks
 status: todo
@@ -19328,6 +19339,10 @@ created: 2026-12-07
 ### Läge 2026-12-08 (produlog-46)
 326e3c0: `src/lib/columnTypes.js`, läst av plusmenyn (Färger tillagd), kolumnmenyn (Samling tillagd), formulärvyn, rubrikens ikon och radpanelen. Enhetstest + e2e. LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
+
+### Läge 2026-12-08 em (produlog-46): kontrollkörningen fann två skillnader, rättat LOKALT
+Kolumnmenyn listade sorterna i en annan ordning än plusmenyn, och plusmenyn sa "Belopp" där kolumnmenyn sa "Pris". `COLUMN_TYPES` har nu plusmenyns ordning, och undervalet heter Pris (en/sv), liksom en ny priskolumns namn.
+
 ---
 id: brand-tagline-harvested-but-dropped
 status: todo
@@ -19357,12 +19372,15 @@ created: 2026-12-07
 
 ---
 id: ux-rond-2026-12-07-smaskav
-status: todo
+status: doing
 priority: P3
 tags: [catalog, table, profile, ui, polish, ux-rond-2026-12-07]
 created: 2026-12-07
+owner: produlog-46 [4e7553]
+claimed: 2026-12-08 10:55
 ---
 ## Småskav från nattronden 7 december (tolv punkter, ingen egen dag var)
+Rör: src/components/catalog/*, src/components/table/DataTable.jsx
 
 Oöversatta strängar ligger inte här utan i `editor-i18n-slice-4` (påfyllt samma natt).
 
@@ -19386,3 +19404,12 @@ Oöversatta strängar ligger inte här utan i `editor-i18n-slice-4` (påfyllt sa
 
 ### Läge 2026-12-08 (produlog-46)
 bc5db8b: gjort punkt 1 (luft under Kaisa i panelen), 4 ("Visar 2 av 8" står still, rubriken följer filtret), 5 (provraden nere), 7 (sidlistan landar i överkant), 10 (krysset har namn, länken ensam fylld), 12 ("Klar att dela") och buggjaktens tre (ordmärkets typsnitt, ångra till molnet, ny produkt under sökning). KVAR: 2 (fält klipps i panelen), 3 (låst kolumn över SKU), 6 (mallistan hoppar), 8 (Brand Introduction-miniatyren), 9 (Granska listar Back), 11 (ljusa typsnittslistor). LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
+
+### Läge 2026-12-08 em (produlog-46): resten byggt LOKALT, väntar Calles prov
+- 2: raden i panelen är `78px minmax(0, 1fr)` och reglaget får krympa (`min-width: 0`). Mätt före 1452 mot 1440, efter: inget utanför panelen.
+- 3: den låsta kolumnen har en skugga mot det som glider in under. Att tabellen rullar i sidled när menyn öppnas är inte mätt.
+- 6: märket PROVAS ligger på bilden och Min version står sist i rutnätet. Mätt: mallkort 5 står på y 718 före och efter ett prov.
+- 8: specialsidornas miniatyrer är kopior av den riktiga sidan, som datasidornas.
+- 9: Granska läser sidnamnen ur sidorna som ritas (Framsida, Kollektion, Sida 3). Omslaget utan text gick inte att återskapa: utan mallprov har omslaget i Granska sin text.
+- 11: typsnittslistan följer appens tema. Kategoriraden trycktes ihop till 6 px och syns nu. Bildrutorna är inte rörda.
+
