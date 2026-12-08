@@ -18,7 +18,7 @@ function persist(get) {
     companyName, companyAddress, addressLine2, postalCode, city, country, brandName, brandLogo, customFonts, brandColors,
     brandSources, brandFieldSources,
     websiteUrl, email, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
-    brandStory, brandImage,
+    brandStory, brandImage, tagline,
     seasonTitle, seasonSubtitle, seasonImage, seasonDescription, seasonBgColor,
     phone, contacts, headingFont, bodyFont,
   } = get();
@@ -26,7 +26,7 @@ function persist(get) {
     companyName, companyAddress, addressLine2, postalCode, city, country, brandName, brandLogo, customFonts, brandColors,
     brandSources, brandFieldSources,
     websiteUrl, email, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
-    brandStory, brandImage,
+    brandStory, brandImage, tagline,
     seasonTitle, seasonSubtitle, seasonImage, seasonDescription, seasonBgColor,
     phone, contacts, headingFont, bodyFont,
   };
@@ -90,6 +90,9 @@ const useProfileStore = create((set, get) => ({
   pinterest: stored?.pinterest ?? '',
   // Brand introduction
   brandStory: stored?.brandStory ?? '',
+  // Butikens slogan (kort brand-tagline-harvested-but-dropped): importen skrev den, men
+  // den sparades inte och försvann vid omladdning.
+  tagline: stored?.tagline ?? '',
   brandImage: stored?.brandImage ?? '',
   // Season / Collection
   seasonTitle: stored?.seasonTitle ?? '',

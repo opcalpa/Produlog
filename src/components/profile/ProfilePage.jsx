@@ -462,7 +462,7 @@ export default function ProfilePage({ onClose }) {
   const t = useT();
   const p = useProfileStore(useShallow((s) => ({
     email: s.email, phone: s.phone, contacts: s.contacts, companyName: s.companyName, city: s.city,
-    brandStory: s.brandStory, brandImage: s.brandImage,
+    brandStory: s.brandStory, brandImage: s.brandImage, tagline: s.tagline,
     ...Object.fromEntries(SOCIALS.map((k) => [k, s[k]])),
   })));
   const teams = useWorkspaceStore((s) => s.teams) || [];
@@ -483,11 +483,11 @@ export default function ProfilePage({ onClose }) {
   const channelSum = filledSocials.length
     ? <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>{filledSocials.map((k) => <span key={k} style={{ display: 'inline-flex', width: 14, height: 14 }}>{socialIcons[k]}</span>)}</span>
     : add;
-  const storySum = p.brandStory || p.brandImage
+  const storySum = p.brandStory || p.brandImage || p.tagline
     ? (
       <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', minWidth: 0 }}>
         {p.brandImage && <img src={p.brandImage} alt="" style={{ width: 18, height: 18, objectFit: 'cover', borderRadius: 3, flexShrink: 0 }} />}
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{String(p.brandStory || '').slice(0, 40)}</span>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{String(p.brandStory || p.tagline || '').slice(0, 40)}</span>
       </span>
     )
     : add;
@@ -526,6 +526,7 @@ export default function ProfilePage({ onClose }) {
             {SOCIALS.map((k) => <Field key={k} field={k} placeholder="@" label={socialFieldLabels[k]} />)}
           </Row>
           <Row id="story" title={t('pdStory')} summary={storySum} open={!!open.story} onToggle={() => toggle('story')}>
+            <Field field="tagline" label={t('pdKTagline')} placeholder={t('pdTaglinePh')} />
             <Field field="brandStory" multiline placeholder={t('pdStoryText')} />
             <StoryImage />
           </Row>

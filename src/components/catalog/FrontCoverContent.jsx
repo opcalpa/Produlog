@@ -171,7 +171,9 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   };
   const selectField = (f) => { if (!bareMode) select(EID[f], ROLE[f]); };
 
-  const eyebrow = pageColors.frontEyebrow ?? '';
+  // Ingen överrubrik vald än → varumärkets slogan (kort brand-tagline-harvested-but-dropped).
+  // En tömd överrubrik ('') förblir tom: det är hennes val.
+  const eyebrow = pageColors.frontEyebrow ?? (profile.tagline || '');
   // 🔑 TITELN GÅR ATT SLÄCKA — och det gick den inte förut.
   // Fallback-kedjan nedan är rätt när titeln SKA visas: en tom titel ska falla
   // tillbaka på varumärkets namn i stället för att lämna omslaget namnlöst.
