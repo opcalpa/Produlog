@@ -17,6 +17,7 @@ import { categoryElementId } from '../lib/catalogOverrides';
 import { trackActivation, ACTIVATION } from '../lib/activation';
 import { SKU_PATTERNS } from '../utils/cardColumns';
 import { diffImport, applyDiff, defaultSelection } from '../lib/reimportDiff';
+import { tNow } from '../i18n/useI18n';
 
 // URL-as-citizen: when a URL lands in an image column, mirror it into the
 // library as a linked image (tagged with the row's SKU) so every image is a
@@ -448,7 +449,8 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
 
   addColumn() {
     const { headers, rows } = get();
-    const newHeader = { id: genId(), name: `Column ${headers.length + 1}`, type: 'text' };
+    // Namnet skrivs in i datat, så det får användarens språk när kolumnen föds.
+    const newHeader = { id: genId(), name: tNow('newColText', headers.length + 1), type: 'text' };
     const nextHeaders = [...headers, newHeader];
     const nextRows = rows.map((r) => ({ ...r, cells: [...r.cells, ''] }));
     set({ headers: nextHeaders, rows: nextRows });
@@ -506,7 +508,7 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
   // role only lives on one column at a time (mirrors setHeaderRole's rule).
   addCategoryColumn(role) {
     const level = levelOfRole(role);
-    const name = level ? categoryColumnName(level) : `Column ${get().headers.length + 1}`;
+    const name = level ? categoryColumnName(level) : tNow('newColText', get().headers.length + 1);
     const newHeader = { id: genId(), name, type: 'text', role };
     // Strip the same role off any pre-existing column so the new one wins.
     const stripped = get().headers.map((h) => {
@@ -580,13 +582,13 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
   addColumnOfType(type, meta = {}) {
     const { headers, rows } = get();
     const DEFAULT_NAME = {
-      number: 'Number',
-      price: 'Amount',
-      date: 'Date',
-      colors: 'Colors',
-      text: `Column ${headers.length + 1}`,
+      number: tNow('newColNumber'),
+      price: tNow('newColPrice'),
+      date: tNow('newColDate'),
+      colors: tNow('newColColors'),
+      text: tNow('newColText', headers.length + 1),
     };
-    const name = DEFAULT_NAME[type] || `Column ${headers.length + 1}`;
+    const name = DEFAULT_NAME[type] || tNow('newColText', headers.length + 1);
     const newHeader = { id: genId(), name, type };
     if (type === 'price') newHeader.currency = meta.currency || 'kr';
     if ((type === 'number' || type === 'price') && meta.decimals != null) newHeader.decimals = meta.decimals;

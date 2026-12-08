@@ -492,7 +492,7 @@ export function FreeElementBody({ single, onSnapshot }) {
             {slider(t('s3Size'), 'fontSize', 8, 96, el.fontSize || 16)}
             <div style={ROW}>
               <span className="pl-mono pl-caps" style={LABEL}>{t('s3Weight')}</span>
-              <select value={String(el.fontWeight || 400)} onChange={(e) => set({ fontWeight: Number(e.target.value) })} className="pl-mono" style={FIELD}>{FONT_WEIGHTS.map((w) => <option key={w.value} value={String(w.value)}>{w.label}</option>)}</select>
+              <select value={String(el.fontWeight || 400)} onChange={(e) => set({ fontWeight: Number(e.target.value) })} className="pl-mono" style={FIELD}>{FONT_WEIGHTS.map((w) => <option key={w.value} value={String(w.value)}>{t(`fw${w.value}`)}</option>)}</select>
             </div>
             <div style={ROW}>
               <span className="pl-mono pl-caps" style={LABEL}>{t('s3Align')}</span>
@@ -1227,7 +1227,7 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
             <select className="pl-mono" style={FIELD} value={eff.fontWeight}
               onChange={(e) => apply('fontWeight', e.target.value)}>
               {FONT_WEIGHTS.map((w) => (
-                <option key={w.value} value={String(w.value)}>{w.label}</option>
+                <option key={w.value} value={String(w.value)}>{t(`fw${w.value}`)}</option>
               ))}
             </select>
           </div>

@@ -1632,7 +1632,9 @@ export default function DataTable({
                   onDragOver={() => handleDragOver(i)}
                   onDrop={() => handleDrop(i)}
                   onDragEnd={handleDragEnd}
-                  pinStyle={isPinned ? { position: 'sticky', left: 0, zIndex: 30, backgroundColor: 'var(--app-header-bg, var(--bg-2))' } : undefined}
+                  // Skuggan säger att kolumnerna glider in under den låsta, i stället för att
+                  // halva ord ("U", "01") ser ut att stå i den (småskav 3, 2026-12-07).
+                  pinStyle={isPinned ? { position: 'sticky', left: 0, zIndex: 30, backgroundColor: 'var(--app-header-bg, var(--bg-2))', boxShadow: 'var(--pin-shadow, 6px 0 8px -6px rgba(0,0,0,0.55))' } : undefined}
                   onDoubleClick={() => setEditingCol(i)}
                   onEditDone={() => setEditingCol((c) => (c === i ? null : c))}
                   onAutoFit={() => autoFitColumn(i)}

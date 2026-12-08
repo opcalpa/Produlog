@@ -1,4 +1,5 @@
 import { FIELD, LABEL } from './panelControls';
+import { useT } from '../../i18n/useI18n';
 
 const TEMPLATES = [
   { name: 'A4', width: 210, height: 297 },
@@ -21,6 +22,9 @@ function segStyle(active) {
 
 export default function SizeControls({ size, onSizeChange }) {
   const { width, height, template, landscape } = size;
+  const tr = useT();
+  // Namnet 'Custom' är ett värde i datat (size.template); bara etiketten översätts.
+  const nameOf = (n) => (n === 'Custom' ? tr('szCustom') : n);
 
   function selectTemplate(t) {
     if (t.name === 'Custom') {
@@ -49,8 +53,8 @@ export default function SizeControls({ size, onSizeChange }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
         {TEMPLATES.map((t) => (
           <button key={t.name} className="pl-mono" onClick={() => selectTemplate(t)}
-            title={t.name} style={segStyle(template === t.name)}>
-            {t.name}
+            title={nameOf(t.name)} style={segStyle(template === t.name)}>
+            {nameOf(t.name)}
           </button>
         ))}
       </div>
@@ -58,18 +62,18 @@ export default function SizeControls({ size, onSizeChange }) {
       {/* Orientation toggle */}
       <div style={{ display: 'flex', gap: 4 }}>
         <button className="pl-mono" onClick={() => landscape && toggleLandscape()}
-          title="Portrait" style={segStyle(!landscape)}>
+          title={tr('szPortrait')} style={segStyle(!landscape)}>
           <svg width="11" height="15" viewBox="0 0 12 16" fill="none">
             <rect x="0.5" y="0.5" width="11" height="15" rx="1" stroke="currentColor" strokeWidth="1" />
           </svg>
-          Portrait
+          {tr('szPortrait')}
         </button>
         <button className="pl-mono" onClick={() => !landscape && toggleLandscape()}
-          title="Landscape" style={segStyle(!!landscape)}>
+          title={tr('szLandscape')} style={segStyle(!!landscape)}>
           <svg width="15" height="11" viewBox="0 0 16 12" fill="none">
             <rect x="0.5" y="0.5" width="15" height="11" rx="1" stroke="currentColor" strokeWidth="1" />
           </svg>
-          Landscape
+          {tr('szLandscape')}
         </button>
       </div>
 

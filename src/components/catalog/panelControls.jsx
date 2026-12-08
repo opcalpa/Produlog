@@ -73,14 +73,17 @@ export function PanelPopover({ anchorRect, onClose, align = 'left', minWidth = 1
 }
 
 // Row layout shared by every labelled control: a fixed label column + control.
-export const ROW = { display: 'grid', gridTemplateColumns: '78px 1fr', alignItems: 'center', gap: 8, marginBottom: 8 };
+// minmax(0, 1fr): en kolumn på 1fr får annars inte bli smalare än sitt innehåll,
+// och ett reglage + sifferfält sköt fältet 12 px utanför panelen (småskav 2,
+// UX-ronden 2026-12-07, mätt 1452 mot 1440).
+export const ROW = { display: 'grid', gridTemplateColumns: '78px minmax(0, 1fr)', alignItems: 'center', gap: 8, marginBottom: 8 };
 export const LABEL = { fontSize: 9, color: 'var(--fg-3)' };
 export const FIELD = {
   width: '100%', padding: '6px 8px', fontSize: 11, background: 'var(--bg-3)',
   color: 'var(--fg)', border: '1px solid var(--rule-2)', borderRadius: 0,
 };
-// Dark-inspector trigger for the font-preview FontPicker (its popup stays the
-// same light list everywhere, so the picker reads identically across surfaces).
+// Dark-inspector trigger for the font-preview FontPicker (its popup follows the
+// app theme since 2026-12-08).
 export const FONT_TRIGGER = { ...FIELD, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, cursor: 'pointer', textAlign: 'left' };
 // Section sub-header inside a panel body (mono-caps, used with className "pl-mono pl-caps").
 export const CHROME_HEAD = { fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' };

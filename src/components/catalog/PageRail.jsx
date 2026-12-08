@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { specialPageLabel } from '../../lib/pageLabels';
 import { useShallow } from 'zustand/react/shallow';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
@@ -86,17 +87,7 @@ function labelForEntry(entry, specialPages, t) {
   if (entry.type === 'data') return t('dataPages') || 'Data Pages';
   const page = specialPages[entry.id];
   if (!page) return entry.id;
-  if (page.label) return page.label;
-  switch (page.type) {
-    case 'front': return t('frontPage') || 'Front Page';
-    case 'toc': return t('tableOfContents') || 'Contents';
-    case 'brand': return t('brandIntroduction') || 'Brand Introduction';
-    case 'season': return t('seasonCollection') || 'Collection';
-    case 'back': return t('backPage') || 'Back Page';
-    case 'proposal': return t('proposalPage') || 'Proposal';
-    case 'free': return page.label || t('freePage') || 'Free Page';
-    default: return entry.id;
-  }
+  return specialPageLabel(page, t) || entry.id;
 }
 
 function pageTypeOf(entry, specialPages) {
@@ -325,6 +316,10 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
                 categoryPageMap={{}}
               />
             </div>
+            {/* Den riktiga sidan ovanpå, som för datasidorna: förhandsvisningen
+                under har inte mallens bakgrund per sidtyp, så Brand Introduction
+                var vit här men mörk på duken (småskav 8, UX-ronden 2026-12-07). */}
+            <PageClone index={idx} width={thumbW} pageWidthPx={pageWidthPx} pageHeightPx={pageHeightPx} />
             {/* Type icon badge */}
             <div className="absolute top-1 right-1 bg-white/90 rounded-full p-0.5 text-gray-400 backdrop-blur-sm" style={{ pointerEvents: 'none' }}>
               <TypeIcon type={type} className="w-3 h-3" />

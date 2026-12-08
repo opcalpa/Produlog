@@ -86,9 +86,9 @@ function ZoomControl({ zoom, onZoomIn, onZoomOut, onSetZoom, fitWidth, fitPage, 
       {open && (
         <div className="pl-mono" style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 60, width: 210, background: 'var(--bg-2)', border: '1px solid var(--rule)', boxShadow: '0 12px 28px rgba(0,0,0,0.4)', padding: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 4px 8px' }}>
-            <IconBtn onClick={onZoomOut} title="Zoom out">&minus;</IconBtn>
+            <IconBtn onClick={onZoomOut} title={t('tbZoomOut')}>&minus;</IconBtn>
             <input type="range" min={25} max={300} value={pct} onChange={(e) => onSetZoom(Number(e.target.value) / 100)} style={{ flex: 1, accentColor: 'var(--accent)' }} />
-            <IconBtn onClick={onZoomIn} title="Zoom in">+</IconBtn>
+            <IconBtn onClick={onZoomIn} title={t('tbZoomIn')}>+</IconBtn>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 4, padding: '0 4px 8px' }}>
             {[50, 100, 150, 200].map((p) => (
@@ -97,8 +97,8 @@ function ZoomControl({ zoom, onZoomIn, onZoomOut, onSetZoom, fitWidth, fitPage, 
             ))}
           </div>
           <div style={{ borderTop: '1px solid var(--rule)' }}>
-            <button onClick={() => { fitWidth(); setOpen(false); }} className="pl-mono pl-caps" style={item}>Fit width</button>
-            <button onClick={() => { fitPage(); setOpen(false); }} className="pl-mono pl-caps" style={item}>Fit page</button>
+            <button onClick={() => { fitWidth(); setOpen(false); }} className="pl-mono pl-caps" style={item}>{t('tbFitWidth')}</button>
+            <button onClick={() => { fitPage(); setOpen(false); }} className="pl-mono pl-caps" style={item}>{t('tbFitPage')}</button>
           </div>
           {/* Visningsval samlade här (dom 2026-11-30): marginal-ikonen bodde
               förut ensam längst till höger i raden. */}
@@ -299,6 +299,7 @@ export default function PreviewToolbar({
   onSetLang,
   langNotice,
 }) {
+  const t = useT();
   function fitWidth() {
     if (!containerRef?.current) return;
     const w = containerRef.current.clientWidth - 64;
@@ -373,13 +374,13 @@ export default function PreviewToolbar({
 
       {/* Undo/Redo */}
       {divider}
-      <IconBtn onClick={onUndo} disabled={!canUndo} title="Undo (Ctrl+Z)">
+      <IconBtn onClick={onUndo} disabled={!canUndo} title={t('tbUndo')}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="1 4 1 10 7 10" />
           <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
         </svg>
       </IconBtn>
-      <IconBtn onClick={onRedo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">
+      <IconBtn onClick={onRedo} disabled={!canRedo} title={t('tbRedo')}>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="23 4 23 10 17 10" />
           <path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10" />
@@ -395,22 +396,22 @@ export default function PreviewToolbar({
             className="pl-btn pl-btn-acid pl-btn-caps"
             style={{ fontSize: 10, padding: '6px 14px' }}
           >
-            Done
+            {t('tbDone')}
           </button>
           {hasSelection && selectionType && (
             <SelectionChip type={selectionType} count={selectedCount} />
           )}
-          <IconBtn onClick={onAddText} title="Add Text">
+          <IconBtn onClick={onAddText} title={t('tbAddTextTitle')}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="4 7 4 4 20 4 20 7" /><line x1="9" y1="20" x2="15" y2="20" /><line x1="12" y1="4" x2="12" y2="20" /></svg>
           </IconBtn>
           <ShapeMenu onAddShape={onAddShape} />
-          <IconBtn onClick={handleAddImage} title="Add Image">
+          <IconBtn onClick={handleAddImage} title={t('tbAddImageTitle')}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
           </IconBtn>
 
           {pageType === 'front' && (
             <IconBtn
-              title="Set background image"
+              title={t('tbSetBg')}
              
               onClick={async () => {
                 const input = document.createElement('input');
@@ -432,12 +433,12 @@ export default function PreviewToolbar({
           {/* Reposition/crop the background — explicit button (replaces the old
               accidental double-click gesture). */}
           {pageType === 'front' && backgroundImage && !bgEditMode && (
-            <IconBtn onClick={onEnterBgEdit} title="Reposition / crop background" active style={{ border: '1px solid var(--accent)' }}>
+            <IconBtn onClick={onEnterBgEdit} title={t('tbRepositionBg')} active style={{ border: '1px solid var(--accent)' }}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h6v6" /><path d="M9 21H3v-6" /><path d="M21 3l-7 7" /><path d="M3 21l7-7" /></svg>
             </IconBtn>
           )}
           {pageType === 'front' && backgroundImage && !bgEditMode && (
-            <IconBtn onClick={onClearBackground} danger title="Remove background image" style={{ border: '1px solid var(--bad)' }}>
+            <IconBtn onClick={onClearBackground} danger title={t('tbRemoveBg')} style={{ border: '1px solid var(--bad)' }}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="3" y1="3" x2="21" y2="21" /></svg>
             </IconBtn>
           )}
@@ -494,7 +495,7 @@ export default function PreviewToolbar({
           {selectedElement && (
             <>
               {divider}
-              <span style={lbl}>Opacity</span>
+              <span style={lbl}>{t('tbOpacity')}</span>
               <input
                 type="range" min={0} max={100}
                 value={Math.round((selectedElement.opacity ?? 1) * 100)}
@@ -565,16 +566,16 @@ export default function PreviewToolbar({
           {bgEditMode && (
             <>
               {divider}
-              <span className="pl-mono" style={{ fontSize: 11, color: 'var(--accent)' }}>Editing background</span>
+              <span className="pl-mono" style={{ fontSize: 11, color: 'var(--accent)' }}>{t('tbEditingBg')}</span>
 
               {/* Fill (cover) vs Fit (contain) */}
               <div className="pl-segmented">
-                <button onClick={() => onBgFitChange?.('cover')} className={bgFit === 'cover' ? 'active' : ''} title="Fill the page (crop to cover)">Fill</button>
-                <button onClick={() => onBgFitChange?.('contain')} className={bgFit === 'contain' ? 'active' : ''} title="Fit the whole image on the page">Fit</button>
+                <button onClick={() => onBgFitChange?.('cover')} className={bgFit === 'cover' ? 'active' : ''} title={t('tbBgFillTitle')}>{t('tbBgFill')}</button>
+                <button onClick={() => onBgFitChange?.('contain')} className={bgFit === 'contain' ? 'active' : ''} title={t('tbBgFitTitle')}>{t('tbBgFit')}</button>
               </div>
 
               {/* Zoom */}
-              <span style={lbl}>Zoom</span>
+              <span style={lbl}>{t('tbZoom')}</span>
               <input
                 type="range" min={50} max={300}
                 value={Math.round(bgScale * 100)}
@@ -585,7 +586,7 @@ export default function PreviewToolbar({
               <span style={{ ...lbl, width: 32 }}>{Math.round(bgScale * 100)}%</span>
 
               {/* Opacity */}
-              <span style={lbl}>Opacity</span>
+              <span style={lbl}>{t('tbOpacity')}</span>
               <input
                 type="range" min={0} max={100}
                 value={Math.round((bgOpacity ?? 1) * 100)}
@@ -594,11 +595,11 @@ export default function PreviewToolbar({
               />
               <span style={{ ...lbl, width: 28 }}>{Math.round((bgOpacity ?? 1) * 100)}%</span>
 
-              <button onClick={onRecenterBg} className="pl-mono" style={{ fontSize: 11, padding: '4px 10px', border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }} title="Reset position & zoom">
-                Recenter
+              <button onClick={onRecenterBg} className="pl-mono" style={{ fontSize: 11, padding: '4px 10px', border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }} title={t('tbRecenterTitle')}>
+                {t('tbRecenter')}
               </button>
               <button onClick={onExitBgEdit} className="pl-btn pl-btn-acid" style={{ fontSize: 11, padding: '4px 12px' }}>
-                Done
+                {t('tbDone')}
               </button>
             </>
           )}
@@ -625,7 +626,7 @@ export default function PreviewToolbar({
               >
                 {FONT_WEIGHTS.map((w) => (
                   <option key={w.value} value={w.value} style={{ fontWeight: w.value }}>
-                    {w.label}
+                    {t(`fw${w.value}`)}
                   </option>
                 ))}
               </select>
@@ -723,6 +724,7 @@ export default function PreviewToolbar({
 }
 
 function SelectionChip({ type, count }) {
+  const t = useT();
   const TYPE_META = {
     text: { label: 'Text', icon: 'M4 7V4h16v3M9 20h6M12 4v16' },
     shape: { label: 'Shape', icon: 'M3 3h18v18H3z' },
@@ -731,7 +733,7 @@ function SelectionChip({ type, count }) {
   };
   const meta = TYPE_META[type];
   if (!meta) return null;
-  const label = type === 'multi' ? `${count} selected` : `Editing ${meta.label}`;
+  const label = type === 'multi' ? t('tbSelected', count) : t({ text: 'tbEditingText', shape: 'tbEditingShape', image: 'tbEditingImage' }[type]);
   return (
     <span className="pl-mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--accent)', background: 'rgba(212,237,31,0.08)', border: '1px solid var(--accent)', padding: '4px 9px' }}>
       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

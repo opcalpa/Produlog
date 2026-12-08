@@ -7,16 +7,18 @@ import { isCollectionRole } from './collectionColumns';
 import { isAccessoryRole } from './accessoryColumns';
 
 // `role`: sorten är en roll på en textkolumn, inte en datatyp.
+// Ordningen är plusmenyns, så att båda menyerna visar sorterna i samma ordning
+// (kontrollkörningen 2026-12-08 såg två ordningar och två ord för pris).
 export const COLUMN_TYPES = [
   { id: 'text', label: 'columnTypeText', glyph: 'T' },
   { id: 'number', label: 'columnTypeNumber', glyph: '#' },
   { id: 'price', label: 'columnTypePrice', glyph: '#' },
-  { id: 'date', label: 'columnTypeDate', glyph: '◔' },
-  { id: 'image-library', label: 'columnTypeImage', glyph: '▦', img: true },
-  { id: 'colors', label: 'columnTypeColors', glyph: '●' },
   { id: 'category', label: 'columnTypeCategory', glyph: '◇', role: true },
   { id: 'collection', label: 'columnTypeCollection', glyph: '◈', role: true },
   { id: 'accessory', label: 'columnTypeAccessory', glyph: '⊕', role: true },
+  { id: 'image-library', label: 'columnTypeImage', glyph: '▦', img: true },
+  { id: 'date', label: 'columnTypeDate', glyph: '◔' },
+  { id: 'colors', label: 'columnTypeColors', glyph: '●' },
 ];
 
 const BY_ID = Object.fromEntries(COLUMN_TYPES.map((c) => [c.id, c]));

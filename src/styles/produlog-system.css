@@ -673,3 +673,7 @@
 .pl-pd.pl-pd .pl-pd-found-val { min-width: 0; display: grid; gap: 3px; overflow: hidden; text-overflow: ellipsis; }
 .pl-pd.pl-pd .pl-pd-found-old { font-size: 11px; color: var(--fg-4); display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; }
 .pl-pd.pl-pd .pl-pd-found-miss { font-size: 11px; color: var(--fg-4); padding-top: 8px; }
+.pl-fp-row:hover { background: var(--bg-3) !important; }
+/* Ett reglage har en egen minsta bredd (~130 px) och trängde sifferfältet bredvid
+   utanför panelen. Det får krympa som allt annat i raden (småskav 2, 2026-12-07). */
+.pl-root input[type="range"] { min-width: 0; }

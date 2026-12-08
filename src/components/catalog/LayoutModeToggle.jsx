@@ -12,8 +12,8 @@ import LayoutThumbPicker from './LayoutThumbPicker';
 // Both call applyLayoutChoice on the one documentStyles.layout source of
 // truth, so they always stay in sync (decision_layout_to_inspector).
 const MODES = [
-  { key: 'table', label: 'Table', desc: 'Data-first rows' },
-  { key: 'visual', label: 'Visual', desc: 'Image-first grid' },
+  { key: 'table', labelKey: 'lmTable', descKey: 'lmTableDesc' },
+  { key: 'visual', labelKey: 'lmVisual', descKey: 'lmVisualDesc' },
 ];
 
 export default function LayoutModeToggle({ documentStyles, onDocumentStyleChange }) {
@@ -34,7 +34,7 @@ export default function LayoutModeToggle({ documentStyles, onDocumentStyleChange
         testId="mode"
         value={n.layout}
         onChange={(key) => onDocumentStyleChange(applyLayoutChoice(s, key))}
-        options={MODES.map(({ key, label, desc }) => ({ value: key, label, title: desc }))}
+        options={MODES.map(({ key, labelKey, descKey }) => ({ value: key, label: t(labelKey), title: t(descKey) }))}
       />
       {/* DISPOSITIONER — barn under Visual (Calle 2026-08-26: "primärt i
           vänstermenyn precis under grundvalet Tabell vs Visuals, som child-val

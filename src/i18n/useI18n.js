@@ -9,7 +9,8 @@ function getInitialLang() {
     if (stored && translations[stored]) return stored;
   } catch {}
   // Auto-detect from browser
-  const browserLang = navigator.language?.slice(0, 2);
+  // Node 20 (CI, enhetstester) har ingen navigator; tabellstoren läser språket vid import.
+  const browserLang = typeof navigator !== 'undefined' ? navigator.language?.slice(0, 2) : undefined;
   if (browserLang === 'sv') return 'sv';
   return 'en';
 }
@@ -48,6 +49,17 @@ export function useLang() {
 
 export function useSetLang() {
   return useI18nStore((s) => s.setLang);
+}
+
+/**
+ * Samma översättning utanför React (stores, hjälpare), på språket som gäller
+ * just nu. Används där en text skrivs in i datat, t.ex. en ny kolumns namn.
+ */
+export function tNow(key, ...params) {
+  const lang = useI18nStore.getState().lang;
+  let str = (translations[lang] || translations.en)[key] ?? translations.en[key] ?? key;
+  for (let i = 0; i < params.length; i++) str = str.replace(`{${i}}`, params[i]);
+  return str;
 }
 
 export default useI18nStore;

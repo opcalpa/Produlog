@@ -1,17 +1,31 @@
 import { useState, useRef, useEffect } from 'react';
 import { FONT_LIST, preloadAllFonts } from '../../hooks/useGoogleFonts';
 import useProfileStore from '../../store/useProfileStore';
+import { useT } from '../../i18n/useI18n';
 
+// Namnen på typsnittsfamiljerna är fackord som heter likadant på båda språken,
+// utom Alla och Handskrift.
 const CATEGORIES = [
-  { key: 'all', label: 'All' },
+  { key: 'all', labelKey: 'fpAll' },
   { key: 'sans-serif', label: 'Sans' },
   { key: 'serif', label: 'Serif' },
   { key: 'display', label: 'Display' },
-  { key: 'handwriting', label: 'Script' },
+  { key: 'handwriting', labelKey: 'fpScript' },
   { key: 'monospace', label: 'Mono' },
 ];
+const catLabel = (key, t) => {
+  const c = CATEGORIES.find((x) => x.key === key);
+  return c ? (c.labelKey ? t(c.labelKey) : c.label) : key;
+};
+
+// Listan följer appens tema (mörk eller ljus) i stället för att vara vit i den
+// mörka appen (småskav 11, UX-ronden 2026-12-07). Bara tokens, inga egna färger.
+// Luft och textstorlek ligger inline: appens knappåterställning
+// (`.pl-root button` nollar padding och font) slår Tailwind-klasserna.
+const GROUP = { padding: '6px 12px', fontSize: 9, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'var(--mono)', color: 'var(--fg-3)', background: 'var(--bg-3)', position: 'sticky', top: 0, zIndex: 1 };
 
 export default function FontPicker({ value, onChange, previewText, triggerClassName, triggerStyle }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
@@ -125,32 +139,31 @@ export default function FontPicker({ value, onChange, previewText, triggerClassN
       </button>
 
       {open && (
-        <div ref={dropRef} className="fixed z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl max-h-96 overflow-hidden flex flex-col" style={{ top: dropPos.top, bottom: dropPos.bottom, left: dropPos.left, width: dropPos.width }}>
+        <div ref={dropRef} data-font-picker-list className="fixed z-[9999] max-h-96 overflow-hidden flex flex-col" style={{ top: dropPos.top, bottom: dropPos.bottom, left: dropPos.left, width: dropPos.width, background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 18px 40px -12px rgba(0,0,0,0.55)', color: 'var(--fg)' }}>
           {/* Search */}
-          <div className="p-2 border-b border-gray-100">
+          <div className="p-2" style={{ borderBottom: '1px solid var(--rule)', flexShrink: 0 }}>
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search fonts..."
-              className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 outline-none focus:ring-1 focus:ring-blue-300"
+              placeholder={t('fpSearch')}
+              className="w-full text-xs px-2 py-1.5 outline-none"
+              style={{ background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)', fontSize: 12, padding: '6px 8px' }}
               autoFocus
             />
           </div>
 
           {/* Category filter */}
-          <div className="flex gap-1 px-2 py-1.5 border-b border-gray-100 overflow-x-auto">
+          {/* flexShrink 0: listan under är lång, och raden trycktes ihop till 6 px (mätt 2026-12-08). */}
+          <div className="flex gap-1 px-2 py-1.5 overflow-x-auto" style={{ borderBottom: '1px solid var(--rule)', flexShrink: 0 }}>
             {CATEGORIES.map((c) => (
               <button
                 key={c.key}
                 onClick={() => setCategory(c.key)}
-                className={`text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap transition-colors ${
-                  category === c.key
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                }`}
+                className="text-[10px] px-2 py-0.5 whitespace-nowrap"
+                style={{ fontSize: 10, padding: '2px 8px', border: '1px solid ' + (category === c.key ? 'var(--accent)' : 'var(--rule-2)'), background: category === c.key ? 'var(--accent)' : 'transparent', color: category === c.key ? 'var(--bg)' : 'var(--fg-2)', cursor: 'pointer' }}
               >
-                {c.label}
+                {c.labelKey ? t(c.labelKey) : c.label}
               </button>
             ))}
           </div>
@@ -160,9 +173,9 @@ export default function FontPicker({ value, onChange, previewText, triggerClassN
             {/* Custom fonts */}
             {filteredCustom.length > 0 && (
               <>
-                <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-gray-50 sticky top-0">Your Fonts</div>
+                <div style={GROUP}>{t('fpYourFonts')}</div>
                 {filteredCustom.map((f) => (
-                  <FontOption key={f.value} font={f} selected={value === f.value} preview={preview} onSelect={() => { onChange(f.value); setOpen(false); setSearch(''); }} />
+                  <FontOption key={f.value} font={f} catText={catLabel(f.category, t)} selected={value === f.value} preview={preview} onSelect={() => { onChange(f.value); setOpen(false); setSearch(''); }} />
                 ))}
               </>
             )}
@@ -170,9 +183,9 @@ export default function FontPicker({ value, onChange, previewText, triggerClassN
             {/* System fonts */}
             {filteredSystem.length > 0 && (
               <>
-                <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-gray-50 sticky top-0">System</div>
+                <div style={GROUP}>{t('fpSystem')}</div>
                 {filteredSystem.map((f) => (
-                  <FontOption key={f.value} font={f} selected={value === f.value} preview={preview} onSelect={() => { onChange(f.value); setOpen(false); setSearch(''); }} />
+                  <FontOption key={f.value} font={f} catText={catLabel(f.category, t)} selected={value === f.value} preview={preview} onSelect={() => { onChange(f.value); setOpen(false); setSearch(''); }} />
                 ))}
               </>
             )}
@@ -180,28 +193,29 @@ export default function FontPicker({ value, onChange, previewText, triggerClassN
             {/* Google fonts */}
             {filteredGoogle.length > 0 && (
               <>
-                <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-gray-50 sticky top-0">Google Fonts</div>
+                <div style={GROUP}>{t('fpGoogle')}</div>
                 {filteredGoogle.map((f) => (
-                  <FontOption key={f.value} font={f} selected={value === f.value} preview={preview} onSelect={() => { onChange(f.value); setOpen(false); setSearch(''); }} />
+                  <FontOption key={f.value} font={f} catText={catLabel(f.category, t)} selected={value === f.value} preview={preview} onSelect={() => { onChange(f.value); setOpen(false); setSearch(''); }} />
                 ))}
               </>
             )}
 
             {filteredSystem.length === 0 && filteredGoogle.length === 0 && filteredCustom.length === 0 && (
-              <div className="px-3 py-4 text-xs text-gray-400 text-center">No fonts found</div>
+              <div className="px-3 py-4 text-xs text-center" style={{ color: 'var(--fg-3)' }}>{t('fpNone')}</div>
             )}
           </div>
 
           {/* Upload custom font */}
-          <div className="border-t border-gray-100 p-2">
+          <div className="p-2" style={{ borderTop: '1px solid var(--rule)', flexShrink: 0 }}>
             <button
               onClick={handleUploadFont}
-              className="w-full text-xs text-gray-500 hover:text-blue-600 hover:bg-blue-50 py-2 rounded transition-colors flex items-center justify-center gap-1.5"
+              className="w-full text-xs py-2 flex items-center justify-center gap-1.5 pl-fp-row"
+              style={{ color: 'var(--fg-2)', background: 'transparent', border: 0, cursor: 'pointer', fontSize: 12, padding: '8px 0' }}
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
               </svg>
-              Upload custom font (.ttf, .otf, .woff2)
+              {t('fpUpload')}
             </button>
           </div>
         </div>
@@ -210,23 +224,25 @@ export default function FontPicker({ value, onChange, previewText, triggerClassN
   );
 }
 
-function FontOption({ font, selected, preview, onSelect }) {
+function FontOption({ font, catText, selected, preview, onSelect }) {
   return (
     <button
       onClick={onSelect}
-      className={`w-full text-left px-3 py-2 hover:bg-blue-50 transition-colors ${selected ? 'bg-blue-50' : ''}`}
+      className="w-full text-left px-3 py-2 pl-fp-row"
+      data-selected={selected || undefined}
+      style={{ background: selected ? 'var(--bg-3)' : 'transparent', border: 0, cursor: 'pointer', display: 'block', padding: '7px 12px', fontSize: 14 }}
     >
       <div className="flex items-center gap-1.5">
-        {selected && <span className="text-blue-600 text-xs">✓</span>}
+        {selected && <span className="text-xs" style={{ color: 'var(--accent)' }}>✓</span>}
         <span
-          className="text-sm text-gray-800 truncate"
-          style={{ fontFamily: font.value }}
+          className="text-sm truncate"
+          style={{ fontFamily: font.value, color: 'var(--fg)' }}
         >
           {font.name}
         </span>
-        {font.category && <span className="text-[10px] text-gray-300 ml-auto shrink-0">{font.category}</span>}
+        {font.category && <span className="text-[10px] ml-auto shrink-0" style={{ color: 'var(--fg-4)' }}>{catText}</span>}
       </div>
-      <div className="text-[11px] text-gray-400 truncate mt-0.5" style={{ fontFamily: font.value }}>
+      <div className="text-[11px] truncate mt-0.5" style={{ fontFamily: font.value, color: 'var(--fg-3)' }}>
         {preview}
       </div>
     </button>

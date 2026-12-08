@@ -2,6 +2,9 @@ import { useRef, useState, useCallback, useEffect, useLayoutEffect } from 'react
 import DocumentPreview from './DocumentPreview';
 import useReviewStore from '../../store/useReviewStore';
 import { scrollPreviewToPage } from '../../lib/previewReveal';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { specialPageLabel } from '../../lib/pageLabels';
+import { useT } from '../../i18n/useI18n';
 
 // Review mode (B2) — real pinned comments + threaded replies over the
 // actual catalog canvas. Target: surfaces/review-mode.html. Three panes:
@@ -9,15 +12,15 @@ import { scrollPreviewToPage } from '../../lib/previewReveal';
 // is the net-new useReviewStore (cloud-synced for members, local for
 // guests — same contract as the other stores).
 
-function timeAgo(ts) {
+function timeAgo(ts, t) {
   const s = Math.floor((Date.now() - ts) / 1000);
-  if (s < 60) return 'just now';
+  if (s < 60) return t('revJustNow');
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
+  if (m < 60) return t('revMinAgo', m);
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return t('revHourAgo', h);
   const d = Math.floor(h / 24);
-  return d === 1 ? 'yesterday' : `${d}d ago`;
+  return d === 1 ? t('revYesterday') : t('revDaysAgo', d);
 }
 
 function avatarColor(author) {
@@ -32,6 +35,8 @@ export default function ReviewMode({
   tocCategories, documentStyles, imageLookup, skuColumnIndex,
   brandName, onBackToDesign,
 }) {
+  const t = useT();
+  const specialPages = useCatalogPageStore((s) => s.specialPages);
   const containerRef = useRef(null);
   const [pageInfo, setPageInfo] = useState({ current: 1, total: 0 });
   const [currentPage, setCurrentPage] = useState(0);
@@ -51,11 +56,21 @@ export default function ReviewMode({
   const author = (brandName || 'You');
   const total = pageInfo.total || 0;
 
-  const pageLabel = useCallback((i) => {
-    if (i === 0) return 'Cover';
-    if (total > 0 && i === total - 1) return 'Back';
-    return `Page ${i + 1}`;
+  // Sidornas namn läses ur de sidor som faktiskt ritas, som i redigeraren.
+  // Förr hette första sidan alltid "Cover" och sista alltid "Back", också när
+  // katalogen inte hade någon baksida (småskav 9, UX-ronden 2026-12-07).
+  const [pageIds, setPageIds] = useState([]);
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    setPageIds(Array.from(el.querySelectorAll('[data-page]'), (p) => p.getAttribute('data-special-page-id')));
   }, [total]);
+  const pageLabel = useCallback((i) => {
+    const id = pageIds[i];
+    const page = id ? specialPages?.[id] : null;
+    if (page) return specialPageLabel(page, t);
+    return t('revPageN', i + 1);
+  }, [pageIds, specialPages, t]);
 
   // Reposition pins on scroll / resize / zoom.
   useEffect(() => {
@@ -100,7 +115,7 @@ export default function ReviewMode({
       if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
         const x = ((e.clientX - r.left) / r.width) * 100;
         const y = ((e.clientY - r.top) / r.height) * 100;
-        const id = addComment({ pageIndex: i, x, y, body: draft || 'New comment', author });
+        const id = addComment({ pageIndex: i, x, y, body: draft || t('revNewComment'), author });
         setActiveComment(id);
         setDraft('');
         setPinMode(false);
@@ -140,22 +155,22 @@ export default function ReviewMode({
     <div className="pl-root flex-1 flex flex-col min-h-0" style={{ background: 'var(--bg)', color: 'var(--fg)' }}>
       {/* Secondary bar */}
       <div style={{ minHeight: 42, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 14px', gap: 10, flexWrap: 'wrap' }}>
-        <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>Review · read-only</span>
+        <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{t('revReadOnly')}</span>
         <span style={{ width: 1, height: 18, background: 'var(--rule)' }} />
         <div style={{ display: 'flex' }}>
-          <button style={segBtn(filter === 'open')} onClick={() => setFilter('open')}>Open · {openCount}</button>
-          <button style={segBtn(filter === 'all')} onClick={() => setFilter('all')}>All · {comments.length}</button>
-          <button style={segBtn(filter === 'resolved')} onClick={() => setFilter('resolved')}>Resolved · {resolvedCount}</button>
-          <button style={segBtn(filter === 'mine')} onClick={() => setFilter('mine')}>Mine · {mineCount}</button>
+          <button style={segBtn(filter === 'open')} onClick={() => setFilter('open')}>{t('revOpen')} · {openCount}</button>
+          <button style={segBtn(filter === 'all')} onClick={() => setFilter('all')}>{t('revAll')} · {comments.length}</button>
+          <button style={segBtn(filter === 'resolved')} onClick={() => setFilter('resolved')}>{t('revResolved')} · {resolvedCount}</button>
+          <button style={segBtn(filter === 'mine')} onClick={() => setFilter('mine')}>{t('revMine')} · {mineCount}</button>
         </div>
         <span style={{ flex: 1 }} />
-        <button onClick={onBackToDesign} className="pl-mono pl-caps" style={{ fontSize: 10, padding: '6px 12px', border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }}>← Back to Design</button>
+        <button onClick={onBackToDesign} className="pl-mono pl-caps" style={{ fontSize: 10, padding: '6px 12px', border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }}>{t('revBackToDesign')}</button>
       </div>
 
       <div className="flex flex-1 min-h-0">
         {/* Page list */}
         <aside style={{ width: 200, flexShrink: 0, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', padding: '12px 0', overflow: 'auto' }}>
-          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', padding: '0 16px 10px' }}>Pages · {total}</div>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', padding: '0 16px 10px' }}>{t('revPages')} · {total}</div>
           {Array.from({ length: total }, (_, i) => {
             const open = comments.filter((c) => c.pageIndex === i && !c.resolved).length;
             const active = i === currentPage;
@@ -213,16 +228,16 @@ export default function ReviewMode({
         {/* Comment rail */}
         <aside style={{ width: 340, flexShrink: 0, background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div className="pl-mono pl-caps" style={{ fontSize: 11, color: 'var(--fg)' }}>Comments</div>
-            <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>{filtered.length} shown</span>
+            <div className="pl-mono pl-caps" style={{ fontSize: 11, color: 'var(--fg)' }}>{t('revComments')}</div>
+            <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>{t('revShown', filtered.length)}</span>
           </div>
 
           <div style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
             {filtered.length === 0 && (
               <div style={{ padding: '40px 24px', textAlign: 'center' }}>
                 <div style={{ fontSize: 30, opacity: 0.3 }}>○</div>
-                <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', marginTop: 10 }}>No comments match this filter</div>
-                <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)', marginTop: 8 }}>Drop a pin on the catalog to start.</div>
+                <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', marginTop: 10 }}>{t('revNoMatch')}</div>
+                <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)', marginTop: 8 }}>{t('revDropHint')}</div>
               </div>
             )}
             {filtered.map((c) => {
@@ -236,11 +251,11 @@ export default function ReviewMode({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                     <span style={{ width: 22, height: 22, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: avatarColor(c.author), color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 10, fontWeight: 700 }}>{(c.author || '?').charAt(0).toUpperCase()}</span>
                     <span style={{ fontSize: 12, fontWeight: 500 }}>{c.author}</span>
-                    <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)' }}>{timeAgo(c.createdAt)}</span>
+                    <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)' }}>{timeAgo(c.createdAt, t)}</span>
                     <span style={{ flex: 1 }} />
-                    <span className="pl-mono pl-caps" style={{ fontSize: 8, color: c.resolved ? 'var(--good)' : 'var(--warn)', padding: '2px 6px', border: '1px solid currentColor' }}>{c.resolved ? '✓ resolved' : '○ open'}</span>
+                    <span className="pl-mono pl-caps" style={{ fontSize: 8, color: c.resolved ? 'var(--good)' : 'var(--warn)', padding: '2px 6px', border: '1px solid currentColor' }}>{c.resolved ? t('revStatusResolved') : t('revStatusOpen')}</span>
                   </div>
-                  <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>on · {pageLabel(c.pageIndex)}</div>
+                  <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{t('revOn', pageLabel(c.pageIndex))}</div>
                   <div style={{ fontSize: 13, color: 'var(--fg)', lineHeight: 1.55, marginBottom: 10 }}>{c.body}</div>
 
                   {c.replies.length > 0 && (
@@ -250,7 +265,7 @@ export default function ReviewMode({
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                             <span style={{ width: 20, height: 20, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: avatarColor(r.author), color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 9, fontWeight: 700 }}>{(r.author || '?').charAt(0).toUpperCase()}</span>
                             <span style={{ fontSize: 11, fontWeight: 500 }}>{r.author}</span>
-                            <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)' }}>{timeAgo(r.createdAt)}</span>
+                            <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)' }}>{timeAgo(r.createdAt, t)}</span>
                           </div>
                           <div style={{ fontSize: 12, color: 'var(--fg-2)', lineHeight: 1.5 }}>{r.body}</div>
                         </div>
@@ -265,15 +280,15 @@ export default function ReviewMode({
                           value={replyDraft}
                           onChange={(e) => setReplyDraft(e.target.value)}
                           onKeyDown={(e) => { if (e.key === 'Enter' && replyDraft.trim()) { addReply(c.id, { author, body: replyDraft }); setReplyDraft(''); } }}
-                          placeholder="Reply…"
+                          placeholder={t('revReply')}
                           className="pl-mono"
                           style={{ flex: 1, minWidth: 0, padding: '6px 8px', fontSize: 11, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)', outline: 'none' }}
                         />
                         <button onClick={() => { if (replyDraft.trim()) { addReply(c.id, { author, body: replyDraft }); setReplyDraft(''); } }} className="pl-mono pl-caps" style={{ fontSize: 9, padding: '0 8px', background: 'var(--accent)', color: 'var(--bg)', border: 0, cursor: 'pointer' }}>↩</button>
                       </div>
                       <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-                        <button onClick={() => toggleResolved(c.id)} className="pl-mono pl-caps" style={{ flex: 1, fontSize: 9, padding: '6px 4px', justifyContent: 'center', border: '1px solid ' + (c.resolved ? 'var(--rule-2)' : 'var(--good)'), color: c.resolved ? 'var(--fg-3)' : 'var(--good)', background: 'transparent', cursor: 'pointer' }}>{c.resolved ? '↺ Reopen' : '✓ Resolve'}</button>
-                        <button onClick={() => { removeComment(c.id); setActiveComment(null); }} className="pl-mono pl-caps" style={{ flex: 1, fontSize: 9, padding: '6px 4px', justifyContent: 'center', border: '1px solid var(--rule-2)', color: 'var(--warn)', background: 'transparent', cursor: 'pointer' }}>✕ Delete</button>
+                        <button onClick={() => toggleResolved(c.id)} className="pl-mono pl-caps" style={{ flex: 1, fontSize: 9, padding: '6px 4px', justifyContent: 'center', border: '1px solid ' + (c.resolved ? 'var(--rule-2)' : 'var(--good)'), color: c.resolved ? 'var(--fg-3)' : 'var(--good)', background: 'transparent', cursor: 'pointer' }}>{c.resolved ? t('revReopen') : t('revResolve')}</button>
+                        <button onClick={() => { removeComment(c.id); setActiveComment(null); }} className="pl-mono pl-caps" style={{ flex: 1, fontSize: 9, padding: '6px 4px', justifyContent: 'center', border: '1px solid var(--rule-2)', color: 'var(--warn)', background: 'transparent', cursor: 'pointer' }}>{t('revDelete')}</button>
                       </div>
                     </div>
                   )}
@@ -285,12 +300,12 @@ export default function ReviewMode({
           {/* Compose */}
           <div style={{ padding: '14px 18px', borderTop: '1px solid var(--rule)' }}>
             <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span className="pl-dot" /><span>{pinMode ? 'Click the catalog to place this comment' : 'New comment'}</span>
+              <span className="pl-dot" /><span>{pinMode ? t('revPlaceHint') : t('revNewComment')}</span>
             </div>
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Type a comment, then drop a pin on the catalog…"
+              placeholder={t('revPlaceholder')}
               style={{ width: '100%', minHeight: 56, padding: 10, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', outline: 'none', fontFamily: 'Inter Tight, sans-serif', fontSize: 12, color: 'var(--fg)', resize: 'vertical' }}
             />
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8 }}>
@@ -300,7 +315,7 @@ export default function ReviewMode({
                 className="pl-mono pl-caps"
                 style={{ fontSize: 10, padding: '7px 12px', border: '1px solid ' + (pinMode ? 'var(--accent)' : 'var(--rule-2)'), background: pinMode ? 'rgba(212,237,31,0.08)' : 'transparent', color: pinMode ? 'var(--accent)' : 'var(--fg-2)', cursor: 'pointer' }}
               >
-                {pinMode ? '✕ Cancel pin' : '⊕ Drop a pin'}
+                {pinMode ? t('revCancelPin') : t('revDropPin')}
               </button>
             </div>
           </div>

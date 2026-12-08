@@ -51,7 +51,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
   // 'fonts') or inside a StyleGroup for the legacy 'global' scope.
   const fontRows = (
     <>
-      {hint('Body / Head fonts apply to anything without a role-specific override. Click any text on the canvas to edit per-role style in the right Inspector.')}
+      {hint(t('fontsHint'))}
       <div style={ROW}>
         <span className="pl-mono pl-caps" style={LABEL}>{t('inspFontBody')}</span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -77,7 +77,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
             onChange={(e) => set('headerFontSize', Number(e.target.value))}
             className="pl-mono" style={{ ...FIELD, width: 44 }} />
           <button onClick={() => set('headerBold', !s.headerBold)} className="pl-mono"
-            title="Bold heading"
+            title={t('boldHeading')}
             style={{
               width: 26, height: 26, flexShrink: 0, fontSize: 11, fontWeight: 700, cursor: 'pointer',
               background: s.headerBold ? 'var(--accent)' : 'transparent',

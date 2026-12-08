@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { MiniCatalogPreview, dsToPreviewStyles, templatePreviewStyles } from './templatePreview';
+import { useT } from '../../i18n/useI18n';
 
 // Per-template detail view (target: surfaces/template-detail.html, round-2).
 // Preview + system inspection + a SINGLE, undoable "Apply" — no Try / Replace /
@@ -16,24 +17,25 @@ function titleCase(v) {
 // to back page. Synthetic tiles in the template's paper/ink/accent — a cheap
 // echo of the handoff detail-mock's all-pages filmstrip.
 function PageRhythmStrip({ styles: s }) {
+  const t = useT();
   const paper = s.catalogBgColor || s.bgColor || '#ffffff';
   const ink = s.headingColor || '#1a1a1a';
   const accent = s.accentColor || ink;
   const tiles = [
-    { label: 'Cover', body: <div style={{ position: 'absolute', left: 6, bottom: 6, right: 6 }}><div style={{ height: 3, width: '70%', background: ink, marginBottom: 2 }} /><div style={{ height: 1.5, width: 12, background: accent }} /></div> },
-    { label: 'Intro', body: <div style={{ position: 'absolute', inset: 6 }}><div style={{ height: 2, width: '50%', background: ink, opacity: 0.8, marginBottom: 3 }} />{[0, 1, 2].map((i) => <div key={i} style={{ height: 1, width: '90%', background: ink, opacity: 0.25, marginBottom: 2 }} />)}</div> },
-    { label: 'Products', body: <div style={{ position: 'absolute', inset: 6, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>{[0, 1, 2, 3].map((i) => <div key={i} style={{ background: ink, opacity: 0.12 }} />)}</div>, count: '×N' },
-    { label: 'Index', body: <div style={{ position: 'absolute', inset: 6 }}>{[0, 1, 2, 3, 4].map((i) => <div key={i} style={{ height: 1, width: i % 2 ? '75%' : '85%', background: ink, opacity: 0.3, marginBottom: 2.5 }} />)}</div> },
-    { label: 'Back', body: <div style={{ position: 'absolute', left: 6, bottom: 6 }}><div style={{ width: 8, height: 8, background: accent, opacity: 0.85 }} /></div> },
+    { label: t('tdTileCover'), body: <div style={{ position: 'absolute', left: 6, bottom: 6, right: 6 }}><div style={{ height: 3, width: '70%', background: ink, marginBottom: 2 }} /><div style={{ height: 1.5, width: 12, background: accent }} /></div> },
+    { label: t('tdTileIntro'), body: <div style={{ position: 'absolute', inset: 6 }}><div style={{ height: 2, width: '50%', background: ink, opacity: 0.8, marginBottom: 3 }} />{[0, 1, 2].map((i) => <div key={i} style={{ height: 1, width: '90%', background: ink, opacity: 0.25, marginBottom: 2 }} />)}</div> },
+    { label: t('tdTileProducts'), body: <div style={{ position: 'absolute', inset: 6, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>{[0, 1, 2, 3].map((i) => <div key={i} style={{ background: ink, opacity: 0.12 }} />)}</div>, count: '×N' },
+    { label: t('tdTileIndex'), body: <div style={{ position: 'absolute', inset: 6 }}>{[0, 1, 2, 3, 4].map((i) => <div key={i} style={{ height: 1, width: i % 2 ? '75%' : '85%', background: ink, opacity: 0.3, marginBottom: 2.5 }} />)}</div> },
+    { label: t('tdTileBack'), body: <div style={{ position: 'absolute', left: 6, bottom: 6 }}><div style={{ width: 8, height: 8, background: accent, opacity: 0.85 }} /></div> },
   ];
   return (
     <div style={{ marginTop: 22 }}>
-      <div className="pl-mono" style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--fg-4)', marginBottom: 8, textAlign: 'center' }}>Page rhythm</div>
+      <div className="pl-mono" style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--fg-4)', marginBottom: 8, textAlign: 'center' }}>{t('tdPageRhythm')}</div>
       <div style={{ display: 'flex', justifyContent: 'center', gap: 8 }}>
-        {tiles.map((t) => (
-          <div key={t.label} style={{ textAlign: 'center' }}>
-            <div style={{ width: 44, height: 58, background: paper, border: '1px solid var(--rule)', position: 'relative', overflow: 'hidden' }}>{t.body}</div>
-            <div className="pl-mono" style={{ fontSize: 8, color: 'var(--fg-4)', marginTop: 4 }}>{t.label}{t.count ? ` ${t.count}` : ''}</div>
+        {tiles.map((tile) => (
+          <div key={tile.label} style={{ textAlign: 'center' }}>
+            <div style={{ width: 44, height: 58, background: paper, border: '1px solid var(--rule)', position: 'relative', overflow: 'hidden' }}>{tile.body}</div>
+            <div className="pl-mono" style={{ fontSize: 8, color: 'var(--fg-4)', marginTop: 4 }}>{tile.label}{tile.count ? ` ${tile.count}` : ''}</div>
           </div>
         ))}
       </div>
@@ -74,6 +76,7 @@ function NavChevron({ dir, onClick }) {
 }
 
 export default function TemplateDetailModal({ template, isUser = false, onApply, onClose, onPrev, onNext, products }) {
+  const t = useT();
   // Flip between templates without leaving the enlarged view — arrows on screen
   // + ←/→ keys; Esc closes. (cowork/Calle: hard to reach this view and no way to
   // browse templates once inside it.)
@@ -113,7 +116,7 @@ export default function TemplateDetailModal({ template, isUser = false, onApply,
       {onNext && <NavChevron dir="next" onClick={onNext} />}
       <div
         role="dialog"
-        aria-label={`Template: ${template.name}`}
+        aria-label={t('tdDialog', template.name)}
         style={{
           position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
           width: 880, maxWidth: '94vw', maxHeight: '88vh', display: 'flex', flexDirection: 'column',
@@ -122,11 +125,11 @@ export default function TemplateDetailModal({ template, isUser = false, onApply,
       >
         {/* head */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px', borderBottom: '1px solid var(--rule)', flexShrink: 0 }}>
-          <button onClick={onClose} className="pl-btn pl-btn-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>← Templates</button>
-          <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>/ {isUser ? 'Your templates' : titleCase(template.category || 'built-in')} / {template.name}</span>
+          <button onClick={onClose} className="pl-btn pl-btn-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{t('tdBack')}</button>
+          <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>/ {isUser ? t('tdYourTemplates') : (template.category ? titleCase(template.category) : t('tdBuiltIn'))} / {template.name}</span>
           <span style={{ flex: 1 }} />
-          <button onClick={onClose} className="pl-btn pl-btn-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>Cancel</button>
-          <button onClick={onApply} data-template-apply className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10 }}>Apply template →</button>
+          <button onClick={onClose} className="pl-btn pl-btn-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{t('tdCancel')}</button>
+          <button onClick={onApply} data-template-apply className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10 }}>{t('tdApplyArrow')}</button>
         </div>
 
         {/* body */}
@@ -136,7 +139,7 @@ export default function TemplateDetailModal({ template, isUser = false, onApply,
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 6, flexWrap: 'wrap' }}>
               <div className="pl-display" style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.02em' }}>{template.name}</div>
               {!isUser && <span className="pl-chip">{titleCase(template.category || 'template')}</span>}
-              {isUser && <span className="pl-chip" style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}>Your template</span>}
+              {isUser && <span className="pl-chip" style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}>{t('tdYourTemplate')}</span>}
               {Array.isArray(template.personality) && template.personality.map((p) => (
                 <span key={p} className="pl-mono" style={{ fontSize: 9, padding: '2px 7px', background: 'var(--bg-3)', color: 'var(--fg-3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{p}</span>
               ))}
@@ -151,7 +154,7 @@ export default function TemplateDetailModal({ template, isUser = false, onApply,
               </div>
             </div>
             <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', textAlign: 'center', marginTop: 10 }}>
-              live preview · your data flows into this layout when applied
+              {t('tdLivePreview')}
             </div>
 
             {/* page rhythm — how a catalogue built on this template flows */}
@@ -160,43 +163,43 @@ export default function TemplateDetailModal({ template, isUser = false, onApply,
 
           {/* RIGHT — system inspection */}
           <div style={{ background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', padding: '22px 18px', overflow: 'auto' }}>
-            <div style={sectionHeader}>Typography</div>
+            <div style={sectionHeader}>{t('tdTypography')}</div>
             <div style={{ fontFamily: `"${headingFont}", serif`, fontSize: 28, lineHeight: 1, marginBottom: 4 }}>{template.name}</div>
-            <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: 14 }}>Heading · {headingFont}</div>
+            <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: 14 }}>{t('tdHeading', headingFont)}</div>
             <div style={{ fontFamily: `"${bodyFont}", sans-serif`, fontSize: 12, marginBottom: 2 }}>Stonewashed linen, heavyweight</div>
-            <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: 14 }}>Body · {bodyFont}</div>
+            <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: 14 }}>{t('tdBody', bodyFont)}</div>
             {/* role samples — set in the template's own role type, with YOUR data */}
             {(preview.nameFontFamily || preview.priceFontFamily) && (
               <div style={{ marginBottom: 22, padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule)' }}>
                 <div style={{ fontFamily: `"${preview.nameFontFamily || bodyFont}", sans-serif`, fontSize: 12, fontWeight: preview.nameFontWeight || '600', textTransform: preview.productNameTransform !== 'none' ? preview.productNameTransform : 'none', letterSpacing: preview.productNameSpacing ? `${preview.productNameSpacing / 10}px` : 'normal', marginBottom: 2 }}>{sampleName}</div>
                 <div style={{ fontFamily: `"${preview.priceFontFamily || bodyFont}", sans-serif`, fontSize: 10, fontWeight: preview.priceFontWeight || '400', letterSpacing: preview.priceLetterSpacing ? `${preview.priceLetterSpacing / 2}px` : 'normal', opacity: 0.75 }}>{samplePrice}</div>
-                <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 5 }}>Name · Price — as your products render</div>
+                <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 5 }}>{t('tdNamePrice')}</div>
               </div>
             )}
 
-            <div style={sectionHeader}>Color</div>
+            <div style={sectionHeader}>{t('tdColor')}</div>
             <div style={{ display: 'flex', gap: 6, marginBottom: 22 }}>
               {swatches.map(([name, c]) => (
                 <div key={name} title={`${name} · ${c}`} style={{ width: 26, height: 26, background: c, border: '1px solid var(--rule-2)' }} />
               ))}
             </div>
 
-            <div style={sectionHeader}>Settings</div>
+            <div style={sectionHeader}>{t('tdSettings')}</div>
             <div style={{ marginBottom: 20 }}>
-              <Spec label="Layout" value={titleCase(preview.layout)} />
-              {preview.cardsPerRow != null && <Spec label="Cards per row" value={preview.cardsPerRow} />}
-              <Spec label="Category header" value={titleCase(preview.categoryHeaderStyle)} />
-              <Spec label="Border style" value={titleCase(preview.tableBorderStyle)} />
-              {preview.productImageRatio && <Spec label="Image ratio" value={preview.productImageRatio} />}
+              <Spec label={t('tdLayout')} value={titleCase(preview.layout)} />
+              {preview.cardsPerRow != null && <Spec label={t('tdCardsPerRow')} value={preview.cardsPerRow} />}
+              <Spec label={t('tdCategoryHeader')} value={titleCase(preview.categoryHeaderStyle)} />
+              <Spec label={t('tdBorderStyle')} value={titleCase(preview.tableBorderStyle)} />
+              {preview.productImageRatio && <Spec label={t('tdImageRatio')} value={preview.productImageRatio} />}
             </div>
 
-            <div style={sectionHeader}>Apply</div>
+            <div style={sectionHeader}>{t('tdApplyHead')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <button onClick={onApply} className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10, justifyContent: 'center' }}>Apply template</button>
-              <button onClick={onClose} className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10, justifyContent: 'center' }}>Cancel</button>
+              <button onClick={onApply} className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10, justifyContent: 'center' }}>{t('tdApply')}</button>
+              <button onClick={onClose} className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10, justifyContent: 'center' }}>{t('tdCancel')}</button>
             </div>
             <div className="pl-mono" style={{ fontSize: 9, lineHeight: 1.6, marginTop: 12, color: 'var(--fg-4)' }}>
-              Applying replaces the current catalog's design (your data stays). A single, undoable action — ⌘Z reverts.
+              {t('tdApplyNote')}
             </div>
           </div>
         </div>

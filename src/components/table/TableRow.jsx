@@ -297,7 +297,7 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
             className={`border ${compact ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm'} ${isPinned ? 'z-10' : ''}${isColSelected ? ' pl-col-sel' : ''}${isCellSelected && !isActiveCell ? ' pl-cell-sel' : ''}${isActiveCell ? ' pl-cell-active' : ''} relative group/cell`}
             style={{
               ...(hasWidth ? { maxWidth: hasWidth, width: hasWidth } : {}),
-              ...(isPinned ? { position: 'sticky', left: 0, backgroundColor: 'var(--app-bg, var(--bg-2))' } : {}),
+              ...(isPinned ? { position: 'sticky', left: 0, backgroundColor: 'var(--app-bg, var(--bg-2))', boxShadow: 'var(--pin-shadow, 6px 0 8px -6px rgba(0,0,0,0.55))' } : {}),
               // Kolumnfärg (column-groups skiva 3): mycket lätt ton så datat
               // läses obehindrat. Språkvarianter ärver basens färg (gruppen
               // tonas som EN enhet). Selection/active-states nedan vinner.
