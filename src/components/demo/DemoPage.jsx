@@ -43,6 +43,11 @@ const STORAGE_KEYS = [
   'produlog-images',
   'produlog-onboarding-done',
   'produlog-ui-prefs',
+  // Demovarumärkets stämpel följer tabellen (kort demo-says-what-is-kept): återställs
+  // tabellen när demot lämnas måste stämpeln det också, annars tror nästa besök att
+  // den återställda tabellen är gästens demoarbete.
+  'produlog-demo-work-seed',
+  'produlog-demo-work-sig',
 ];
 
 /**
@@ -303,6 +308,12 @@ export default function DemoPage() {
           if (original === null) localStorage.removeItem(key);
           else localStorage.setItem(key, original);
         });
+        // Storarna återställs bara när inget eget gästvarumärke är aktivt: med ett
+        // aktivt eget varumärke hör storarnas innehåll till `ws-guest<id>-`-nycklarna,
+        // och basnyckeln bär demots tabell (demoWork.js skriver seeden dit när ett
+        // demovarumärke väljs). Utan vakten lade Reacts dubbla effekt i dev, och en
+        // ommontering i prod, demots tabell över gästens egen butik.
+        if (getGuestWorkspaceId()) return;
         try {
           const tableRaw = backupRef.current['produlog-data'];
           if (tableRaw) {
