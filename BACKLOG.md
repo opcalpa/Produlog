@@ -420,7 +420,7 @@ Läget (Opus, läst i koden): omslagsbilden har byt/ta bort, Färg, Fokus (3×3)
 a) "Mörka bilden" (förut Dämpa) på framsidan i alla upplägg och på baksidan, förval Av där mallen inte lägger text på fotot. b) "Loggans färg: Som mallen / Ljus / Mörk" på loggan. Fynd på vägen, rättat: setOverride tappade en utbytt logga när den flyttades eller förstorades (enhetstest i tests/unit/coverObjectOverlay.test.js). Inte gjort: varumärkes- och säsongssidan (deras bild ligger i profilen och har ingen flyttbar logga). Väntar: Calles prov på localhost.
 ---
 id: traction-linkedin-store-import
-status: doing
+status: todo
 priority: P1
 tags: [traction, growth, ingest, linkedin]
 created: 2026-11-26
@@ -461,6 +461,20 @@ KVAR: Calle provar tre butiker (en i telefonen) och careofcarl.se i prod, sedan 
 Trolig orsak (bedömning, inte uppmätt): första raden talar bara till varumärkesägare, så nätverket reagerar inte; ingen film trots kortets "visar resultatet först".
 **Omtag skrivet på omdömesmodellen, ChatGPT GODKÄNT i runda 2:** börjar med Calles egen berättelse (skönhetsmärket, Excel till PowerPoint), ber nätverket skicka vidare till någon med ett varumärke, länken sist i inlägget, CSV och frågan om vad som funkade i första kommentaren. Filer: `~/PA/Documents/Projekt/Produlog/Outreach/2026-11/linkedin-butiksimport/linkedin-post-en-omtag.txt` + `linkedin-kommentar-en-omtag.txt` (vändan i `omtag v1–v4`).
 KVAR: Calle spelar in 20 s (klistra in butiksadress, katalogen växer fram), postar omtaget och loggar datum här. Measure och Plan B ovan gäller omtaget, räknat en vecka från det.
+
+### Läge 2026-12-08 kväll (pa-56)
+**Postat 8 dec** ("World's Fastest Tailored Product Catalog", lång text, länk i inlägget, ingen bild): 33 visningar på 12 h, 1 gillning, 1 kommentar. Pianissimo-inlägget i oktober fick 3 790; skillnaden är främst att Klang-personalen reagerade första timmen (Calle), plus att det hade en bild och var en nyhet. Länken i inlägget är en mindre del (bedömning).
+**Underlag för nytt inlägg 9 dec, klart:**
+- **Demobutiken** https://maja-linen.pages.dev: Maja Linen Studio som riktig liten butikssajt (8 produkter, JSON-LD, sitemap), eget Pages-projekt `maja-linen`, källa `demo-store/maja/build.mjs` (deploy från den mappen, inte repots rot: annars följer `functions/` med). Probe: jsonld 8/8 med pris och bild. Prod: getprodulog.com klistra in → "8 of 8 products · logo ✓ · colours ✓", mall Warm Sand, 3 sidor.
+- **Bläddrings-PDF** (6 sidor 1080×1350): butiken → adressen inklistrad → läser butiken → omslag → produktsidan → "Try it with your own shop. Or the one you shop at most." Text + kommentar ChatGPT-granskade. Allt i `~/PA/Documents/Projekt/Produlog/Outreach/2026-12/linkedin-maja-karusell/`. Ersätter videoversionen i `Outreach/2026-12/2026-12-08 LinkedIn Produlog video*.txt`.
+- **Delningslänk** https://getprodulog.com/share/maja-linen-studio-aj9rbzg6a0lt (gäller 30 dagar, till ~7 jan).
+**Fynd, inte byggt:** startsidans adressfält godkänner en adress utan `https://` bara om toppdomänen står i `COMMON_TLD` (`src/lib/classifyDrop.js:51`). `.dev`, `.ie`, `.cz`, `.gr` m.fl. saknas: knappen förblir grå utan förklaring. `maja-linen.pages.dev` utan https gav grå knapp i prod 8 dec; med https fungerar det. Kommentaren ger därför hela adressen.
+**Också sett:** i engelskt UI står raden ovanför katalogen delvis på svenska ("MALL", "GRUPPERING Ingen (platt lista)", "BILDROLLER", "KOLUMNTYPER").
+KVAR: Calle postar 9 dec (PDF:en som dokument, texten, länkarna i första kommentaren), skickar inlägget till 5–10 personer direkt och loggar datum här. Measure: över 500 visningar och 3 kommentarer efter ett dygn; Plan B ovan gäller.
+
+### Läge 2026-12-08
+Calle postar karusellen 9 dec och loggar datum; COMMON_TLD-fyndet väntar på beslut
+
 
 ---
 id: onboarding-thinking-screen
