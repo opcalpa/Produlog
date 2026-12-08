@@ -17,6 +17,24 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter+Tight:wght@300;400;500;600;700;800;900&family=Fraunces:ital,wght@0,400;0,500;1,400&display=swap"
     />
 
+    <!-- Första bilden innan JS och CSS laddats: samma färg som det som visas strax
+         efter, så att det inte blinkar vitt. Utloggad = startsidan, alltid mörk.
+         Inloggad = appen, som följer valt läge (förval: datorns). -->
+    <style>html { background: #0a0a0c; color-scheme: dark; } html[data-color-mode="light"] { background: #fafaf7; color-scheme: light; }</style>
+    <script>
+      try {
+        var plLight = false;
+        var plKeys = Object.keys(localStorage);
+        var plSession = plKeys.some(function (k) { return /^sb-.*-auth-token$/.test(k); });
+        if (plSession) {
+          var plPrefKey = plKeys.filter(function (k) { return /produlog-ui-prefs$/.test(k); })[0];
+          var plMode = ((plPrefKey && JSON.parse(localStorage.getItem(plPrefKey))) || {}).appColorMode || 'system';
+          plLight = plMode === 'light' || (plMode === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
+        }
+        if (plLight) document.documentElement.style.cssText = 'background:#fafaf7;color-scheme:light';
+      } catch (e) { /* mörkt förval räcker */ }
+    </script>
+
     <script>
       // EN sanning om ramen, läst före båda mätverktygen: /embed/* renderas i en
       // iframe på carlpalmquist.com, så varje besök på PORTFÖLJEN skulle annars

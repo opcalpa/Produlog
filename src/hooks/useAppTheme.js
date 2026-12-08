@@ -52,6 +52,9 @@ export default function useAppTheme() {
     const mq = window.matchMedia?.('(prefers-color-scheme: light)');
     const apply = () => {
       const resolved = appColorMode === 'system' ? (mq?.matches ? 'light' : 'dark') : appColorMode;
+      // index.html målar första bilden med en inline-färg; härifrån tar attributet över.
+      root.style.removeProperty('background');
+      root.style.removeProperty('color-scheme');
       if (resolved === 'light') {
         root.setAttribute('data-color-mode', 'light');
       } else {
