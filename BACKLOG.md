@@ -456,6 +456,12 @@ KVAR: Calle provar tre butiker han känner, en i telefonen. Inläggstexten skriv
 LIVE ef3a57d (251 e2e, 1 685 enhet, ci/edge-guards/Pages gröna; ingest-store deployad): direkt till katalogen med kvittot i katalogens rad, en tänkande skärm under läsningen (kort `onboarding-thinking-screen`), golvet läser priser i alla länders form (Norrøna 0→18), och en startsida ger upp till 24 produkter ur tre kategorier. Care of Carl mätt i prod: snabbläsaren 13,1 → 6,9 s, golvet 12,9 s med 24 produkter ur Kläder, Skor och Accessoarer. Golvpanelen `node tools/listing-probe.mjs --check`: 11/11.
 KVAR: Calle provar tre butiker (en i telefonen) och careofcarl.se i prod, sedan inläggstexten på omdömesmodellen; logga postdatum här.
 
+### Läge 2026-12-07 (skrivet från en pappen-session)
+**Postat 7 dec** av Calle, på engelska, i en egen version med ChatGPT ("Run a design brand that sells through retailers?", punktlista, ingen bild eller film). Efter flera timmar: nästan inga visningar, inga reaktioner. En felsida syntes direkt efter Post; om inlägget gick ut är inte kontrollerat (Calle tittar på visningssiffran).
+Trolig orsak (bedömning, inte uppmätt): första raden talar bara till varumärkesägare, så nätverket reagerar inte; ingen film trots kortets "visar resultatet först".
+**Omtag skrivet på omdömesmodellen, ChatGPT GODKÄNT i runda 2:** börjar med Calles egen berättelse (skönhetsmärket, Excel till PowerPoint), ber nätverket skicka vidare till någon med ett varumärke, länken sist i inlägget, CSV och frågan om vad som funkade i första kommentaren. Filer: `~/PA/Documents/Projekt/Produlog/Outreach/2026-11/linkedin-butiksimport/linkedin-post-en-omtag.txt` + `linkedin-kommentar-en-omtag.txt` (vändan i `omtag v1–v4`).
+KVAR: Calle spelar in 20 s (klistra in butiksadress, katalogen växer fram), postar omtaget och loggar datum här. Measure och Plan B ovan gäller omtaget, räknat en vecka från det.
+
 ---
 id: onboarding-thinking-screen
 status: done
@@ -18993,12 +18999,15 @@ Tre testare på arbetshästen körde prod-demot utloggat (katalogen som Vanessa,
 
 ---
 id: cloud-profile-merge-keeps-brand
-status: todo
+status: doing
 priority: P1
 tags: [bug, data-loss, cloud, profile, brand, ux-rond-2026-12-07]
 created: 2026-12-07
+owner: produlog-46 [4e7553]
+claimed: 2026-12-08 08:37
 ---
 ## På en ny dator kommer varumärkets färger, typsnitt och kontakter aldrig tillbaka, och första ändringen skriver över dem i molnet
+Rör: src/App.jsx src/store/useProfileStore.js tests/unit
 
 **Sett (buggjakten, ingen skärmbild):** `src/App.jsx:222-229` fyller bara profilfält där det lokala värdet är tomt (`!state[k]`). Men `brandColors` föds som platshållarpaletten (#1a1a2e, #c9a96e, #e94560) och `customFonts`, `brandSources`, `brandFieldSources`, `contacts` föds som tom lista eller tomt objekt (`src/store/useProfileStore.js:65-75`), och de räknas som ifyllda. Samma loop anropar `setField` (`useProfileStore.js:101-104`), som sparar HELA profilen med platshållarna till molnet. Vakten mot samtidiga skrivningar släpper igenom den, eftersom `loadStoreForTeam` nyss satte baslinjen (`src/lib/cloudStorage.js:449`).
 **Orsak: mätt.** Buggjaktens enhetstest (`profile.test.js`): efter loopen är färgerna platshållarna, 0 typsnitt, 0 kontakter, tom källbok, och samma värden ligger i kön mot molnet. Domaren har läst raderna i App.jsx och storen. Troligen samma orsak som mätningen i `share-page-wears-the-brand` ("Goatlanes palett = platshållaren").
@@ -19043,12 +19052,15 @@ created: 2026-12-07
 
 ---
 id: cloud-table-load-drops-collection-meta
-status: todo
+status: doing
 priority: P1
 tags: [bug, data-loss, cloud, table, collections, ux-rond-2026-12-07]
 created: 2026-12-07
+owner: produlog-46 [4e7553]
+claimed: 2026-12-08 08:37
 ---
 ## Kollektionernas bilder och beskrivningar raderas på en ny dator vid första ändringen i tabellen
+Rör: src/App.jsx src/lib/shareCatalog.js tests/unit
 
 **Sett (buggjakten, ingen skärmbild):** när tabellen hämtas från molnet läggs bara fyra fält in i minnet (`src/App.jsx:184-189`: headers, rows, categoryImages, categoryDescriptions). Vid nästa ändring sparar tabellen sex fält ur minnet (`src/store/useTableStore.js:88-95`), och `collectionImages` och `collectionDescriptions` är då tomma (`:170-171`). De tomma värdena går till både disk och moln.
 **Orsak: mätt.** Buggjaktens enhetstest (`bj.test.js`): efter en cellredigering är båda `{}` på disk. Domaren har läst raderna.
@@ -19066,12 +19078,15 @@ created: 2026-12-07
 
 ---
 id: demo-says-what-is-kept
-status: todo
+status: doing
 priority: P1
 tags: [demo, guest, trust, copy, wow, ux-rond-2026-12-07]
 created: 2026-12-07
+owner: produlog-46 [4e7553]
+claimed: 2026-12-08 08:42
 ---
 ## Demot säger "Auto-saved" men läser om tabellen vid omladdning, och byte av demovarumärke kastar allt utan ett ord
+Rör: src/components/table/TablePage.jsx src/store/useWorkspaceStore.js src/components/DemoBanner*
 
 **Sett (alla tre testare):** Håkan ändrade ett pris, väntade fem sekunder, laddade om: priset var det gamla, namnbytet och den nya kolumnen var borta (`b-32`), medan statusraden hela tiden sa "Auto-saved" (`b-01`, urklipp `t1-auto-saved.jpg`). Vanessa bytte mall, titel och lade till en sida, bytte till Nordbrenn och tillbaka: allt borta, ingen varning (`a-51`, `c-31`). Samtidigt fanns hennes typsnittsbyte kvar efter en vanlig omladdning (`c-14`).
 **Orsak: mätt, och det mesta är avsiktligt.** `src/store/useWorkspaceStore.js:163-180`: i ett demovarumärke sparas katalogens utseende över en omladdning (stämpeln `guestSeedId`), men "tabell, profil och bilder seedas om ändå: de persisteras inte i demot". Att välja ett annat demovarumärke seedar om allt med flit (`:83-88`). Det som inte är avsiktligt är att det inte sägs: "Auto-saved" är en hårdkodad sträng som alltid visas (`src/components/table/TablePage.jsx:386`), också i demot där den är osann. Följden är dessutom att katalogen och tabellen glider isär efter en omladdning: mallen finns kvar, namnbytet inte.
