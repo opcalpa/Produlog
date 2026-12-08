@@ -86,6 +86,9 @@ export function buildCatalogSnapshot() {
       rows: t.rows,
       categoryImages: t.categoryImages,
       categoryDescriptions: t.categoryDescriptions,
+      // Kollektionernas bilder och texter följer med i länken (kort cloud-table-load-drops-collection-meta).
+      collectionImages: t.collectionImages,
+      collectionDescriptions: t.collectionDescriptions,
     }),
     catalog: plain({
       specialPages: c.specialPages,

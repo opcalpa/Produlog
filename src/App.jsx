@@ -19,6 +19,7 @@ import useTableStore from './store/useTableStore';
 import useCatalogPageStore from './store/useCatalogPageStore';
 import useCatalogsStore from './store/useCatalogsStore';
 import useProfileStore from './store/useProfileStore';
+import { mergeCloudProfile, tableStateFromCloud } from './lib/cloudMerge';
 import useImageStore from './store/useImageStore';
 import useUiPrefsStore from './store/useUiPrefsStore';
 import useWorkspaceStore from './store/useWorkspaceStore';
@@ -182,12 +183,9 @@ export default function App() {
         const localTable = localStorage.getItem(tableKey);
         const localTableEmpty = !localTable || (() => { try { const p = JSON.parse(localTable); return !p.rows || p.rows.length === 0; } catch { return true; } })();
         if (tableData?.headers && localTableEmpty) {
-          useTableStore.setState({
-            headers: tableData.headers,
-            rows: tableData.rows || [],
-            categoryImages: tableData.categoryImages || {},
-            categoryDescriptions: tableData.categoryDescriptions || {},
-          });
+          // Samma fält som sparningen skriver (kort cloud-table-load-drops-collection-meta):
+          // med fyra av sex sparades kollektionernas bilder och texter tomma vid första ändringen.
+          useTableStore.setState(tableStateFromCloud(tableData));
           localStorage.setItem(tableKey, JSON.stringify(tableData));
         }
 
@@ -216,14 +214,14 @@ export default function App() {
           localStorage.setItem(registryKey, JSON.stringify(registryData));
         }
 
-        // Profile: cloud fills in missing fields (non-destructive merge)
+        // Profile: cloud fills every field that is still what a profile is born with
+        // (placeholder palette, [] and {} included), never one the user set herself,
+        // and saves ONCE (kort cloud-profile-merge-keeps-brand: the old `!state[k]`
+        // treated the placeholder palette and empty lists as filled, so a new device
+        // never got the brand back and its first save wrote the placeholders to the cloud).
         if (profileData) {
-          const state = useProfileStore.getState();
-          for (const [k, v] of Object.entries(profileData)) {
-            if (v && typeof state[k] !== 'function' && !state[k]) {
-              state.setField(k, v);
-            }
-          }
+          const patch = mergeCloudProfile(useProfileStore.getState(), profileData);
+          if (Object.keys(patch).length) useProfileStore.getState().applyCloudProfile(patch);
         }
 
         // Images: apply cloud when the local store has no actual images. We

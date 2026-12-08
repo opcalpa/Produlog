@@ -149,7 +149,7 @@ export function planToSnapshot({ plan, rootFolderName = 'Import' } = {}) {
   return {
     v: 1,
     // Kapitelbilderna ur planen — samma som klientvägens `updateCategoryImage`.
-    table: { headers, rows, categoryImages: { ...(plan.chapterImages || {}) }, categoryDescriptions: {} },
+    table: { headers, rows, categoryImages: { ...(plan.chapterImages || {}) }, categoryDescriptions: {}, collectionImages: {}, collectionDescriptions: {} },
     catalog: {
       specialPages,
       pageOrder: defaultPageOrder(),

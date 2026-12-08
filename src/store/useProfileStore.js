@@ -103,6 +103,14 @@ const useProfileStore = create((set, get) => ({
     persist(get);
   },
 
+  // Molnets värden vid start på en ny enhet (src/lib/cloudMerge.js räknar ut vilka):
+  // EN skrivning och EN sparning, i stället för en setField per fält.
+  applyCloudProfile(patch) {
+    if (!patch || !Object.keys(patch).length) return;
+    set(patch);
+    persist(get);
+  },
+
   // A HAND edit (drawer, catalog panel, inspector, studio). Same write as setField,
   // plus the source book marks the field as hers so the next import leaves it
   // (kort profile-drawer-everywhere-and-polished, punkt 2). Imports keep calling
