@@ -3,6 +3,7 @@
    no behaviour change. */
 
 import { useMemo } from 'react';
+import CommitNumberField from './CommitNumberField';
 import { useT } from '../../../i18n/useI18n';
 import useCatalogPageStore from '../../../store/useCatalogPageStore';
 import useTableStore from '../../../store/useTableStore';
@@ -927,9 +928,8 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
           <input type="range" min={8} max={48} value={size}
             onChange={(e) => setKey('FontSize', Number(e.target.value))}
             style={{ flex: 1, accentColor: 'var(--accent)' }} />
-          <input type="number" min={8} max={72} value={size}
-            onFocus={(e) => e.target.select()}
-            onChange={(e) => setKey('FontSize', Number(e.target.value) || 13)}
+          <CommitNumberField min={8} max={72} value={size}
+            onCommit={(v) => setKey('FontSize', v)}
             className="pl-mono" style={{ ...FIELD, width: 48, padding: '4px 6px' }} />
         </div>
       </div>
@@ -978,9 +978,8 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
           <input type="range" min={8} max={32} value={descSize}
             onChange={(e) => setKey('DescFontSize', Number(e.target.value))}
             style={{ flex: 1, accentColor: 'var(--accent)' }} />
-          <input type="number" min={8} max={48} value={descSize}
-            onFocus={(e) => e.target.select()}
-            onChange={(e) => setKey('DescFontSize', Number(e.target.value) || 11)}
+          <CommitNumberField min={8} max={48} value={descSize}
+            onCommit={(v) => setKey('DescFontSize', v)}
             className="pl-mono" style={{ ...FIELD, width: 48, padding: '4px 6px' }} />
         </div>
       </div>
@@ -1199,9 +1198,8 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
               <input type="range" min={6} max={72} value={eff.fontSize}
                 onChange={(e) => apply('fontSize', Number(e.target.value))}
                 style={{ flex: 1, accentColor: accent }} />
-              <input type="number" value={eff.fontSize}
-                onFocus={(e) => e.target.select()}
-                onChange={(e) => apply('fontSize', Number(e.target.value))}
+              <CommitNumberField min={6} max={72} value={eff.fontSize}
+                onCommit={(v) => apply('fontSize', v)}
                 className="pl-mono" style={{ ...FIELD, width: 52 }} />
             </div>
           </div>
