@@ -1129,6 +1129,10 @@ Underlag: rondens `rapport-a.md` (test 1) och `jamforelse.md` (tolv verktyg, kä
 - **Plan B:** säger de första samtalen att utseendet redan räcker: stanna efter punkt 1 och lägg tiden på orderfrågorna (H8 till H10).
 
 
+### Beslut 2026-12-08 (Calle, UX-rond 7 dec punkt 16)
+**Calle:** "vi kom väl inte på ett värdefullt sätt att kategorisera dom nuvarande mallarna? och kanske avvakta till det är åtminstone 25 eller fler? annars om vi kommer på ett logiskt och värdefullt sätt kan vi dela upp dom efter rubriksektioner"
+Utseendena (11 st) delas inte in efter stil förrän det finns minst 25. Den logiska indelningen är den som redan står här: raden "Vilken sorts dokument?" (Prislista med ruta för antal, Bara bilder, Custom-blad) överst och utseendena under, ritas på canvasen före bygget, efter `custom-last-step-two-outcomes`. Före dess, i nattdomens ordning: varumärkets färg på två platser per mall, sedan egna produktbilder i miniatyrerna.
+
 ---
 id: custom-save-points-to-catalog
 status: todo
