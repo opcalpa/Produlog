@@ -7436,15 +7436,12 @@ din nästa kollektion?". Ändringar skrivs i landingCopy.js.
 
 ---
 id: editor-i18n-slice-4
-status: doing
+status: done
 priority: P2
 tags: [i18n, editor, ux]
 created: 2026-09-04
-owner: produlog-46 [4e7553]
-claimed: 2026-12-08 10:55
 ---
 ## 182 hårdkodade strängar kvar i editorn — skiva 4 av en serie som stannade i augusti
-Rör: src/i18n/translations.js, src/components/catalog/*, src/components/review/ReviewMode.jsx
 
 **Mätt 2026-09-04** (extraktion av synlig text mellan taggar, `src/components/catalog/` +
 `src/components/table/`): **182 strängar i 41 filer**. Tyngst: `PreviewToolbar` (12),
@@ -19131,7 +19128,7 @@ created: 2026-12-07
 
 ---
 id: cat-text-size-field-bounds
-status: todo
+status: done
 priority: P1
 tags: [catalog, inspector, bug, ux, ux-rond-2026-12-07]
 created: 2026-12-07
@@ -19163,7 +19160,7 @@ created: 2026-12-07
 
 ---
 id: cat-inspector-follows-the-page
-status: todo
+status: done
 priority: P2
 tags: [catalog, inspector, ux, trust, ux-rond-2026-12-07]
 created: 2026-12-07
@@ -19194,7 +19191,7 @@ created: 2026-12-07
 
 ---
 id: cat-edit-heading-shows-whole-text
-status: todo
+status: done
 priority: P2
 tags: [catalog, editor, ux, ux-rond-2026-12-07]
 created: 2026-12-07
@@ -19220,7 +19217,7 @@ created: 2026-12-07
 
 ---
 id: undo-covers-text-and-brand
-status: todo
+status: done
 priority: P2
 tags: [catalog, undo, profile, ux, ux-rond-2026-12-07]
 created: 2026-12-07
@@ -19257,7 +19254,7 @@ Typsnittsbyte i menyns Varumärke (Rubrik Lora → Courier New) lämnade Ångra 
 
 ---
 id: tbl-sort-and-group-where-the-hand-looks
-status: todo
+status: done
 priority: P2
 tags: [table, ui, sheets-feel, ux-rond-2026-12-07]
 created: 2026-12-07
@@ -19319,7 +19316,7 @@ fcdc41d: klick på en bild i tabellen ger valen vid cellen (bibliotek, ladda upp
 
 ---
 id: tbl-column-types-one-list
-status: todo
+status: done
 priority: P3
 tags: [table, ui, consistency, ux-rond-2026-12-07]
 created: 2026-12-07
@@ -19349,7 +19346,7 @@ Kolumnmenyn listade sorterna i en annan ordning än plusmenyn, och plusmenyn sa 
 
 ---
 id: brand-tagline-harvested-but-dropped
-status: todo
+status: done
 priority: P2
 tags: [bug, brand, ingest, profile, ux-rond-2026-12-07]
 created: 2026-12-07
@@ -19376,15 +19373,12 @@ created: 2026-12-07
 
 ---
 id: ux-rond-2026-12-07-smaskav
-status: doing
+status: done
 priority: P3
 tags: [catalog, table, profile, ui, polish, ux-rond-2026-12-07]
 created: 2026-12-07
-owner: produlog-46 [4e7553]
-claimed: 2026-12-08 10:55
 ---
 ## Småskav från nattronden 7 december (tolv punkter, ingen egen dag var)
-Rör: src/components/catalog/*, src/components/table/DataTable.jsx
 
 Oöversatta strängar ligger inte här utan i `editor-i18n-slice-4` (påfyllt samma natt).
 
