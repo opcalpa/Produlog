@@ -1436,6 +1436,8 @@ created: 2026-11-13
 - **End user:** byter du färg i ditt varumärke byter katalogen färg direkt.
 - **Action:** färger får samma följ-regel som typsnitt, och panelen får en växel i stället för tre knappar. **Goal:** "min färg" syns i katalogen på ett klick, vilket hela löftet om skräddarsytt vilar på. **Evidence:** raderna lästa (mätt), panelen sedd i prod. **Measure:** kontrollkörning av rondens test C2. **Plan B:** vill Calle behålla palettbiblioteket under Varumärke: behåll platsen, byt bara rubriken.
 
+### Läge 2026-12-08 (produlog-46)
+e553480: `followBrandColours` lägger varumärkets färger på igen efter varje färgändring när katalogen står på Varumärkets; Apply/Revert ersatta av växeln (knappen kvar när varumärket saknar färgroller, som demots); palettbiblioteket säger att det inte ändrar varumärket och har "Gör X till mina färger". e2e brand-colours-follow. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
 
 ## ▶ Profilen nås från varje sida och känns som resten av appen (Calle 2026-11-13)
 
@@ -1545,6 +1547,8 @@ created: 2026-11-13
 - **End user:** du hittar ditt varumärke från varje sida, också när du bara provar.
 - **Action:** profilknappen öppnar varumärket också i demot. **Goal:** den som provar hittar logga, färger och kontakt på ett klick, i stället för att lämna appen. **Evidence:** sett i prod (bild), raderna lästa. **Measure:** kontrollkörning av rondens fria uppdrag C: klick från tabellen till varumärket, mål ett. **Plan B:** ska demot inte ha en låda: låt "Logga in" öppna inloggningen ovanpå sidan, så att arbetet syns bakom.
 
+### Läge 2026-12-08 (produlog-46)
+38e188b: i demot heter knappen Varumärke och öppnar lådan; kontots rader ersatta av "Logga in eller skapa konto för att spara"; hjälptexterna säger varumärke. Logga ut-ordningen prövas nu i ett enhetstest. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
 
 ## ▶ Calles andra provkörning 2026-11-12 (Fable-dom, två kort)
 
@@ -4362,6 +4366,8 @@ Hela e2e-sviten i tre delar (hela körningen kraschade två gånger i Node efter
 - **Småsaker i samma yta** ligger i `ux-rond-2026-12-07-smaskav` (provraden över sidans rubrik, listan som hoppar).
 - **Action:** ändringar under ett mallprov följer med vid Använd. **Goal:** provläget blir tryggt nog att visa i ett samtal. **Evidence:** mätt i storen, inte i Chrome. **Measure:** e2e ovan. **Plan B:** lås panelen under provet.
 
+### Läge 2026-12-08 (produlog-46)
+00a3357: mätt att panelen går att använda under provet (77 kontroller). En ändring under provet läggs i provets patch (Använd tar med den, nästa prov också); Tillbaka kastar den och säger "kastar N ändring(ar)". Enhetstest + e2e. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
 
 ---
 id: mobile-adjust-start-view
@@ -7471,6 +7477,8 @@ mitt i en mening läser som halvfärdig, oavsett hur bra katalogen blev.
 - **End user:** appen talar ett språk, det du valt.
 - **Action:** sex nycklar, ett test, och resterna i användarens ordning. **Goal:** ingen svensk användare ser `setUpInProfile` eller en halvt engelsk panel i sitt första pass. **Evidence:** nycklarna mätta med skript, strängarna sedda i prod av tre testare. **Measure:** enhetstestet, och nattloopens `language-mix` på demots tabell och katalog. **Plan B:** tar Granska för lång tid: lämna den och säg det här.
 
+### Läge 2026-12-08 (produlog-46)
+bc5db8b: de sex råa nycklarna finns, med enhetstestet `i18nKeysExist` som stoppar nästa; punkt 1 (tabellens statusrad, radpanelen) och 2 (Varumärke, paletten, strategins namn) på båda språken. KVAR: punkt 3 till 6 (sidtyper, Mall/Layout, typsnittslistan, Granska, Custom) och "Column 8" (namnet sparas i datat). Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
 
 ---
 id: wow-guest-share-dead-end
@@ -19027,6 +19035,9 @@ Rör: src/App.jsx src/store/useProfileStore.js tests/unit
 - **Measure:** provet i två webbläsare ovan, en kvart.
 - **Plan B:** faller provet i Chrome stryks kortet och fyndet skrivs i rondens dom som fallet.
 
+### Läge 2026-12-08 (produlog-46)
+145e8fa: `mergeCloudProfile` i `src/lib/cloudMerge.js` (molnet fyller förval, rör aldrig fält hon ägt), en `applyCloudProfile` och en sparning. 10 enhetstester. Provet i två webbläsare kräver inloggning: bara Calle. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+
 ---
 id: cloud-older-local-overwrites-newer
 status: todo
@@ -19049,6 +19060,9 @@ created: 2026-12-07
 - **Evidence:** läst i koden (mätt), flödet inte kört (hypotes).
 - **Measure:** provet med två webbläsare.
 - **Plan B:** visar provet att vakten redan stoppar skrivningen: stryk kortet, skriv varför i domen.
+
+### Läge 2026-12-08 (produlog-46)
+ed16d09: sparmärke per nyckel (`produlog-synced-at::`), `cloudChangedElsewhere` vid start tar molnets version och lägger den lokala kopian i `produlog-backup::` i 7 dagar. Bara Calle kan prova (två inloggade webbläsare). Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
 
 ---
 id: cloud-table-load-drops-collection-meta
@@ -19075,6 +19089,9 @@ Rör: src/App.jsx src/lib/shareCatalog.js tests/unit
 - **Evidence:** mätt med kört enhetstest.
 - **Measure:** provet i två webbläsare, tio minuter.
 - **Plan B:** ingen behövs, ändringen är två rader plus test.
+
+### Läge 2026-12-08 (produlog-46)
+145e8fa: `tableStateFromCloud` läser alla sex tabellfälten; delningens snapshot och `planToSnapshot` bär kollektionernas bilder och texter (paritetstestet grönt). Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
 
 ---
 id: demo-says-what-is-kept
@@ -19107,6 +19124,9 @@ Rör: src/components/table/TablePage.jsx src/store/useWorkspaceStore.js src/comp
 - **Measure:** `guest_signup_started` efter minst en ändring i demot, före och efter. Kontrollkörning av rondens test B5.1.
 - **Plan B:** ändras inget i siffran före läsdatumet 2026-12-27 behålls texterna och inget mer byggs på demots sparande.
 
+### Läge 2026-12-08 (produlog-46)
+76f36eb + 4df0149: statusraden säger "Exempel: sparas bara i den här webbläsaren · Spara som ditt eget", demots ändringar står kvar vid omladdning, byte av exempel går att ångra i 6 s. Rättelse efter e2e: demosidans städning lade demots tabell över en importerad butik (fångat av demo-import-starts-clean). 80 demotester gröna. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+
 ---
 id: cat-text-size-field-bounds
 status: todo
@@ -19136,6 +19156,9 @@ created: 2026-12-07
 - **Measure:** kontrollkörning av rondens test A4, och e2e ovan.
 - **Plan B:** ingen behövs för fältet. Visar mätningen att draget är skyldigt skrivs det kortet samma dag.
 
+### Läge 2026-12-08 (produlog-46)
+6e80e89: `CommitNumberField` (utkast, Enter/klick utanför, Esc ångrar, inom reglagets gränser, ett ångra-steg). Självprovat. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+
 ---
 id: cat-inspector-follows-the-page
 status: todo
@@ -19164,6 +19187,9 @@ created: 2026-12-07
 - **Measure:** kontrollkörning av rondens test A3.
 - **Plan B:** visar det sig att markering vid klick i listan stör dra-för-att-flytta-sidor: markera vid klick utan drag, och låt draget vara.
 
+### Läge 2026-12-08 (produlog-46)
+8ed91ac: klick i sidlistan markerar sidan; färgrutan visar färgen som ritas, märkt "auto". Självprovat (Framsida, #ffffff auto). Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+
 ---
 id: cat-edit-heading-shows-whole-text
 status: todo
@@ -19186,6 +19212,9 @@ created: 2026-12-07
 - **Evidence:** sett i prod (bild), raden läst.
 - **Measure:** kontrollkörning av rondens test A2 och A3.
 - **Plan B:** blir fältet med radbrytning stökigt i de strukturerade omslagen: behåll enradigt fält men krymp texten i redigeringsläget så att allt syns.
+
+### Läge 2026-12-08 (produlog-46)
+8762019: rubriken redigeras i en ruta som bryter rad som på sidan, hela texten markerad. Självprovat. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
 
 ---
 id: undo-covers-text-and-brand
@@ -19217,6 +19246,9 @@ created: 2026-12-07
 - **Measure:** e2e ovan och kontrollkörning av rondens test A3 och C2.
 - **Plan B:** blir profilen i ögonblicksbilden för tung (loggans data-URL): lägg bara de fält som ritas i katalogen.
 
+### Läge 2026-12-08 (produlog-46)
+b0476ac: profilens fält som ritas i katalogen ligger i ångras ögonblicksbild (inte loggan); text på sidan tar ett steg per redigering; panelens textfält och färgväljaren ett steg per följd. e2e undo-covers-brand. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+
 ---
 id: tbl-sort-and-group-where-the-hand-looks
 status: todo
@@ -19243,6 +19275,9 @@ created: 2026-12-07
 - **Evidence:** sett: ett felklick av fyra i det fria uppdraget, och knappens innehåll läst. En testare, ingen riktig användare.
 - **Measure:** kontrollkörning av rondens fria uppdrag B: noll felklick till sortering.
 - **Plan B:** tycker Calle att menyn blir för lång: döp tillbaka knappen till "Städa" och låt sorteringen bo i kolumnen.
+
+### Läge 2026-12-08 (produlog-46)
+70c65d1: "Sortera efter" överst i Ordna (samma sortering som kolumnmenyn), Esc stänger. "Visa bara" ligger kvar i kolumnmenyn. e2e table-sort-in-ordna. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
 
 ---
 id: tbl-image-swap-from-the-cell
@@ -19273,6 +19308,9 @@ created: 2026-12-07
 - **Measure:** kontrollkörning av rondens test B4: byte gick, antal klick.
 - **Plan B:** är menyn vid cellen svår att få stabil i den rullande tabellen: lägg "Byt bild" i rutan som redan öppnas.
 
+### Läge 2026-12-08 (produlog-46)
+fcdc41d: klick på en bild i tabellen ger valen vid cellen (bibliotek, ladda upp, bildadress, Visa stor); vald/ny bild får rollen och blir vald; kolumner på alla mappar lägger nya bilder i Uploads; bildrutan tar Esc först (mätt: tabellens lyssnare höll den öppen efter ett riktigt klick); formulärvyn matchar på `skus` och visar `src`. KVAR: "Gör till huvudbild" i bildväljaren och formulärvyn, bildrutans ljusa tema. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
+
 ---
 id: tbl-column-types-one-list
 status: todo
@@ -19295,6 +19333,9 @@ created: 2026-12-07
 - **Evidence:** sett i prod (två bilder), tre listor funna i koden.
 - **Measure:** enhetstestet.
 - **Plan B:** ingen behövs.
+
+### Läge 2026-12-08 (produlog-46)
+326e3c0: `src/lib/columnTypes.js`, läst av plusmenyn (Färger tillagd), kolumnmenyn (Samling tillagd), formulärvyn, rubrikens ikon och radpanelen. Enhetstest + e2e. Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
 
 ---
 id: brand-tagline-harvested-but-dropped
@@ -19319,6 +19360,9 @@ created: 2026-12-07
 - **Evidence:** mätt med kört enhetstest. Hur många butiker som har en slogan vi kan läsa är inte mätt.
 - **Measure:** `node tools/listing-probe.mjs` eller motsvarande på de elva panelbutikerna: hur många ger en tagline.
 - **Plan B:** ger färre än tre av elva butiker en användbar slogan: sluta läsa in den i stället, så att inget skördas som inte används.
+
+### Läge 2026-12-08 (produlog-46)
+5067285: tagline sparas, rad under Berättelse i profillådan, förval för omslagets överrubrik när ingen satt en. OBS: demovarumärkena har slogans, så ett demoomslag utan egen överrubrik visar nu sloganen. Enhetstest taglineKept; e2e efter riktig butiksimport inte gjord (gästkvoten). Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
 
 ---
 id: ux-rond-2026-12-07-smaskav
@@ -19348,3 +19392,6 @@ Oöversatta strängar ligger inte här utan i `editor-i18n-slice-4` (påfyllt sa
 
 **End user:** inget ligger över något annat, inget klipps, och listorna står still när du klickar.
 - **Action:** tolv små rättningar i ett pass. **Goal:** första intrycket i katalogen och tabellen har inga synliga skavanker när Calle visar den. **Evidence:** sett i prod, bildnamn per punkt; hypoteser märkta. **Measure:** kontrollkörning punkt för punkt, stängt eller inte. **Plan B:** en punkt som tar mer än en timme får eget kort.
+
+### Läge 2026-12-08 (produlog-46)
+bc5db8b: gjort punkt 1 (luft under Kaisa i panelen), 4 ("Visar 2 av 8" står still, rubriken följer filtret), 5 (provraden nere), 7 (sidlistan landar i överkant), 10 (krysset har namn, länken ensam fylld), 12 ("Klar att dela") och buggjaktens tre (ordmärkets typsnitt, ångra till molnet, ny produkt under sökning). KVAR: 2 (fält klipps i panelen), 3 (låst kolumn över SKU), 6 (mallistan hoppar), 8 (Brand Introduction-miniatyren), 9 (Granska listar Back), 11 (ljusa typsnittslistor). Byggt lokalt av produlog-46, ej pushat: väntar Calles prov på localhost:5003, sedan hel svit och push.
