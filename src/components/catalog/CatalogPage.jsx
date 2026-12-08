@@ -96,6 +96,12 @@ function pageIdOfNode(pageNode) {
 }
 
 // Vad ett klick på canvasen säger om VILKEN sida användaren arbetar på.
+const UNDO_PROFILE_KEYS = [
+  'brandStory', 'brandImage', 'tagline',
+  'seasonTitle', 'seasonSubtitle', 'seasonImage', 'seasonDescription', 'seasonBgColor',
+  'headingFont', 'bodyFont', 'brandColors',
+];
+
 function anchorFromNode(node) {
   const pageNode = node?.closest?.('[data-page]');
   if (!pageNode) return null;
@@ -135,10 +141,17 @@ export default function CatalogPage({ forceBare = false } = {}) {
     useCallback(() => {
       const { specialPages, pageOrder, _nextId, documentStyles, overrides } = useCatalogPageStore.getState();
       const { catalogSelectedColumns } = useUiPrefsStore.getState();
-      return { specialPages, pageOrder, _nextId, documentStyles, overrides, catalogSelectedColumns };
+      // Profilens fält som ritas i katalogen (texter på Brand story och kollektionssidan,
+      // varumärkets typsnitt och färger) hör till samma ångra (kort undo-covers-text-and-brand).
+      // Loggan är inte med: den är stor och byts inte från katalogen.
+      const p = useProfileStore.getState();
+      const profile = {};
+      for (const k of UNDO_PROFILE_KEYS) profile[k] = p[k];
+      return { specialPages, pageOrder, _nextId, documentStyles, overrides, catalogSelectedColumns, profile };
     }, []),
     useCallback((state) => {
-      const { catalogSelectedColumns, ...pageState } = state;
+      const { catalogSelectedColumns, profile, ...pageState } = state;
+      if (profile) useProfileStore.getState().restoreFromUndo(profile);
       useCatalogPageStore.setState(pageState);
       // setPref persisterar uiPrefs på sitt eget sätt — gå via den publika
       // vägen i stället för att skriva nyckeln här (skyddsräcke 1).

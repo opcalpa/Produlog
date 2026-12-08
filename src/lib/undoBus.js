@@ -44,6 +44,20 @@ function call(name) {
   }
 }
 
-export const takeUndoSnapshot = () => call('snapshot');
+let lastKey = null;
+let lastAt = 0;
+export const takeUndoSnapshot = () => { lastKey = null; call('snapshot'); };
+
+/**
+ * Ett ångra-steg för en följd av ändringar på samma sak (kort undo-covers-text-and-brand):
+ * tangenttryck i ett textfält, eller en färgväljare som dras. Samma nyckel inom `ms` sedan
+ * förra ändringen tar ingen ny ögonblicksbild, så ett tryck på Ångra tar tillbaka hela följden.
+ */
+export function takeCoalescedUndoSnapshot(key, ms = 1500) {
+  const now = Date.now();
+  if (key && key === lastKey && now - lastAt < ms) { lastAt = now; return; }
+  lastKey = key; lastAt = now;
+  call('snapshot');
+}
 export const performUndo = () => call('undo');
 export const performRedo = () => call('redo');

@@ -1,3 +1,4 @@
+import { takeCoalescedUndoSnapshot } from '../../../lib/undoBus';
 /* Shared small controls for the catalog Inspector. Extracted verbatim from
    EditorInspector.jsx — no behaviour change. */
 
@@ -298,15 +299,18 @@ export function CardFeaturedControl({ ids, onSnapshot, label }) {
 
 // Multiline-aware text field in the inspector idiom.
 export function PageTextField({ label, value, placeholder, multiline, onChange }) {
+  // Ett ångra-steg per fältbesök, inte per tecken (kort undo-covers-text-and-brand:
+  // "2027" blev "202" efter ett tryck på Ångra).
+  const write = (v) => { takeCoalescedUndoSnapshot(`pagetext:${label}`); onChange(v); };
   return (
     <div style={{ marginBottom: 8 }}>
       <span className="pl-mono pl-caps" style={{ ...LABEL, display: 'block', marginBottom: 4 }}>{label}</span>
       {multiline ? (
         <textarea value={value || ''} placeholder={placeholder} rows={3}
-          onChange={(e) => onChange(e.target.value)} style={{ ...FIELD, resize: 'vertical', lineHeight: 1.4 }} />
+          onChange={(e) => write(e.target.value)} style={{ ...FIELD, resize: 'vertical', lineHeight: 1.4 }} />
       ) : (
         <input type="text" value={value || ''} placeholder={placeholder}
-          onChange={(e) => onChange(e.target.value)} style={FIELD} />
+          onChange={(e) => write(e.target.value)} style={FIELD} />
       )}
     </div>
   );

@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import useProfileStore from '../../store/useProfileStore';
 import useWorkspaceStore from '../../store/useWorkspaceStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { takeCoalescedUndoSnapshot, takeUndoSnapshot } from '../../lib/undoBus';
 import { fieldOfPaletteName, USER, SEED, brandFieldOfProfileKey } from '../../lib/brandSources';
 import { contactOf, withContact } from '../../lib/brandContacts';
 import { readOneImage } from '../../lib/imageUpload';
@@ -172,6 +173,7 @@ function BrandCard() {
     if (fileRef.current) fileRef.current.value = '';
   }
   function setColor(i, hex) {
+    takeCoalescedUndoSnapshot(`brandcolor:${i}`); // ett steg per färg som dras (kort undo-covers-text-and-brand)
     const next = brandColors.map((c, j) => (j === i ? { ...c, hex } : c));
     const ps = useProfileStore.getState();
     ps.setBrandColors(next);
@@ -187,6 +189,7 @@ function BrandCard() {
     useProfileStore.getState().setBrandColors([...brandColors, { name: `Color ${brandColors.length + 1}`, hex: '#888888' }]);
   }
   function setFont(key, catalogKey, value) {
+    takeUndoSnapshot();
     useProfileStore.getState().setFieldByUser(key, value);
     // The open catalog follows the brand's font unless it is set to the template's
     // (Typsnitt: Mallens, kort brand-fetch-preview-and-template-fonts).

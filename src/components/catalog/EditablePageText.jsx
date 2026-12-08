@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { takeUndoSnapshot } from '../../lib/undoBus';
 
 // Click-to-edit text for auto-rendered special pages (Front cover, Back cover).
 // Generalised from SeasonContent's EditableSeasonText: single instance per
@@ -22,7 +23,9 @@ export default function EditablePageText({
   }, [value, editing]);
 
   const commit = () => {
-    if (draft !== value) onCommit(draft);
+    // Ett ångra-steg per redigering (kort undo-covers-text-and-brand): texten som
+    // skrivs direkt på omslag, baksida, Brand story och kollektionssida låg utanför.
+    if (draft !== value) { takeUndoSnapshot(); onCommit(draft); }
     onStopEdit();
   };
   const cancel = () => { setDraft(value || ''); onStopEdit(); };

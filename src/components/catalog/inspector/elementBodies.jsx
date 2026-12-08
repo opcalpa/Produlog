@@ -339,7 +339,9 @@ export function CoverBody({ single, onSnapshot }) {
         {(cfg.text || []).map((f) => {
           const val = f.src === 'profile' ? profile[f.key] : page[f.key];
           const ph = f.phProfile ? (profile[f.phProfile] || t(f.phFallback)) : t(f.ph);
-          const onChange = (v) => (f.src === 'profile' ? setProfile(f.key, v) : set({ [f.key]: v }));
+          // Ingen onSnapshot per tecken här: PageTextField tar ett ångra-steg per fältbesök
+          // (kort undo-covers-text-and-brand).
+          const onChange = (v) => (f.src === 'profile' ? setProfile(f.key, v) : setPageColors(pageId, { [f.key]: v }));
           return <PageTextField key={f.key} label={t(f.label)} value={val} placeholder={ph} multiline={f.multiline} onChange={onChange} />;
         })}
 

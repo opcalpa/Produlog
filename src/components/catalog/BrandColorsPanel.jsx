@@ -1,3 +1,4 @@
+import { takeCoalescedUndoSnapshot } from '../../lib/undoBus';
 import useProfileStore from '../../store/useProfileStore';
 import { fieldOfPaletteName } from '../../lib/brandSources';
 
@@ -16,6 +17,7 @@ export default function BrandColorsPanel() {
   const setBrandColors = useProfileStore((s) => s.setBrandColors);
 
   function updateColor(idx, hex) {
+    takeCoalescedUndoSnapshot(`brandcolor:${idx}`);
     const next = brandColors.map((c, i) => (i === idx ? { ...c, hex } : c));
     setBrandColors(next);
     // Kort brand-identity-from-store-url: a colour she sets is hers; the next store import leaves it.

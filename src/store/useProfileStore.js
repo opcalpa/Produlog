@@ -103,6 +103,14 @@ const useProfileStore = create((set, get) => ({
     persist(get);
   },
 
+  // Ångra i katalogen (kort undo-covers-text-and-brand): profilens fält som ritas i
+  // katalogen ligger i samma ögonblicksbild som katalogen, och skrivs tillbaka här.
+  restoreFromUndo(patch) {
+    if (!patch || !Object.keys(patch).length) return;
+    set(patch);
+    persist(get);
+  },
+
   // Molnets värden vid start på en ny enhet (src/lib/cloudMerge.js räknar ut vilka):
   // EN skrivning och EN sparning, i stället för en setField per fält.
   applyCloudProfile(patch) {
