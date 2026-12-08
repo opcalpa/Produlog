@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 // Click-to-edit text for auto-rendered special pages (Front cover, Back cover).
 // Generalised from SeasonContent's EditableSeasonText: single instance per
@@ -26,6 +26,17 @@ export default function EditablePageText({
     onStopEdit();
   };
   const cancel = () => { setDraft(value || ''); onStopEdit(); };
+
+  // Rubriker redigeras i en ruta som bryter rad som rubriken gör på sidan, med hela
+  // texten markerad när den öppnas (kort cat-edit-heading-shows-whole-text: ett
+  // enradigt fält visade "AYS, SLOW CLOTH." och ny text hamnade efter den gamla).
+  const lineRef = useRef(null);
+  useLayoutEffect(() => {
+    const el = lineRef.current;
+    if (!editing || multiline || !el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [editing, multiline, draft]);
 
   if (editing) {
     const inputStyle = {
@@ -57,9 +68,13 @@ export default function EditablePageText({
         }}
       />
     ) : (
-      <input
-        type="text"
+      <textarea
         {...common}
+        ref={lineRef}
+        rows={1}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => setDraft(e.target.value.replace(/\n/g, ' '))}
+        style={{ ...inputStyle, resize: 'none', overflow: 'hidden', display: 'block', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') { e.preventDefault(); commit(); }
           else if (e.key === 'Escape') { e.preventDefault(); cancel(); }
