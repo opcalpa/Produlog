@@ -134,6 +134,23 @@ export function effectiveControls(role, scope, ds, overridePartial) {
   };
 }
 
+// Har någon valt rollens färg, eller räknar sidan fram den (kontrast mot bakgrunden)?
+// Kort cat-inspector-follows-the-page: panelen visade #1a1a1a för en vit rubrik,
+// eftersom sidan ritar en framräknad färg när inget är valt. Är den framräknad ska
+// panelen visa färgen som RITAS (mätt i DOM:en) och säga "auto".
+export function colorIsExplicit(role, scope, ds = {}, overridePartial) {
+  if (scope === 'override' && overridePartial?.color) return true;
+  const key = GLOBAL_KEYS[role]?.color;
+  return !!(key && ds[key]);
+}
+
+/** "rgb(255, 255, 255)" eller "rgba(…)" → "#ffffff". Annat → null. */
+export function cssColorToHex(css) {
+  const m = String(css || '').match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+  if (!m) return null;
+  return '#' + [m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('');
+}
+
 // Translate one control change into a documentStyles patch (global scope).
 export function globalPatch(role, field, value) {
   const keys = GLOBAL_KEYS[role];

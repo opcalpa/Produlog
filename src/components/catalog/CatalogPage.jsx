@@ -927,6 +927,13 @@ export default function CatalogPage({ forceBare = false } = {}) {
     const node = container?.querySelectorAll('[data-page]')?.[idx];
     const anchor = anchorFromNode(node);
     if (anchor) useCatalogSelectionStore.getState().setAnchorPage(anchor);
+    // Ett klick i sidlistan markerar sidan, så att panelen visar just den sidans
+    // inställningar (kort cat-inspector-follows-the-page: omslaget valt i listan,
+    // men panelen visade Kollektionssidan som var markerad förut). Samma markering
+    // som ett klick på sidans bakgrund ger (DocumentPreview: data-element-id/data-role).
+    const selId = node?.getAttribute('data-element-id');
+    const selRole = node?.getAttribute('data-role');
+    if (selId && selRole) useCatalogSelectionStore.getState().select(selId, selRole);
   }, []);
 
   // ── Right-click context menu actions ──────────────────────────────────────

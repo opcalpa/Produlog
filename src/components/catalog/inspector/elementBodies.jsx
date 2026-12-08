@@ -2,7 +2,7 @@
    for the catalog Inspector. Extracted verbatim from EditorInspector.jsx —
    no behaviour change. */
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import CommitNumberField from './CommitNumberField';
 import { useT } from '../../../i18n/useI18n';
 import useCatalogPageStore from '../../../store/useCatalogPageStore';
@@ -34,6 +34,8 @@ import {
   SPACING_RANGE,
   OPACITY_RANGE,
   TEXT_TRANSFORMS,
+  colorIsExplicit,
+  cssColorToHex,
 } from '../../../lib/inspectorTextStyle';
 import { pickRenderer } from '../../../lib/layoutNormalize';
 import { roleLabel, rowIdFromElementId, findFreeElement, cardIdOf } from './helpers';
@@ -1080,6 +1082,18 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
   const accent = isOverride ? 'var(--warn)' : 'var(--accent)';
   const metaNoGlobal = !isOverride && fields.length === 0;
 
+  // Färgen som RITAS när ingen valt en (kort cat-inspector-follows-the-page):
+  // sidan räknar fram en kontrastfärg, så panelen mäter den i DOM:en i stället för
+  // att visa rollens grundfärg (#1a1a1a för en vit rubrik på mörk botten).
+  const explicitColor = colorIsExplicit(role, scope, documentStyles, overridePartial);
+  const [drawnColor, setDrawnColor] = useState(null);
+  useEffect(() => {
+    if (explicitColor) { setDrawnColor(null); return; }
+    const node = document.querySelector(`[data-element-id="${CSS.escape(single.id)}"]`);
+    setDrawnColor(node ? cssColorToHex(getComputedStyle(node).color) : null);
+  }, [explicitColor, single.id, documentStyles, overrides]);
+  const shownColor = !explicitColor && drawnColor ? drawnColor : eff.color;
+
   const apply = (field, value) => {
     onSnapshot?.();
     if (field === 'fontFamily') preloadAllFonts();
@@ -1221,9 +1235,12 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
           <div style={ROW}>
             <span className="pl-mono pl-caps" style={LABEL}>{t('s3Color')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <ColorField value={/^#[0-9a-f]{6}$/i.test(eff.color) ? eff.color : '#000000'} onChange={(hex) => apply('color', hex)} title={t('s3TextColor')} />
-              <input value={eff.color} onChange={(e) => apply('color', e.target.value)}
+              <ColorField value={/^#[0-9a-f]{6}$/i.test(shownColor) ? shownColor : '#000000'} onChange={(hex) => apply('color', hex)} title={t('s3TextColor')} />
+              <input value={shownColor} onChange={(e) => apply('color', e.target.value)}
                 className="pl-mono" style={FIELD} />
+              {!explicitColor && drawnColor && (
+                <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }} title={t('elAuto')}>{t('elAuto')}</span>
+              )}
             </div>
           </div>
         )}
