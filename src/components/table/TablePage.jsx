@@ -414,7 +414,45 @@ function SaveStatusWord() {
 
 // Toolbar dropdown — groups related toolbar actions behind one trigger so the
 // SecondaryBar stays uncluttered. Styled with the shared .pl-grid-menu popover.
-function ToolbarMenu({ label, icon, items, triggerStyle, tour }) {
+// Sortera efter, överst i Ordna (kort tbl-sort-and-group-where-the-hand-looks): Håkan letade
+// efter sortering där och hittade två städverktyg. Samma sortering som kolumnens ⋯-meny.
+function SortSection({ headers, onDone }) {
+  const t = useT();
+  const [sorted, setSorted] = useState(() => (typeof window !== 'undefined' && window.__produlogTableSort) || { colIndex: null, direction: null });
+  useEffect(() => {
+    const on = (e) => setSorted(e.detail || { colIndex: null, direction: null });
+    window.addEventListener('produlog:table-sorted', on);
+    return () => window.removeEventListener('produlog:table-sorted', on);
+  }, []);
+  const cols = headers.map((h, i) => ({ h, i })).filter(({ h }) => !h.hidden && h.type !== 'image' && h.type !== 'image-library');
+  const [col, setCol] = useState(sorted.colIndex ?? cols[0]?.i ?? 0);
+  useEffect(() => { if (sorted.colIndex != null) setCol(sorted.colIndex); }, [sorted.colIndex]);
+  const sortBy = (direction) => { window.dispatchEvent(new CustomEvent('produlog:table-sort', { detail: { colIndex: direction ? Number(col) : null, direction } })); onDone(); };
+  const btn = { flex: 1, fontSize: 12, padding: '5px 6px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-2)', border: '1px solid var(--rule-2)' };
+  if (!cols.length) return null;
+  return (
+    <div data-table-sort style={{ padding: '6px 12px 8px' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{t('tblSortBy')}</div>
+      <select value={col} onChange={(e) => setCol(Number(e.target.value))} aria-label={t('tblSortBy')} data-table-sort-col
+        className="w-full text-xs border border-gray-200 rounded px-2 py-1 bg-white text-gray-900" style={{ marginBottom: 6 }}>
+        {cols.map(({ h, i }) => <option key={h.id || i} value={i}>{h.name}</option>)}
+      </select>
+      <div style={{ display: 'flex', gap: 6 }}>
+        <button type="button" style={btn} onClick={() => sortBy('asc')} data-table-sort-dir="asc">{t('tblSortAZ')}</button>
+        <button type="button" style={btn} onClick={() => sortBy('desc')} data-table-sort-dir="desc">{t('tblSortZA')}</button>
+      </div>
+      {sorted.direction && (
+        <button type="button" onClick={() => sortBy(null)} data-table-sort-clear
+          style={{ marginTop: 6, fontSize: 11, color: 'var(--fg-3)', background: 'transparent', border: 0, padding: 0, cursor: 'pointer', textDecoration: 'underline' }}>
+          {t('tblSortClear', headers[sorted.colIndex]?.name || '')}
+        </button>
+      )}
+      <div style={{ height: 1, background: 'var(--rule)', margin: '8px -12px 0' }} />
+    </div>
+  );
+}
+
+function ToolbarMenu({ label, icon, items, triggerStyle, tour, top }) {
   const [open, setOpen] = useState(false);
   // Menyn hänger från knappens högerkant, och knappen till vänster på en
   // telefon gav en meny utanför skärmen ("…KU:er av …er", Calle 2026-11-07).
@@ -426,8 +464,11 @@ function ToolbarMenu({ label, icon, items, triggerStyle, tour }) {
     const r = ref.current?.getBoundingClientRect();
     if (r) setAlignLeft(r.right < 280);
     function onDown(e) { if (ref.current && !ref.current.contains(e.target)) setOpen(false); }
+    // Esc stänger menyn (UX-rond 2026-12-07: ORDNA stod kvar).
+    function onKey(e) { if (e.key === 'Escape') setOpen(false); }
     document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
   }, [open]);
   return (
     <div className="relative" ref={ref} data-tour={tour}>
@@ -438,6 +479,7 @@ function ToolbarMenu({ label, icon, items, triggerStyle, tour }) {
       </button>
       {open && (
         <div className={`pl-grid-menu absolute ${alignLeft ? 'left-0' : 'right-0'} top-full mt-1 border rounded-lg py-1 min-w-[180px] z-50`} style={{ maxWidth: 'calc(100vw - 16px)' }}>
+          {top?.(() => setOpen(false))}
           {items.map((it) => (
             <button
               key={it.label}
@@ -760,6 +802,7 @@ export default function TablePage() {
             triggerStyle={TB_BTN}
             icon={<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></svg>}
             items={toolItems}
+            top={(close) => <SortSection headers={headers} onDone={close} />}
           />
           <button
             onClick={() => setPref('tableCompact', !compact)}

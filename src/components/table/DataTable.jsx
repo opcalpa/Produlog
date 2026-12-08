@@ -695,6 +695,17 @@ export default function DataTable({
   function setSortColumn(colIndex, direction) {
     setSortConfig(direction ? { colIndex, direction } : { colIndex: null, direction: null });
   }
+  // Samma sortering från verktygsradens Ordna (kort tbl-sort-and-group-where-the-hand-looks):
+  // två ingångar, en mekanism. Ordna säger vad som är sorterat via produlog:table-sorted.
+  useEffect(() => {
+    const on = (e) => { const { colIndex = null, direction = null } = e.detail || {}; setSortConfig(direction ? { colIndex, direction } : { colIndex: null, direction: null }); };
+    window.addEventListener('produlog:table-sort', on);
+    return () => window.removeEventListener('produlog:table-sort', on);
+  }, []);
+  useEffect(() => {
+    try { window.__produlogTableSort = sortConfig; } catch { /* ingen DOM */ }
+    window.dispatchEvent(new CustomEvent('produlog:table-sorted', { detail: sortConfig }));
+  }, [sortConfig]);
 
   const filteredAndSortedRows = useMemo(() => {
     const query = searchQuery.toLowerCase().trim();
