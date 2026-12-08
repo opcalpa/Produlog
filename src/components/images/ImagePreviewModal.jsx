@@ -68,13 +68,16 @@ export default function ImagePreviewModal({ image, onClose, onPrev, onNext, posi
 
   useEffect(() => {
     function handleKey(e) {
-      if (e.key === 'Escape') onClose();
+      // Fångstfasen på window, först av alla, och tangenten stannar här: i tabellen
+      // reagerade andra lyssnare på samma Esc och rutan stod kvar (UX-rond 2026-12-07).
+      if (e.key === 'Escape' && e.target === nameInputRef.current) return; // Esc i namnfältet ångrar bara namnet
+      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); onClose(); return; }
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
       if (!typing && e.key === 'ArrowLeft' && onPrev) { e.preventDefault(); onPrev(); }
       if (!typing && e.key === 'ArrowRight' && onNext) { e.preventDefault(); onNext(); }
     }
-    document.addEventListener('keydown', handleKey);
-    return () => document.removeEventListener('keydown', handleKey);
+    window.addEventListener('keydown', handleKey, true);
+    return () => window.removeEventListener('keydown', handleKey, true);
   }, [onClose, onPrev, onNext]);
 
   function handleStartRename() {
@@ -109,6 +112,7 @@ export default function ImagePreviewModal({ image, onClose, onPrev, onNext, posi
 
   return (
     <div
+      data-image-preview-open
       className="fixed inset-0 bg-black/70 flex items-center justify-center z-[80] p-2 sm:p-8"
       onClick={onClose}
     >

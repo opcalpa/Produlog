@@ -133,6 +133,9 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
     if (!editing) return undefined;
     function onEsc(e) {
       if (e.key !== 'Escape') return;
+      // En öppen bildruta tar Esc först (UX-rond 2026-12-07: "Visa stor" gick inte att
+      // stänga med Esc, för att radläget fångade tangenten och stoppade den).
+      if (document.querySelector('[data-image-preview-open]')) return;
       e.stopPropagation();
       e.preventDefault();
       if (document.activeElement && rowRef.current?.contains(document.activeElement)) document.activeElement.blur();

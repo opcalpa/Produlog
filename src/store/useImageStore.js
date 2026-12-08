@@ -553,6 +553,7 @@ const useImageStore = create((set, get) => ({
       })),
     });
     persist(get);
+    return image.id; // anroparen kan göra den nya bilden till huvudbild (kort tbl-image-swap-from-the-cell)
   },
 
   addImages(folderId, imagesData) {

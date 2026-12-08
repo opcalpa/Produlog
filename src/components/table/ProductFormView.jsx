@@ -36,13 +36,17 @@ function ImageField({ header, value, onChange, onPreview }) {
   if (folderId && value) {
     const folder = findFolder(folders, folderId);
     if (folder) {
+      // Taggen heter `skus` (en lista) och bilden bär `src` (buggjakten 2026-12-07: `tags.sku`
+      // fanns inte, så matchningen gick på filnamn och kunde visa fel bild). Exakt SKU först,
+      // med kolumnens roll, sedan filnamnet som förut.
       const allImages = liveImagesOf([folder]);
-      const match = allImages.find(
-        (img) =>
-          img.tags?.sku?.toLowerCase() === value.toLowerCase() ||
-          img.name?.toLowerCase().includes(value.toLowerCase())
-      );
-      if (match) thumbnail = match.dataUrl || match.url || value;
+      const v = String(value).toLowerCase();
+      const hasSku = (img) => (img.tags?.skus || []).some((x) => String(x).toLowerCase() === v);
+      const hasRole = (img) => !header.imageRole || (img.tags?.roles || []).includes(header.imageRole);
+      const match = allImages.find((img) => hasSku(img) && hasRole(img))
+        || allImages.find(hasSku)
+        || allImages.find((img) => img.name?.toLowerCase().includes(v));
+      if (match) thumbnail = match.src || match.dataUrl || match.url || value;
     }
   }
 
