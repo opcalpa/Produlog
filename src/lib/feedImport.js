@@ -236,12 +236,18 @@ async function viaBothDoors(url, feedDoor, storeDoor) {
  * gick" från "importen gick och katalogen är tom på bilder" — precis den
  * skillnad byredo-importen föll på (13 av 14 parfymer utan bild, mätt).
  */
-function countMissingImages(out) {
+// 🔑 Raderna är `{ id, cells: [...] }`, inte arrayer. Räknaren läste `r[i]` och
+// rapporterade därför VARJE bild som saknad (mätt i PostHog 2026-12-09: 22/22, 24/24
+// på varje lyckad import), så telemetrin kunde aldrig visa en butik vars bilder föll.
+export function countMissingImages(out) {
   const cols = (out.headers || [])
     .map((h, i) => (h?.type === 'image-library' || h?.type === 'image' ? i : -1))
     .filter((i) => i >= 0);
   if (!cols.length) return out.rows?.length || 0;
-  return (out.rows || []).filter((r) => cols.every((i) => !String(r?.[i] ?? '').trim())).length;
+  return (out.rows || []).filter((r) => {
+    const cells = Array.isArray(r) ? r : (r?.cells || []);
+    return cols.every((i) => !String(cells[i] ?? '').trim());
+  }).length;
 }
 
 /**

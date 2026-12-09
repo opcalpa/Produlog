@@ -477,6 +477,33 @@ Calle postar karusellen 9 dec och loggar datum; COMMON_TLD-fyndet väntar på be
 
 
 ---
+id: felvakt-loggen
+status: doing
+priority: P1
+tags: [ingest, telemetry, linkedin]
+created: 2026-12-09
+---
+## Felvakten: det som pajar för besökare loggas och rättas löpande
+
+**Calle 2026-12-09** (dagen LinkedIn-inlägget gick ut): "allt som pajar för folk nu dessa dagar, store URLer som inte funkar eller annat i vår domän, att vi loggar det och korrigerar löpande."
+**Rutinen:** `.claude/skills/felvakt/SKILL.md` (säg "felvakt" i valfri session). Varven loggas här, en rad per varv, och fallen i tabellen.
+- **Goal:** en besökare som provar sin butik i morgon slipper felet en annan fick i dag.
+- **Measure:** andelen misslyckade importer (utan gästgränsen) och nya JS-fel sjunker varv för varv.
+- **Plan B:** inga riktiga besökare → varven slutar, och det sägs rakt ut.
+
+| Värd / fel | Först sedd | Dom | Läge |
+|---|---|---|---|
+| bildräknaren i guest_import (alla bilder "saknades" på varje import) | 2026-12-09 | vårt | rättat lokalt, `countMissingImages` läser `{ cells }` |
+| delningslänk med varumärkesnamn utan förhandsvisning (LinkedIn, mejl) | 2026-12-09 | vårt | rättat lokalt ef9b61df, väntar push |
+| djerfavenue.com (sidan byggs i webbläsaren, 0 produkter) | 2026-11-30 | butiken | spela upp: klarar webbläsarläsaren den nu? |
+| therivieracountryclub.com (inga produkter) | 2026-11-12 | butiken? | klubbsajt utan butik, troligen rätt felrad |
+| TypeError colIndex på startsidan | 2026-11-23 | okänt | 2 gånger, spela upp |
+| React-fel #185 (för många omritningar) i /catalog | 2026-12-04 | okänt | 1 gång, spela upp |
+
+### Felvakt-logg
+- 2026-12-09 · första varvet (30 dagar): 7 importer, 2 misslyckade (båda butikens), 6 JS-fel i 4 slag · rättat: bildräknaren, delningslänkens förhandsvisning (båda lokalt)
+
+---
 id: onboarding-thinking-screen
 status: done
 priority: P1
