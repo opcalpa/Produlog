@@ -82,3 +82,19 @@ d2('the live meta shape (row_exists)', () => {
     e2(t).toContain('og:image" content="https://getprodulog.com/share-image/abc123"');
   });
 });
+
+import { isShareId } from '../../functions/share/[id].js';
+d2('isShareId — båda formerna av delningslänken får förhandsvisning', () => {
+  i2('godkänner gästens 14 tecken och varumärkets slug + 12 tecken', () => {
+    e2(isShareId('k3m9x2vq7bnr4t')).toBe(true);
+    e2(isShareId('maja-linen-studio-aj9rbzg6a0lt')).toBe(true);
+    e2(isShareId('goatlane-x7k2m9q4bn3r')).toBe(true);
+  });
+  i2('släpper inte igenom skräp', () => {
+    e2(isShareId('')).toBe(false);
+    e2(isShareId('maja-linen-studio')).toBe(false);
+    e2(isShareId('-aj9rbzg6a0lt')).toBe(false);
+    e2(isShareId('MAJA-aj9rbzg6a0lt')).toBe(false);
+    e2(isShareId('a'.repeat(40) + '-aj9rbzg6a0lt')).toBe(false);
+  });
+});

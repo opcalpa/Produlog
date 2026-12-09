@@ -56,6 +56,16 @@ export function safeImage(url) {
   return s.length > 900 ? '' : s;
 }
 
+// Delnings-id:t (genShareId i src/lib/shareCatalog.js) har två former:
+// 14 slumpade tecken (gäst, namnlöst), eller varumärkets slug (högst 24 tecken)
+// + "-" + 12 slumpade tecken, sedan 2026-09-04.
+// 🔑 Grinden här godkände bara den första formen i tre månader, så varje länk med
+// varumärkesnamn fick ingen bild och ingen rubrik i LinkedIn, mejl eller chatt
+// (mätt 2026-12-09 på maja-linen-studio-aj9rbzg6a0lt, kvällen inlägget postades).
+export function isShareId(id) {
+  return /^[a-z0-9]{14}$/.test(id) || /^[a-z0-9](?:[a-z0-9-]{0,22}[a-z0-9])?-[a-z0-9]{12}$/.test(id);
+}
+
 async function fetchMeta(id, env) {
   const base = env.SUPABASE_URL || env.VITE_SUPABASE_URL || SUPABASE_URL_FALLBACK;
   const key = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || SUPABASE_KEY_FALLBACK;
@@ -121,9 +131,9 @@ export async function onRequestGet(context) {
   if (!type.includes('text/html')) return res;
 
   const id = String(params?.id || '').trim();
-  // Share-id:n är 14 tecken a-z0-9 (genShareId). Allt annat är inte vår länk —
-  // servera orört hellre än att slå mot databasen på skräp.
-  if (!/^[a-z0-9]{14}$/.test(id)) return res;
+  // Allt som inte ser ut som ett delnings-id serveras orört, hellre än att slå
+  // mot databasen på skräp.
+  if (!isShareId(id)) return res;
 
   const meta = await fetchMeta(id, env);
   const html = await res.text();
