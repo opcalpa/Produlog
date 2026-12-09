@@ -497,7 +497,7 @@ created: 2026-12-09
 | delningslänk med varumärkesnamn utan förhandsvisning (LinkedIn, mejl) | 2026-12-09 | vårt | rättat lokalt ef9b61df, väntar push |
 | djerfavenue.com (sidan byggs i webbläsaren, 0 produkter) | 2026-11-30 | butiken | spela upp: klarar webbläsarläsaren den nu? |
 | therivieracountryclub.com (inga produkter) | 2026-11-12 | butiken? | klubbsajt utan butik, troligen rätt felrad |
-| tonnfurniture.com (svensk butik): katalogen blev **tysk och utan priser**, namnet "Catalog" | 2026-12-09 | vårt | Shopify svarade 429 till vår server → reservvägen (JSON-LD via produktsidor); sidorna gav de.tonnfurniture.com (servern står i EU, butiken skickar till landsversion), och ProductGroup-priserna (hasVariant/offers) läses inte. Två lagningar: pris ur ProductGroup, och hålla sig på butikens egen domän/språk. Språkval per marknad = Calles beslut |
+| tonnfurniture.com (svensk butik): katalogen blev **tysk och utan priser**, namnet "Catalog" | 2026-12-09 | vårt | Shopify svarade 429 till vår server → reservvägen (JSON-LD via produktsidor); sidorna gav de.tonnfurniture.com (servern står i EU, butiken skickar till landsversion), och ProductGroup-priserna (hasVariant/offers) läses inte. Priset: lagat 3de96c8a (priceSpecification som lista). Språket: OLAGAT, går inte att prova härifrån (svensk IP får alltid svenska; `localization`-cookie på HTML ger 406). Nästa prov: anropa ingest-store i regionen eu-north-1 (Supabase `x-region`) och se om sidorna blir svenska, och/eller ett nytt försök när products.json svarar 429. Språkval per marknad = Calles beslut (omdömesmodellen) |
 | TypeError colIndex på startsidan | 2026-11-23 | okänt | 2 gånger, spela upp |
 | React-fel #185 (för många omritningar) i /catalog | 2026-12-04 | okänt | 1 gång, spela upp |
 
