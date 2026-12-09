@@ -478,12 +478,15 @@ Calle postar karusellen 9 dec och loggar datum; COMMON_TLD-fyndet väntar på be
 
 ---
 id: onboarding-thinking-screen
-status: done
+status: doing
 priority: P1
 tags: [onboarding, ingest, wow, ui, linkedin]
 created: 2026-11-30
+owner: produlog-38 [8269a1]
+claimed: 2026-12-09 09:44
 ---
 ## Adress in, katalog ut: en tänkande skärm i stället för mellansidan
+Rör: src/components/onboarding/OnboardingWizard.jsx src/i18n/translations.js tests/e2e/store-import-thinking-screen.spec.js
 
 **Calle 2026-11-30:** efter att Generera-steget togs bort (5396306) "var jag nära på att börja klicka runt på den knappen, även fast den jobbade… ska man ens ha en mellansida?"
 **Dom (omdömesmodellen):** mellansidan blir en ren tänkande skärm, centrerad: butikens adress, tre steg som bockas av (Produkterna 24 av 50 · Loggan och färgerna · Bygger katalogen), bara "Avbryt" som textlänk, muspekaren `progress`. Ingen rubrik, ingen ruta, ingen knapp. Ingen procentsiffra (vi känner den inte; stegen är verkliga och är samtidigt kvittot). Fel eller för tunt: adressfältet tillbaka med felraden. Kalkylark, bildmapp och exempeldata behåller dagens sida med knappen.
@@ -496,6 +499,31 @@ created: 2026-11-30
 
 ### Läge 2026-11-30
 LIVE 2bdb59f (pushad med 5396306 i ef3a57d-pushen) efter Calles prov på localhost. Kvar: Measure (tre butiker utan att vilja klicka).
+
+### Läge 2026-12-09 (dom, omdömesmodellen): Plan B dras, och skärmen ska se ut som startsidan
+**Calle 2026-12-09:** läsningen kan ta upp mot 20 s. "Som ett minimum mer Produlog-brandat och enhetligt med startsidan", och ja till att butikens egna bilder visas under väntan: "bara det ser snyggt ut, vilket är hela appens DNA".
+**Dom:** skärmen blir början på resultatet, inte en väntsida. Inga tips, ingen underhållning (ger henne något att läsa och klicka på, det var felet 30 nov).
+1. **Samma hand som startsidan (minimum):** adressen sätts i startsidans rubrikstil i stället för 15 px grå text, stegen behåller sin form, samma luft, samma ordmärke och samma accent som hjälten. Måtten tas ur startsidans kod, inte på känn.
+2. **Hennes bilder under stegen:** när steget Produkterna bockas av finns raderna redan i `feedTable` (`OnboardingWizard.jsx` rad ~853), så bilderna kan visas under steg 2 och 3 utan ändring i `ingest-store`. En lugn rad eller ett litet rutnät med 6 till 8 produktbilder som tonar in en i taget, samma beskärning och hörn som katalogens kort. Inga namn, inga priser, inget klickbart. En bild som inte laddar visas inte (ingen trasig ruta).
+3. **Loggan när den är läst:** när steg 2 bockas av syns hennes logga litet vid steget, som kvitto. Färgen visas inte här.
+4. **Skärmen får inte ta wow:en (Calle 9 dec: "och inte tar bort ngn wow effekt heller").** Wow:en är den färdiga katalogen: hennes produkter satta på sidor, med omslag, typsnitt och färg. Väntskärmen visar därför bara råvarorna, aldrig rätten: små, lika stora produktbilder på Produlogs papper. Ingen omslags- eller miljöbild (`coverCandidates` rörs inte), inget sidupplägg, ingen mall, inte hennes färg eller typsnitt, och inget som liknar en katalogsida. Kontrasten mellan den lugna raden och katalogen som öppnas är själva avtäckningen. Prövas på ritningen: känns katalogen mindre när man sett raden först, stryks bilderna och punkt 1 och 3 står kvar.
+5. **Skärmen får inte sakta ned läsningen (Calle 9 dec: "vill inte göra något som saktar ned processen").** Katalogen öppnas i samma ögonblick som i dag: ingen väntan på att en bild laddat eller en intoning spelat klart, ingen minsta visningstid. Bilderna hämtas från samma adresser som katalogen sedan använder (då ligger de redan i webbläsarens minne när katalogen öppnas), högst 8 stycken, och inga nya anrop till butiken eller `ingest-store`. Mäts före och efter på samma tre butiker: tiden från Enter till öppen katalog får inte bli längre.
+**Hypotes att mäta FÖRE bygget:** hur väntan fördelas mellan stegen på tre butiker (en snabb, Care of Carl, en långsam). Ligger nästan all tid i steg 1 hinner bilderna knappt synas, och då är nästa steg att `ingest-store` skickar raderna i takt med att de hittas (större jobb, eget kort). Punkt 1 gäller oavsett.
+**Mätt 2026-12-09 (debug-Chrome, localhost mot prod, sekunder från klick):**
+
+| Butik | Produkterna klara | Loggan klar | Katalogen öppen | Tid bilderna hade kunnat synas |
+|---|---|---|---|---|
+| maja-linen.pages.dev | 0,8 | 3,9 | 4,2 | 3,4 s |
+| sandqvist.com | 4,0 | 8,0 | 8,1 | 4,1 s |
+| careofcarl.se | 20,8 | 20,8 | 20,9 | 0,1 s |
+
+**Dom ur mätningen:** hypotesen höll. Där väntan är lång (Care of Carl, 21 s) ligger ALL tid i steg 1: den snabba läsaren svarar 422, sedan öppnas butiken i en riktig webbläsare (`importWithFloor`, `src/lib/brandIngest.js:545`), och produkter och logga kommer i samma ögonblick. Bilder under steg 2–3 hjälper alltså bara de snabba butikerna, där väntan redan är kort. För de långsamma krävs att webbläsarläsningen skickar något tidigare (eget kort, större jobb, Calles beslut). Punkt 1 (samma hand som startsidan) gäller oavsett. Startsidan är mörk med limegrön accent, väntskärmen ljus: det är den största skillnaden i dag.
+**Fynd på vägen (lagat lokalt samma dag):** `maja-linen.pages.dev` utan https:// godtogs inte av startsidans fält (`.dev` saknades i `COMMON_TLD`, `src/lib/classifyDrop.js`), så knappen förblev grå för den som skrev adressen ur LinkedIn-inlägget.
+**Ordning:** mät stegtiderna → rita på Produlog – förslag (dator, mobil 390 px, artboard "2026-12-09 · Butiken läses, med bilderna") → Calles ja → bygg → Calle provar lokalt. Ritandet och bygget är arbetshäst-jobb.
+- **Action / Goal:** hennes egna produkter och logga syns medan butiken läses → hon ser att det fungerar innan katalogen öppnas, och väntan känns som en del av resultatet.
+- **Evidence:** Calles upplevelse 9 dec (antagande om 20 s, mätt 6,9 till 12,9 s på Care of Carl).
+- **Measure:** Calle provar tre butiker och säger om väntan känns kortare; nästa ux-rond tittar på klick under väntan.
+- **Plan B:** hinner bilderna inte synas → kortet om att skicka raderna löpande; ser rutnätet rörigt ut → bara punkt 1 och 3.
 
 ---
 id: tbl-selected-to-catalog
