@@ -478,15 +478,12 @@ Calle postar karusellen 9 dec och loggar datum; COMMON_TLD-fyndet väntar på be
 
 ---
 id: onboarding-thinking-screen
-status: doing
+status: done
 priority: P1
 tags: [onboarding, ingest, wow, ui, linkedin]
 created: 2026-11-30
-owner: produlog-38 [8269a1]
-claimed: 2026-12-09 09:44
 ---
 ## Adress in, katalog ut: en tänkande skärm i stället för mellansidan
-Rör: src/components/onboarding/OnboardingWizard.jsx src/i18n/translations.js tests/e2e/store-import-thinking-screen.spec.js
 
 **Calle 2026-11-30:** efter att Generera-steget togs bort (5396306) "var jag nära på att börja klicka runt på den knappen, även fast den jobbade… ska man ens ha en mellansida?"
 **Dom (omdömesmodellen):** mellansidan blir en ren tänkande skärm, centrerad: butikens adress, tre steg som bockas av (Produkterna 24 av 50 · Loggan och färgerna · Bygger katalogen), bara "Avbryt" som textlänk, muspekaren `progress`. Ingen rubrik, ingen ruta, ingen knapp. Ingen procentsiffra (vi känner den inte; stegen är verkliga och är samtidigt kvittot). Fel eller för tunt: adressfältet tillbaka med felraden. Kalkylark, bildmapp och exempeldata behåller dagens sida med knappen.
@@ -520,6 +517,7 @@ LIVE 2bdb59f (pushad med 5396306 i ef3a57d-pushen) efter Calles prov på localho
 **Dom ur mätningen:** hypotesen höll. Där väntan är lång (Care of Carl, 21 s) ligger ALL tid i steg 1: den snabba läsaren svarar 422, sedan öppnas butiken i en riktig webbläsare (`importWithFloor`, `src/lib/brandIngest.js:545`), och produkter och logga kommer i samma ögonblick. Bilder under steg 2–3 hjälper alltså bara de snabba butikerna, där väntan redan är kort. För de långsamma krävs att webbläsarläsningen skickar något tidigare (eget kort, större jobb, Calles beslut). Punkt 1 (samma hand som startsidan) gäller oavsett. Startsidan är mörk med limegrön accent, väntskärmen ljus: det är den största skillnaden i dag.
 **Fynd på vägen (lagat lokalt samma dag):** `maja-linen.pages.dev` utan https:// godtogs inte av startsidans fält (`.dev` saknades i `COMMON_TLD`, `src/lib/classifyDrop.js`), så knappen förblev grå för den som skrev adressen ur LinkedIn-inlägget.
 **Ritat 2026-12-09:** Produlog – förslag, rad "2026-12-09 · Butiken läses" (dator + mobil, växel snabb/långsam butik). Förslaget lägger till en rad för den långsamma vägen: "Butiken öppnas i en webbläsare, det tar upp till 20 s", bara när `importWithFloor` signalerar `render`. Väntar på Calles ja.
+**LIVE 2026-12-09 ad47baf** efter Calles prov på localhost ("funkar perfekt"): mörk skärm i startsidans hand, upp till 8 produktbilder, raden om webbläsaren på den långsamma vägen. ci, edge-guards och Pages gröna. Loggan hinner i praktiken inte synas (katalogen öppnas ~0,1 s efter), medvetet: vi väntar inte för den. Kvar som eget beslut: bilder även för långsamma butiker kräver att webbläsarläsningen skickar produkter tidigare.
 **Ordning:** mät stegtiderna → rita på Produlog – förslag (dator, mobil 390 px, artboard "2026-12-09 · Butiken läses, med bilderna") → Calles ja → bygg → Calle provar lokalt. Ritandet och bygget är arbetshäst-jobb.
 - **Action / Goal:** hennes egna produkter och logga syns medan butiken läses → hon ser att det fungerar innan katalogen öppnas, och väntan känns som en del av resultatet.
 - **Evidence:** Calles upplevelse 9 dec (antagande om 20 s, mätt 6,9 till 12,9 s på Care of Carl).
@@ -528,7 +526,7 @@ LIVE 2bdb59f (pushad med 5396306 i ef3a57d-pushen) efter Calles prov på localho
 
 ---
 id: tbl-selected-to-catalog
-status: todo
+status: done
 priority: P2
 tags: [table, catalog, user-research, sheets-feel]
 created: 2026-11-26
