@@ -493,13 +493,13 @@ created: 2026-12-09
 
 | Värd / fel | Först sedd | Dom | Läge |
 |---|---|---|---|
-| bildräknaren i guest_import (alla bilder "saknades" på varje import) | 2026-12-09 | vårt | rättat lokalt, `countMissingImages` läser `{ cells }` |
-| delningslänk med varumärkesnamn utan förhandsvisning (LinkedIn, mejl) | 2026-12-09 | vårt | rättat lokalt ef9b61df, väntar push |
+| bildräknaren i guest_import (alla bilder "saknades" på varje import) | 2026-12-09 | vårt | rättat, LIVE c0aee5e (`countMissingImages` läser `{ cells }`) |
+| delningslänk med varumärkesnamn utan förhandsvisning (LinkedIn, mejl) | 2026-12-09 | vårt | rättat, LIVE (og:title "Maja Linen Studio" provad i prod) |
 | djerfavenue.com (sidan byggs i webbläsaren, 0 produkter) | 2026-11-30 | butiken | spela upp: klarar webbläsarläsaren den nu? |
 | therivieracountryclub.com (inga produkter) | 2026-11-12 | butiken? | klubbsajt utan butik, troligen rätt felrad |
-| tonnfurniture.com (svensk butik): katalogen blev **tysk och utan priser**, namnet "Catalog" | 2026-12-09 | vårt | Shopify svarade 429 till vår server → reservvägen (JSON-LD via produktsidor); sidorna gav de.tonnfurniture.com (servern står i EU, butiken skickar till landsversion), och ProductGroup-priserna (hasVariant/offers) läses inte. Priset: lagat 3de96c8a (priceSpecification som lista). Språket: OLAGAT, går inte att prova härifrån (svensk IP får alltid svenska; `localization`-cookie på HTML ger 406). Nästa prov: anropa ingest-store i regionen eu-north-1 (Supabase `x-region`) och se om sidorna blir svenska, och/eller ett nytt försök när products.json svarar 429. Språkval per marknad = Calles beslut (omdömesmodellen) |
-| TypeError colIndex på startsidan | 2026-11-23 | okänt | 2 gånger, spela upp |
-| React-fel #185 (för många omritningar) i /catalog | 2026-12-04 | okänt | 1 gång, spela upp |
+| tonnfurniture.com (svensk butik): katalogen blev **tysk och utan priser**, namnet "Catalog" | 2026-12-09 | vårt | rättat, LIVE v15 (3dcbf8e1): Shopify svarade 429 → reservvägen gav tysk landsversion och inga priser. Nu: priset läses (priceSpecification som lista), och två nya försök mot Shopify (1,5 s + 4 s). Prov i prod efter deploy: SEK, svenska, 24 produkter. Kvar att se: om 429 kommer tillbaka (`guest_import.notes` visar `shopify:429:*`) |
+| TypeError colIndex på startsidan | 2026-09-07 | troligen vårt eget | 5 gånger sedan 7 sep, alla i Brave och under tabellbygget, 0 sedan 23 nov. Ingen oskyddad `.colIndex` finns kvar i src (grep 9 dec), gick inte att spela upp. Stängs om det inte syns nästa varv |
+| React-fel #185 (för många omritningar) i /catalog | 2026-12-04 | okänt | 1 gång (Safari, inloggad). /demo/catalog i prod i Chrome 9 dec: inget fel. Påstående att motbevisa: felet kommer bara i Safari på inloggad /catalog; prova där när det syns igen |
 
 ### Dom 2026-12-09 (omdömesmodellen): språk och marknad vid butiksimport
 Calles frågor: gäller "per marknad" både språk och valuta, ska vi fråga direkt eller senare, ska reservvägen gissa på besökarens plats med engelska som reserv, och skapar det värde?
@@ -514,6 +514,7 @@ Calles frågor: gäller "per marknad" både språk och valuta, ska vi fråga dir
 Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felvakt** i nästa session (helst en gång om dagen inlägget lever). Live i dag: prisfixen (3de96c8a), delningslänkens förhandsvisning (ef9b61df), bildräknaren (c0aee5ed), läsaren v15 (två 429-försök + etiketterna hreflang/market:redirected i guest_import.notes). KVAR: (1) läs `guest_import.notes` efter några dagar: räddas 429 av andra försöket, hur ofta `market:redirected`? Fortsätter det: läs products.json via Pages-funktionen (andra IP:n). (2) De två webbläsarfelen i tabellen spelas upp. (3) Startsidans förhandsvisningskort och kortadressen /li (Calle har inte sagt ja). (4) Marknadsval: inte nu, fråga i samtalen före 27 dec.
 
 ### Felvakt-logg
+- 2026-12-09 16:50 · varv 2 (sedan 14:00): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen; serverns senaste import 12:26 UTC (mina prov). Besökare från LinkedIn har inte provat sin butik än · spelat upp: colIndex (troligen vårt eget, ej återskapat), #185 (ej återskapat i Chrome) · rättat: inget
 - 2026-12-09 kväll · v14 i prod: tonnfurniture.com 429 två gånger → tysk (`market:redirected:dex25`, `hreflang:5`); nästa anrop 200 → SEK och svenska. 429 är tillfälligt → v15 försöker två gånger (1,5 s + 4 s), LIVE 3910d269 + deploy; prov efter deploy: v15, Shopify direkt, SEK och svenska (Takskruv). `x-region: eu-north-1` respekteras inte (svaret kom från eu-central-1).
 - 2026-12-09 15:30 · Calles syster provade tonnfurniture.com (importen i PostHog var hennes, inte från LinkedIn): tysk text, inga priser, se tabellen
 - 2026-12-09 · första varvet (30 dagar): 7 importer, 2 misslyckade (båda butikens), 6 JS-fel i 4 slag · rättat: bildräknaren, delningslänkens förhandsvisning (båda lokalt)
