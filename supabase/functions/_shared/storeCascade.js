@@ -187,9 +187,13 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
     // 2026-12-09). Shopify begränsar delade server-IP:n; utan ett nytt försök föll
     // butiken till reservvägen, som gav fel språk och inga priser. Den snabba vägen
     // ger hemspråket och har valutarättningen, så den är värd en paus och ett försök.
-    if (r.status === 429 && timeLeft() > 25_000) {
-      notes.push('shopify:429:retry');
-      await new Promise((ok429) => setTimeout(ok429, 1_500));
+    // Mätt efter deployen 9 dec: 429 är TILLFÄLLIGT (ett anrop gav 429 två gånger, nästa
+    // minut svarade samma butik 200 med SEK och svenska). Två pauser, 1,5 s och 4 s:
+    // reservvägen tar ändå 10–20 s och ger fel språk, så väntan är billigare.
+    for (const waitMs of [1_500, 4_000]) {
+      if (r.status !== 429 || timeLeft() <= 25_000) break;
+      notes.push(`shopify:429:retry:${waitMs}`);
+      await new Promise((ok429) => setTimeout(ok429, waitMs));
       [r, meta, cart] = await Promise.all([
         fetchText(shopifyProductsUrl(origin, 50, scope), jsonOpts),
         meta?.ok ? meta : fetchText(shopifyMetaUrl(origin), smallOpts),

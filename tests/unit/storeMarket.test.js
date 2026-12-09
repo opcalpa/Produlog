@@ -52,8 +52,24 @@ describe('kaskaden: 429 och marknad', () => {
     const res = await runStoreCascade({ origin: 'https://t.se', fetchText });
     expect(res.ok).toBe(true);
     expect(res.platform).toBe('shopify');
-    expect(res.notes).toEqual(expect.arrayContaining(['shopify:429:retry', 'shopify:429:recovered', 'hreflang:4']));
+    expect(res.notes).toEqual(expect.arrayContaining(['shopify:429:retry:1500', 'shopify:429:recovered', 'hreflang:4']));
   }, 10_000);
+
+  it('två 429 i rad: andra försöket efter längre paus räddar den snabba vägen', async () => {
+    let n = 0;
+    const fetchText = async (url) => {
+      if (url.includes('/products.json')) {
+        n++;
+        return n <= 2 ? { ok: false, status: 429, text: '' } : { ok: true, status: 200, text: JSON.stringify({ products: [prod('Takskruv')] }) };
+      }
+      if (url.endsWith('/meta.json')) return { ok: true, status: 200, text: JSON.stringify({ currency: 'SEK', country: 'SE' }) };
+      if (url.endsWith('/cart.js')) return { ok: true, status: 200, text: JSON.stringify({ currency: 'SEK' }) };
+      return { ok: false, status: 404, text: '' };
+    };
+    const res = await runStoreCascade({ origin: 'https://t.se', fetchText });
+    expect(res.platform).toBe('shopify');
+    expect(res.notes).toEqual(expect.arrayContaining(['shopify:429:retry:1500', 'shopify:429:retry:4000', 'shopify:429:recovered']));
+  }, 15_000);
 
   it('reservvägen märker när sidorna skickades till en annan marknad', async () => {
     const page = (name) => `<html lang="de"><head>${TONN_DE.match(/<link[^>]+>/g).join('')}
