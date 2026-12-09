@@ -511,6 +511,7 @@ Calles frågor: gäller "per marknad" både språk och valuta, ska vi fråga dir
 - **Measure:** inga importer med `market:redirected` utan att adressen bad om det; andelen butiker med flera språk efter två veckor avgör om punkt 4 är värd en fråga i samtalen.
 
 ### Felvakt-logg
+- 2026-12-09 kväll · v14 i prod: tonnfurniture.com 429 två gånger → tysk (`market:redirected:dex25`, `hreflang:5`); nästa anrop 200 → SEK och svenska. 429 är tillfälligt → v15 försöker två gånger (1,5 s + 4 s), committad 3dcbf8e1, väntar deploy. `x-region: eu-north-1` respekteras inte (svaret kom från eu-central-1).
 - 2026-12-09 15:30 · Calles syster provade tonnfurniture.com (importen i PostHog var hennes, inte från LinkedIn): tysk text, inga priser, se tabellen
 - 2026-12-09 · första varvet (30 dagar): 7 importer, 2 misslyckade (båda butikens), 6 JS-fel i 4 slag · rättat: bildräknaren, delningslänkens förhandsvisning (båda lokalt)
 
