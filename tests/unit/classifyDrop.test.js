@@ -48,6 +48,7 @@ describe('classifyDrop — en inklistrad adress landar i url-grenen', () => {
 
   it('urlFromText befordrar en naken domän men inte en förkortning', () => {
     expect(urlFromText('allbirds.com')).toBe('https://allbirds.com');
+    expect(urlFromText('maja-linen.pages.dev')).toBe('https://maja-linen.pages.dev');
     expect(urlFromText('t.ex')).toBeNull();
     expect(urlFromText('jag testade allbirds.com')).toBeNull();
   });

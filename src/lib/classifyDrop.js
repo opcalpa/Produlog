@@ -48,7 +48,9 @@ export function isUrlString(s) {
 // are all valid URL hosts syntactically, so isUrlString('https://t.ex') is true.
 // A typed/pasted brand link almost always ends in one of these; requiring it
 // kills the false positives that would otherwise fire brand-ingest mid-sentence.
-const COMMON_TLD = /\.(com|net|org|io|co|shop|store|design|studio|art|nu|app|xyz|se|no|dk|fi|is|de|fr|nl|uk|eu|us|ca|au|es|it|ch|be|at|pl|pt|jp|cn|in|br)(?:\/|$)/i;
+// dev/page/me/ai/online/site/info/biz/tech/ie/ee/cz/nz (2026-12-09): demobutiken
+// maja-linen.pages.dev skrevs utan https:// och knappen förblev grå.
+const COMMON_TLD = /\.(com|net|org|io|co|shop|store|design|studio|art|nu|app|dev|page|me|ai|online|site|info|biz|tech|xyz|se|ie|ee|cz|nz|no|dk|fi|is|de|fr|nl|uk|eu|us|ca|au|es|it|ch|be|at|pl|pt|jp|cn|in|br)(?:\/|$)/i;
 
 // Turn free text into a usable http(s) URL, or null. Accepts a full URL as-is;
 // promotes a bare domain (aesop.com, byredo.com/en) to https:// ONLY when it
