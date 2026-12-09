@@ -1,3 +1,4 @@
+/* global process, console */
 // Demobutiken Maja Linen Studio, en riktig liten butikssajt med egen adress.
 //
 // VARFÖR DEN FINNS (Calle 2026-12-08): LinkedIn-inlägget säger "I pasted a store
