@@ -149,7 +149,7 @@ export async function importStoreAsTable(url) {
   if (!res.ok) {
     if (data.signup || res.status === 401) return { needsSignup: true, error: data.error, reason: signupReason(res.status) };
     // `reason` översätts av ytan (importErrorKey); `error` är reserven.
-    return { error: data.error || `Servern svarade ${res.status}.`, reason: data.reason || null };
+    return { error: data.error || `Servern svarade ${res.status}.`, reason: data.reason || null, notes: Array.isArray(data.notes) ? data.notes : [] };
   }
 
   const { headers, rows } = storeToTable(data.items || [], data.platform, data.origin, { currency: data.currency });
@@ -165,6 +165,9 @@ export async function importStoreAsTable(url) {
     // en Magento-butik" utan att normaliseringen får ett värde den inte kan
     // hantera. Se detectStoreEngine i storeCrawl.js.
     engine: data.engine || '',
+    // Läsarens etiketter (hreflang:<n>, market:redirected:<språk>, shopify:429:…)
+    // följer med till guest_import, så felvakten ser varje fall (kort `felvakt-loggen`).
+    notes: Array.isArray(data.notes) ? data.notes : [],
     host: data.host || '',
     origin: data.origin,
     // `total` = hur många produkter butiken HAR, `count` = hur många vi tog.
@@ -366,6 +369,7 @@ export async function importProductsFromUrl(url, meta = {}) {
     host: out.host || hostFromInput(url),
     engine: out.engine || null,
     reason: out.reason || null,
+    notes: Array.isArray(out.notes) && out.notes.length ? out.notes.join(',').slice(0, 240) : null,
     imagesMissing: out.rows?.length ? countMissingImages(out) : 0,
     // needsSignup is the quota/guest gate, not a broken store — keep them apart.
     failReason: out.needsSignup ? 'gated' : (out.error ? String(out.error).slice(0, 120) : null),

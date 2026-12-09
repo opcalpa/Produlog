@@ -81,6 +81,47 @@ export function shopifyLocalizationCookie(country) {
   return /^[A-Z]{2}$/.test(c) ? `localization=${c}` : '';
 }
 
+/**
+ * Språken en butikssida säger att den finns på (`<link rel="alternate" hreflang="..">`),
+ * utan `x-default`, gemener, unika. Mäter hur många butiker ett marknadsval ens gäller
+ * (dom 2026-12-09 på kortet `felvakt-loggen`, punkt 5c).
+ */
+export function hreflangLangs(html) {
+  const out = new Set();
+  const re = /<link\b[^>]*\bhreflang\s*=\s*["']([^"']+)["'][^>]*>/gi;
+  let m;
+  while ((m = re.exec(String(html || '')))) {
+    // Språket, inte språk+land: Shopify listar en rad per land (sv-SE, de-AT, de-CH …);
+    // tonnfurniture.com gav 160 rader för 5 språk.
+    const v = m[1].trim().toLowerCase().split(/[-_]/)[0];
+    if (v && v !== 'x') out.add(v);
+  }
+  return [...out];
+}
+
+/** Sidans språk ur `<html lang="..">`, gemener och bara språkdelen ("de-DE" → "de"), eller ''. */
+export function pageLang(html) {
+  const m = /<html\b[^>]*\blang\s*=\s*["']([a-zA-Z]{2,3})(?:[-_][a-zA-Z]+)?["']/i.exec(String(html || ''));
+  return m ? m[1].toLowerCase() : '';
+}
+
+/**
+ * Skickade butiken oss till en ANNAN marknad än den adress vi bad om?
+ * 🔑 Mätt 2026-12-09 på tonnfurniture.com: vår server står i EU, och butiken skickade
+ * varje produktsida till de.tonnfurniture.com. Katalogen blev tysk fast adressen var den
+ * svenska. Två former: annan värd (de.butik.com) eller en språkmapp som inte fanns i den
+ * begärda adressen (butik.com/de/...). Svar: sidans språk (eller 'other'), annars ''.
+ */
+export function marketRedirect(requestedUrl, finalUrl, html) {
+  let a; let b;
+  try { a = new URL(requestedUrl); b = new URL(finalUrl || requestedUrl); } catch { return ''; }
+  const seg = (u) => (/^\/([a-z]{2}(?:-[a-z]{2})?)(?:\/|$)/i.exec(u.pathname) || [])[1]?.toLowerCase() || '';
+  const hostMoved = a.host.replace(/^www\./, '') !== b.host.replace(/^www\./, '');
+  const folderAdded = !seg(a) && !!seg(b);
+  if (!hostMoved && !folderAdded) return '';
+  return pageLang(html) || seg(b) || 'other';
+}
+
 /** Valutakoden i ett cart.js-svar, eller ''. */
 export function cartCurrency(text) {
   try {

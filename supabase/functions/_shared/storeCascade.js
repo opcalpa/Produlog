@@ -21,6 +21,7 @@ import {
   sitemapsFromRobots, productLinksFromHtml, pageFallbacks, detectStoreEngine,
   groupCandidatesByPath, sampleUrlsPerGroup, keepGroups,
   ogProductFromHtml, extractEmbeddedProducts,
+  hreflangLangs, marketRedirect,
 } from './storeCrawl.js';
 
 export const MAX_PRODUCTS = 24;
@@ -131,11 +132,31 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
   const timeLeft = () => budgetMs - (now() - startedAt);
   const notes = [];
   if (sc.kind === 'product') notes.push('scope:product-page');
+  // Marknad och språk (dom 2026-12-09, kortet `felvakt-loggen` punkt 5b–c): bara
+  // ETIKETTER i notes, ingen ny gren. `hreflang:<n>` = hur många språk butiken finns
+  // på; `market:redirected:<språk>` = butiken skickade vår server till en annan
+  // marknad än adressen hon klistrade in (tonnfurniture.com → de., 9 dec).
+  let langsNoted = false;
+  const noteLangs = (html) => {
+    if (langsNoted || !html) return;
+    const n = hreflangLangs(html).length;
+    if (n) { notes.push(`hreflang:${n}`); langsNoted = true; }
+  };
+  const redirected = {};
+  const noteRedirect = (asked, r) => {
+    const lang = r?.ok ? marketRedirect(asked, r.finalUrl, r.text) : '';
+    if (lang) redirected[lang] = (redirected[lang] || 0) + 1;
+  };
+  const flushRedirects = () => {
+    for (const [lang, n] of Object.entries(redirected)) { notes.push(`market:redirected:${lang}x${n}`); delete redirected[lang]; }
+  };
   // Butiksmotorn är en ETIKETT (tolkningspanelen + telemetri), skild från
   // `platform` som styr vilken normaliserare som körs. Se detectStoreEngine.
   let engine = '';
 
-  const ok = (platform, items, total, extra = {}) => ({
+  const ok = (platform, items, total, extra = {}) => {
+    flushRedirects();
+    return {
     ok: true, platform, items, total,
     currency: extra.currency || '', shopName: extra.shopName || '',
     coverCandidates: extra.coverCandidates || [],
@@ -143,7 +164,8 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
     scope: scopeOut,
     engine: engine || (platform === 'shopify' ? 'shopify' : platform === 'woocommerce' ? 'woocommerce' : ''),
     notes,
-  });
+    };
+  };
 
   // ── Dörr 1: Shopify ──────────────────────────────────────────────────────
   {
@@ -161,6 +183,20 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
       fetchText(shopifyMetaUrl(origin), smallOpts),
       fetchText(shopifyCartUrl(origin), smallOpts),
     ]);
+    // 🔑 429 TILL VÅR SERVER ÄR INTE BUTIKENS SVAR TILL HENNE (tonnfurniture.com
+    // 2026-12-09). Shopify begränsar delade server-IP:n; utan ett nytt försök föll
+    // butiken till reservvägen, som gav fel språk och inga priser. Den snabba vägen
+    // ger hemspråket och har valutarättningen, så den är värd en paus och ett försök.
+    if (r.status === 429 && timeLeft() > 25_000) {
+      notes.push('shopify:429:retry');
+      await new Promise((ok429) => setTimeout(ok429, 1_500));
+      [r, meta, cart] = await Promise.all([
+        fetchText(shopifyProductsUrl(origin, 50, scope), jsonOpts),
+        meta?.ok ? meta : fetchText(shopifyMetaUrl(origin), smallOpts),
+        cart?.ok ? cart : fetchText(shopifyCartUrl(origin), smallOpts),
+      ]);
+      if (r.ok) notes.push('shopify:429:recovered');
+    }
     if (scope) {
       let scoped = null;
       try { scoped = r.ok ? JSON.parse(r.text) : null; } catch { /* ignore */ }
@@ -235,6 +271,10 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
           }
         } else if (shown && !currency) {
           currency = shown;
+        }
+        if (timeLeft() > 15_000) {
+          const home = await fetchText(`${origin}/`, { timeoutMs: 5_000, maxBytes: 256 * 1024, accept: 'text/html' });
+          if (home.ok) noteLangs(home.text);
         }
         return ok('shopify', all.slice(0, want), all.length, { currency, shopName, coverCandidates: moodImageCandidates(all), collection: scope });
       }
@@ -314,6 +354,8 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
     const r = await fetchText(`${origin}/`, { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_STATE_PAGE_BYTES, accept: 'text/html' });
     if (r.ok) {
       homeHtml = r.text;
+      noteLangs(r.text);
+      noteRedirect(`${origin}/`, r);
       engine = detectStoreEngine(r.text, null) || engine;
       const embedded = extractEmbeddedProducts(r.text, origin);
       if (embedded.length >= MIN_EMBEDDED_CATALOG) {
@@ -446,6 +488,8 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
       if (!r.ok) { pagesFailed++; continue; }
       pagesOk++;
       if (!engine) engine = detectStoreEngine(r.text, null);
+      noteLangs(r.text);
+      noteRedirect(u, r);
       const y = pageYield(r.text, r.finalUrl || u);
       if (y.item) {
         items.push(y.item);
@@ -475,6 +519,7 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
     total = Math.max(total, pool.length);
   }
   for (const [k, n] of Object.entries(sources)) if (k !== 'ld') notes.push(`src:${k}x${n}`);
+  flushRedirects();
 
   if (!items.length) {
     // 🔑 "We found product pages" fick en ny användare att tro att LÄNKEN var
