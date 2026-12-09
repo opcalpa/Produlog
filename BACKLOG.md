@@ -501,6 +501,15 @@ created: 2026-12-09
 | TypeError colIndex på startsidan | 2026-11-23 | okänt | 2 gånger, spela upp |
 | React-fel #185 (för många omritningar) i /catalog | 2026-12-04 | okänt | 1 gång, spela upp |
 
+### Dom 2026-12-09 (omdömesmodellen): språk och marknad vid butiksimport
+Calles frågor: gäller "per marknad" både språk och valuta, ska vi fråga direkt eller senare, ska reservvägen gissa på besökarens plats med engelska som reserv, och skapar det värde?
+1. **Regeln: adressen hon klistrade in ÄR svaret.** Katalogen får butikens egen hemversion (språk och valuta som roten av adressen visar; `hreflang="x-default"`), aldrig det vår server råkar få. Klistrar hon in `/de` eller `de.`-adressen får hon tyska. Samma princip som valutan redan följer (`ingest-price-currency-presentment`). Samma adress ger samma katalog för alla: går att testa, dela och felsöka.
+2. **Ingen fråga före katalogen.** Wow-grinden: en handling, adressen. En marknadsfråga före resultatet är en fråga hon inte kan svara på om en produkt hon inte sett.
+3. **Inte engelska som förval, inte besökarens plats som regel.** Inlägget frågar "does Produlog match the vibe?"; en svensk butik på engelska med fel valuta matchar inte. Platsen gör att samma adress ger olika kataloger. Platsen får på sin höjd bli en förvald rad i ett senare marknadsval.
+4. **Marknad = språk + valuta + prislista ihop, som butiken själv definierat dem** (aldrig två lösa reglage: prislistor skiljer sig per marknad, inte bara kursen). Plats: EN viskande rad i kvittot EFTER katalogen ("Butiken finns också på Deutsch · Français · English", klick = läs om i den marknaden). **Byggs inte nu:** enda belägget är Goatlanes tre valutautgåvor, som Gustav kallade vitamin ("tar ingen tid"), och butikens priser är konsumentpriser, inte grossistpriser. Frågan förs in i intervjukitet; läsdatum 2026-12-27 gäller.
+5. **Byggs nu (arbetshästen, hypoteser som mäts först):** (a) när `products.json` svarar 429: ett nytt försök, och/eller hämta den via Pages-funktionen (annan IP-pool), för snabba vägen ger hemspråket och har valutarättningen; (b) reservvägen: hamnar en sida på annan värd eller språkmapp än den begärda, begär `x-default`-adressen, och lyckas inte det skrivs `market:redirected:<språk>` i notes och i `guest_import`, så felvakten ser varje fall; (c) logga antal `hreflang`-språk per import: det mäter hur många butiker ett marknadsval ens gäller, utan UI.
+- **Measure:** inga importer med `market:redirected` utan att adressen bad om det; andelen butiker med flera språk efter två veckor avgör om punkt 4 är värd en fråga i samtalen.
+
 ### Felvakt-logg
 - 2026-12-09 15:30 · Calles syster provade tonnfurniture.com (importen i PostHog var hennes, inte från LinkedIn): tysk text, inga priser, se tabellen
 - 2026-12-09 · första varvet (30 dagar): 7 importer, 2 misslyckade (båda butikens), 6 JS-fel i 4 slag · rättat: bildräknaren, delningslänkens förhandsvisning (båda lokalt)
