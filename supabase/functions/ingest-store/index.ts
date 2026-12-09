@@ -24,7 +24,7 @@ import { runStoreCascade, MAX_PRODUCTS } from "../_shared/storeCascade.js"
 // tak än feeden, en total tidsbudget, och ett hårt tak på antal produkter.
 // Det är en MOCKUP-dörr — "se vad du kan bygga" — inte en synk.
 
-const VERSION = 'ingest-store:v13-scope-all-doors';
+const VERSION = 'ingest-store:v14-retry-429-market-notes';
 // Taket, budgeten och kaskaden bor i `_shared/storeCascade.js` (EN kaskad,
 // tre körare: edge-funktionen, tools/ingest-doors-probe.mjs och
 // skalbutikspanelen). MAX_PRODUCTS importeras därifrån.
