@@ -80,7 +80,11 @@ function wooRecord(p) {
 const ldImage = (p) => firstStr(p?.image)
   || (p?.image && typeof p.image === 'object' && !Array.isArray(p.image) ? p.image.url : '') || '';
 const ldOffer = (p) => (Array.isArray(p?.offers) ? p.offers[0] : p?.offers) || null;
-const ldPrice = (p) => { const o = ldOffer(p); return o?.price ?? o?.lowPrice ?? o?.priceSpecification?.price; };
+// 🔑 priceSpecification kan vara en LISTA (Shopifys nya JSON-LD, mätt 2026-12-09 på
+// tonnfurniture.com: `[{ @type: UnitPriceSpecification, price: 259, priceCurrency: EUR }]`).
+// Lästes den som ett objekt fick katalogen inga priser alls.
+const ldSpec = (o) => { const s = o?.priceSpecification; return (Array.isArray(s) ? s.find((x) => x && x.price != null) : s) || null; };
+const ldPrice = (p) => { const o = ldOffer(p); return o?.price ?? o?.lowPrice ?? ldSpec(o)?.price; };
 
 /**
  * En `ProductGroup` är ofta ett TOMT SKAL: namn och beskrivning på gruppen,
@@ -152,8 +156,8 @@ function jsonLdRecord(raw) {
   const page = raw && typeof raw.__page === 'object' && raw.__page ? raw.__page : {};
   const p = flattenProductGroup(raw);
   const offers = Array.isArray(p.offers) ? p.offers[0] : p.offers;
-  const price = offers?.price ?? offers?.lowPrice ?? offers?.priceSpecification?.price;
-  const currency = offers?.priceCurrency ?? offers?.priceSpecification?.priceCurrency;
+  const price = offers?.price ?? offers?.lowPrice ?? ldSpec(offers)?.price;
+  const currency = offers?.priceCurrency ?? ldSpec(offers)?.priceCurrency;
   const brand = typeof p.brand === 'object' && p.brand ? p.brand.name : p.brand;
   const sku = String(p.sku || p.mpn || p.productID || p.productGroupID || '').trim();
 

@@ -422,3 +422,24 @@ describe('stripHtml', () => {
     expect(stripHtml('&Aring;ngstr&ouml;m &rsquo;24 &ndash; 100&deg;')).toBe('Ångström ’24 – 100°');
   });
 });
+
+// Mätt 2026-12-09 på tonnfurniture.com: Shopifys JSON-LD lägger priset i en LISTA
+// under priceSpecification. Katalogen fick inga priser alls.
+describe('JSON-LD: priceSpecification som lista', () => {
+  it('ger pris och valuta ur ProductGroup → hasVariant → offers.priceSpecification[]', async () => {
+    const { storeToTable: toTable } = await import('../../src/agent/sourceAdapters/storeProducts');
+    const item = {
+      '@type': 'ProductGroup', name: 'Regalende – Weiß 237 cm', url: 'https://de.tonnfurniture.com/products/regalende-weiss-237cm',
+      hasVariant: [{
+        '@type': 'Product', sku: 'HGV237', image: 'https://cdn.shopify.com/a.jpg',
+        offers: { '@type': 'Offer', priceSpecification: [{ '@type': 'UnitPriceSpecification', price: 259, priceCurrency: 'EUR' }] },
+      }],
+    };
+    const { headers, rows } = toTable([item], 'jsonld', 'https://tonnfurniture.com', {});
+    const priceCol = headers.findIndex((h) => /pris/i.test(h.name || h));
+    expect(priceCol).toBeGreaterThanOrEqual(0);
+    const cells = rows[0].cells || rows[0];
+    expect(String(cells[priceCol])).toMatch(/259/);
+    expect(String(cells[priceCol])).toMatch(/EUR|€/);
+  });
+});
