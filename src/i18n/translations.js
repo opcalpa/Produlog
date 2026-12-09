@@ -2400,6 +2400,8 @@ export const translations = {
     obThinkCount: '{0} of {1}',
     obThinkLater: 'added shortly',
     obThinkCancel: 'Cancel',
+    obThinkShop: 'Your shop',
+    obThinkRender: 'Opening the shop in a browser, this can take up to 20 s',
     // Betyget när importen blir för tunn (2026-11-26).
     obThinShop: 'We found too few products with images on your site ({0}) to make a catalog.',
     obFolderKicker: '00 / Folder',
@@ -4948,6 +4950,8 @@ export const translations = {
     obThinkCount: '{0} av {1}',
     obThinkLater: 'läggs på strax',
     obThinkCancel: 'Avbryt',
+    obThinkShop: 'Din butik',
+    obThinkRender: 'Butiken öppnas i en webbläsare, det tar upp till 20 s',
     obThinShop: 'Vi hittade för få produkter med bild på din sajt ({0}) för att göra en katalog.',
     obFolderKicker: '00 / Mapp',
     obFolderTitleA: 'Mapp in, ',

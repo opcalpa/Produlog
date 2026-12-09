@@ -95,6 +95,24 @@ function rowsWithImage(headers, rows) {
   return (rows || []).filter((r) => cols.some((i) => String(r?.cells?.[i] ?? '').trim())).length;
 }
 
+// De första N produktbilderna (en per produkt) för den tänkande skärmen.
+// Samma bildkolumner som betyget räknar; en cell kan bära flera adresser.
+function firstImages(headers, rows, n) {
+  const cols = (headers || [])
+    .map((h, i) => ({ h, i }))
+    .filter(({ h }) => /image/i.test(h?.type || '') || /^(bild|image|images|bilder|image ?url|image_link|fler bilder)$/i.test(String(h?.name || '').trim()))
+    .map(({ i }) => i);
+  const out = [];
+  for (const r of rows || []) {
+    if (out.length >= n) break;
+    for (const i of cols) {
+      const m = String(r?.cells?.[i] ?? '').match(/https?:\/\/[^\s,|]+/);
+      if (m && !out.includes(m[0])) { out.push(m[0]); break; }
+    }
+  }
+  return out;
+}
+
 // Products the verifying dialog can link images to = rows with a SKU (the
 // association the catalog renders by). name via the shared NAME_PATTERNS.
 function buildMatchProducts(headers, rows) {
@@ -628,34 +646,85 @@ function ModeFork({ onManual, onGenerate, onFolder, onSkip, onBack }) {
 // ruta och ingen knapp som ser ut att vänta på henne: butikens adress och tre
 // verkliga steg som bockas av. Ingen procentsiffra, vi känner den inte. Stegen
 // är också kvittot. Bara Avbryt. Fel visar adressfältet med felraden igen.
-function ThinkingScreen({ host, steps, onCancel, t }) {
+function ThinkingScreen({ host, steps, onCancel, t, thumbs = [], logo = '' }) {
+  // 🔑 SAMMA HAND SOM STARTSIDAN (Calle 2026-12-09: "mer Produlog-brandat och
+  // enhetligt med startsidan"). Startsidan är alltid mörk, så skärmen efter
+  // klicket är det också, oavsett ljust/mörkt läge i appen: färgerna sätts här
+  // och inte via temat. Hennes produktbilder tonar in när produkterna är lästa,
+  // men skärmen VÄNTAR ALDRIG på dem (katalogen öppnas i samma ögonblick som
+  // förut), och den visar bara råvarorna: små, lika stora bilder på vårt eget
+  // papper. Inget omslag, ingen butiksfärg, inget som liknar en katalogsida.
+  // Wow:en är katalogen. Mätt 9 dec: Maja 4,2 s, Sandqvist 8,1 s, Care of Carl
+  // 20,9 s (där kommer allt på en gång, därför raden om webbläsaren).
+  const narrow = typeof window !== 'undefined' && window.innerWidth < 600;
+  const C = { bg: '#0a0a0c', fg: '#ededec', fg3: '#9c9ca2', fg4: '#7e7e85', rule: '#26262d', rule2: '#3a3a45', acid: '#d4ed1f' };
+  const mono = "'JetBrains Mono', ui-monospace, monospace";
   return (
-    <div className="pl-root" data-thinking-screen style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column', background: 'var(--bg)', cursor: 'progress' }}>
-      <div style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 28px', borderBottom: '1px solid var(--rule)' }}>
-        <span className="pl-mono" style={{ fontSize: 13, fontWeight: 500, borderLeft: '3px solid var(--accent)', borderRight: '3px solid var(--accent)', padding: '2px 8px' }}>produlog</span>
+    <div className="pl-root" data-thinking-screen style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column', background: C.bg, color: C.fg, cursor: 'progress', fontFamily: "'Inter Tight', system-ui, sans-serif" }}>
+      <style>{'@keyframes pl-think-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}'}</style>
+      <div style={{ height: 72, flex: '0 0 72px', display: 'flex', alignItems: 'center', padding: narrow ? '0 20px' : '0 86px', borderBottom: `1px solid ${C.rule}` }}>
+        <span style={{ fontFamily: mono, fontSize: 13, fontWeight: 500, color: C.fg, borderLeft: `3px solid ${C.acid}`, borderRight: `3px solid ${C.acid}`, padding: '2px 8px' }}>produlog</span>
       </div>
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <div role="status" aria-live="polite" style={{ width: '100%', maxWidth: 360, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 28 }}>
-          <div style={{ fontSize: 15, color: 'var(--fg-2)' }}>{host}</div>
-          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, overflowY: 'auto' }}>
+        <div role="status" aria-live="polite" style={{ width: '100%', maxWidth: 560, display: 'flex', flexDirection: 'column', gap: 36 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ fontFamily: mono, fontSize: 12, letterSpacing: '.12em', color: C.fg3, textTransform: 'uppercase' }}>{t('obThinkShop')}</div>
+            <h1 style={{ margin: 0, fontSize: narrow ? 30 : 52, lineHeight: 1.02, letterSpacing: '-0.035em', fontWeight: 800, color: C.fg, overflowWrap: 'anywhere' }}>{host}</h1>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             {steps.map((st) => (
-              <div key={st.key} data-thinking-step={st.key} data-state={st.state} style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 15, color: st.state === 'waiting' ? 'var(--fg-3)' : 'var(--fg)' }}>
-                <span style={{ width: 18, flex: '0 0 18px', display: 'flex', justifyContent: 'center' }} aria-hidden="true">
-                  {st.state === 'done' && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>}
-                  {st.state === 'active' && <span style={{ width: 14, height: 14, borderRadius: '50%', border: '2px solid var(--rule-2)', borderTopColor: 'var(--accent)', animation: 'pl-spin .9s linear infinite', boxSizing: 'border-box' }} />}
-                  {st.state === 'waiting' && <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--rule-2)' }} />}
+              <div key={st.key} data-thinking-step={st.key} data-state={st.state} style={{ display: 'flex', alignItems: 'flex-start', gap: 14, fontSize: 17, lineHeight: '24px', color: st.state === 'waiting' ? C.fg4 : C.fg }}>
+                <span style={{ width: 20, height: 24, flex: '0 0 20px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} aria-hidden="true">
+                  {st.state === 'done' && <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={C.acid} strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>}
+                  {st.state === 'active' && <span style={{ width: 15, height: 15, borderRadius: '50%', border: `2px solid ${C.rule2}`, borderTopColor: C.acid, animation: 'pl-spin .9s linear infinite', boxSizing: 'border-box' }} />}
+                  {st.state === 'waiting' && <span style={{ width: 5, height: 5, borderRadius: '50%', background: C.rule2 }} />}
                 </span>
-                <span style={{ flex: 1 }}>{st.label}</span>
-                {st.detail && <span className="pl-mono" style={{ fontSize: 12, color: 'var(--fg-3)' }}>{st.detail}</span>}
+                <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <span>{st.label}</span>
+                  {st.note && <span data-thinking-note style={{ fontFamily: mono, fontSize: 12, lineHeight: '18px', color: C.fg3 }}>{st.note}</span>}
+                </span>
+                {st.key === 'identity' && st.state === 'done' && logo && <ThinkingLogo src={logo} />}
+                {st.detail && <span style={{ fontFamily: mono, fontSize: 12, color: C.fg3 }}>{st.detail}</span>}
               </div>
             ))}
           </div>
-          <button type="button" onClick={onCancel} data-thinking-cancel style={{ background: 'none', border: 0, padding: 6, font: 'inherit', fontSize: 13, color: 'var(--fg-3)', textDecoration: 'underline', cursor: 'pointer' }}>
+          <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: `repeat(${narrow ? 4 : 8}, 1fr)`, gap: 8, minHeight: narrow ? 196 : 84 }}>
+            {thumbs.map((src, i) => <ThinkingThumb key={src} src={src} delay={i * 0.12} />)}
+          </div>
+          <button type="button" onClick={onCancel} data-thinking-cancel style={{ alignSelf: 'flex-start', background: 'none', border: 0, padding: '6px 0', font: 'inherit', fontSize: 14, color: C.fg3, textDecoration: 'underline', cursor: 'pointer' }}>
             {t('obThinkCancel')}
           </button>
         </div>
       </div>
     </div>
+  );
+}
+
+// En bild som inte laddar visas inte alls (ingen trasig ruta), och den tonar
+// in först när den finns, så raden fylls i den takt bilderna faktiskt kommer.
+function ThinkingThumb({ src, delay }) {
+  const [state, setState] = useState('loading');
+  if (state === 'failed') return null;
+  return (
+    <img
+      data-thinking-thumb
+      src={src}
+      alt=""
+      onLoad={() => setState('ok')}
+      onError={() => setState('failed')}
+      style={{ width: '100%', aspectRatio: '4 / 5', objectFit: 'cover', display: 'block', borderRadius: 2, background: '#131318', opacity: state === 'ok' ? 1 : 0, animation: state === 'ok' ? `pl-think-in .45s ease-out ${delay}s both` : 'none' }}
+    />
+  );
+}
+
+// Loggan som kvitto på steget, på ljust papper så en mörk logga syns.
+function ThinkingLogo({ src }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <span data-thinking-logo style={{ height: 28, padding: '3px 10px', background: '#f3eee4', borderRadius: 2, display: 'flex', alignItems: 'center', boxSizing: 'border-box', animation: 'pl-think-in .45s ease-out both' }}>
+      <img src={src} alt="" onError={() => setFailed(true)} style={{ height: 22, maxWidth: 120, width: 'auto', objectFit: 'contain', display: 'block' }} />
+    </span>
   );
 }
 
@@ -1138,6 +1207,9 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
         key: 'products', label: t('obThinkProducts'),
         state: feedMeta ? 'done' : 'active',
         detail: feedMeta ? t('obThinkCount', feedMeta.rows, feedMeta.total || feedMeta.listing?.total || feedMeta.rows) : '',
+        // Den långsamma vägen (snabbläsaren föll, butiken öppnas i en riktig
+        // webbläsare) tar upp mot 20 s. Säg det, men bara när det är sant.
+        note: !feedMeta && feedState.phase === 'render' ? t('obThinkRender') : '',
       },
       {
         key: 'identity', label: t('obThinkIdentity'),
@@ -1154,7 +1226,16 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       if (demoMode) { window.location.assign('/'); return; }
       autoGen.current = false;
     };
-    return <ThinkingScreen host={hostOf(String(feedUrl).startsWith('http') ? feedUrl : `https://${feedUrl}`)} steps={thinkSteps} onCancel={cancel} t={t} />;
+    return (
+      <ThinkingScreen
+        host={hostOf(String(feedUrl).startsWith('http') ? feedUrl : `https://${feedUrl}`)}
+        steps={thinkSteps}
+        onCancel={cancel}
+        t={t}
+        thumbs={feedTable ? firstImages(feedTable.headers, feedTable.rows, 8) : []}
+        logo={logoRead === 'found' ? (siteIdentity?.logo || '') : ''}
+      />
+    );
   }
 
   return (
