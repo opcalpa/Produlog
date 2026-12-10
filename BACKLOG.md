@@ -2027,15 +2027,12 @@ created: 2026-11-12
 Mätt i Calles konto: Goatlanes palett = platshållaren (#1a1a2e först), inga källor, katalogen vitt/svart/Arial. `pageLook(documentStyles, profile)` läser vad katalogen renderar; en källa- eller användarsatt Background/Text vinner; kontrastvakt 4,5:1 (`readableInk`); gamla sidor via `lookOf`. Sidan ritar allt i papper/bläck med hårlinjer. Sedd i 390 och 1440 px (inget sidledsflöde).
 ---
 id: brand-identity-from-store-url
-status: doing
+status: todo
 priority: P1
 tags: [brand, ingest, onboarding, traction]
 created: 2026-11-12
-owner: Mallarnas bildtoning och URL-import [2edfa7]
-claimed: 2026-12-10 09:30
 ---
 ## Butikens adress ger varumärkets färger och typsnitt, inte bara loggan
-Rör: src/lib/applyTemplate.js src/lib/paletteMapping.js src/data/catalogTemplates.js src/components/catalog/TemplateLookToggle.jsx src/lib/afterImport.js src/lib/brandIngest.js src/i18n/translations.js
 
 **Calle 2026-11-12:** "hur en Produlog ICP kan importera sitt egna brand style direkt från URL … dessa ska kunna sparas eller overwrita."
 
@@ -2094,6 +2091,10 @@ Rör: src/lib/applyTemplate.js, src/lib/startTemplate.js, src/lib/afterImport.js
 - Raden **Utseende: Varumärkets · Mallens** överst i Mall-panelen med hjälprad ("Färger, typsnitt och bilder som på tonnfurniture.com …"), ett ångra-steg; Färger och Typsnitt står kvar under.
 - Mätt via startsidan på localhost: Tonn papper `#f5efe8`, band `#3b3900`, Jost/Jost, tre bilder utan filter; Mallens ger vitt/`#1a1a1a`/Playfair/svartvitt, ⌘Z tillbaka. Goatlane: bilder i färg, band `#33383c`. Tekla: bilder i färg, typsnittskälla utan värde → mallens typsnitt (fallback som avsett).
 - **Inte gjort:** när alla märkets färger är grå väljer `classifyPalette` en nästan vit accent (Tekla `#f6f6f6`), förvalt före detta. Nordic Minimal står som "ändrad" efter import p.g.a. `productImageRatio` från fit-three-rows, också förvalt före detta.
+
+### Läge 2026-12-10
+Calles prov live: Tonn plus en egen butik. Kvar: grå paletter väljer nästan vit accent (Tekla), Nordic Minimal står som ändrad efter import (fit-three-rows ändrar bildformatet). Sedan templates-art-direction-bar.
+
 
 ---
 id: share-page-presentations
