@@ -33,7 +33,7 @@ import { categoryColumnsOf } from './categoryColumns';
 import { groupingFromHeaders, chaptersCarry } from './grouping';
 import { pickCoverImage, pickSiteCoverImage, pickChapterImages } from '../agent/coverCandidates';
 import useTableStore from '../store/useTableStore';
-import { applyStartTemplate } from './startTemplate';
+import { applyStartTemplate, applyBrandLook } from './startTemplate';
 import { canWrite, isSeedOwned, makeSource, staleImportValues, hostKey, USER, SEED, storeMayWriteColours } from './brandSources';
 import { dedupeSiteImages } from './siteImageCandidates';
 import { pickShopCollection } from './siteCollections';
@@ -476,6 +476,32 @@ export function adoptSiteColours(spec, ref, { explicit = false } = {}) {
   return 'written';
 }
 
+/**
+ * Butikens typsnitt till varumärket (Calle 2026-12-10: hela utseendet följer med en import).
+ * Bara typsnitt som går att ladda (`resolve`, brandIngest.resolveDesignFont), bara i ett tomt
+ * fält eller på hennes uttryckliga hämtning, aldrig över ett typsnitt hon valt. Bokförs i
+ * källboken, så mallarna vet att typsnittet är märkets (applyTemplate, växeln Varumärkets).
+ * Mätt på Tonn: temat sa Jost, men startsidans dörr skrev aldrig typsnitten, bara
+ * verktygets dörr gjorde det, och utan källa.
+ * @returns {string[]} fälten som skrevs
+ */
+export function adoptSiteFonts(spec, ref, { explicit = false, resolve } = {}) {
+  if (typeof resolve !== 'function') return [];
+  const written = [];
+  const values = {};
+  for (const key of ['headingFont', 'bodyFont']) {
+    const f = resolve(spec?.[key]);
+    const cur = useProfileStore.getState();
+    if (f && (explicit || !String(cur[key] || '').trim()) && canWrite(key, cur.brandFieldSources, f)) {
+      cur.setField(key, f);
+      values[key] = f;
+      written.push(key);
+    }
+  }
+  if (written.length) useProfileStore.getState().recordBrandSource?.(makeSource({ kind: 'url', ref: ref || '', at: Date.now(), values }), written);
+  return written;
+}
+
 export function adoptSiteLogo(logo, ref, { explicit = false } = {}) {
   const src = String(logo || '').trim();
   if (!src) return 'empty';
@@ -774,17 +800,11 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = 
   rememberSiteImages(spec.images, target);
 
   // Kort profile-drawer-everywhere-and-polished: the site's fonts are the brand's too, when she
-  // has not chosen her own. Only loadable fonts (resolveDesignFont), same gate as the catalog's.
+  // has not chosen her own. Delad med startsidans dörr (adoptSiteFonts).
   try {
     const { resolveDesignFont } = await import('./brandIngest');
-    for (const [key, word] of [['headingFont', 'headingFont'], ['bodyFont', 'bodyFont']]) {
-      const f = resolveDesignFont(spec[key]);
-      const cur = useProfileStore.getState();
-      if (f && (explicit || !String(cur[key] || '').trim()) && canWrite(word, cur.brandFieldSources, f)) {
-        cur.setField(key, f);
-        out.fonts = [...(out.fonts || []), key];
-      }
-    }
+    const fonts = adoptSiteFonts(spec, target, { explicit, resolve: resolveDesignFont });
+    if (fonts.length) out.fonts = fonts;
   } catch { /* typsnitten är en förbättring, aldrig ett villkor */ }
 
   // Kort brand-identity-from-store-url (Calle 2026-11-12, "Varumärket är minnet"): the store's colours
@@ -906,7 +926,12 @@ export function finishImport({ headers = [], rows = [], brandName = '', url = ''
   if (url) {
     adoptSiteIdentity(url, { headers, rows, fresh, collection })
       // Kort brand-identity-from-store-url, led b: say what went into the brand, once, and where it lives.
-      .then((got) => { if (got?.colors || got?.logo) brandSavedNotice({ logo: !!got.logo, colours: !!got.colors }); })
+      .then((got) => {
+        // Calle 2026-12-10: på en färsk katalog slår butikens utseende på växeln Varumärkets
+        // (färger, papper, bilder, typsnitt). Mallen är fallback för det som inte gick att läsa.
+        if (fresh && (got?.colors || got?.fonts?.length)) { try { applyBrandLook(); } catch { /* förbättring */ } }
+        if (got?.colors || got?.logo) brandSavedNotice({ logo: !!got.logo, colours: !!got.colors });
+      })
       .catch(() => { /* best-effort */ });
   }
   return result;

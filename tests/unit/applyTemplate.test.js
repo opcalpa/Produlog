@@ -59,16 +59,19 @@ describe('templateApplyPatch', () => {
     expect(patch.fontFamily).toBe(plain.fontFamily);
   });
 
-  it('typsnitt en inläsning gissat: mallens typsnitt som förval, varumärkets bara när man väljer det', () => {
+  it('typsnitt med källa (butikens tema) gäller som förval; utan källa behåller mallen sina (Calle 2026-12-10)', () => {
     const plain = mapTemplateToDocumentStyles(nordic);
-    const brand = { ...BRAND, fieldSources: { headingFont: 'src_1' }, headingFont: 'Playfair Display' };
-    const first = templateApplyPatch(nordic, { brand }).patch;
-    expect(first.headerFontFamily).toBe(plain.headerFontFamily);
-    expect(first.brandFonts).toBe(false);
-    const chosen = templateApplyPatch(nordic, { brand, useBrandFonts: true }).patch;
-    expect(chosen.headerFontFamily).toBe('Playfair Display');
-    // The catalog remembers: the next template keeps the choice.
-    expect(templateApplyPatch(luxury, { brand, current: chosen }).patch.brandFonts).toBe(true);
+    const sourced = { ...BRAND, fieldSources: { headingFont: 'src_1' }, headingFont: 'Jost' };
+    const first = templateApplyPatch(nordic, { brand: sourced }).patch;
+    expect(first.headerFontFamily).toBe('Jost');
+    expect(first.brandFonts).toBe(true);
+    // Mallens är ett val bort.
+    expect(templateApplyPatch(nordic, { brand: sourced, useBrandFonts: false }).patch.headerFontFamily).toBe(plain.headerFontFamily);
+    // Ett typsnitt utan källa (profilens förval) plattar inte ut mallen.
+    const unsourced = { ...BRAND, headingFont: 'Jost' };
+    expect(templateApplyPatch(nordic, { brand: unsourced }).patch.headerFontFamily).toBe(plain.headerFontFamily);
+    // Katalogen minns valet till nästa mall.
+    expect(templateApplyPatch(luxury, { brand: sourced, current: first }).patch.brandFonts).toBe(true);
   });
 
   it('växla Varumärkets → Mallens → Varumärkets ger samma stil som första läget', () => {
@@ -109,5 +112,48 @@ describe('identityKeptSummary', () => {
     expect(identityKeptSummary([{ key: 'accent' }])).toBe('colors');
     expect(identityKeptSummary([{ key: 'fonts' }])).toBe('fonts');
     expect(identityKeptSummary([{ key: 'accent' }, { key: 'fonts' }])).toBe('colorsAndFonts');
+  });
+});
+
+// Mätt på tonnfurniture.com 2026-12-10 (spec mallen-bar-market): pappret blev vitt, bilderna
+// svartvita, märkesfärgen bara pristext. På Varumärkets bär katalogen alla tre.
+describe('varumärkets utseende utöver paletten', () => {
+  const TONN = {
+    colors: [{ name: 'Background', hex: '#f5efe8' }, { name: 'Text', hex: '#121212' }, { name: 'Accent', hex: '#3b3900' }],
+    fieldSources: { paper: 's', text: 's', accent: 's' },
+  };
+  const minimal = CATALOG_TEMPLATES.find((t) => t.id === 'nordic-minimal');
+  const lookbook = CATALOG_TEMPLATES.find((t) => t.id === 'monochrome-lookbook');
+
+  it('bilderna behåller sina färger, butikens papper blir katalogens, märkesfärgen blir kapitelbandet', () => {
+    const { patch } = templateApplyPatch(minimal, { brand: TONN });
+    expect(patch.coverImageTreatment).toBe('none');
+    expect(patch.catalogBgColor).toBe('#f5efe8');
+    expect(patch.headerBg).toBe('#f5efe8');
+    expect(patch.groupHeaderBg).toBe('#3b3900');
+    expect(patch.groupHeaderColor).toBe('#ffffff');
+  });
+
+  it('Mallens ger mallen precis som förut', () => {
+    const { patch } = templateApplyPatch(minimal, { brand: TONN, useBrandColours: false });
+    const plain = mapTemplateToDocumentStyles(minimal);
+    expect(patch.coverImageTreatment).toBe(plain.coverImageTreatment);
+    expect(patch.catalogBgColor).toBe(plain.catalogBgColor);
+    expect(patch.groupHeaderBg).toBe(plain.groupHeaderBg);
+  });
+
+  it('en mall där svartvitt är formen behåller sitt bildfilter', () => {
+    expect(templateApplyPatch(lookbook, { brand: TONN }).patch.coverImageTreatment).toBe('mono');
+  });
+
+  it('en mörk mall behåller sin duk och sitt band', () => {
+    const { patch } = templateApplyPatch(luxury, { brand: TONN });
+    expect(patch.catalogBgColor).not.toBe('#f5efe8');
+    expect(patch.groupHeaderBg).not.toBe('#3b3900');
+  });
+
+  it('ett mörkt papper från butiken lämnar mallens ljusa duk', () => {
+    const dark = { ...TONN, colors: [{ name: 'Background', hex: '#151515' }, { name: 'Accent', hex: '#3b3900' }] };
+    expect(templateApplyPatch(minimal, { brand: dark }).patch.catalogBgColor).not.toBe('#151515');
   });
 });

@@ -108,6 +108,55 @@ export function tonedStyles(styles = {}, tone) {
   return out;
 }
 
+// ── Varumärkets utseende utöver paletten (Calle 2026-12-10, spec mallen-bar-market) ──
+// Mätt på tonnfurniture.com: färgerna lästes rätt men en av fem bärare nådde sidan
+// (pappret vitt, bilderna svartvita, märkesfärgen bara pristext). Tre lager, bara när
+// katalogen står på Varumärkets; Mallens ger mallen precis som förut.
+//
+// Mallar där svartvitt ÄR formen (står i namnet) behåller sitt bildfilter.
+const TREATMENT_IS_FORM = new Set(['monochrome-lookbook']);
+
+// Märkets papper: färgen som heter Background, annars (en avläsning som döper färgerna
+// Primary/Secondary, mätt på teklafabrics.com) den ljusaste, om den är nästan vit.
+function brandPaper(brand) {
+  if (!brand.fieldSources?.paper) return null;
+  const cols = (brand.colors || []).filter((c) => isHex(c?.hex));
+  const named = cols.find((c) => String(c.name || '').toLowerCase() === 'background');
+  if (named) return named.hex.toLowerCase();
+  const lightest = [...cols].sort((a, b) => luminance(b.hex) - luminance(a.hex))[0];
+  return lightest && luminance(lightest.hex) >= 0.85 ? lightest.hex.toLowerCase() : null;
+}
+
+/**
+ * Det märket bär utöver accent och rubriker. Ren, så den går att testa.
+ * 1. Bilderna i sina egna färger: butikens foton är redan art-directade av märket.
+ * 2. Butikens papper blir katalogens när båda är ljusa; ytor som var mallens duk följer med.
+ * 3. En mörk märkesfärg tar mallens mörka kapitelband (på ljust papper; noir behåller sitt).
+ */
+export function brandSurfaces(template, mapped, patch, brand = {}) {
+  const out = {};
+  if (!TREATMENT_IS_FORM.has(template.id)) out.coverImageTreatment = 'none';
+
+  const paper = brandPaper(brand);
+  const canvas = patch.catalogBgColor || mapped.catalogBgColor || '#ffffff';
+  if (paper && luminance(paper) >= 0.7 && luminance(canvas) >= 0.5 && paper !== canvas.toLowerCase()) {
+    out.catalogBgColor = paper;
+    for (const [key, value] of Object.entries(mapped)) {
+      if (key === 'catalogBgColor' || !isHex(value)) continue;
+      if (value.toLowerCase() === canvas.toLowerCase() || (/Bg$/.test(key) && luminance(value) > 0.9)) out[key] = paper;
+    }
+  }
+
+  const accent = patch.accentColor;
+  const band = patch.groupHeaderBg || mapped.groupHeaderBg;
+  const page = out.catalogBgColor || canvas;
+  if (isHex(accent) && isHex(band) && luminance(page) >= 0.5 && luminance(band) < 0.2 && contrastOf('#ffffff', accent) >= 4.5) {
+    out.groupHeaderBg = accent;
+    out.groupHeaderColor = '#ffffff';
+  }
+  return out;
+}
+
 export function templateApplyPatch(template, { brand = {}, current = {}, useBrandColours, useBrandFonts, tone } = {}) {
   // Ett mallbyte utan uttryckligt val ger mallens egen ton; växlarna skickar katalogens.
   const wantTone = tone === 'light' || tone === 'dark' ? tone : null;
@@ -122,7 +171,10 @@ export function templateApplyPatch(template, { brand = {}, current = {}, useBran
   // has its own, fonts = the brand's only when she picked them herself (a font a read
   // guessed must not silently flatten a template's typography).
   const ownsColour = COLOUR_FIELDS.some((f) => fieldSources[f]);
-  const userFonts = fieldSources.headingFont === 'user' || fieldSources.bodyFont === 'user';
+  // Calle 2026-12-10: en butiksimport tar in HELA utseendet, typsnitten också. Ett typsnitt med
+  // en källa (butikens tema eller hennes eget val) gäller; ett utan källa (profilens förval)
+  // plattar fortfarande inte ut mallen. Ersätter förvalet från 13 nov (bara hennes eget).
+  const userFonts = !!(fieldSources.headingFont || fieldSources.bodyFont);
   const wantColours = useBrandColours ?? current.brandColours ?? ownsColour;
   const wantFonts = useBrandFonts ?? current.brandFonts ?? userFonts;
 
@@ -135,6 +187,7 @@ export function templateApplyPatch(template, { brand = {}, current = {}, useBran
       patch = { ...patch, ...palette };
       decisions.push(...(paletteDecisions || []));
     }
+    patch = { ...patch, ...brandSurfaces(template, mapped, patch, brand) };
   }
 
   // The brand's own faces (profile) first; a catalog read before the brand had fonts
