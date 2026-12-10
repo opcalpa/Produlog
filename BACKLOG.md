@@ -495,7 +495,7 @@ created: 2026-12-09
 |---|---|---|---|
 | bildräknaren i guest_import (alla bilder "saknades" på varje import) | 2026-12-09 | vårt | rättat, LIVE c0aee5e (`countMissingImages` läser `{ cells }`) |
 | delningslänk med varumärkesnamn utan förhandsvisning (LinkedIn, mejl) | 2026-12-09 | vårt | rättat, LIVE (og:title "Maja Linen Studio" provad i prod) |
-| djerfavenue.com (sidan byggs i webbläsaren, 0 produkter) | 2026-11-30 | butiken | spela upp: klarar webbläsarläsaren den nu? |
+| djerfavenue.com (sidan byggs i webbläsaren, 0 produkter) | 2026-11-30 | butiken → löst | Uppspelat 10 dec via startsidans väg (localhost mot prod): webbläsarläsaren gav 18 av 18 produkter med logga och färger. Stängt |
 | therivieracountryclub.com (inga produkter) | 2026-11-12 | butiken? | klubbsajt utan butik, troligen rätt felrad |
 | tonnfurniture.com (svensk butik): katalogen blev **tysk och utan priser**, namnet "Catalog" | 2026-12-09 | vårt | rättat, LIVE v15 (3dcbf8e1): Shopify svarade 429 → reservvägen gav tysk landsversion och inga priser. Nu: priset läses (priceSpecification som lista), och två nya försök mot Shopify (1,5 s + 4 s). Prov i prod efter deploy: SEK, svenska, 24 produkter. Kvar att se: om 429 kommer tillbaka (`guest_import.notes` visar `shopify:429:*`) |
 | hay.com (mobil, 9 dec 22:43) | 2026-12-09 | vårt + butiken | Vårt: "item" stod inne i "sitemap", så varje sitemap-*.xml räknades som produktsitemap och kategorisidorna vann; og:type product.group godtogs inte. Rättat LIVE 96cb7880 (v16, deployad 10 dec): lokalt 0 → 24/773 produkter med bild, utan pris (HAY visar inga priser), fyra andra butiker oförändrade. Prov i prod efter deploy: fortfarande `blocked`, 0 av 24 sidor nådde oss (failed:24). Sitemapfixen hjälper butiker som inte stoppar servern. Butikens del: från servern i prod stoppades alla 24 sidor (Cloudflare). Efter deploy: ett prov i prod visar om blocket står kvar. Vi kringgår inte ett botskydd |
@@ -535,6 +535,7 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - Inget byggs före Calles ja.
 
 ### Felvakt-logg
+- 2026-12-10 · felraden vid stoppad butik: "Vill du bara se hur det blir? Prova en annan butik: sandqvist.com →" (ett klick startar importen, 9 s), och felraderna säger "Butiken" i stället för "Din butik" och frågar "Är det din butik?" före feedrådet. Calle 2026-12-10: många som provar har ingen egen butik. Lokalt, väntar Calles prov
 - 2026-12-10 08:50 · varv 4 (sedan 20:45): 2 importer. tonnfurniture.com 21:20 lyckades med 24 produkter (Calles eget prov). hay.com 22:43 från mobil föll, butikens fel, och syntes bara i serverns logg · 0 JS-fel, 0 stopp vid gästgränsen. 1 besök från LinkedIn i morse utan import · rättat: inget
 - 2026-12-09 20:50 · varv 3 (sedan 16:45): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen, inga anrop till ingest-store. 2 besök på startsidan: ett direkt (Chrome), ett från LinkedIn-kommentaren (mobil Safari, UTM-länken fungerar) som inte provade någon butik · rättat: inget
 - 2026-12-09 16:50 · varv 2 (sedan 14:00): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen; serverns senaste import 12:26 UTC (mina prov). Besökare från LinkedIn har inte provat sin butik än · spelat upp: colIndex (troligen vårt eget, ej återskapat), #185 (ej återskapat i Chrome) · rättat: inget
@@ -2026,12 +2027,15 @@ created: 2026-11-12
 Mätt i Calles konto: Goatlanes palett = platshållaren (#1a1a2e först), inga källor, katalogen vitt/svart/Arial. `pageLook(documentStyles, profile)` läser vad katalogen renderar; en källa- eller användarsatt Background/Text vinner; kontrastvakt 4,5:1 (`readableInk`); gamla sidor via `lookOf`. Sidan ritar allt i papper/bläck med hårlinjer. Sedd i 390 och 1440 px (inget sidledsflöde).
 ---
 id: brand-identity-from-store-url
-status: todo
+status: doing
 priority: P1
 tags: [brand, ingest, onboarding, traction]
 created: 2026-11-12
+owner: Mallarnas bildtoning och URL-import [2edfa7]
+claimed: 2026-12-10 09:30
 ---
 ## Butikens adress ger varumärkets färger och typsnitt, inte bara loggan
+Rör: src/lib/applyTemplate.js src/lib/paletteMapping.js src/data/catalogTemplates.js src/components/catalog/TemplateLookToggle.jsx src/lib/afterImport.js src/lib/brandIngest.js src/i18n/translations.js
 
 **Calle 2026-11-12:** "hur en Produlog ICP kan importera sitt egna brand style direkt från URL … dessa ska kunna sparas eller overwrita."
 
@@ -2081,6 +2085,15 @@ Punkt 3 ovan ("katalogens tema rörs inte, mallarna hämtar ur paletten") står 
 **Bildfrågan (Calle: "hur avgöra om en färgad bild är snygg nog"), dom:** ingen domare byggs. Filtret skyddade mot att ett foto skär sig mot MALLENS palett. När papper, färg och typsnitt är märkets egna kommer foto och palett ur samma art direction, och det finns inget främmande att skära sig mot. Det som kan fälla en butiksbild är tekniskt och går att mäta utan smak: för få pixlar för sin ruta. En sådan bild används inte som helsida. Visar felvaktens provuppsättning fula fall ändå, finns VLM-domaren i katalog-evalerna att koppla in; inte före det.
 
 Hör inte hit (form, mallens): upplägg, antal per rad, bildform, storlekar, omslagets komposition.
+
+### Läge 2026-12-10 em (Opus): steg 1 till 5 byggda LOKALT, väntar Calles prov
+Rör: src/lib/applyTemplate.js, src/lib/startTemplate.js, src/lib/afterImport.js, src/components/onboarding/OnboardingWizard.jsx, src/components/catalog/TemplateLookToggle.jsx, src/i18n/translations.js, tests/unit/applyTemplate.test.js, tests/unit/startTemplate.test.js
+- `brandSurfaces` i `templateApplyPatch`: på Varumärkets bilderna i egna färger (`coverImageTreatment: 'none'`, Monochrome Lookbook behåller), butikens ljusa papper blir duken och mallens vita ytor följer med, en mörk märkesfärg tar kapitelbandet på ljust papper (Noir behåller sitt).
+- Typsnitt med källa gäller som förval (ersätter 13 nov). `adoptSiteFonts` delas av båda dörrarna och bokför källan; startsidans dörr skrev aldrig typsnitt förut (orsaken till Jost).
+- `applyBrandLook()` efter butiksimport i båda dörrarna (ersätter de två `mapPaletteToTemplate`-anropen i OnboardingWizard). Bara de nycklar växeln ändrar, layout och justeringar står kvar.
+- Raden **Utseende: Varumärkets · Mallens** överst i Mall-panelen med hjälprad ("Färger, typsnitt och bilder som på tonnfurniture.com …"), ett ångra-steg; Färger och Typsnitt står kvar under.
+- Mätt via startsidan på localhost: Tonn papper `#f5efe8`, band `#3b3900`, Jost/Jost, tre bilder utan filter; Mallens ger vitt/`#1a1a1a`/Playfair/svartvitt, ⌘Z tillbaka. Goatlane: bilder i färg, band `#33383c`. Tekla: bilder i färg, typsnittskälla utan värde → mallens typsnitt (fallback som avsett).
+- **Inte gjort:** när alla märkets färger är grå väljer `classifyPalette` en nästan vit accent (Tekla `#f6f6f6`), förvalt före detta. Nordic Minimal står som "ändrad" efter import p.g.a. `productImageRatio` från fit-three-rows, också förvalt före detta.
 
 ---
 id: share-page-presentations

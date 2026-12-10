@@ -6,7 +6,6 @@ import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
-import { mapPaletteToTemplate } from '../../lib/paletteMapping';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
 import { templatePreviewStyles } from '../catalog/templatePreview';
 import { trackActivation, FUNNEL } from '../../lib/activation';
@@ -18,9 +17,13 @@ import {
 } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
-import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable, importErrorText } from '../../lib/feedImport';
-import { captureSiteDesign, importWithFloor, noteImportSource } from '../../lib/brandIngest';
-import { adoptSiteLogo, adoptSiteColours, seedPageHeader, adoptSiteCoverImage, rememberSiteImages, fetchSiteStory, adoptSiteStoryAndContact, releasePreviousImport } from '../../lib/afterImport';
+import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable, importErrorText, hostFromInput } from '../../lib/feedImport';
+
+// En butik vi mätt fungerar från servern (9 dec: 8,1 s, alla bilder, pris).
+const TRY_SHOP = 'sandqvist.com';
+import { captureSiteDesign, importWithFloor, noteImportSource, resolveDesignFont } from '../../lib/brandIngest';
+import { applyBrandLook } from '../../lib/startTemplate';
+import { adoptSiteLogo, adoptSiteColours, adoptSiteFonts, seedPageHeader, adoptSiteCoverImage, rememberSiteImages, fetchSiteStory, adoptSiteStoryAndContact, releasePreviousImport } from '../../lib/afterImport';
 import useGuestModal from '../../store/useGuestModal';
 import { startOwnStoreBrand } from '../../lib/guestBrands';
 import { specialPageHasContent } from '../../lib/specialPageContent';
@@ -1015,10 +1018,9 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
           // är katalogen redan byggd läggs de på mallen också. Mallen byts aldrig
           // i efterhand: en katalog som byter form medan hon tittar ser trasig ut.
           try {
-            if (adoptSiteColours(design.spec, cap) === 'written' && generatedRef.current) {
-              const mapped = mapPaletteToTemplate(useProfileStore.getState().brandColors, useCatalogPageStore.getState().documentStyles);
-              if (mapped.patch && Object.keys(mapped.patch).length) useCatalogPageStore.getState().setDocumentStyle(mapped.patch);
-            }
+            const colours = adoptSiteColours(design.spec, cap) === 'written';
+            const fonts = adoptSiteFonts(design.spec, cap, { resolve: resolveDesignFont }).length > 0;
+            if ((colours || fonts) && generatedRef.current) applyBrandLook();
           } catch { /* färgerna är en förbättring, aldrig ett villkor */ }
           // Samma sen-bindning för sidhuvudet: löser avläsningen EFTER klicket
           // bar `brandProfile` ingen adress, och då hade katalogen fått loggan
@@ -1391,6 +1393,23 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                         </button>
                       </>
                     )}
+                  </p>
+                )}
+                {/* Calle 2026-12-10: många som provar har ingen egen butik, de
+                    vill se vad det blir. En sajt som stänger ute oss ska inte
+                    vara slutet: en butik vi vet fungerar, ett klick bort. */}
+                {feedState.sheet && hostFromInput(feedUrl) !== TRY_SHOP && (
+                  <p className="pl-mono" style={{ fontSize: 11, marginTop: 6, lineHeight: 1.5, color: 'var(--fg-2)' }}>
+                    {t('importTryAnotherShop')}{' '}
+                    <button
+                      type="button"
+                      data-import-try-another
+                      onClick={() => { setFeedUrl(TRY_SHOP); fetchFeed(TRY_SHOP); }}
+                      className="pl-mono"
+                      style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--fg)', textDecoration: 'underline', cursor: 'pointer' }}
+                    >
+                      {TRY_SHOP} →
+                    </button>
                   </p>
                 )}
                 {/* Taket är inget FEL — därför accentfärg och inte röd. Och
@@ -2205,14 +2224,11 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
       // rosaröda priser, #c44556, ur Tokyo-paletten som lades på ovan).
       // Förinställningen kom ur sajten, inte ur hennes val, så sajtens palett
       // vinner. Samma mappning som den inbyggda dirigenten (designExistingCatalog).
-      if (siteIdentity?.spec?.accentColor && !stylePreset) {
-        try {
-          const bc = useProfileStore.getState().brandColors;
-          if (Array.isArray(bc) && bc.length) {
-            const mapped = mapPaletteToTemplate(bc, useCatalogPageStore.getState().documentStyles);
-            if (mapped.patch && Object.keys(mapped.patch).length) useCatalogPageStore.getState().setDocumentStyle(mapped.patch);
-          }
-        } catch { /* färgerna är en förbättring, aldrig ett villkor */ }
+      // Calle 2026-12-10: hela utseendet, inte bara paletten. Växeln Varumärkets slås på för
+      // färger (papper, ytor, bildernas färg) och typsnitt, så katalogen ser ut som butiken och
+      // Mallens är ett klick bort.
+      if (siteIdentity?.spec && !stylePreset) {
+        try { applyBrandLook(); } catch { /* utseendet är en förbättring, aldrig ett villkor */ }
       }
       // ── BUTIKENS EGNA ORD OCH UPPGIFTER (Calles beslut 2026-09-07: gästen
       // ska få samma katalog som den inloggade) ──────────────────────────────
