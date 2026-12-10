@@ -513,6 +513,12 @@ Calles frågor: gäller "per marknad" både språk och valuta, ska vi fråga dir
 ### Läge 2026-12-09 (bye)
 Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felvakt** i nästa session (helst en gång om dagen inlägget lever). Live i dag: prisfixen (3de96c8a), delningslänkens förhandsvisning (ef9b61df), bildräknaren (c0aee5ed), läsaren v15 (två 429-försök + etiketterna hreflang/market:redirected i guest_import.notes). KVAR: (1) läs `guest_import.notes` efter några dagar: räddas 429 av andra försöket, hur ofta `market:redirected`? Fortsätter det: läs products.json via Pages-funktionen (andra IP:n). (2) De två webbläsarfelen i tabellen spelas upp. (3) Startsidans förhandsvisningskort och kortadressen /li (Calle har inte sagt ja). (4) Marknadsval: inte nu, fråga i samtalen före 27 dec.
 
+### Läge 2026-12-09 kväll (bye)
+- Varv 2 och 3 körda: inga fel, inga importer från besökare. Ett LinkedIn-besök från mobil som inte provade någon butik.
+- Mobil mot dator går att mäta (`$device_type`): 30 dagar dator 81 besökare och 2 provade, mobil 22 och 2. För få för att döma. En tratt per enhet i PostHog är erbjuden, men Calle har inte sagt ja.
+- Calle såg "GOATLANE — The Collection" och "GOATLANE Catalog" på en import av tonnfurniture.com i sitt konto. Det beror på kontot: namnet han satt står kvar, och en gäst får TÔNN. Omslaget blandar dock två butiker, med Tônns logga och kontakter men Goatlanes titel. Designfråga för omdömesmodellen (ska en ny butik i ett inloggat konto bli ett eget varumärke, eller fråga först?). Ingen kod; inga kunder drabbas i dag.
+- Två lokala commits (varv 2 och 3) är inte pushade.
+
 ### Felvakt-logg
 - 2026-12-09 20:50 · varv 3 (sedan 16:45): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen, inga anrop till ingest-store. 2 besök på startsidan: ett direkt (Chrome), ett från LinkedIn-kommentaren (mobil Safari, UTM-länken fungerar) som inte provade någon butik · rättat: inget
 - 2026-12-09 16:50 · varv 2 (sedan 14:00): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen; serverns senaste import 12:26 UTC (mina prov). Besökare från LinkedIn har inte provat sin butik än · spelat upp: colIndex (troligen vårt eget, ej återskapat), #185 (ej återskapat i Chrome) · rättat: inget
