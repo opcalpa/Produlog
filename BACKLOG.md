@@ -520,6 +520,11 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - Calle såg "GOATLANE — The Collection" och "GOATLANE Catalog" på en import av tonnfurniture.com i sitt konto. Det beror på kontot: namnet han satt står kvar, och en gäst får TÔNN. Omslaget blandar dock två butiker, med Tônns logga och kontakter men Goatlanes titel. Designfråga för omdömesmodellen (ska en ny butik i ett inloggat konto bli ett eget varumärke, eller fråga först?). Ingen kod; inga kunder drabbas i dag.
 - Två lokala commits (varv 2 och 3) är inte pushade.
 
+### Calles principer för importen (2026-12-10)
+- Bara bilder är bättre än inget. En butik utan priser ska ändå ge en katalog.
+- Ingen ändring får försämra en butik som fungerade förut. Varje fix provas mot butiker som fungerat, före och efter (som för hay.com: asket, tekla, vanbruun, nudiejeans).
+- Parkerat för omdömesmodellen: kan fynd som HAY:s sitemap bli generella regler som förebygger missar, eller måste varje sajt upptäckas för sig? Hör ihop med frågan om en fast uppsättning butiker att prova mot (regression).
+
 ### Felvakt-logg
 - 2026-12-10 08:50 · varv 4 (sedan 20:45): 2 importer. tonnfurniture.com 21:20 lyckades med 24 produkter (Calles eget prov). hay.com 22:43 från mobil föll, butikens fel, och syntes bara i serverns logg · 0 JS-fel, 0 stopp vid gästgränsen. 1 besök från LinkedIn i morse utan import · rättat: inget
 - 2026-12-09 20:50 · varv 3 (sedan 16:45): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen, inga anrop till ingest-store. 2 besök på startsidan: ett direkt (Chrome), ett från LinkedIn-kommentaren (mobil Safari, UTM-länken fungerar) som inte provade någon butik · rättat: inget
