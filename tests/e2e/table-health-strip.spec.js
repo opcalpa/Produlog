@@ -35,7 +35,7 @@ test('luckan syns i cellen, Kaisa listar med namn och filtrerar tabellen', async
   await expect(page.locator('tbody tr').filter({ hasText: 'Beta' }).locator('[data-cell-missing]')).toHaveCount(1);
 
   // Kakrutan ligger över Kaisas knapp i nederkanten.
-  const decline = page.getByRole('button', { name: /^(Decline|Avböj)$/ });
+  const decline = page.getByRole('button', { name: /^(No thanks|Nej tack)$/ });
   if (await decline.isVisible().catch(() => false)) await decline.click();
   await page.locator('[data-tour="assistant"]').click();
   await page.locator('[data-kaisa-gap-chip]').click();

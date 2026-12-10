@@ -19518,3 +19518,20 @@ bc5db8b: gjort punkt 1 (luft under Kaisa i panelen), 4 ("Visar 2 av 8" står sti
 - 9: Granska läser sidnamnen ur sidorna som ritas (Framsida, Kollektion, Sida 3). Omslaget utan text gick inte att återskapa: utan mallprov har omslaget i Granska sin text.
 - 11: typsnittslistan följer appens tema. Kategoriraden trycktes ihop till 6 px och syns nu. Bildrutorna är inte rörda.
 
+
+---
+id: consent-pill-after-wow
+status: doing
+priority: P2
+tags: [growth, ui, analytics]
+created: 2026-12-10
+---
+## Cookie-frågan efter wow:et, som ett reglage
+- **Action:** den breda cookie-listen på startsidan ersätts av en liten pill med ett reglage, som bara visas där en katalog syns och först efter 2,5 s. Reglaget står av och blir limegrönt när man slår på det, sedan glider pillen bort. "Nej tack" är en liten länk.
+- **Goal:** fler slår på mätningen, så att återbesök och felvakten syns också för dem som i dag trycker Avböj.
+- **Evidence:** Calles idé 2026-12-10 (reglaget). Antagande: frågan efter wow:et ger fler ja än frågan före.
+- **Measure:** `consent_prompt` med action shown, accepted och declined. Andelen accepted av shown mäts efter två veckor.
+- **Plan B:** stiger andelen inte, tas rutan bort helt och PostHog körs utan cookies.
+
+### Läge 2026-12-10
+Byggt lokalt (ConsentBanner.jsx + texter). Provat i debug-Chrome: syns inte på startsidan, syns på /demo/catalog efter 2,5 s, reglaget sparar granted och pillen försvinner, mobilen 390 px. e2e (12) gröna. Väntar Calles prov på localhost:5003 före push. På mobil ligger pillen över nederkantens knapprad, men mindre än den gamla listen gjorde.
