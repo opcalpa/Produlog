@@ -2060,6 +2060,28 @@ Tre led, alla ska hålla: (a) **in snabbt**: varje import som hittar ett varumä
 
 ### Läge 2026-11-12 (produlog-e6, Opus): 1, 6 (kvitto), 7 (förbrukarlistan) byggda
 `storeMayWriteColours`: butikens Background/Text/Accent skrivs när paletten är platshållaren (eller allt kom från en källa), bokförs i källboken. Mätt: Växbo Lin och Maria Nilsdotter hade också platshållaren efter import. `claimBrandField` anropades ingenstans: nu låser en ändring i BrandColorsPanel/ProfilePage fältet. Kvittot: `brandSavedNotice` ("Sparat i varumärket: logga och färger. Ändra under Varumärke."). `brandConsumers.js` + vakttest mot `brandColors[0]`. **Ej gjort:** 2 typsnitt (spec saknar säkra fält, ej mätt), 4 "läs om från sajten"-gesten, 5 samma läsare för kundens kit, 8 mätning på tre riktiga butiker.
+### Läge 2026-12-10 (Fable): Calles beslut, EN växel för hela utseendet
+**Calle 2026-12-10:** "en sådan liknande ska gälla allt i katalogen, färger + typsnitt + vad mer kan färgas … men att man kan flippa bak till mallens, detta är hela URL-importens syfte, att magiskt få in hela identiteten så det känns hemma direkt för en som jobbar där. Default för alla URL-importer när sådant gått att importera, annars är mallens inställningar fallback."
+
+- **Action:** växeln Mallens/Varumärkets gäller hela utseendet (papper, färger, ytor, typsnitt, bildernas färg), står på Varumärkets efter varje butiksimport som läst något, och faller tillbaka på mallen för varje del som inte gick att läsa.
+- **Goal:** den som jobbar på märket känner igen sin butik på första sidan, utan att röra en inställning.
+- **Evidence:** sett 10 dec, tonnfurniture.com i Nordic Minimal: en av fem bärare når sidan hel (pappret vitt, bilderna svartvita, märkesfärgen bara pristext, Jost sparas inte). Calles syster kände inte igen märket (upplevt). `specs/mallen-bar-market-2026-12-10.md`.
+- **Measure:** Tonn och två butiker till (en mörk, en färgstark), sajt och katalog bredvid varandra: papper, bildfärg, typsnitt och en yta i märkesfärgen stämmer. Calle och systern provar.
+- **Plan B:** känns det ändå inte som märket ligger felet i formen. Då tas kortet `templates-art-direction-bar` före fler palettregler.
+
+Punkt 3 ovan ("katalogens tema rörs inte, mallarna hämtar ur paletten") står kvar som väg, men mappningen släpper för lite igenom. Stegen, i ordning, vart och ett mätt före första kodraden (`reference_cards_are_hypotheses`):
+
+1. **Bilderna i sina färger.** `templateApplyPatch` (`src/lib/applyTemplate.js`): på Varumärkets sätts `coverImageTreatment: 'none'`. Undantag Monochrome Lookbook (svartvitt är mallens form; metadatanyckel på mallen). Kontrollen finns (Färg på bilden → Alla sidor), Handarbetsgrinden håller. Kolla att Editorial, Noir och Aesop inte mörkar omslaget på annat sätt (inte mätt).
+2. **Butikens papper blir katalogens** när det är ljust och mallen ljus. `mapPaletteToTemplate` (`src/lib/paletteMapping.js`), ny regel före `keep`/`tint`; ytor som var lika med gamla duken flyttas med `tonedStyles`. Gäller märkets palett, inte palettbiblioteket. Kolla PDF och delningslänk.
+3. **Typsnittet.** Mät först varför Jost inte sparades (temat säger `--font-heading-family: Jost`, profilen är tom). Sedan: ett typsnitt som står uttryckligen i butikens tema och går att ladda gäller i katalogen efter en färsk import. Det ersätter förvalet från 13 nov för just det fallet; ett gissat typsnitt plattar fortfarande inte ut mallen.
+4. **Märkesfärgen som yta.** En mörk märkesfärg (vit text håller 4,5:1) tar mallens mörka neutrala ytor: kapitelband, baksida, omslagsband.
+5. **Växeln.** En rad överst i `TemplateLookToggle`: "Utseende: Varumärkets · Mallens", som sätter färger, typsnitt och bilder på en gång; raderna Färger och Typsnitt står kvar under som finjustering (skyddsräcke 1). Hjälprad på Varumärkets: "Färger, typsnitt och bilder som på tonnfurniture.com. Välj Mallens för mallens eget utseende." ⌘Z ångrar. Del som saknas hos märket: mallens värde, utan felrad.
+6. **Prov:** tre butiker enligt Measure, sedan Calle på localhost:5003 före push.
+
+**Bildfrågan (Calle: "hur avgöra om en färgad bild är snygg nog"), dom:** ingen domare byggs. Filtret skyddade mot att ett foto skär sig mot MALLENS palett. När papper, färg och typsnitt är märkets egna kommer foto och palett ur samma art direction, och det finns inget främmande att skära sig mot. Det som kan fälla en butiksbild är tekniskt och går att mäta utan smak: för få pixlar för sin ruta. En sådan bild används inte som helsida. Visar felvaktens provuppsättning fula fall ändå, finns VLM-domaren i katalog-evalerna att koppla in; inte före det.
+
+Hör inte hit (form, mallens): upplägg, antal per rad, bildform, storlekar, omslagets komposition.
+
 ---
 id: share-page-presentations
 status: done
@@ -19537,69 +19559,19 @@ created: 2026-12-10
 Byggt lokalt (ConsentBanner.jsx + texter). Provat i debug-Chrome: syns inte på startsidan, syns på /demo/catalog efter 2,5 s, reglaget sparar granted och pillen försvinner, mobilen 390 px. e2e (12) gröna. LIVE 747205fd (pushad före Calles prov, CI grön, pillen syns i prod på /demo/catalog). Calle provar i prod. På mobil ligger pillen över nederkantens knapprad, men mindre än den gamla listen gjorde.
 
 ---
-id: brand-photos-keep-their-colour
-status: todo
-priority: P1
-tags: [template, brand, ingest, images, wow]
-created: 2026-12-10
----
-## Butikens bilder blir svartvita i katalogen (tre av sex startmallar tar bort färgen)
-- **Action:** specialsidornas bilder (omslag, varumärke, kollektion) visas i sina egna färger när katalogens val Färger står på Varumärkets.
-- **Goal:** en importerad katalog ser ut som butiken den kom från, så första intrycket blir "det där är vi".
-- **Evidence:** sett 10 dec: tonnfurniture.com, alla tre stora bilder ritas med `grayscale(1) contrast(1.05)`. Calles syster kände inte igen märket (upplevt).
-- **Measure:** samma import: `getComputedStyle(img).filter` är `none` på de tre bilderna. Calle provar Tonn på localhost.
-- **Plan B:** blir fula butiksbilder ett problem i felvakten, läggs filtret tillbaka bara för bilder vi själva valt ur produktbilderna (`heroImageAutoFrom` tom).
-
-Dom och mätning: `specs/mallen-bar-market-2026-12-10.md` §1 till §3 regel 1.
-
-Hypotes till fix (mät först, `reference_cards_are_hypotheses`): i `templateApplyPatch` (`src/lib/applyTemplate.js`), när `wantColours` är sant och färger finns, sätt `coverImageTreatment: 'none'` i patchen. Undantag: mallar som bär en ny metadatanyckel (förslag `treatmentIsForm: true`, bara Monochrome Lookbook). Kontrollen som skriver värdet finns redan (`ImageColorControl`, Alla sidor), så Handarbetsgrinden håller. Kontrollera att växeln Mallens/Varumärkets går samma väg, och att Luxury Noir, Editorial och Aesop inte mörkar omslaget på annat sätt (inte mätt). Enhetstest: tom källbok ger mallens värde som i dag.
-
----
-id: brand-paper-is-the-canvas
-status: todo
-priority: P1
-tags: [template, brand, ingest, color, wow]
-created: 2026-12-10
----
-## Butikens pappersfärg läses men ingen mall använder den (vitt i stället för krämvitt)
-- **Action:** butikens ljusa bakgrundsfärg blir katalogens papper i alla ljusa mallar, och mallens övriga ytor flyttas dit med samma styrka.
-- **Goal:** den största ytan på varje sida bär märket, så katalogen känns som butiken redan innan man tittar på en produkt.
-- **Evidence:** sett 10 dec: Tonn har `#f5efe8`, det sparas, och elva av elva mallar ger ett annat papper (åtta behåller sitt, tre blandar in 14 %).
-- **Measure:** samma import: `catalogBgColor` är `#f5efe8` i Nordic Minimal, text håller 4,5:1, inga vita rutor står kvar på sidan.
-- **Plan B:** ser någon mall fel ut på färgat papper får den mallen stå över (en nyckel på mallen), resten behåller regeln.
-
-Dom och mätning: `specs/mallen-bar-market-2026-12-10.md` §3 regel 2.
-
-Hypotes till fix: i `mapPaletteToTemplate` (`src/lib/paletteMapping.js`) gäller `canvas: 'keep'` och `'tint'` i dag. Ny regel före dem: finns källa för `paper`, är färgen ljus (luminans över cirka 0,7) och mallens duk ljus, blir den duken. Ytor som var lika med gamla duken (`headerBg`, `cellBg` med flera) måste följa med: `tonedStyles` i `applyTemplate.js` gör redan den flytten för ljus/mörk och kan ta ett papper som mål. Paletten ur palettbiblioteket (inte märkets) ska inte ändras av det här. Kolla PDF och delningslänken, inte bara skärmen.
-
----
-id: brand-accent-as-surface
-status: todo
-priority: P3
-tags: [template, brand, color, forslag]
-created: 2026-12-10
----
-## Märkesfärgen syns bara som pristext, aldrig som yta
-- **Action:** ett förslag ritas på Produlog-canvasen: en mörk märkesfärg tar mallens mörka neutrala ytor (kapitelband, baksida), i Nordic Minimal och två mallar till, med Tonns färger.
-- **Goal:** Calle kan säga ja eller nej till regeln innan den byggs.
-- **Evidence:** sett 10 dec: på Tonns sajt är `#3b3900` band och knappar, i katalogen pris i 9 pt, ett streck och en kantlinje på 10 %. Att det är detta som saknas efter kort ett och två är min bedömning.
-- **Measure:** Calles ja eller nej på förslaget. Tas först när `brand-photos-keep-their-colour` och `brand-paper-is-the-canvas` är provade, för att de kan räcka.
-- **Plan B:** räcker de två första stängs kortet.
-
-Dom: `specs/mallen-bar-market-2026-12-10.md` §3 regel 3.
-
----
-id: brand-font-declared-not-saved
+id: templates-art-direction-bar
 status: todo
 priority: P2
-tags: [brand, ingest, fonts, reflektion]
+tags: [reflektion, fable, template, design, wow]
 created: 2026-12-10
 ---
-## Butikens typsnitt står i temat men sparas inte (Tonn: Jost blev Playfair)
-- **Action:** mät varför Jost inte sparades vid importen av Tonn, och ta Calles beslut om ett typsnitt som står uttryckligen i temat ska gälla i katalogen vid en färsk import.
-- **Goal:** rubrikerna i katalogen ser ut som butikens, eller så vet vi varför de inte ska göra det.
-- **Evidence:** sett 10 dec: temat säger `--font-heading-family: Jost` och `--font-body-family: Jost`, profilen har tomma `headingFont` och `bodyFont`, katalogen ritar Playfair Display. Orsaken är inte mätt (når fältet planen från startsidans dörr, eller känner `resolveDesignFont` inte Jost).
-- **Measure:** efter mätningen står orsaken här med fil och rad.
-- **Plan B:** säger Calle nej gäller beslutet från 13 nov, och kortet stängs med det.
+## Är mallarna tillräckligt bra art direction i dag, och hur får den utan butik sin identitet?
+**Calle 2026-12-10:** "huruvida vi behöver se över alla våra templates verkliga art design-kvalitet, och hur nya användare som inte kör URL-import ska kunna skapa sin egna befintliga identitet som vi inte scrapear åt dem … allt vi visar upp ska skapa wow och vara otroligt proffsigt och cutting edge. Vi kan inte se ut som ett coolt template-verktyg som imponerade för tio år sedan."
 
-Öppen fråga till Calle: `specs/mallen-bar-market-2026-12-10.md` §4. Beslutet 13 nov (ett gissat typsnitt ska inte platta ut mallens typografi) finns i `templateApplyPatch`.
+- **Action:** omdömesmodellen dömer de elva mallarna med tre riktiga butiker i var och en, mot referenser från i år (inte vårens nitton bilder), och mäter vägen för den som saknar butik: logga in, färger ur loggan, typsnitt.
+- **Goal:** Calle vet vilka mallar som håller, vilka som ska bort ur de sex första, och vad den utan butik gör i stället för importen.
+- **Evidence:** Calles och systerns intryck av Tonn 10 dec (upplevt). Att mallarna är daterade är inte mätt.
+- **Measure:** en bildrapport där Calle håller med eller inte, mall för mall.
+- **Plan B:** håller mallarna, stängs den halvan med beviset och bara vägen utan butik blir kort.
+
+Tas efter att `brand-identity-from-store-url` (läget 10 dec) är provat: först då syns vad som är mallens fel och vad som var borttvättat märke. Två frågor, ett kort tills domen delar dem.
