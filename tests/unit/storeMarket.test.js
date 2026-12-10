@@ -71,6 +71,32 @@ describe('kaskaden: 429 och marknad', () => {
     expect(res.notes).toEqual(expect.arrayContaining(['shopify:429:retry:1500', 'shopify:429:retry:4000', 'shopify:429:recovered']));
   }, 15_000);
 
+  // Felvakten 10 dec: från importservern svarade Tônn 429 i 3 av 4 importer TROTS två
+  // nya försök (alla blev tyska), medan Cloudflare fick 200 fyra gånger av fyra.
+  // 429 hänger på serverns IP, inte på tiden. Då hämtas listan via omvägen.
+  const shop429 = async (url) => {
+    if (url.includes('/products.json')) return { ok: false, status: 429, text: '' };
+    if (url.endsWith('/meta.json')) return { ok: true, status: 200, text: JSON.stringify({ currency: 'SEK', country: 'SE' }) };
+    if (url.endsWith('/cart.js')) return { ok: true, status: 200, text: JSON.stringify({ currency: 'SEK' }) };
+    return { ok: false, status: 404, text: '' };
+  };
+  it('429 efter båda försöken: omvägen hämtar products.json, och butiken läses den snabba vägen', async () => {
+    const asked = [];
+    const relayFetch = async (url) => { asked.push(url); return { ok: true, status: 200, text: JSON.stringify({ products: [prod('Takskruv')] }) }; };
+    const res = await runStoreCascade({ origin: 'https://t.se', fetchText: shop429, relayFetch });
+    expect(res.platform).toBe('shopify');
+    expect(res.items.length).toBe(1);
+    expect(asked).toEqual(['https://t.se/products.json?limit=50']);
+    expect(res.notes).toEqual(expect.arrayContaining(['shopify:429:retry:4000', 'shopify:429:relay', 'shopify:429:recovered']));
+  }, 15_000);
+  it('omvägen svarar också 429: inget annat ändras, kaskaden går vidare som förut', async () => {
+    const relayFetch = async () => ({ ok: false, status: 429, text: '' });
+    const res = await runStoreCascade({ origin: 'https://t.se', fetchText: shop429, relayFetch });
+    expect(res.platform).not.toBe('shopify');
+    expect(res.notes).toContain('shopify:429:relay');
+    expect(res.notes).not.toContain('shopify:429:recovered');
+  }, 15_000);
+
   it('reservvägen märker när sidorna skickades till en annan marknad', async () => {
     const page = (name) => `<html lang="de"><head>${TONN_DE.match(/<link[^>]+>/g).join('')}
       <script type="application/ld+json">{"@type":"Product","name":"${name}","offers":{"price":"2.5","priceCurrency":"EUR"},"image":"https://cdn.x/a.jpg"}</script></head></html>`;

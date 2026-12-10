@@ -123,7 +123,7 @@ function moodFromLdItems(items) {
  * failure, pages, engine, notes, error }`, där `reason` är koden klienten
  * översätter och `failure` är loggens etikett.
  */
-export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, budgetMs = TOTAL_BUDGET_MS, now = () => Date.now(), collection = '', scope = null }) {
+export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, relayFetch = null, budgetMs = TOTAL_BUDGET_MS, now = () => Date.now(), collection = '', scope = null }) {
   // VAD hon klistrade in (storeScopeFromUrl), lytt av VARJE dörr (kort
   // `ingest-pasted-path-all-doors`). `collection` är 11-05:s första form.
   const sc = scope || (collection ? { kind: 'collection', handle: collection, path: `/collections/${collection}` } : { kind: 'root', handle: '', path: '/' });
@@ -200,6 +200,15 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
         cart?.ok ? cart : fetchText(shopifyCartUrl(origin), smallOpts),
       ]);
       if (r.ok) notes.push('shopify:429:recovered');
+    }
+    // 🔑 429 HÄNGER PÅ SERVERNS IP, INTE PÅ TIDEN (felvakten 10 dec: Tônn svarade
+    // importservern 429 i 3 av 4 importer trots båda försöken, Cloudflare fick 200
+    // fyra av fyra). Då hämtas listan via omvägen (`functions/api/store-json.js`),
+    // från en annan IP-pool. Bara products.json; meta och kundvagn är bonus.
+    if (r.status === 429 && relayFetch && timeLeft() > 25_000) {
+      notes.push('shopify:429:relay');
+      const viaRelay = await relayFetch(shopifyProductsUrl(origin, 50, scope), jsonOpts).catch(() => null);
+      if (viaRelay?.ok) { r = viaRelay; notes.push('shopify:429:recovered'); }
     }
     if (scope) {
       let scoped = null;

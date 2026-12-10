@@ -24,7 +24,8 @@ import { runStoreCascade, MAX_PRODUCTS } from "../_shared/storeCascade.js"
 // tak än feeden, en total tidsbudget, och ett hårt tak på antal produkter.
 // Det är en MOCKUP-dörr — "se vad du kan bygga" — inte en synk.
 
-const VERSION = 'ingest-store:v16-product-sitemap-og-group';
+const VERSION = 'ingest-store:v17-relay-products-json';
+const RELAY_BASE = Deno.env.get('PRODULOG_ORIGIN') || 'https://getprodulog.com';
 // Taket, budgeten och kaskaden bor i `_shared/storeCascade.js` (EN kaskad,
 // tre körare: edge-funktionen, tools/ingest-doors-probe.mjs och
 // skalbutikspanelen). MAX_PRODUCTS importeras därifrån.
@@ -121,6 +122,10 @@ serve(async (req: Request) => {
   const result = await runStoreCascade({
     origin, want, scope: storeScopeFromUrl(raw),
     fetchText: (url: string, opts: { timeoutMs: number; maxBytes: number; accept?: string; cookie?: string }) => safeFetchText(url, opts),
+    // Omvägen när Shopify svarar vår IP 429 (felvakten 10 dec): samma lista via
+    // Cloudflare (functions/api/store-json.js), en annan IP-pool.
+    relayFetch: (url: string, opts: { timeoutMs: number; maxBytes: number; accept?: string }) =>
+      safeFetchText(`${RELAY_BASE}/api/store-json?url=${encodeURIComponent(url)}`, { ...opts, accept: 'application/json' }),
   }) as CascadeOk | CascadeFail;
   const notes: string[] = result.notes;
   let engine = result.engine || '';
