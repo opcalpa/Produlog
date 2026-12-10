@@ -525,6 +525,15 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - Ingen ändring får försämra en butik som fungerade förut. Varje fix provas mot butiker som fungerat, före och efter (som för hay.com: asket, tekla, vanbruun, nudiejeans).
 - Parkerat för omdömesmodellen: kan fynd som HAY:s sitemap bli generella regler som förebygger missar, eller måste varje sajt upptäckas för sig? Hör ihop med frågan om en fast uppsättning butiker att prova mot (regression).
 
+### Dom 2026-12-10 (omdömesmodellen): går HAY-fynden att skala, eller en sajt i taget?
+- **Detaljerna är unika, felklasserna är fyra:** hitta produktsidorna (HAY, sitemap), läsa sidan (HAY product.group, tonn priceSpecification), komma in (429, botskydd, landsversion), sidan byggs i webbläsaren (djerfavenue). Varianter går inte att gissa, men de går att hitta själva i stället för att vänta på en besökare.
+- **1. Fast provuppsättning (först):** 20 till 30 butiker som fungerat, med förväntat resultat (dörr, minst antal produkter, bilder, pris). Körs med `tools/ingest-doors-probe.mjs` före varje ändring i importen. Gör Calles princip "inget som fungerat får bli sämre" till en kontroll i stället för ett löfte. I dag: fyra butiker för hand.
+- **2. Förebyggande svep (en gång, före nästa utskick):** kör samma prob på butikerna i outreach-listan (50 till 100), gruppera missarna på `notes`, rätta de två största klasserna. Fler hittare än lagare är fel ordning, därav taket på två.
+- **3. Kaskaden rättar sig själv (efter svepet):** ger de valda sidorna 0 produkter provas nästa kandidatgrupp innan vi ger upp. Hade räddat HAY:s sitemapfel utan att någon kände till det, men inte product.group.
+- **Går inte att lösa med regler:** botskydd och sidor som byggs i webbläsaren. Där är felraden svaret.
+- Evidens: min bedömning, en datapunkt (HAY: två generella fel bakom ett butiksfel). Mått: andelen `guest_import ok:false` som döms "vårt" sjunker. Plan B: ger svepet under tre missar som är våra, räcker felvakten och punkt 3 byggs inte.
+- Inget byggs före Calles ja.
+
 ### Felvakt-logg
 - 2026-12-10 08:50 · varv 4 (sedan 20:45): 2 importer. tonnfurniture.com 21:20 lyckades med 24 produkter (Calles eget prov). hay.com 22:43 från mobil föll, butikens fel, och syntes bara i serverns logg · 0 JS-fel, 0 stopp vid gästgränsen. 1 besök från LinkedIn i morse utan import · rättat: inget
 - 2026-12-09 20:50 · varv 3 (sedan 16:45): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen, inga anrop till ingest-store. 2 besök på startsidan: ett direkt (Chrome), ett från LinkedIn-kommentaren (mobil Safari, UTM-länken fungerar) som inte provade någon butik · rättat: inget
