@@ -498,7 +498,7 @@ created: 2026-12-09
 | djerfavenue.com (sidan byggs i webbläsaren, 0 produkter) | 2026-11-30 | butiken | spela upp: klarar webbläsarläsaren den nu? |
 | therivieracountryclub.com (inga produkter) | 2026-11-12 | butiken? | klubbsajt utan butik, troligen rätt felrad |
 | tonnfurniture.com (svensk butik): katalogen blev **tysk och utan priser**, namnet "Catalog" | 2026-12-09 | vårt | rättat, LIVE v15 (3dcbf8e1): Shopify svarade 429 → reservvägen gav tysk landsversion och inga priser. Nu: priset läses (priceSpecification som lista), och två nya försök mot Shopify (1,5 s + 4 s). Prov i prod efter deploy: SEK, svenska, 24 produkter. Kvar att se: om 429 kommer tillbaka (`guest_import.notes` visar `shopify:429:*`) |
-| hay.com (mobil, 9 dec 22:43) | 2026-12-09 | vårt + butiken | Vårt: "item" stod inne i "sitemap", så varje sitemap-*.xml räknades som produktsitemap och kategorisidorna vann; og:type product.group godtogs inte. Rättat lokalt 96cb7880 (v16): lokalt 0 → 24/773 produkter med bild, utan pris (HAY visar inga priser), fyra andra butiker oförändrade. Väntar Calles push och deploy. Butikens del: från servern i prod stoppades alla 24 sidor (Cloudflare). Efter deploy: ett prov i prod visar om blocket står kvar. Vi kringgår inte ett botskydd |
+| hay.com (mobil, 9 dec 22:43) | 2026-12-09 | vårt + butiken | Vårt: "item" stod inne i "sitemap", så varje sitemap-*.xml räknades som produktsitemap och kategorisidorna vann; og:type product.group godtogs inte. Rättat LIVE 96cb7880 (v16, deployad 10 dec): lokalt 0 → 24/773 produkter med bild, utan pris (HAY visar inga priser), fyra andra butiker oförändrade. Prov i prod efter deploy: fortfarande `blocked`, 0 av 24 sidor nådde oss (failed:24). Sitemapfixen hjälper butiker som inte stoppar servern. Butikens del: från servern i prod stoppades alla 24 sidor (Cloudflare). Efter deploy: ett prov i prod visar om blocket står kvar. Vi kringgår inte ett botskydd |
 | TypeError colIndex på startsidan | 2026-09-07 | troligen vårt eget | 5 gånger sedan 7 sep, alla i Brave och under tabellbygget, 0 sedan 23 nov. Ingen oskyddad `.colIndex` finns kvar i src (grep 9 dec), gick inte att spela upp. Stängs om det inte syns nästa varv |
 | React-fel #185 (för många omritningar) i /catalog | 2026-12-04 | okänt | 1 gång (Safari, inloggad). /demo/catalog i prod i Chrome 9 dec: inget fel. Påstående att motbevisa: felet kommer bara i Safari på inloggad /catalog; prova där när det syns igen |
 
@@ -19534,4 +19534,72 @@ created: 2026-12-10
 - **Plan B:** stiger andelen inte, tas rutan bort helt och PostHog körs utan cookies.
 
 ### Läge 2026-12-10
-Byggt lokalt (ConsentBanner.jsx + texter). Provat i debug-Chrome: syns inte på startsidan, syns på /demo/catalog efter 2,5 s, reglaget sparar granted och pillen försvinner, mobilen 390 px. e2e (12) gröna. Väntar Calles prov på localhost:5003 före push. På mobil ligger pillen över nederkantens knapprad, men mindre än den gamla listen gjorde.
+Byggt lokalt (ConsentBanner.jsx + texter). Provat i debug-Chrome: syns inte på startsidan, syns på /demo/catalog efter 2,5 s, reglaget sparar granted och pillen försvinner, mobilen 390 px. e2e (12) gröna. LIVE 747205fd (pushad före Calles prov, CI grön, pillen syns i prod på /demo/catalog). Calle provar i prod. På mobil ligger pillen över nederkantens knapprad, men mindre än den gamla listen gjorde.
+
+---
+id: brand-photos-keep-their-colour
+status: todo
+priority: P1
+tags: [template, brand, ingest, images, wow]
+created: 2026-12-10
+---
+## Butikens bilder blir svartvita i katalogen (tre av sex startmallar tar bort färgen)
+- **Action:** specialsidornas bilder (omslag, varumärke, kollektion) visas i sina egna färger när katalogens val Färger står på Varumärkets.
+- **Goal:** en importerad katalog ser ut som butiken den kom från, så första intrycket blir "det där är vi".
+- **Evidence:** sett 10 dec: tonnfurniture.com, alla tre stora bilder ritas med `grayscale(1) contrast(1.05)`. Calles syster kände inte igen märket (upplevt).
+- **Measure:** samma import: `getComputedStyle(img).filter` är `none` på de tre bilderna. Calle provar Tonn på localhost.
+- **Plan B:** blir fula butiksbilder ett problem i felvakten, läggs filtret tillbaka bara för bilder vi själva valt ur produktbilderna (`heroImageAutoFrom` tom).
+
+Dom och mätning: `specs/mallen-bar-market-2026-12-10.md` §1 till §3 regel 1.
+
+Hypotes till fix (mät först, `reference_cards_are_hypotheses`): i `templateApplyPatch` (`src/lib/applyTemplate.js`), när `wantColours` är sant och färger finns, sätt `coverImageTreatment: 'none'` i patchen. Undantag: mallar som bär en ny metadatanyckel (förslag `treatmentIsForm: true`, bara Monochrome Lookbook). Kontrollen som skriver värdet finns redan (`ImageColorControl`, Alla sidor), så Handarbetsgrinden håller. Kontrollera att växeln Mallens/Varumärkets går samma väg, och att Luxury Noir, Editorial och Aesop inte mörkar omslaget på annat sätt (inte mätt). Enhetstest: tom källbok ger mallens värde som i dag.
+
+---
+id: brand-paper-is-the-canvas
+status: todo
+priority: P1
+tags: [template, brand, ingest, color, wow]
+created: 2026-12-10
+---
+## Butikens pappersfärg läses men ingen mall använder den (vitt i stället för krämvitt)
+- **Action:** butikens ljusa bakgrundsfärg blir katalogens papper i alla ljusa mallar, och mallens övriga ytor flyttas dit med samma styrka.
+- **Goal:** den största ytan på varje sida bär märket, så katalogen känns som butiken redan innan man tittar på en produkt.
+- **Evidence:** sett 10 dec: Tonn har `#f5efe8`, det sparas, och elva av elva mallar ger ett annat papper (åtta behåller sitt, tre blandar in 14 %).
+- **Measure:** samma import: `catalogBgColor` är `#f5efe8` i Nordic Minimal, text håller 4,5:1, inga vita rutor står kvar på sidan.
+- **Plan B:** ser någon mall fel ut på färgat papper får den mallen stå över (en nyckel på mallen), resten behåller regeln.
+
+Dom och mätning: `specs/mallen-bar-market-2026-12-10.md` §3 regel 2.
+
+Hypotes till fix: i `mapPaletteToTemplate` (`src/lib/paletteMapping.js`) gäller `canvas: 'keep'` och `'tint'` i dag. Ny regel före dem: finns källa för `paper`, är färgen ljus (luminans över cirka 0,7) och mallens duk ljus, blir den duken. Ytor som var lika med gamla duken (`headerBg`, `cellBg` med flera) måste följa med: `tonedStyles` i `applyTemplate.js` gör redan den flytten för ljus/mörk och kan ta ett papper som mål. Paletten ur palettbiblioteket (inte märkets) ska inte ändras av det här. Kolla PDF och delningslänken, inte bara skärmen.
+
+---
+id: brand-accent-as-surface
+status: todo
+priority: P3
+tags: [template, brand, color, forslag]
+created: 2026-12-10
+---
+## Märkesfärgen syns bara som pristext, aldrig som yta
+- **Action:** ett förslag ritas på Produlog-canvasen: en mörk märkesfärg tar mallens mörka neutrala ytor (kapitelband, baksida), i Nordic Minimal och två mallar till, med Tonns färger.
+- **Goal:** Calle kan säga ja eller nej till regeln innan den byggs.
+- **Evidence:** sett 10 dec: på Tonns sajt är `#3b3900` band och knappar, i katalogen pris i 9 pt, ett streck och en kantlinje på 10 %. Att det är detta som saknas efter kort ett och två är min bedömning.
+- **Measure:** Calles ja eller nej på förslaget. Tas först när `brand-photos-keep-their-colour` och `brand-paper-is-the-canvas` är provade, för att de kan räcka.
+- **Plan B:** räcker de två första stängs kortet.
+
+Dom: `specs/mallen-bar-market-2026-12-10.md` §3 regel 3.
+
+---
+id: brand-font-declared-not-saved
+status: todo
+priority: P2
+tags: [brand, ingest, fonts, reflektion]
+created: 2026-12-10
+---
+## Butikens typsnitt står i temat men sparas inte (Tonn: Jost blev Playfair)
+- **Action:** mät varför Jost inte sparades vid importen av Tonn, och ta Calles beslut om ett typsnitt som står uttryckligen i temat ska gälla i katalogen vid en färsk import.
+- **Goal:** rubrikerna i katalogen ser ut som butikens, eller så vet vi varför de inte ska göra det.
+- **Evidence:** sett 10 dec: temat säger `--font-heading-family: Jost` och `--font-body-family: Jost`, profilen har tomma `headingFont` och `bodyFont`, katalogen ritar Playfair Display. Orsaken är inte mätt (når fältet planen från startsidans dörr, eller känner `resolveDesignFont` inte Jost).
+- **Measure:** efter mätningen står orsaken här med fil och rad.
+- **Plan B:** säger Calle nej gäller beslutet från 13 nov, och kortet stängs med det.
+
+Öppen fråga till Calle: `specs/mallen-bar-market-2026-12-10.md` §4. Beslutet 13 nov (ett gissat typsnitt ska inte platta ut mallens typografi) finns i `templateApplyPatch`.
