@@ -534,8 +534,13 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - Evidens: min bedömning, en datapunkt (HAY: två generella fel bakom ett butiksfel). Mått: andelen `guest_import ok:false` som döms "vårt" sjunker. Plan B: ger svepet under tre missar som är våra, räcker felvakten och punkt 3 byggs inte.
 - Inget byggs före Calles ja.
 
+### Läge 2026-12-10 (bye)
+- LIVE 3c6d7d9b, CI grön: cookie-pillen (efter wow:et, reglage), HAY-fixen (ingest-store v16: produktsitemapen, og product.group), "prova en annan butik" vid stoppad butik och neutrala felrader. Djerf Avenue fungerar nu (18/18), stängt.
+- Väntar på Calles ja: provuppsättningen och svepet (domen ovan), och logga felkoden när sidor stoppas (`failed:24` säger inte varför).
+- Vid nästa varv: läs `consent_prompt` (shown, accepted, declined) och om någon klickar `sandqvist.com →` (en guest_import med host sandqvist.com efter ett blocked-fel).
+
 ### Felvakt-logg
-- 2026-12-10 · felraden vid stoppad butik: "Vill du bara se hur det blir? Prova en annan butik: sandqvist.com →" (ett klick startar importen, 9 s), och felraderna säger "Butiken" i stället för "Din butik" och frågar "Är det din butik?" före feedrådet. Calle 2026-12-10: många som provar har ingen egen butik. Lokalt, väntar Calles prov
+- 2026-12-10 · felraden vid stoppad butik: "Vill du bara se hur det blir? Prova en annan butik: sandqvist.com →" (ett klick startar importen, 9 s), och felraderna säger "Butiken" i stället för "Din butik" och frågar "Är det din butik?" före feedrådet. Calle 2026-12-10: många som provar har ingen egen butik. LIVE 3c6d7d9b
 - 2026-12-10 08:50 · varv 4 (sedan 20:45): 2 importer. tonnfurniture.com 21:20 lyckades med 24 produkter (Calles eget prov). hay.com 22:43 från mobil föll, butikens fel, och syntes bara i serverns logg · 0 JS-fel, 0 stopp vid gästgränsen. 1 besök från LinkedIn i morse utan import · rättat: inget
 - 2026-12-09 20:50 · varv 3 (sedan 16:45): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen, inga anrop till ingest-store. 2 besök på startsidan: ett direkt (Chrome), ett från LinkedIn-kommentaren (mobil Safari, UTM-länken fungerar) som inte provade någon butik · rättat: inget
 - 2026-12-09 16:50 · varv 2 (sedan 14:00): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen; serverns senaste import 12:26 UTC (mina prov). Besökare från LinkedIn har inte provat sin butik än · spelat upp: colIndex (troligen vårt eget, ej återskapat), #185 (ej återskapat i Chrome) · rättat: inget
