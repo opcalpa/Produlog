@@ -233,7 +233,9 @@ export function parseSitemap(xml) {
  * Aldrig fler än `max` — varje under-sitemap är en hämtning till.
  */
 export function pickProductSitemaps(urls, max = 3) {
-  const productish = urls.filter((u) => /product|produkt|catalog|shop|item/i.test(u.split('/').pop() || u));
+  // Ordet "sitemap" tas bort före testet: "item" står inne i s-ITEM-ap, så varje
+  // sitemap-*.xml räknades som produktsitemap (hay.com 2026-12-10).
+  const productish = urls.filter((u) => /product|produkt|catalog|shop|item/i.test((u.split('/').pop() || u).replace(/sitemap/gi, '')));
   const chosen = productish.length ? productish : urls;
   return dedupeLocales(chosen).slice(0, max);
 }
@@ -533,14 +535,17 @@ const decodeEntities = (s) => String(s || '')
 
 /**
  * En sida som säger "jag är en produkt" i Open Graph men saknar JSON-LD.
- * Krav: `og:type=product` ELLER `product:price:amount`, plus en titel och
+ * Krav: `og:type=product` (eller product.group/.item) ELLER `product:price:amount`, plus en titel och
  * minst bild eller pris. Annars null: og:title ensam är varje sidas rubrik.
  */
 export function ogProductFromHtml(html) {
   const text = String(html || '');
   const type = firstMeta(text, 'og:type').toLowerCase();
   const price = firstMeta(text, 'product:price:amount') || firstMeta(text, 'og:price:amount');
-  if (type !== 'product' && type !== 'og:product' && !price) return null;
+  // OG:s undertyper räknas (product.group, product.item): hay.com 2026-12-09 säger
+  // product.group på varje produktsida och har varken JSON-LD eller pris.
+  const isProduct = /^(?:og:)?product(?:\.[a-z_]+)?$/.test(type);
+  if (!isProduct && !price) return null;
   const name = decodeEntities(firstMeta(text, 'og:title'));
   const image = firstMeta(text, 'og:image');
   if (!name || (!image && !price)) return null;

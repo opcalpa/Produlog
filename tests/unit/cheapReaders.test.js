@@ -83,6 +83,21 @@ describe('ogProductFromHtml', () => {
     });
   });
 
+  // hay.com 2026-12-09: varumärkessajt utan JSON-LD och utan pris, men varje produktsida
+  // säger og:type=product.group (OG:s egna undertyper: product.group, product.item).
+  it('og:type=product.group med bild blir en produkt utan pris', () => {
+    const html = `<meta property="og:type" content="product.group"><meta property="og:title" content="Common Floor Lamp Base">
+      <meta property="og:image" content="https://www.hay.com/a.jpg"><meta property="og:description" content="A series of lamp bases">`;
+    expect(ogProductFromHtml(html)).toEqual({
+      '@type': 'Product', name: 'Common Floor Lamp Base', image: ['https://www.hay.com/a.jpg'], description: 'A series of lamp bases',
+    });
+  });
+
+  it('og:type som bara börjar likt (productions) är ingen produkt', () => {
+    const html = '<meta property="og:type" content="productions"><meta property="og:title" content="X"><meta property="og:image" content="https://x.se/a.jpg">';
+    expect(ogProductFromHtml(html)).toBe(null);
+  });
+
   it('en vanlig sida (og:type=website, inget pris) är ingen produkt', () => {
     const html = '<meta property="og:type" content="website"><meta property="og:title" content="Start"><meta property="og:image" content="https://x.se/a.jpg">';
     expect(ogProductFromHtml(html)).toBe(null);

@@ -303,6 +303,17 @@ describe('sitemap (nudiejeans.com, riktig)', () => {
     expect(picked.every((u) => /product/i.test(u))).toBe(true);
   });
 
+  // hay.com 2026-12-10: "item" står inne i ordet "sitemap", så varje sitemap-*.xml
+  // räknades som produktsitemap och kategorisidorna i sitemap-content vann.
+  it('🔑 "sitemap" i filnamnet gör inte en sitemap till produktsitemap', () => {
+    const urls = [
+      'https://www.hay.com/sitemaps/sitemap-content.xml',
+      'https://www.hay.com/sitemaps/sitemap-products.xml',
+      'https://www.hay.com/sitemaps/sitemap-variants.xml',
+    ];
+    expect(pickProductSitemaps(urls, 3)).toEqual(['https://www.hay.com/sitemaps/sitemap-products.xml']);
+  });
+
   it('🔑 släpper språkdubbletter — annars blir katalogen EN produkt i 24 valutor', () => {
     // Precis vad nudiejeans sitemap innehåller: samma produkt per marknad.
     const urls = [
