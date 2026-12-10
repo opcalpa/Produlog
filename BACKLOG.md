@@ -498,6 +498,7 @@ created: 2026-12-09
 | djerfavenue.com (sidan byggs i webbläsaren, 0 produkter) | 2026-11-30 | butiken | spela upp: klarar webbläsarläsaren den nu? |
 | therivieracountryclub.com (inga produkter) | 2026-11-12 | butiken? | klubbsajt utan butik, troligen rätt felrad |
 | tonnfurniture.com (svensk butik): katalogen blev **tysk och utan priser**, namnet "Catalog" | 2026-12-09 | vårt | rättat, LIVE v15 (3dcbf8e1): Shopify svarade 429 → reservvägen gav tysk landsversion och inga priser. Nu: priset läses (priceSpecification som lista), och två nya försök mot Shopify (1,5 s + 4 s). Prov i prod efter deploy: SEK, svenska, 24 produkter. Kvar att se: om 429 kommer tillbaka (`guest_import.notes` visar `shopify:429:*`) |
+| hay.com (mobil, 9 dec 22:43) | 2026-12-09 | butiken | prod: 24 produktsidor, alla stoppade (Cloudflare framför sajten), reason `blocked`; lokalt från svensk IP: sidorna svarar men utan produktdata (ingen JSON-LD, listan byggs i webbläsaren). Besökaren fick felraden om att butiken stänger ute automatiska besökare och om att klistra in en feed eller ladda upp ett kalkylark, vilket räcker. Syntes bara i serverns logg: troligen nej till cookies |
 | TypeError colIndex på startsidan | 2026-09-07 | troligen vårt eget | 5 gånger sedan 7 sep, alla i Brave och under tabellbygget, 0 sedan 23 nov. Ingen oskyddad `.colIndex` finns kvar i src (grep 9 dec), gick inte att spela upp. Stängs om det inte syns nästa varv |
 | React-fel #185 (för många omritningar) i /catalog | 2026-12-04 | okänt | 1 gång (Safari, inloggad). /demo/catalog i prod i Chrome 9 dec: inget fel. Påstående att motbevisa: felet kommer bara i Safari på inloggad /catalog; prova där när det syns igen |
 
@@ -520,6 +521,7 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - Två lokala commits (varv 2 och 3) är inte pushade.
 
 ### Felvakt-logg
+- 2026-12-10 08:50 · varv 4 (sedan 20:45): 2 importer. tonnfurniture.com 21:20 lyckades med 24 produkter (Calles eget prov). hay.com 22:43 från mobil föll, butikens fel, och syntes bara i serverns logg · 0 JS-fel, 0 stopp vid gästgränsen. 1 besök från LinkedIn i morse utan import · rättat: inget
 - 2026-12-09 20:50 · varv 3 (sedan 16:45): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen, inga anrop till ingest-store. 2 besök på startsidan: ett direkt (Chrome), ett från LinkedIn-kommentaren (mobil Safari, UTM-länken fungerar) som inte provade någon butik · rättat: inget
 - 2026-12-09 16:50 · varv 2 (sedan 14:00): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen; serverns senaste import 12:26 UTC (mina prov). Besökare från LinkedIn har inte provat sin butik än · spelat upp: colIndex (troligen vårt eget, ej återskapat), #185 (ej återskapat i Chrome) · rättat: inget
 - 2026-12-09 kväll · v14 i prod: tonnfurniture.com 429 två gånger → tysk (`market:redirected:dex25`, `hreflang:5`); nästa anrop 200 → SEK och svenska. 429 är tillfälligt → v15 försöker två gånger (1,5 s + 4 s), LIVE 3910d269 + deploy; prov efter deploy: v15, Shopify direkt, SEK och svenska (Takskruv). `x-region: eu-north-1` respekteras inte (svaret kom från eu-central-1).
