@@ -19602,6 +19602,9 @@ Rör: specs/, BACKLOG.md (kortet), inga källfiler
 
 Tas efter att `brand-identity-from-store-url` (läget 10 dec) är provat: först då syns vad som är mallens fel och vad som var borttvättat märke. Två frågor, ett kort tills domen delar dem.
 
+### Läge 2026-12-11 kväll (steg 1–2 byggda LOKALT, arbetshästen)
+6968af55 + a65ef38c, ej pushade, väntar Calles prov på localhost:5003. Byggt: omslagstiteln = märkets namn (slogan ovanför när en kort lästs), kapitelordningen Störst först (vald vid import, tredje val i Design), Övrigt i stället för (Uncategorized), Aesops titel bryts bara mellan ord, ny ordning med de sex först (ingen mall borttagen), 1:1-bilder i Editorial Red, Luxury Noir och Nordic Grid (2 produkter/46 % fylld → 4/77 %). Tester: 1901 enhet, 28 e2e gröna. Kvar: steg 3 (ny sidtyp) och 4 (utan butik) väntar Calles ja; tre butiker gav ingen slogan, så raden ovanför står kvar som Volume One där.
+
 ### Läge 2026-12-11 (dom, omdömesmodellen): skelettet är problemet, inte skalet
 Domen och bildrapporten: `specs/mallarnas-art-direction-2026-12-11.md` och `.html` (33 ark med butikens utseende, 11 med mallens; Tônn, Sandqvist, Goatlane).
 - **Dom:** med butikens utseende ser katalogerna ut som butiken. Det som känns som ett mallverktyg är att alla elva delar tre av sex sidor (innehåll, varumärkessida, kapitelsida) och fem av elva omslag. Sju fel som syns i varje import gör mer skada än någon enskild mall (§2 i specen).
