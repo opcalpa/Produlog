@@ -195,6 +195,12 @@ id: `insp-what-then-how` · status: förslag, inget byggt · desktop först (mob
 
 **Nästa (arbetshästen):** mät de tio sakerna, rita förslaget på Produlog-canvasen, rätta bugg A (dubbelbild, Meta på bilder) med test. Bygget av resten börjar på Calles ja.
 
+### Läge 2026-12-11 förmiddag (arbetshästen)
+- **Menyn på ytan (Calle):** högerklick på en cell, och lappen vid markeringen ("BILD ▾"), ger samma handlingar som inspektorns Vad visas: Dölj kolumnen, Dölj produkten, Visa dold info bredvid, Ny produkt under den här, Ändra utseende. Samma ord och samma ångra, ingen syskonmeny. Mätt i dag: högerklick på en tabellcell eller ett produktkort gör ingenting (bara textmarkering). CanvasContextMenu.jsx gäller fria objekt och byggs inte om för detta.
+- **Mätt, klick i dag:** dölj kolumn 3 (Filter, Produktinfo, bock) · visa den igen 3 · dölj produkt 4 (Filter, Produkter, Enskilda produkter, bock bland 89) · visa igen 4 · stil på det klickade 1 · visa dold info 3 · ny produkt: ingen väg från katalogen. Design-menyn i toppen = Mall, Varumärke, Layout (samma som inspektorns rot) + Ton. Ett markerat produktkort har ingen dölj.
+- **Förslaget ritat:** https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Inspektorn-2026-12-11 (spelbart, Sandqvist-data).
+- **Bugg A LOKALT 83902b1e:** en bild per produkt (tabellen läser samma regel som listan), bildcellen ger Produktbild i stället för typsnitt, Meta heter Övrig info. Kvar i bildcellens inspektor: Förhållande och Fokus verkar inte i tabellen (reglage utan verkan, regel 5) – tas i bygget.
+
 ## Dra i en kolumnkant kan krascha hela tabellen: "This panel hit an error" i stället för produkterna
 
 **Sett av Calle 2026-11-23 i prod (skärmbild + konsol):** gäst med Goatlane inläst, drar ut kolumnbredder på Products. Tabellen ersätts av felrutan. Konsol: `TypeError: Cannot read properties of null (reading 'colIndex')` inne i en `useState`-uppdaterare.
