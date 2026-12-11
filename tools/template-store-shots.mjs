@@ -1,4 +1,3 @@
-/* eslint-env browser */
 /* global window, document */
 // Fotar riktiga butiker i varje mall (kort templates-art-direction-bar).
 // En import per butik (gästkvoten är 5 per dygn), sedan byts mallen i samma
