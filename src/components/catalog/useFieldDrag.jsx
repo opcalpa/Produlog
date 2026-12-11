@@ -130,7 +130,7 @@ export default function useFieldDrag(onReorder, labels = {}, onFieldContextMenu)
         // about THIS field (hide it, reorder them), so the canvas menu for
         // free objects must not win here.
         onContextMenu: onFieldContextMenu
-          ? (e) => { e.preventDefault(); e.stopPropagation(); onFieldContextMenu(ci, e.clientX, e.clientY); }
+          ? (e) => { e.preventDefault(); e.stopPropagation(); onFieldContextMenu(ci, e.clientX, e.clientY, { rowId, elementId: (e.target?.closest?.('[data-element-id^="row-"]') || e.currentTarget?.querySelector?.('[data-element-id^="row-"]'))?.getAttribute('data-element-id') || null }); }
           : undefined,
         // Rännstenen mäts på det FÄLT pekaren faktiskt är på — den skiljer sig
         // mellan mallar, mellan kort- och tabell-läget, och mellan första

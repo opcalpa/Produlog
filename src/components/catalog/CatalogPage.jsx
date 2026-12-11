@@ -51,6 +51,7 @@ import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { rememberOrder, reinsertAt } from '../../lib/columnOrderMemory';
+import useCatalogVisibility from '../../store/useCatalogVisibility';
 import { SKU_PATTERNS, isKeyCatalogColumn, nameColumnIndex as pickNameColumnIndex, reorderCardFields, pruneCardNoise } from '../../utils/cardColumns';
 import { isLangVariant, availableCatalogLangs, activeLangVisibility, findLangVariantIndex } from '../../utils/langVariants';
 import DocumentPreview from './DocumentPreview';
@@ -354,6 +355,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
     excludedProductIds,
     hiddenColumns: hiddenHere.filter((i) => !selectedColumns.includes(i) && i < headers.length),
     hideColumn: (index) => {
+      if (selectedColumns.filter((c) => c !== index).length === 0) return; // tömmer aldrig katalogen helt
       snapshot?.();
       setPref('catalogColumnOrderMemory', rememberOrder(columnOrderMemory, selectedColumns));
       setSelectedColumns(selectedColumns.filter((c) => c !== index));
@@ -375,6 +377,11 @@ export default function CatalogPage({ forceBare = false } = {}) {
       setExcludedProductIds([...excludedProductIds].filter((id) => id !== rowId));
     },
   }), [selectedColumns, excludedProductIds, hiddenHere, headers.length, columnOrderMemory, setPref, setSelectedColumns, setExcludedProductIds, snapshot]);
+  // Ytans högerklicksmeny läser samma handlingar (bara i editorn).
+  useEffect(() => {
+    useCatalogVisibility.setState({ v: inspectorVisibility });
+  }, [inspectorVisibility]);
+  useEffect(() => () => useCatalogVisibility.setState({ v: null }), []);
   const removePresentFilter = useCallback((headerId) => {
     const cur = useCatalogPageStore.getState().documentStyles?.productFilter?.present || [];
     writeProductFilter({ present: cur.filter((id) => id !== headerId) });
@@ -475,7 +482,16 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // måste arbeta i samma lista, annars betyder "Flytta upp" något annat än
   // att dra ett steg uppåt.
   const [fieldMenu, setFieldMenu] = useState(null); // { ci, x, y, order }
-  const handleFieldContextMenu = useCallback((ci, x, y, order) => setFieldMenu({ ci, x, y, order: Array.isArray(order) ? order : [] }), []);
+  const handleFieldContextMenu = useCallback((ci, x, y, order, at = null) => {
+    const elementId = at?.elementId || null;
+    // Markeringen rörs INTE här: ett markerat kort tar fältens högerklick
+    // (mätt 2026-12-11, field-menu-move), så menyn bär själv båda Dölj.
+    setFieldMenu({ ci, x, y, order: Array.isArray(order) ? order : [], elementId, rowId: at?.rowId ?? null });
+  }, []);
+  const fieldMenuRowId = useMemo(() => {
+    const slug = fieldMenu?.rowId != null ? String(fieldMenu.rowId) : /^row-(.+?)::/.exec(fieldMenu?.elementId || '')?.[1];
+    return slug == null ? null : (rows.find((r) => String(r.id) === slug)?.id ?? null);
+  }, [fieldMenu, rows]);
   const fieldMenuItems = useMemo(() => {
     if (!fieldMenu) return [];
     const ci = fieldMenu.ci;
@@ -500,19 +516,15 @@ export default function CatalogPage({ forceBare = false } = {}) {
     return [
       {
         label: `${t('ctxHideField')} — ${name}`,
-        fn: () => {
-          // Same list the Product info panel writes, so the checkbox there
-          // simply reflects what just happened on the page.
-          const current = selectedColumns.filter((i) => i !== ci);
-          if (current.length === 0) return; // never empty the card entirely
-          // Att dölja ett fält träffar varje kort på varje sida och syns inte
-          // som en markering någonstans — det är den ändring som allra mest
-          // behöver en väg tillbaka (Cowork: "den enda faktiskt oåterkalleliga
-          // känslan i hela passet").
-          snapshot();
-          setPref('catalogSelectedColumns', current);
-        },
+        // Samma väg som inspektorns Dölj kolumnen (kort insp-what-then-how):
+        // ångra, platsminnet och raden "Dold: … · Visa igen".
+        // Att dölja ett fält träffar varje kort på varje sida och syns inte
+        // som en markering någonstans — det är den ändring som allra mest
+        // behöver en väg tillbaka (Cowork: "den enda faktiskt oåterkalleliga
+        // känslan i hela passet").
+        fn: () => inspectorVisibility.hideColumn(ci),
       },
+      ...(fieldMenuRowId != null ? [{ label: t('wsHideProduct'), fn: () => inspectorVisibility.hideProduct(fieldMenuRowId) }] : []),
       { label: t('ctxMoveFieldUp'), disabled: at <= 0, fn: () => moveBy(-1) },
       { label: t('ctxMoveFieldDown'), disabled: at === -1 || at >= order.length - 1, fn: () => moveBy(1) },
       { divider: true },
@@ -521,7 +533,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
       { divider: true },
       { label: t('ctxProducts'), fn: () => navigate('/') },
     ];
-  }, [fieldMenu, headers, selectedColumns, setPref, setDocumentStyle, snapshot, t, navigate]);
+  }, [fieldMenu, headers, setDocumentStyle, t, navigate, inspectorVisibility, fieldMenuRowId]);
 
   const [replaceImageTarget, setReplaceImageTarget] = useState(null);
   const [inspectorImageTarget, setInspectorImageTarget] = useState(null);

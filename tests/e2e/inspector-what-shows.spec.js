@@ -64,3 +64,30 @@ test('Dölj produkten tar bort den ur katalogen, och ångra tar tillbaka den', a
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
   await expect.poll(rowCells).toBeGreaterThan(0);
 });
+
+test('högerklick på ett fält ger Dölj produkten bredvid Dölj fältet, och det verkar', async ({ page }) => {
+  await openDemoCatalog(page);
+  const { cell, id } = await firstCell(page);
+  const rowId = id.split('::')[0];
+  const rowCells = () => page.locator(`[data-page] [data-element-id^="${rowId}::"]`).count();
+  await cell.click({ button: 'right' });
+  await expect(page.getByRole('button', { name: /^(Dölj det här fältet|Hide this field)/ })).toBeVisible();
+  await page.getByRole('button', { name: /^(Dölj produkten|Hide product)$/ }).click();
+  await expect.poll(rowCells).toBe(0);
+});
+
+test('tabellmallen: högerklick på en rad ger menyn, markerar cellen och Dölj kolumnen verkar', async ({ page }) => {
+  await openDemoCatalog(page);
+  // Knappen bor i inspektorns hopfällda Layout; samma klick som där.
+  await page.locator('[data-layout-option="table"]').first().evaluate((b) => b.click());
+  const cell = page.locator('[data-page] table [data-element-id*="::col-"]').first();
+  await expect(cell).toBeVisible({ timeout: 20_000 });
+  const col = (await cell.getAttribute('data-element-id')).split('::')[1];
+  const before = await colCount(page, col);
+  await cell.click({ button: 'right' });
+  const menu = page.locator('[data-card-custom-menu]');
+  await expect(menu.getByRole('button', { name: /Dölj produkten|Hide product/ })).toBeVisible();
+  await expect(page.locator('[data-what-shows]')).toBeVisible();
+  await menu.getByRole('button', { name: /Dölj kolumnen|Hide column/ }).click();
+  await expect.poll(() => colCount(page, col)).toBeLessThan(before);
+});

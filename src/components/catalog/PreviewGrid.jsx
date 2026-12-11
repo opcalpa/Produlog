@@ -146,7 +146,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
     // Menyn får DEN ORDNING DRAGET SER, inte en egen härledning: "Flytta upp"
     // ska landa på exakt samma plats som ett drag ett steg uppåt hade gjort.
     // (Kortet `cowork-field-menu-move-up-down`.)
-    onFieldContextMenu && ((ci, x, y) => onFieldContextMenu(ci, x, y, gridFieldOrder.filter((c) => gridTextColumns.includes(c))))
+    onFieldContextMenu && ((ci, x, y, at) => onFieldContextMenu(ci, x, y, gridFieldOrder.filter((c) => gridTextColumns.includes(c)), at))
   );
 
   // Mirrors PreviewCards: `minimal` shapes the fields typographically — name

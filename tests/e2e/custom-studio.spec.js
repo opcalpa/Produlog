@@ -363,7 +363,7 @@ test('välj produkt, rätta konturen, ångra, måla, zooma — och högerklick p
   const card = page.locator('[data-page] [data-role="productCard"]').first();
   await expect(card).toBeVisible({ timeout: 30_000 });
   await card.locator('[data-role="productImage"]').first().click({ button: 'right' });
-  await page.locator('[data-card-custom-menu] button').click();
+  await page.locator('[data-card-custom-menu]').getByRole('button', { name: /custom edition/i }).click();
   await expect(page).toHaveURL(/\/demo\/custom\?row=.*via=canvas/);
 });
 

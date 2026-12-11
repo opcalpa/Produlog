@@ -2,6 +2,7 @@ import { forwardRef, useState, useEffect } from 'react';
 import useFieldDrag from './useFieldDrag';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { surfaceMenuTarget } from '../customizer/CardCustomMenu';
 import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, cardTextMeta, cardBoxOverride, ROLE } from '../../lib/catalogOverrides';
 import { publishCardFieldOrder } from '../../lib/cardFieldOrderBus';
 import { nameStyle, descStyle, metaStyle, priceStyle, imageTreatment, fieldLabelStyle, scopedCardStyles, cardBoxStyle } from './roleTypography';
@@ -106,7 +107,7 @@ const PreviewCards = forwardRef(function PreviewCards(
   // the editor's signal; the share view and the PDF don't pass it).
   const [cardMenu, setCardMenu] = useState(null);
   const cardContextMenu = (rowId) => (onFieldContextMenu
-    ? (e) => { e.preventDefault(); setCardMenu({ rowId, x: e.clientX, y: e.clientY }); }
+    ? (e) => { e.preventDefault(); setCardMenu({ rowId, x: e.clientX, y: e.clientY, elementId: surfaceMenuTarget(e) }); }
     : undefined);
   const cardsPerRow = ds.cardsPerRow ?? 3;
   const categoryImgSize = ds.categoryImageSize ?? 32;
@@ -211,7 +212,7 @@ const PreviewCards = forwardRef(function PreviewCards(
     // ovan arbetar i, även i minimal-läget. Att härleda en andra ordning för
     // menyn hade gett "Flytta upp" en annan innebörd än ett drag uppåt.
     // (Kortet `cowork-field-menu-move-up-down`.)
-    onFieldContextMenu && ((ci, x, y) => onFieldContextMenu(ci, x, y, cardTextOrder))
+    onFieldContextMenu && ((ci, x, y, at) => onFieldContextMenu(ci, x, y, cardTextOrder, at))
   );
 
   // The `minimal` density draws exactly two fields (name + price) from its own

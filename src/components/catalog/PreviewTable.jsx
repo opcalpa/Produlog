@@ -3,6 +3,8 @@ import { formatCellValue } from '../../utils/formatCell';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { pickTextColor, luminance, ensureReadable } from '../../utils/contrast';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useCatalogVisibility from '../../store/useCatalogVisibility';
+import CardCustomMenu, { surfaceMenuTarget } from '../customizer/CardCustomMenu';
 import { applyStyle, overrideStyle, cellElementId, cardElementId, nameElementId, columnHeaderElementId, categoryElementId, ROLE } from '../../lib/catalogOverrides';
 import { nameStyle, metaStyle, priceStyle, columnHeaderStyle, scaledPx } from './roleTypography';
 import ColorChips, { parseColors } from './ColorChips';
@@ -116,6 +118,17 @@ const PreviewTable = forwardRef(function PreviewTable(
   const visibleHeaders = selectedColumns.map((i) => headers[i]).filter(Boolean);
   const ds = documentStyles || {};
   const overrides = useCatalogPageStore((s) => s.overrides);
+  // Högerklick på en rad (kort insp-what-then-how): samma meny som korten.
+  // Bara i editorn: storen är tom i delningsvyn och PDF:en.
+  const inEditor = useCatalogVisibility((s) => !!s.v);
+  const [rowMenu, setRowMenu] = useState(null);
+  const onTableContextMenu = inEditor ? (e) => {
+    const elementId = surfaceMenuTarget(e);
+    const m = /^row-(.+?)::/.exec(elementId || '');
+    if (!m) return;
+    e.preventDefault();
+    setRowMenu({ rowId: m[1], x: e.clientX, y: e.clientY, elementId });
+  } : undefined;
 
   // Dra en KOLUMNRUBRIK för att flytta kolumnen — samma hook som korten, så
   // gesten, greppet och skyddet mot text-drag/tolknings-overlay är identiska.
@@ -447,6 +460,7 @@ const PreviewTable = forwardRef(function PreviewTable(
       className={`border-collapse ${tableBorderClass} w-full text-sm`}
       style={tableStyle}
       data-style-target="border" data-style-label="Border style & color"
+      onContextMenu={onTableContextMenu}
     >
       {leadingBands > 0 && (
         <caption style={{ captionSide: 'top', textAlign: 'left', padding: 0 }} data-leading-chapter="true">
@@ -723,6 +737,7 @@ const PreviewTable = forwardRef(function PreviewTable(
           </tr>
         )}
       </tbody>
+      {rowMenu && <CardCustomMenu {...rowMenu} onClose={() => setRowMenu(null)} />}
     </table>
   );
 });
