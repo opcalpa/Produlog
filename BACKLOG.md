@@ -242,6 +242,14 @@ Calles ord: "inte nöjd med inspektor-skissen, vill tänka om och mer kreativt s
   2. **Smulor när något är klickat:** Katalogen › Produktsidor › Böcker › Cabin › Pris. Varje led går att trycka på, och panelen visar då den nivåns val. Smulorna finns redan delvis i dag (inspektorns rubrikrad), de byggs ut, inte om.
   3. **Varje val säger varifrån det kommer:** en prick på rutan när värdet är ändrat just här, och ↺ för att gå tillbaka till det nivån ovanför har. Samma mekanism som dagens "Alla / Bara detta" och "Rensa åsidosättning", men synlig.
 
+### Läge 2026-12-11 21:50 (arbetshästen): sök, smulor, ärvda värden och menyn vid klicket ritade på A
+- Calle växlade till arbetshästen och sa kör. Ritat på https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Inspektorn-A-2026-12-11
+- **Menyn vid klicket:** en svart rad vid cellen med tratt och palett (inga undernivåer som öppnar sig själva). Tratten: Dölj kolumnen, Dölj produkten, Visa mer bredvid. Paletten: textstorlek plus "Mer i panelen". Högerklick öppnar tratten. Panelen byter flik efter.
+- **Smulor:** Katalogen › Produktsidor › kapitel › produkt › uppgift, varje led tryckbart. Fyra nivåer för textstil (uppgift bara här, produkt, kapitel, alla i kolumnen), närmaste vinner.
+- **Ärvda värden:** gul rad "● Ändrat för …" med ↺ Följ nivån ovanför, eller "Ärver från …".
+- **Sök:** överst i panelen, söker bland inställningar, uppgifter, produkter, kapitel och delar på sidan; träffen öppnar rätt dörr med raden markerad.
+- **Inte gjort:** sett i webbläsare (logiken körd i Node med 15 steg, taggarna kontrollerade); menyn i Bilder-läget; klick på omslag och kapitelrubrik. Väntar Calles intryck.
+
 ## Dra i en kolumnkant kan krascha hela tabellen: "This panel hit an error" i stället för produkterna
 
 **Sett av Calle 2026-11-23 i prod (skärmbild + konsol):** gäst med Goatlane inläst, drar ut kolumnbredder på Products. Tabellen ersätts av felrutan. Konsol: `TypeError: Cannot read properties of null (reading 'colIndex')` inne i en `useState`-uppdaterare.
