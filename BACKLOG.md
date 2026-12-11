@@ -209,6 +209,19 @@ Calles ord: "inte nöjd med inspektor-skissen, vill tänka om och mer kreativt s
 - Vad han vill: ett snabbt val med ikoner eller knappar i stället för en lista att läsa. Två lägen: VAD (= filter) och HUR (= design, "smink").
 - Inget byggs. Nästa: omdömesmodellen ritar nya förslag på canvasen bredvid det gamla.
 
+### Läge 2026-12-11 21:00 (omdömesmodellen): tre nya förslag ritade, väntar Calles val
+- **Action:** tre klickbara förslag på canvasen, samma katalog och samma val i alla tre, bara platsen skiljer.
+- **Goal:** Calle kan känna vilken väg som är skönast och säga A, B, C eller en blandning, så att bygget börjar på rätt form.
+- **Evidence:** Calles ord ovan (upplevt). Min bedömning: felet i första skissen var formen (rader med textlänkar), inte ordningen.
+- **Measure:** Calle väljer utan att behöva en förklaring. Klick står på lappen bredvid förslagen.
+- **Plan B:** känns ingen rätt ritas en fjärde ur det han säger saknas. Listformen läggs ner oavsett.
+- **A · Två lägen i panelen:** två stora knappar med ikon, Vad visas (öga) och Utseende (pensel). Vad = knappar man trycker in för varje uppgift och grupp. Utseende = rutor som visar hur det blir. https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Inspektorn-A-2026-12-11
+- **B · Verktygen vid handen:** ingen panel. Fyra knappar dyker upp vid cellen man klickar, två knappar längst ner när inget är markerat. https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Inspektorn-B-2026-12-11
+- **C · Katalogen är menyn:** "Välj vad som visas" visar allt på sidan, det dolda blekt, och man bockar rubriker och rader direkt. Panelen har bara Utseende. https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Inspektorn-C-2026-12-11
+- **Min rekommendation:** A som panel plus B:s rad vid cellen för de två Dölj-knapparna. A:s knappar fungerar i alla mallar, också kortmallar; C är bara självklar i tabellmallar (min bedömning, inte mätt).
+- **Inte gjort:** förslagen är inte sedda i en webbläsare av mig (logiken körd i Node, taggarna kontrollerade). Mall, Varumärke och Kapitel är inte ritade. Mobilen döms för sig.
+- Ny regel i ui-proffs logg 2026-12-11: en panel med val är en bräda att trycka på, inte en lista att läsa.
+
 ## Dra i en kolumnkant kan krascha hela tabellen: "This panel hit an error" i stället för produkterna
 
 **Sett av Calle 2026-11-23 i prod (skärmbild + konsol):** gäst med Goatlane inläst, drar ut kolumnbredder på Products. Tabellen ersätts av felrutan. Konsol: `TypeError: Cannot read properties of null (reading 'colIndex')` inne i en `useState`-uppdaterare.
