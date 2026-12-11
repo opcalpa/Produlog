@@ -37,6 +37,9 @@ const DevCatalogPreview = lazy(() => import('./dev/DevCatalogFixture'));
 // dark reset scoped to .pl-root so the still-Tailwind app is unchanged.
 import './styles/produlog-system.css';
 
+// Dev-handtag för fotoskript (aldrig i prod-bygget).
+if (import.meta.env.DEV) import('./dev/devHandle.js');
+
 installGlobalErrorReporting();
 
 installTooltipEdge();
