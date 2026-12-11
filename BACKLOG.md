@@ -227,6 +227,14 @@ Calles ord: "inte nöjd med inspektor-skissen, vill tänka om och mer kreativt s
 - **Utseende är den svåra nöten** (Calle): alla alternativ som går att justera i dag ska beaktas, inget får försvinna, men det ska bli enklare. Mallar, detaljer, produktsidor, tabell mot visuell layout. "Vi skissar och inspireras av världens bästa appar tills vi nailat det." Inventering av varje utseendekontroll pågår (hjälpagent), ritas först när den finns.
 - **Kombination med B (Calle, reflektion):** "kanske kan det kombineras med andra förslaget där man ser direkt på klickytan i katalogen, fast som en väldigt smart disponerad klick- eller högerklicksyta med autoöppnande av subnivåer för filter eller style … men att valt steg kan visas i inspektorn fortfarande?"
 
+### Läge 2026-12-11 21:30 (omdömesmodellen): inventeringen klar, Utseende ritat om på A
+- **Inventering:** 233 utseendekontroller i dag (hela katalogen 47, sidtyp 71, kapitel 14, det markerade 101), nitton saker nåbara från två till fyra ställen. Fil: `specs/inspektorn-utseende-inventering-2026-12-11.md`, med tabellen "Nytt hem" överst (varje rad har ett hem i förslaget).
+- **Calle 21:20:** "tar dessa förslag ens med Mallar eller hur jag switchar till Visuals? rädd att mycket försvunnit." Svar: inget är borttaget ur appen, skissen visade bara tre exempel. Regeln framåt: varje skiss säger vad som inte är ritat PÅ skissen, inte i en rad under.
+- **Förslaget till form (väntar Calles ja):** (1) stort före litet: Mall, Tabell eller Bilder, Ton överst som bilder; (2) sex dörrar: Färger, Typsnitt, Bilder, Luft, Sidan, Kort och tabell; (3) rutor först, reglage bakom "Finjustera" med antal; (4) ett hem per sak, dubbletterna pekar dit; (5) av och på är Vad visas (ny grupp "På sidan", 16 delar i appen), hur delen ser ut är Utseende.
+- **Ritat på A:** allt ovan, klickbart. Finjustera visar namnen, inte reglagen. 3 av 11 mallar. Sidan och Kort och tabell har bara finjusteringar.
+- **Inte ritat:** menyn vid klicket (tratt och palett vid cellen, Calles kombination med B). Min invändning mot undernivåer som öppnar sig själva (hovring) står i svaret 21:20; förslag: två ikoner, ett klick visar allt den har. Stora grupper (40 produkter) behöver sök. Specialsidor och kapitel vid klick.
+- **Inte sett i webbläsare av mig:** logiken körd i Node, taggarna kontrollerade.
+
 ## Dra i en kolumnkant kan krascha hela tabellen: "This panel hit an error" i stället för produkterna
 
 **Sett av Calle 2026-11-23 i prod (skärmbild + konsol):** gäst med Goatlane inläst, drar ut kolumnbredder på Products. Tabellen ersätts av felrutan. Konsol: `TypeError: Cannot read properties of null (reading 'colIndex')` inne i en `useState`-uppdaterare.
