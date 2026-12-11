@@ -249,6 +249,7 @@ Calles ord: "inte nöjd med inspektor-skissen, vill tänka om och mer kreativt s
 - **Ärvda värden:** gul rad "● Ändrat för …" med ↺ Följ nivån ovanför, eller "Ärver från …".
 - **Sök:** överst i panelen, söker bland inställningar, uppgifter, produkter, kapitel och delar på sidan; träffen öppnar rätt dörr med raden markerad.
 - **Inte gjort:** sett i webbläsare (logiken körd i Node med 15 steg, taggarna kontrollerade); menyn i Bilder-läget; klick på omslag och kapitelrubrik. Väntar Calles intryck.
+- **21:55, Calle:** "från översta lagret Hela katalogen kan det väl också gå att klicka för att se i en liten hjälpruta vilka subnivåer som finns under? nu ser jag inget till nästa nivå." Ritat: Hela katalogen ▾ (och ▾ bredvid smulorna) öppnar ett träd: Omslag, Innehåll, Produktsidor › kapitel › produkt › uppgift, Baksida. Varje rad går att trycka på och pekar ut den nivån; nuvarande nivå är markerad. Omslag, Innehåll och Baksida står gråa ("ritas sen").
 
 ## Dra i en kolumnkant kan krascha hela tabellen: "This panel hit an error" i stället för produkterna
 
