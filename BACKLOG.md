@@ -19583,12 +19583,15 @@ Byggt lokalt (ConsentBanner.jsx + texter). Provat i debug-Chrome: syns inte på 
 
 ---
 id: templates-art-direction-bar
-status: todo
+status: doing
 priority: P2
 tags: [reflektion, fable, template, design, wow]
 created: 2026-12-10
+owner: produlog-38 [8269a1]
+claimed: 2026-12-11 08:47
 ---
 ## Är mallarna tillräckligt bra art direction i dag, och hur får den utan butik sin identitet?
+Rör: specs/, BACKLOG.md (kortet), inga källfiler
 **Calle 2026-12-10:** "huruvida vi behöver se över alla våra templates verkliga art design-kvalitet, och hur nya användare som inte kör URL-import ska kunna skapa sin egna befintliga identitet som vi inte scrapear åt dem … allt vi visar upp ska skapa wow och vara otroligt proffsigt och cutting edge. Vi kan inte se ut som ett coolt template-verktyg som imponerade för tio år sedan."
 
 - **Action:** omdömesmodellen dömer de elva mallarna med tre riktiga butiker i var och en, mot referenser från i år (inte vårens nitton bilder), och mäter vägen för den som saknar butik: logga in, färger ur loggan, typsnitt.
@@ -19598,3 +19601,13 @@ created: 2026-12-10
 - **Plan B:** håller mallarna, stängs den halvan med beviset och bara vägen utan butik blir kort.
 
 Tas efter att `brand-identity-from-store-url` (läget 10 dec) är provat: först då syns vad som är mallens fel och vad som var borttvättat märke. Två frågor, ett kort tills domen delar dem.
+
+### Läge 2026-12-11 (dom, omdömesmodellen): skelettet är problemet, inte skalet
+Domen och bildrapporten: `specs/mallarnas-art-direction-2026-12-11.md` och `.html` (33 ark med butikens utseende, 11 med mallens; Tônn, Sandqvist, Goatlane).
+- **Dom:** med butikens utseende ser katalogerna ut som butiken. Det som känns som ett mallverktyg är att alla elva delar tre av sex sidor (innehåll, varumärkessida, kapitelsida) och fem av elva omslag. Sju fel som syns i varje import gör mer skada än någon enskild mall (§2 i specen).
+- **Mall för mall:** håller: Swiss Index (bäst), Warm Sand, Nordic Minimal, Japanese Margin; håller efter en rättning: Aesop Clean (titeln bryts mitt i ord), Luxury Noir (halva sidan tom); ut ur de sex: Editorial Bold (tills sidan fylls), Nordic Grid, Monochrome Lookbook, Rayon Pro (dubblett av Tokyo Precision, som blir den enda listan).
+- **Rättat på vägen (lokalt, test + provat i appen):** galleriet "Ny katalog" valde bort bildkolumnen direkt efter en import. Den rena visningen (delningslänk, PDF) tappade 20 av 34 bilder medan redigeraren visade alla. `src/lib/templateCardFields.js`.
+- **Påstående att motbevisa, inget kort än:** redigeraren och den rena visningen ritar olika av samma kolumnval (34 mot 14 bilder med valet [namn, pris]).
+- **Inte gjort:** referenser från i år (omdömet är min bedömning), och vägen utan butik är inte gången i appen (bara kodsökning: färger ur logga finns bara i custom-studion).
+- **Väntar på Calle:** ja eller nej mall för mall i bildrapporten, och vilket av de fyra stegen i §6 som går först (rätta fyra fel · byt de sex första · rita en ny sidtyp · vägen utan butik). Inget byggs före hans ja.
+- Verktyg: `tools/template-store-shots.mjs` fotar valfria butiker i alla mallar (dev-servern, `src/dev/devHandle.js`).
