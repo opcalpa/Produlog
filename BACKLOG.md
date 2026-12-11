@@ -19622,15 +19622,12 @@ Byggt lokalt (ConsentBanner.jsx + texter). Provat i debug-Chrome: syns inte på 
 
 ---
 id: templates-art-direction-bar
-status: doing
+status: todo
 priority: P2
 tags: [reflektion, fable, template, design, wow]
 created: 2026-12-10
-owner: produlog-38 [8269a1]
-claimed: 2026-12-11 08:47
 ---
 ## Är mallarna tillräckligt bra art direction i dag, och hur får den utan butik sin identitet?
-Rör: specs/, BACKLOG.md (kortet), inga källfiler
 **Calle 2026-12-10:** "huruvida vi behöver se över alla våra templates verkliga art design-kvalitet, och hur nya användare som inte kör URL-import ska kunna skapa sin egna befintliga identitet som vi inte scrapear åt dem … allt vi visar upp ska skapa wow och vara otroligt proffsigt och cutting edge. Vi kan inte se ut som ett coolt template-verktyg som imponerade för tio år sedan."
 
 - **Action:** omdömesmodellen dömer de elva mallarna med tre riktiga butiker i var och en, mot referenser från i år (inte vårens nitton bilder), och mäter vägen för den som saknar butik: logga in, färger ur loggan, typsnitt.
@@ -19656,3 +19653,7 @@ Domen och bildrapporten: `specs/mallarnas-art-direction-2026-12-11.md` och `.htm
 - **Inte gjort:** referenser från i år (omdömet är min bedömning), och vägen utan butik är inte gången i appen (bara kodsökning: färger ur logga finns bara i custom-studion).
 - **Väntar på Calle:** ja eller nej mall för mall i bildrapporten, och vilket av de fyra stegen i §6 som går först (rätta fyra fel · byt de sex första · rita en ny sidtyp · vägen utan butik). Inget byggs före hans ja.
 - Verktyg: `tools/template-store-shots.mjs` fotar valfria butiker i alla mallar (dev-servern, `src/dev/devHandle.js`).
+
+### Läge 2026-12-11
+Steg 1–2 LIVE 822a97d. Kvar: Calles ja på steg 3–4 och per mall; inspektorns förslag på canvasen (insp-what-then-how) väntar hans ja
+
