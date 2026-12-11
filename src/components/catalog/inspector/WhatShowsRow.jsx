@@ -24,6 +24,21 @@ export function cellParts(id) {
   return { rowSlug, headerId: m ? m[1] : null };
 }
 
+const ELLIPSIS = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 };
+const BTN = {
+  flex: '1 1 0', minWidth: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+  padding: '7px 8px', fontSize: 12, borderRadius: 6, border: '1px solid var(--rule-2)',
+  background: 'var(--bg-2)', color: 'var(--fg)', cursor: 'pointer',
+};
+
+export function EyeOff({ size = 13 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" /><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" /><line x1="1" y1="1" x2="23" y2="23" />
+    </svg>
+  );
+}
+
 export default function WhatShowsRow({ elementId, visibility }) {
   const t = useT();
   const rows = useTableStore((s) => s.rows);
@@ -40,27 +55,23 @@ export default function WhatShowsRow({ elementId, visibility }) {
   const colShown = colIndex >= 0 && selectedColumns.includes(colIndex);
   const productHidden = excludedProductIds.has(row.id);
 
-  const btn = {
-    flex: '1 1 0', minWidth: 0, padding: '7px 8px', fontSize: 12, borderRadius: 6,
-    border: '1px solid var(--rule-2)', background: 'var(--bg-2)', color: 'var(--fg)', cursor: 'pointer',
-    whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-  };
   return (
     <div data-what-shows style={{ padding: '10px 16px 12px', borderBottom: '1px solid var(--rule)' }}>
       <div data-what-shows-label style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg)', marginBottom: 8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {productName}{header ? <span style={{ color: 'var(--fg-3)', fontWeight: 400 }}>{` · ${header.name}`}</span> : null}
       </div>
+      {/* Ögat är konventionen för dölj (Figma, Photoshop): knappen säger bara VAD. */}
       <div style={{ display: 'flex', gap: 6 }}>
         {colShown && (
-          <button type="button" data-hide-column style={btn} title={t('wsHideColumnTitle', header.name)}
-            onClick={() => hideColumn(colIndex)}>
-            {t('wsHideColumn')}
+          <button type="button" data-hide-column style={BTN} title={t('wsHideColumnTitle', header.name)}
+            aria-label={t('wsHideNamed', header.name)} onClick={() => hideColumn(colIndex)}>
+            <EyeOff /><span style={ELLIPSIS}>{header.name}</span>
           </button>
         )}
         {!productHidden && (
-          <button type="button" data-hide-product style={btn} title={t('wsHideProductTitle', productName)}
-            onClick={() => hideProduct(row.id)}>
-            {t('wsHideProduct')}
+          <button type="button" data-hide-product style={BTN} title={t('wsHideProductTitle', productName)}
+            aria-label={t('wsHideProduct')} onClick={() => hideProduct(row.id)}>
+            <EyeOff /><span style={ELLIPSIS}>{t('wsProduct')}</span>
           </button>
         )}
       </div>
@@ -68,8 +79,9 @@ export default function WhatShowsRow({ elementId, visibility }) {
   );
 }
 
-/* Det som dolts härifrån, med vägen tillbaka. Visas när inget är markerat
-   (inspektorns rot), så att det dolda aldrig blir osynligt för gott. */
+/* Det dolda, som lagren i Figma: nedtonad rad med överstruket öga, ett klick
+   visar igen. Står under markeringen och i roten, så det dolda aldrig blir
+   osynligt för gott. */
 export function HiddenList({ visibility }) {
   const t = useT();
   const rows = useTableStore((s) => s.rows);
@@ -77,23 +89,27 @@ export function HiddenList({ visibility }) {
   if (!visibility) return null;
   const { hiddenColumns = [], showColumn, excludedProductIds, showProduct } = visibility;
   const prodIds = rows.filter((r) => excludedProductIds.has(r.id)).map((r) => r.id);
-  if (hiddenColumns.length === 0 && prodIds.length === 0) return null;
+  const total = hiddenColumns.length + prodIds.length;
+  if (total === 0) return null;
   const names = rowNames(headers, rows, prodIds);
-  const item = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '4px 0', fontSize: 12, color: 'var(--fg-3)' };
-  const link = { background: 'none', border: 0, padding: 0, color: 'var(--accent)', fontSize: 12, cursor: 'pointer', flexShrink: 0 };
+  const items = [
+    ...hiddenColumns.map((i) => ({ key: `c${i}`, name: headers[i]?.name || '', kind: t('wsKindColumn'), attr: { 'data-hidden-column': headers[i]?.name }, show: () => showColumn(i) })),
+    ...prodIds.map((id, k) => ({ key: `p${id}`, name: names[k], kind: t('wsKindProduct'), attr: { 'data-hidden-product': names[k] }, show: () => showProduct(id) })),
+  ];
   return (
-    <div data-hidden-list style={{ padding: '10px 16px 12px', borderBottom: '1px solid var(--rule)' }}>
-      {hiddenColumns.map((i) => (
-        <div key={`c${i}`} style={item} data-hidden-column={headers[i]?.name}>
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('wsHiddenColumn', headers[i]?.name || '')}</span>
-          <button type="button" style={link} onClick={() => showColumn(i)}>{t('wsShowAgain')}</button>
-        </div>
-      ))}
-      {prodIds.map((id, k) => (
-        <div key={`p${id}`} style={item} data-hidden-product={names[k]}>
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t('wsHiddenProduct', names[k])}</span>
-          <button type="button" style={link} onClick={() => showProduct(id)}>{t('wsShowAgain')}</button>
-        </div>
+    <div data-hidden-list style={{ padding: '8px 12px 10px', borderBottom: '1px solid var(--rule)' }}>
+      <div className="pl-mono" style={{ padding: '0 4px 4px', fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--fg-4)' }}>
+        {t('wsHidden')} · {total}
+      </div>
+      {items.map((it) => (
+        <button key={it.key} type="button" {...it.attr} title={t('wsShowNamed', it.name)} onClick={it.show}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; e.currentTarget.style.color = 'var(--fg)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--fg-3)'; }}
+          style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '5px 4px', border: 0, borderRadius: 6, background: 'transparent', color: 'var(--fg-3)', fontSize: 12, cursor: 'pointer', textAlign: 'left' }}>
+          <EyeOff size={12} />
+          <span style={ELLIPSIS}>{it.name}</span>
+          <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--fg-4)', flexShrink: 0 }}>{it.kind}</span>
+        </button>
       ))}
     </div>
   );

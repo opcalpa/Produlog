@@ -41,7 +41,7 @@ export default function CardCustomMenu({ rowId, x, y, elementId, onClose }) {
     const colIndex = headerId ? headers.findIndex((h) => String(h?.id) === String(headerId)) : -1;
     const row = rows.find((r) => String(r.id) === String(rowId));
     if (colIndex >= 0 && visibility.selectedColumns.includes(colIndex)) {
-      items.push({ label: t('wsHideColumn'), fn: () => visibility.hideColumn(colIndex) });
+      items.push({ label: t('wsHideNamed', headers[colIndex]?.name || ''), fn: () => visibility.hideColumn(colIndex) });
     }
     if (row) items.push({ label: t('wsHideProduct'), fn: () => visibility.hideProduct(row.id) });
     if (items.length) items.push({ divider: true });

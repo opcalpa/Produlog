@@ -21,7 +21,7 @@ export default function CatalogContextMenu({ x, y, items, onClose }) {
   const left = Math.min(x, window.innerWidth - 200);
   const top = Math.min(y, window.innerHeight - (rows * 32 + 16));
   return (
-    <div ref={ref} className="pl-root pl-mono"
+    <div ref={ref} data-catalog-menu className="pl-root pl-mono"
       style={{ position: 'fixed', top, left, zIndex: 5000, minWidth: 184, background: 'var(--bg-2)', border: '1px solid var(--rule)', boxShadow: '0 12px 32px rgba(0,0,0,0.4)', padding: 4, color: 'var(--fg)' }}>
       {items.map((it, i) => (it.divider ? (
         <div key={`d${i}`} style={{ height: 1, background: 'var(--rule)', margin: '4px 0' }} />

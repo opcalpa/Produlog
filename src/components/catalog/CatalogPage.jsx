@@ -515,7 +515,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
 
     return [
       {
-        label: `${t('ctxHideField')} — ${name}`,
+        label: t('wsHideNamed', name),
         // Samma väg som inspektorns Dölj kolumnen (kort insp-what-then-how):
         // ångra, platsminnet och raden "Dold: … · Visa igen".
         // Att dölja ett fält träffar varje kort på varje sida och syns inte

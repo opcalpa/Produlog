@@ -4,7 +4,7 @@ import { test, expect } from './fixtures';
 // Calle: "hur filtrerar jag enkelt bort den?" om en cell han klickat på.
 // Mätt före: dölj kolumn 3 klick via Filter, dölj produkt 4, visa igen 3–4,
 // från cellen ingen väg. Nu: klicka cellen, ett klick till. Det dolda står
-// kvar med Visa igen, och ångra tar tillbaka det.
+// kvar under Dolt (klick = visa), och ångra tar tillbaka det.
 
 const CARD = '[data-page] [data-role="productCard"]';
 
@@ -29,7 +29,7 @@ async function firstCell(page) {
 
 const colCount = (page, col) => page.locator(`[data-page] [data-element-id$="::${col}"]`).count();
 
-test('klick på en cell ger produkt · kolumn och döljer kolumnen med ett klick, Visa igen tar tillbaka den', async ({ page }) => {
+test('klick på en cell ger produkt · kolumn och döljer kolumnen med ett klick, raden under Dolt tar tillbaka den', async ({ page }) => {
   await openDemoCatalog(page);
   const { cell, col } = await firstCell(page);
   const before = await colCount(page, col);
@@ -45,7 +45,7 @@ test('klick på en cell ger produkt · kolumn och döljer kolumnen med ett klick
 
   const hidden = page.locator('[data-hidden-column]');
   await expect(hidden).toBeVisible();
-  await hidden.getByRole('button').click();
+  await hidden.click();
   await expect.poll(() => colCount(page, col)).toBe(before);
 });
 
@@ -65,14 +65,15 @@ test('Dölj produkten tar bort den ur katalogen, och ångra tar tillbaka den', a
   await expect.poll(rowCells).toBeGreaterThan(0);
 });
 
-test('högerklick på ett fält ger Dölj produkten bredvid Dölj fältet, och det verkar', async ({ page }) => {
+test('högerklick på ett fält ger Dölj produkt bredvid Dölj <fältet>, och det verkar', async ({ page }) => {
   await openDemoCatalog(page);
   const { cell, id } = await firstCell(page);
   const rowId = id.split('::')[0];
   const rowCells = () => page.locator(`[data-page] [data-element-id^="${rowId}::"]`).count();
   await cell.click({ button: 'right' });
-  await expect(page.getByRole('button', { name: /^(Dölj det här fältet|Hide this field)/ })).toBeVisible();
-  await page.getByRole('button', { name: /^(Dölj produkten|Hide product)$/ }).click();
+  const menu = page.locator('[data-catalog-menu]');
+  await expect(menu.getByRole('button', { name: /^(Dölj|Hide) (?!produkt$|product$)/ }).first()).toBeVisible();
+  await menu.getByRole('button', { name: /^(Dölj produkt|Hide product)$/ }).click();
   await expect.poll(rowCells).toBe(0);
 });
 
@@ -86,8 +87,8 @@ test('tabellmallen: högerklick på en rad ger menyn, markerar cellen och Dölj 
   const before = await colCount(page, col);
   await cell.click({ button: 'right' });
   const menu = page.locator('[data-card-custom-menu]');
-  await expect(menu.getByRole('button', { name: /Dölj produkten|Hide product/ })).toBeVisible();
+  await expect(menu.getByRole('button', { name: /^(Dölj produkt|Hide product)$/ })).toBeVisible();
   await expect(page.locator('[data-what-shows]')).toBeVisible();
-  await menu.getByRole('button', { name: /Dölj kolumnen|Hide column/ }).click();
+  await menu.getByRole('button', { name: /^(Dölj|Hide) (?!produkt$|product$)/ }).first().click();
   await expect.poll(() => colCount(page, col)).toBeLessThan(before);
 });

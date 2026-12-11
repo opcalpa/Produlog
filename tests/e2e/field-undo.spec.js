@@ -47,7 +47,7 @@ test('att dölja ett fält går att ångra — knappen tänds och fältet kommer
   const name = page.locator(`${CARD} [data-role="productName"]`).first();
   await name.scrollIntoViewIfNeeded();
   await name.click({ button: 'right' });
-  await page.getByText(/^(Hide this field|Dölj det här fältet)/).first().click();
+  await page.locator('[data-catalog-menu]').getByRole('button', { name: /^(Hide|Dölj) (?!product$|produkt$)/ }).first().click(); // fältmenyn: "Dölj <fältets namn>"
 
   const hidden = await fieldsOnCard(page);
   expect(hidden, 'att dölja ska faktiskt ta bort ett fält från kortet').not.toBe(before);
@@ -71,7 +71,7 @@ test('en Cmd+Z ångrar ETT steg, inte två', async ({ page }) => {
     const el = page.locator(`${CARD} [data-role="${role}"]`).first();
     await el.scrollIntoViewIfNeeded();
     await el.click({ button: 'right' });
-    await page.getByText(/^(Hide this field|Dölj det här fältet)/).first().click();
+    await page.locator('[data-catalog-menu]').getByRole('button', { name: /^(Hide|Dölj) (?!product$|produkt$)/ }).first().click(); // fältmenyn: "Dölj <fältets namn>"
     await page.waitForTimeout(400);
   };
 
