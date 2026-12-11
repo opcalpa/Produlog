@@ -250,6 +250,20 @@ Calles ord: "inte nöjd med inspektor-skissen, vill tänka om och mer kreativt s
 - **Sök:** överst i panelen, söker bland inställningar, uppgifter, produkter, kapitel och delar på sidan; träffen öppnar rätt dörr med raden markerad.
 - **Inte gjort:** sett i webbläsare (logiken körd i Node med 15 steg, taggarna kontrollerade); menyn i Bilder-läget; klick på omslag och kapitelrubrik. Väntar Calles intryck.
 - **21:55, Calle:** "från översta lagret Hela katalogen kan det väl också gå att klicka för att se i en liten hjälpruta vilka subnivåer som finns under? nu ser jag inget till nästa nivå." Ritat: Hela katalogen ▾ (och ▾ bredvid smulorna) öppnar ett träd: Omslag, Innehåll, Produktsidor › kapitel › produkt › uppgift, Baksida. Varje rad går att trycka på och pekar ut den nivån; nuvarande nivå är markerad. Omslag, Innehåll och Baksida står gråa ("ritas sen").
+- **22:00:** Uppgifter, Produkter och På sidan går att fälla ihop (pilen vid rubriken, antalet syns även när gruppen är hopfälld).
+
+### Läge 2026-12-11 22:05 (bye): nästa session börjar här
+- **Ritskriptet** ligger nu i repot: `specs/inspektorn-skiss/gen_insp.py` (README bredvid). Rita vidare där, inte från noll.
+- **Väntar Calles svar:** (1) heter de sex dörrarna rätt (Luft, Kort och tabell)? (2) flyttar av/på-delar till Vad visas? (3) fyra nivåer för textstil, eller tre (stryk produkten)?
+- **Det vi kan missa, att ta före bygget:**
+  1. **Mät datamodellen först:** finns stil per produkt, per kapitel och per cell i store:n i dag, eller bara per kolumn och per element? Saknas nivåer blir "Bara här" en ny datamodell, och då gäller skyddsräcke 1 (fråga Calle). Hypotes, inte mätt.
+  2. **En lista i koden:** panelen, söket, trädet, menyn vid klicket och Kaisa ska läsa samma register (ui-proffs, fakta och verb regel 2; `specs/kaisa-roll-2026-11-16.md`). Annars glider de isär.
+  3. **Tangentbordet:** Esc går upp en nivå, ⌘F hoppar till sök, piltangenter i trädet.
+  4. **Ångra** för ändringar på kapitel- och produktnivå, som syns med toast.
+  5. **Mobilen** (`MobileAdjustSheet.jsx`): samma två ikoner och smulor i 390 px, ritas separat.
+  6. **Stora kataloger:** trädet och produktknapparna med 300 produkter behöver sök i sig själva och "visa fler".
+  7. **Klick på omslag, innehåll, baksida och kapitelrubrik:** panelerna är inte ritade (gråa i trädet).
+- **Inget byggs före Calles ja** på formen (Förslag först).
 
 ## Dra i en kolumnkant kan krascha hela tabellen: "This panel hit an error" i stället för produkterna
 
