@@ -13,6 +13,8 @@ test('butiken läses ur tre kategorier, och kvittot säger vilka', async ({ page
     status: 422, contentType: 'application/json',
     body: JSON.stringify({ reason: 'client-rendered', error: 'client-rendered', notes: [] }),
   }));
+  // Feed-dörren är kaskadens andra försök: utan den här raden går testet till prod-servern (felvakten 2026-12-11).
+  await page.route('**/functions/v1/ingest-feed', (route) => route.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"Could not reach that address."}' }));
   await page.route('**/api/capture-site', (route) => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({

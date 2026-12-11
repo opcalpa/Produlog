@@ -9,6 +9,8 @@ test('en butik som inte går att läsa lämnar ingen Generera-knapp kvar', async
     status: 422, contentType: 'application/json',
     body: JSON.stringify({ reason: 'client-rendered', error: 'client-rendered', notes: [] }),
   }));
+  // Feed-dörren är kaskadens andra försök: utan den här raden går testet till prod-servern (felvakten 2026-12-11).
+  await page.route('**/functions/v1/ingest-feed', (route) => route.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"Could not reach that address."}' }));
   await page.route('https://skalbutik-test.se/**', (route) => route.fulfill({ status: 404, body: '' }));
   await page.goto('/');
   await page.getByPlaceholder(/dittvarumärke|yourbrand/i).filter({ visible: true }).first().fill('skalbutik-test.se');

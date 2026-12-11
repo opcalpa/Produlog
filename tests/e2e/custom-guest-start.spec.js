@@ -45,6 +45,8 @@ test('?url= öppnar studion med produkten från sidan, och en omladdning läser 
 test('en sida som inte går att läsa ger exempelskon och en rad', async ({ page }) => {
   await fresh(page);
   await page.route('**/functions/v1/ingest-store', (route) => route.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"nope"}' }));
+  // Feed-dörren är kaskadens andra försök: utan den här raden går testet till prod-servern (felvakten 2026-12-11).
+  await page.route('**/functions/v1/ingest-feed', (route) => route.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"Could not reach that address."}' }));
   await page.goto('/demo/custom?url=' + encodeURIComponent('https://broken.example/products/x'));
   await expect.poll(() => canvasWidth(page), { timeout: 20_000 }).toBe(1638);
   await expect(page.getByText(/Kunde inte läsa sidan|Could not read that page/)).toBeVisible();
