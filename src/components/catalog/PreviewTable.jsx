@@ -6,7 +6,7 @@ import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, cellElementId, cardElementId, nameElementId, columnHeaderElementId, categoryElementId, ROLE } from '../../lib/catalogOverrides';
 import { nameStyle, metaStyle, priceStyle, columnHeaderStyle, scaledPx } from './roleTypography';
 import ColorChips, { parseColors } from './ColorChips';
-import { resolveImageRoleColumns, resolveImageRoleColumnPositions } from '../../lib/imageRoleColumns';
+import { resolveImageRoleColumns, resolveImageRoleColumnPositions, imageRolesNotCoveredByData } from '../../lib/imageRoleColumns';
 import useFieldDrag from './useFieldDrag';
 import useImageFailures from '../../store/useImageFailures';
 import { isImagelessSection } from '../../lib/sectionStyles';
@@ -176,7 +176,9 @@ const PreviewTable = forwardRef(function PreviewTable(
     if (isAccessoryRole(h.role)) return;
     columns.push({ type: 'data', header: h, realIndex: selectedColumns[vi] });
   });
-  for (const role of imageRoleColumns) {
+  // En roll som redan bärs av en vald bildkolumn ritas inte en gång till
+  // (samma regel som listan Produktinfo, imageRolesNotCoveredByData).
+  for (const role of imageRolesNotCoveredByData(imageRoleColumns, headers, selectedColumns)) {
     const dataCount = columns.filter((c) => c.type === 'data').length;
     const rawPos = typeof imageRoleColumnPositions[role] === 'number'
       ? imageRoleColumnPositions[role]
@@ -661,7 +663,9 @@ const PreviewTable = forwardRef(function PreviewTable(
                 // aldrig läste. Nu får varje textcell sin rolls stil, med
                 // samma läsbarhetsvakt. Bild- och färgceller rörs inte.
                 const isPriceCol = !isNameCol && isPriceHeader(header);
-                const cellRole = isNameCol ? ROLE.name : isPriceCol ? ROLE.price : ROLE.meta;
+                // En bildcell är en bild, inte text: rollen ger bildens reglage i inspektorn
+                // (mätt 2026-12-11: den visade typsnitt under namnet Meta).
+                const cellRole = isImageCol ? ROLE.image : isNameCol ? ROLE.name : isPriceCol ? ROLE.price : ROLE.meta;
                 const roleStyle = isImageCol || header.type === 'colors'
                   ? null
                   : isNameCol ? nameStyle(ds) : isPriceCol ? priceStyle(ds) : metaStyle(ds);

@@ -949,7 +949,7 @@ export const translations = {
     // Role vocabulary (helpers.js ROLE_KEY → these keys)
     roleProductName: 'Product name',
     rolePrice: 'Price',
-    roleMeta: 'Meta',
+    roleMeta: 'Other info',
     roleDescription: 'Description',
     roleSectionTitle: 'Section title',
     roleProductImage: 'Product image',
@@ -3543,7 +3543,7 @@ export const translations = {
     // ── Skiva 3 — element-selektion & inspektor ─────────────────────────
     roleProductName: 'Produktnamn',
     rolePrice: 'Pris',
-    roleMeta: 'Meta',
+    roleMeta: 'Övrig info',
     roleDescription: 'Beskrivning',
     roleSectionTitle: 'Sektionsrubrik',
     roleProductImage: 'Produktbild',

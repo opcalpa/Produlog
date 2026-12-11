@@ -11,7 +11,7 @@ export function categoryFromElementId(id) {
 export const ROLE_LABEL = {
   productName: 'Product name',
   productPrice: 'Price',
-  productMeta: 'Meta',
+  productMeta: 'Other info',
   productDesc: 'Description',
   productEyebrow: 'Eyebrow',
   productRule: 'Divider',
