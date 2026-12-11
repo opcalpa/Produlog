@@ -52,6 +52,7 @@ Direkt efter en import är inget kolumnval sparat (`catalogSelectedColumns` är 
 - Mätt i appen med Sandqvist, knappen "Use this": redigeraren visade fortfarande 34 bilder, men den rena visningen (den delningslänken och PDF:en ritar) visade 14. Med rättningen: 34 och 34.
 - Rättat i `src/lib/templateCardFields.js` med test i `tests/unit/templateCardFields.test.js`. Mallväljaren i redigeraren och på mobilen var aldrig drabbade (de skickar det uträknade valet).
 - Kvar som påstående att motbevisa: redigeraren och den rena visningen ritar olika av samma kolumnval. Det är en egen felklass (kontrollen som ljuger) och bör mätas för sig.
+  - **Motbevisförsök 2026-12-11 kväll (Opus, i koden, inte ommätt i appen):** båda vägarna får samma `headers`, `rows`, `selectedColumns` (samma `catalogSelectedColumns` ur useUiPrefsStore), `imageLookup` och `skuColumnIndex` (CatalogPage.jsx:1715–1728 mot 1934–1977). `bareMode` ändrar bara redigerbarhet och anpassning per sida (DocumentPreview.jsx:482), ingen bildväg. Troligast är mätfel: `?bare=1` är en ny sidladdning som läser det sparade valet, medan redigeraren hade kvar sitt val i minnet, eller att bilder utanför skärmen inte hade laddats än. Med rättningen visade båda 34. **Inget kort.** Ommäts med Presentera (inte `?bare=1`) om en mottagare någon gång ser färre bilder än ägaren.
 
 ## 5. Den utan butik
 
