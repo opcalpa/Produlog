@@ -93,8 +93,23 @@ export function resolveTemplateCardFields(template, headers, current) {
   const wanted = template?.cardFields;
   if (!Array.isArray(wanted) || !Array.isArray(headers) || !headers.length) return null;
 
-  const cur = Array.isArray(current) ? current.filter((i) => i >= 0 && i < headers.length) : [];
   const textIndexes = headers.map((_, i) => i).filter((i) => !isStructuralColumn(headers[i]));
+
+  // 🔑 INGET SPARAT VAL ÄR INTE ETT TOMT VAL (mätt 2026-12-11, tre butiksimporter). Direkt
+  // efter en import är valet `null` = "appen väljer", och appen väljer hjältebilden +
+  // färgprickarna (CatalogPage, selectedColumns). Galleriet "Ny katalog" skickar det råa
+  // värdet hit; lästes det som tomt valde mallen bort bildkolumnen och varje produktbild
+  // blev en grå ruta. Samma ordning som appens förval: bild, text, färger.
+  if (!Array.isArray(current)) {
+    const images = headers.map((_, i) => i).filter((i) => headers[i]?.type === 'image-library' || headers[i]?.type === 'image');
+    const hero = images.find((i) => (headers[i]?.imageRole || 'main') === 'main') ?? images[0];
+    const colours = headers.map((_, i) => i).filter((i) => headers[i]?.type === 'colors');
+    const text = new Set();
+    for (const field of wanted) for (const i of indexesFor(field, headers, textIndexes)) text.add(i);
+    if (!text.size) return null;
+    return [...(hero != null ? [hero] : []), ...[...text].sort((a, b) => a - b), ...colours];
+  }
+  const cur = current.filter((i) => i >= 0 && i < headers.length);
 
   const keep = new Set(cur.filter((i) => isStructuralColumn(headers[i])));
   for (const field of wanted) {

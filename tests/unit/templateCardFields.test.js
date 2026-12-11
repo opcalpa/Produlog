@@ -77,9 +77,22 @@ describe('resolveTemplateCardFields', () => {
     expect(resolveTemplateCardFields({ cardFields: ['name'] }, noText, [0])).toBeNull();
   });
 
+  // Mätt 2026-12-11 (sandqvist, tonn, goatlane via butiksimport): direkt efter en import är
+  // inget kolumnval sparat (null = "appen väljer"). Galleriet "Ny katalog" skickade null hit,
+  // mallen svarade [namn, pris], och alla 24 produktbilder blev grå rutor.
+  it('inget sparat val (null): hjältebilden och färgprickarna följer med, mallen rör dem aldrig', () => {
+    expect(resolveTemplateCardFields({ cardFields: ['name', 'price'] }, headers, null)).toEqual([0, 1, 4, 6]);
+    const feed = [
+      { name: 'Produktnamn', type: 'text' },
+      { name: 'Fler bilder', type: 'image-library', imageRole: 'angle' },
+      { name: 'Bild', type: 'image-library', imageRole: 'main' },
+    ];
+    expect(resolveTemplateCardFields({ cardFields: ['name'] }, feed, null)).toEqual([2, 0]);
+    expect(resolveTemplateCardFields({ cardFields: ['name'] }, feed, undefined)).toEqual([2, 0]);
+  });
+
   it('tål tom eller trasig indata', () => {
     expect(resolveTemplateCardFields({ cardFields: ['name'] }, [], [0])).toBeNull();
-    expect(resolveTemplateCardFields({ cardFields: ['name'] }, headers, null)).toEqual([1]);
     expect(resolveTemplateCardFields({ cardFields: ['name'] }, headers, [99])).toEqual([1]);
   });
 });
