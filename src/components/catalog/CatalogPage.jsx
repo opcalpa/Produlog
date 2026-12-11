@@ -1535,7 +1535,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
           // (roll-baserad, kaskaderas av renameCategoryValue) — inte den
           // översatta etiketten. chapter-scoped-layout hänger på den.
           _chapterKey: catKey,
-          categoryName: label || '(Uncategorized)',
+          categoryName: label || t('chapterOther'),
           categoryType: colHeader.name,
           categoryImage: hidePrimaryImage ? '' : (categoryImages[catKey] || ''),
           // 🔑 TOMT RÄCKER INTE SOM "DÖLJ". Mätt 2026-09-02: båda renderarna
@@ -1560,7 +1560,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
             _groupHeader: true,
             _groupLevel: 1,
             _chapterKey: catKey,
-            categoryName: subLabel || '(Uncategorized)',
+            categoryName: subLabel || t('chapterOther'),
             categoryType: subColHeader.name,
             categoryImage: hideSecondaryImage ? '' : (categoryImages[catKey] || ''),
             categoryImageHidden: hideSecondaryImage,
@@ -1579,7 +1579,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
       else if (!r._groupHeader && head) head._chapterSize += 1;
     }
     return result;
-  }, [flowRows, groupBy, headers, categoryImages, categoryDescriptions, activeLang, documentStyles?.chapterOrder]);
+  }, [flowRows, groupBy, headers, categoryImages, categoryDescriptions, activeLang, documentStyles?.chapterOrder, t]);
 
   // DÖLJ KAPITELRUBRIKERNA (Calle 2026-11-03: "snabbt kunna Hide hela
   // category-indelningen"). Dölja ≠ avgruppera: produkterna står kvar

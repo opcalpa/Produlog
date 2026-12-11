@@ -118,10 +118,30 @@ describe('kapitlens ordning (ur-goatlane-chapter-order)', () => {
   });
 
   it('det NAMNLÖSA kapitlet hamnar sist i BÅDA lägena — aldrig först', () => {
-    for (const mode of ['source', 'alpha']) {
+    for (const mode of ['size', 'source', 'alpha']) {
       expect(order(mode).at(-1), mode).toBe('(utan)');
       expect(order(mode)[0], mode).not.toBe('(utan)');
     }
+  });
+
+  // Mätt 2026-12-11: Tônn öppnade med en ensam takskruv (Shopify listar i
+  // publiceringsordning). Störst först: flest produkter leder, lika = källans ordning.
+  it('STÖRST FÖRST: kapitlet med flest produkter leder, en ensam reservdel öppnar inte katalogen', () => {
+    const tonn = R(
+      ['Takskruv', 'Spare parts'],
+      ['Extraskruv vit', 'Tillbehör'],
+      ['Zara hylla', 'Hyllor'],
+      ['Extraskruv svart', 'Tillbehör'],
+      ['Babbes hylla', 'Hyllor'],
+      ['Frida hylla', 'Hyllor'],
+      ['Skåp', ''],
+      ['Skåp 2', ''],
+      ['Skåp 3', ''],
+      ['Skåp 4', ''],
+    );
+    const sorted = [...tonn].sort(chapterComparator(tonn, CAT, null, 'size')).map((r) => r.cells[CAT] || '(utan)');
+    expect([...new Set(sorted)]).toEqual(['Hyllor', 'Tillbehör', 'Spare parts', '(utan)']);
+    expect(order('size')).toEqual(['Sneakers', 'Sneakers', 'Accessories', 'Hats', 'Gloves', '(utan)']);
   });
 
   it('saknad nyckel beter sig som alfa — nollregression för befintliga kataloger', () => {

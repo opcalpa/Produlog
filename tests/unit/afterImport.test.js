@@ -101,7 +101,7 @@ describe('seedChapters', () => {
   it('grupperar på datats kategorikolumn — samma val dirigenten gör', () => {
     expect(seedChapters([H('Name'), H('Category Main', { role: 'category-1' })])).toBe(true);
     expect(useCatalogPageStore.getState().documentStyles.grouping.primary).toEqual({ role: 'category-1' });
-    expect(useCatalogPageStore.getState().documentStyles.chapterOrder).toBe('source');
+    expect(useCatalogPageStore.getState().documentStyles.chapterOrder).toBe('size');
   });
 
   it('platt lista är ärligt när datat saknar kategorier', () => {

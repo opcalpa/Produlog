@@ -57,13 +57,13 @@ function bandTexts(page) {
 test('tomrummet renderas som ett eget kapitelband', async ({ page }) => {
   await openCatalogWithUncategorized(page);
   const texts = await bandTexts(page);
-  expect(texts.join(' | ')).toMatch(/Uncategorized/i);
+  expect(texts.join(' | ')).toMatch(/Uncategorized|\bOther\b|Övrigt/i);
 });
 
 test('ett namn på tomrummet ändrar rubriken i katalogen — inte bara i fältet', async ({ page }) => {
   await openCatalogWithUncategorized(page);
 
-  const band = page.locator(BAND).filter({ hasText: /Uncategorized/i }).first();
+  const band = page.locator(BAND).filter({ hasText: /Uncategorized|\bOther\b|Övrigt/i }).first();
   await band.scrollIntoViewIfNeeded();
   await band.click({ force: true });
   await expect(page.locator('[data-layout-picker="section-style"]')).toBeVisible({ timeout: 15_000 });
@@ -87,12 +87,12 @@ test('ett namn på tomrummet ändrar rubriken i katalogen — inte bara i fälte
   // 'caps'`), så ett /Caps/-mönster hade fällt en fungerande fix.
   await expect.poll(async () => (await bandTexts(page)).join(' | '), { timeout: 15_000 })
     .toMatch(/caps/i);
-  expect((await bandTexts(page)).join(' | ')).not.toMatch(/Uncategorized/i);
+  expect((await bandTexts(page)).join(' | ')).not.toMatch(/Uncategorized|\bOther\b|Övrigt/i);
 });
 
 test('omdöpningen skriver de faktiska cellerna, inte bara etiketten', async ({ page }) => {
   await openCatalogWithUncategorized(page);
-  const band = page.locator(BAND).filter({ hasText: /Uncategorized/i }).first();
+  const band = page.locator(BAND).filter({ hasText: /Uncategorized|\bOther\b|Övrigt/i }).first();
   await band.scrollIntoViewIfNeeded();
   await band.click({ force: true });
   await page.locator('[data-section-edit-data]').click();

@@ -27,7 +27,7 @@
 
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
-import { DEFAULT_COVER_EYEBROW, defaultCoverTitle } from './coverDefaults';
+import { DEFAULT_COVER_EYEBROW, defaultCoverTitle, coverEyebrowFromTagline } from './coverDefaults';
 import useUiPrefsStore from '../store/useUiPrefsStore';
 import { categoryColumnsOf } from './categoryColumns';
 import { groupingFromHeaders, chaptersCarry } from './grouping';
@@ -106,7 +106,11 @@ export function seedCoverText(brandName = '') {
   const front = cps.specialPages?.page_front;
   if (!front) return null;
   const patch = {};
-  if (!String(front.frontEyebrow || '').trim()) patch.frontEyebrow = DEFAULT_COVER_EYEBROW;
+  const eyebrowNow = String(front.frontEyebrow || '').trim();
+  // Butikens slogan ersätter bara VÅRT förval (eller ett tomt fält), aldrig hennes rad.
+  const ownLine = coverEyebrowFromTagline(useProfileStore.getState().tagline);
+  if (!eyebrowNow) patch.frontEyebrow = ownLine || DEFAULT_COVER_EYEBROW;
+  else if (eyebrowNow === DEFAULT_COVER_EYEBROW && ownLine) patch.frontEyebrow = ownLine;
   if (!String(front.frontTitle || '').trim()) {
     const brand = String(brandName || useProfileStore.getState().brandName || '').trim();
     patch.frontTitle = defaultCoverTitle(brand);
@@ -352,10 +356,10 @@ export function seedChapters(headers = [], rows = []) {
   // buildCatalogPlan, så butiksdörren och generate-vägen svarar likadant.
   const ds = cps.documentStyles || {};
   if (!chaptersCarry(headers, rows, { perRow: ds.cardsPerRow, layout: ds.layout }).carry) return 'thin';
-  // `chapterOrder: 'source'` — radernas ordning i källan är handlarens egen
+  // `chapterOrder: 'size'` — radernas ordning i källan är handlarens egen
   // kuratering (`ur-goatlane-chapter-order`), samma val dirigenten gör.
   // Samma som generate-vägen: tunna kapitel får en tunn rubrik (R1).
-  cps.setDocumentStyle({ grouping, chapterOrder: 'source', thinChapterHeader: 'inline' });
+  cps.setDocumentStyle({ grouping, chapterOrder: 'size', thinChapterHeader: 'inline' });
   return true;
 }
 

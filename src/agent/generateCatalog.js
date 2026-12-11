@@ -92,14 +92,14 @@ export function applyCatalogPlan(plan) {
   // FANN kategorikolumner (plan.groupBy) — annars är "platt lista" ärligt.
   if (Array.isArray(plan.groupBy) && plan.groupBy.length && Array.isArray(plan.headers)) {
     const grouping = groupingFromHeaders(plan.headers);
-    // `chapterOrder: 'source'` — radernas ordning i källan är handlarens egen
+    // `chapterOrder: 'size'` — radernas ordning i källan är handlarens egen
     // kuratering (`ur-goatlane-chapter-order`). Sätts bara HÄR, på en färsk
     // generering: en befintlig katalog utan nyckeln renderar alfabetiskt som
     // förut, så ingens kapitel kastas om under fötterna på dem.
     // `thinChapterHeader`: kapitel som ryms på en rad får en tunn rubrik i stället
     // för bildbandet (kort `chapters-thin-pack-rules`, R1). Synlig växel i
     // kapitelinspektorn; avgörs när sidan ritas, så den följer layoutbyten.
-    if (grouping) catalog.setDocumentStyle({ grouping, chapterOrder: 'source', thinChapterHeader: 'inline' });
+    if (grouping) catalog.setDocumentStyle({ grouping, chapterOrder: 'size', thinChapterHeader: 'inline' });
   }
 
   // 2c. KAPITELBILDERNA (`chapter-image-from-chapter-products`). Via befintlig

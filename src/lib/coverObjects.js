@@ -196,3 +196,22 @@ export function sharedContactProfile(specialPages = {}, profile = {}) {
   }
   return out;
 }
+
+/**
+ * Taket för omslagstitelns storlek i en smal kolumn (Aesop Clean, `split-left`).
+ *
+ * Mätt 2026-12-11 (tre butiksimporter): titeln bröts mitt i ord, "FURNITUR/E",
+ * "SANDQVI/ST", eftersom textkolumnen är 44 % av sidan och titelns storlek är
+ * densamma som på ett helt omslag. Taket gör det längsta ordet en rad: storleken
+ * krymps bara när ordet annars inte ryms, aldrig förstoras.
+ *
+ * @param {string} title        titeln som visas
+ * @param {number} columnPx     textens bredd i kolumnen, px
+ * @returns {number|null}       största storlek i px, eller null när inget tak behövs
+ */
+export function longestWordFontCap(title = '', columnPx = 290) {
+  const longest = String(title || '').split(/\s+/).reduce((m, w) => Math.max(m, w.length), 0);
+  if (!longest) return null;
+  // Versaler med omslagens spärrning är upp till 0,8 em breda (mätt: Jost, Aesop).
+  return Math.floor(columnPx / (longest * 0.8));
+}

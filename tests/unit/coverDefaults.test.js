@@ -21,10 +21,10 @@ describe('omslagets färdiga text', () => {
     expect(defaultSpecialPages().page_front.frontEyebrow).toBe(DEFAULT_COVER_EYEBROW);
   });
 
-  it('titeln komponeras av varumärkets namn vid import', () => {
+  it('titeln är varumärkets namn vid import, utan engelsk tillsats', () => {
     const patch = seedCoverText('GOATLANE');
-    expect(patch.frontTitle).toBe('GOATLANE — The Collection');
-    expect(useCatalogPageStore.getState().specialPages.page_front.frontTitle).toBe('GOATLANE — The Collection');
+    expect(patch.frontTitle).toBe('GOATLANE');
+    expect(useCatalogPageStore.getState().specialPages.page_front.frontTitle).toBe('GOATLANE');
   });
 
   it('utan namn står titeln för sig själv — aldrig ordet "Brandname"', () => {
@@ -36,7 +36,7 @@ describe('omslagets färdiga text', () => {
 
   it('faller tillbaka på profilens namn när anroparen inte skickar något', () => {
     useProfileStore.setState({ brandName: 'Maja Linen Studio' });
-    expect(seedCoverText().frontTitle).toBe('Maja Linen Studio — The Collection');
+    expect(seedCoverText().frontTitle).toBe('Maja Linen Studio');
   });
 
   it('HENNES text rörs aldrig — varken rubriken eller eyebrown', () => {
@@ -54,5 +54,17 @@ describe('omslagets färdiga text', () => {
     const patch = seedCoverText('GOATLANE');
     expect(patch).toEqual({ frontEyebrow: DEFAULT_COVER_EYEBROW });
     expect(useCatalogPageStore.getState().specialPages.page_front.frontTitle).toBe('Höst hos oss');
+  });
+
+  it('butikens egen slogan ersätter vårt förval ovanför titeln, aldrig hennes egen rad', () => {
+    useProfileStore.setState({ brandName: 'GOATLANE', tagline: 'For the Golf Course and Beyond' });
+    expect(seedCoverText().frontEyebrow).toBe('For the Golf Course and Beyond');
+    useCatalogPageStore.setState({ specialPages: defaultSpecialPages() });
+    useCatalogPageStore.getState().setPageColors('page_front', { frontEyebrow: 'Höst 2026' });
+    expect(seedCoverText()?.frontEyebrow).toBeUndefined();
+    useProfileStore.setState({ tagline: 'x'.repeat(61) });
+    useCatalogPageStore.setState({ specialPages: defaultSpecialPages() });
+    expect(seedCoverText()?.frontEyebrow).toBeUndefined();
+    useProfileStore.setState({ tagline: '' });
   });
 });

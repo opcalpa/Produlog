@@ -129,7 +129,12 @@ export function groupByToGrouping(groupBy, headers = []) {
 //
 // Det kategorilösa kapitlet läggs SIST i BÅDA lägena. Det är ingen smakfråga:
 // ett namnlöst kapitel först är alltid fel, och det var aldrig någons val.
-export const CHAPTER_ORDERS = ['source', 'alpha'];
+//
+// 'size' (mätt 2026-12-11, tre butiksimporter): Shopifys lista kommer i
+// publiceringsordning, inte i handlarens. Tônns katalog öppnade därför med en ensam
+// takskruv på en hel sida. Störst först = det butiken har mest av leder; vid lika
+// gäller källans ordning. Importen väljer det, och det är ett val bland de andra.
+export const CHAPTER_ORDERS = ['size', 'source', 'alpha'];
 
 /**
  * Jämförare för kapitelordning.
@@ -143,16 +148,23 @@ export function chapterComparator(rows, colIdx, subColIdx, mode = 'alpha') {
   const val = (row, i) => String(row?.cells?.[i] ?? '').trim();
   // Första förekomst = handlarens ordning. Byggs EN gång, inte per jämförelse.
   const firstSeen = new Map();
-  if (mode === 'source') {
+  const size = new Map();
+  const ordered = mode === 'source' || mode === 'size';
+  if (ordered) {
     rows.forEach((row, i) => {
+      if (row?._groupHeader) return;
       const v = val(row, colIdx);
       if (!firstSeen.has(v)) firstSeen.set(v, i);
+      size.set(v, (size.get(v) || 0) + 1);
     });
   }
+  // Störst först: rang = färre rader ger högre tal; källans ordning bryter lika.
+  const n = rows.length + 1;
   // Tomt kapitel sist, alltid. Infinity gör det till en ren rangordning i
   // stället för ett specialfall inne i jämförelsen.
   const rank = (v) => {
     if (!v) return Infinity;
+    if (mode === 'size') return (n - (size.get(v) || 0)) * n + (firstSeen.get(v) ?? n);
     return mode === 'source' ? (firstSeen.get(v) ?? Infinity) : 0;
   };
   return (a, b) => {
@@ -162,7 +174,7 @@ export function chapterComparator(rows, colIdx, subColIdx, mode = 'alpha') {
     const br = rank(bv);
     if (ar !== br) return ar - br;
     // Samma rang: i alfa-läget avgör bokstäverna, i källäget är de samma kapitel.
-    const cmp1 = mode === 'source' ? 0 : av.localeCompare(bv);
+    const cmp1 = ordered ? 0 : av.localeCompare(bv);
     if (cmp1 !== 0 || subColIdx === null || subColIdx === undefined) return cmp1;
     const asv = val(a, subColIdx);
     const bsv = val(b, subColIdx);

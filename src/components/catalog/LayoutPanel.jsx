@@ -311,8 +311,9 @@ export default function LayoutPanel({
             <>
               <ChromeSeg
                 label={t('inspChapterOrder')}
-                value={s.chapterOrder === 'source' ? 'source' : 'alpha'}
+                value={s.chapterOrder === 'source' || s.chapterOrder === 'size' ? s.chapterOrder : 'alpha'}
                 options={[
+                  { value: 'size', label: t('inspChapterOrderSize') },
                   { value: 'source', label: t('inspChapterOrderSource') },
                   { value: 'alpha', label: t('inspChapterOrderAlpha') },
                 ]}

@@ -6,7 +6,7 @@ import { pickTextColor, luminance, furnitureColor } from '../../utils/contrast';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
 import CoverContactBlock from './CoverContactBlock';
-import { coverContactGroups, coverTransform, logoMaxWidth, logoHeightStyle, logoToneFilter } from '../../lib/coverObjects';
+import { coverContactGroups, coverTransform, logoMaxWidth, logoHeightStyle, logoToneFilter, longestWordFontCap } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import useCoverCrop from '../../hooks/useCoverCrop';
@@ -187,6 +187,15 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   // titeln, alltså förstörelsefritt.
   const showTitle = pageColors.includeTitle !== false;
   const title = showTitle ? (pageColors.frontTitle || brandName || companyName || '') : '';
+  // Smal kolumn: det längsta ordet ska rymmas på en rad (mätt 2026-12-11, se
+  // longestWordFontCap). Kolumnen är 44 % av sidan; luften (8 % per sida) räknas mot hela sidan.
+  const splitTitleCap = (st) => {
+    if (!isSplit) return st;
+    const cap = longestWordFontCap(title, 794 * (0.44 - 2 * 0.08));
+    if (!cap) return st;
+    const base = typeof st.fontSize === 'number' ? `${st.fontSize}px` : st.fontSize;
+    return base ? { ...st, fontSize: `min(${base}, ${cap}px)` } : st;
+  };
 
   const hasAnything = Boolean(title || showLogo || hasImage || eyebrow || hasContact);
   if (!hasAnything && !bareMode) {
@@ -289,7 +298,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
         bareMode={bareMode}
         eid={EID.frontTitle} role={ROLE.frontTitle}
         dataStyleTarget="header" dataStyleLabel="Cover title"
-        style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: headingColor }), maxWidth: '100%', overflowWrap: 'break-word', textShadow: shadow, textAlign: align, ...offOf(EID.frontTitle) }}
+        style={{ ...splitTitleCap(pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: headingColor })), maxWidth: '100%', overflowWrap: 'break-word', textShadow: shadow, textAlign: align, ...offOf(EID.frontTitle) }}
       />
       )}
 
