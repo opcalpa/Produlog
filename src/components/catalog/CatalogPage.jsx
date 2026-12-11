@@ -50,6 +50,7 @@ import CatalogRoot from './inspector/CatalogRoot';
 import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
+import { rememberOrder, reinsertAt } from '../../lib/columnOrderMemory';
 import { SKU_PATTERNS, isKeyCatalogColumn, nameColumnIndex as pickNameColumnIndex, reorderCardFields, pruneCardNoise } from '../../utils/cardColumns';
 import { isLangVariant, availableCatalogLangs, activeLangVisibility, findLangVariantIndex } from '../../utils/langVariants';
 import DocumentPreview from './DocumentPreview';
@@ -343,6 +344,37 @@ export default function CatalogPage({ forceBare = false } = {}) {
   const setExcludedProductIds = useCallback((next) => {
     writeProductFilter({ excluded: [...(next || [])] });
   }, [writeProductFilter]);
+  // Vad visas från inspektorn (kort insp-what-then-how, steg 1): samma två
+  // vägar som Filter-menyn, inget nytt sparas. Kolumner som döljs härifrån
+  // listas med Visa igen under sessionen; Filter-menyn har dem alltid.
+  const columnOrderMemory = useUiPrefsStore((s) => s.catalogColumnOrderMemory);
+  const [hiddenHere, setHiddenHere] = useState([]);
+  const inspectorVisibility = useMemo(() => ({
+    selectedColumns,
+    excludedProductIds,
+    hiddenColumns: hiddenHere.filter((i) => !selectedColumns.includes(i) && i < headers.length),
+    hideColumn: (index) => {
+      snapshot?.();
+      setPref('catalogColumnOrderMemory', rememberOrder(columnOrderMemory, selectedColumns));
+      setSelectedColumns(selectedColumns.filter((c) => c !== index));
+      setHiddenHere((h) => (h.includes(index) ? h : [...h, index]));
+      useCatalogSelectionStore.getState().clear();
+    },
+    showColumn: (index) => {
+      snapshot?.();
+      setSelectedColumns(reinsertAt(columnOrderMemory, selectedColumns, index));
+      setHiddenHere((h) => h.filter((i) => i !== index));
+    },
+    hideProduct: (rowId) => {
+      snapshot?.();
+      setExcludedProductIds([...excludedProductIds, rowId]);
+      useCatalogSelectionStore.getState().clear();
+    },
+    showProduct: (rowId) => {
+      snapshot?.();
+      setExcludedProductIds([...excludedProductIds].filter((id) => id !== rowId));
+    },
+  }), [selectedColumns, excludedProductIds, hiddenHere, headers.length, columnOrderMemory, setPref, setSelectedColumns, setExcludedProductIds, snapshot]);
   const removePresentFilter = useCallback((headerId) => {
     const cur = useCatalogPageStore.getState().documentStyles?.productFilter?.present || [];
     writeProductFilter({ present: cur.filter((id) => id !== headerId) });
@@ -2068,7 +2100,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
               width={inspectorWidth}
             />
           ) : (
-            <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} width={inspectorWidth} imageLookup={imageLookup} groupBy={groupBy} categoryColumns={categoryColumns} onGroupByChange={setGroupBy}
+            <EditorInspector visibility={inspectorVisibility} onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} width={inspectorWidth} imageLookup={imageLookup} groupBy={groupBy} categoryColumns={categoryColumns} onGroupByChange={setGroupBy}
               root={(
                 <CatalogRoot
                   documentStyles={documentStyles}

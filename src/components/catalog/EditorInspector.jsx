@@ -25,6 +25,7 @@ import ColorVariantsPanel from './ColorVariantsPanel';
 import { roleLabel, pageLocator, FREE_ROLES, ancestryOf, childrenOf, ladderOf, nodeOf, canvasRoot } from './inspector/helpers';
 import { ScopeToggle, ScopeResetRow, ProductFormatControl } from './inspector/controls';
 import { SelectedBody, DataModeBody, MultiBody } from './inspector/selectionBodies';
+import WhatShowsRow, { HiddenList } from './inspector/WhatShowsRow';
 import { productPageParts, showAndSelect } from '../../lib/pageParts';
 
 // Page-chrome roles are document-wide: they have no per-element override scope
@@ -48,7 +49,7 @@ const SPECIAL_PAGE_KEY = {
 // page-specific object. Keep in sync with the universal page text roles.
 const SEMANTIC_PAGE_ROLES = ['pageTitle', 'pageEyebrow', 'pageDescription', 'pageContact', 'coverDivider', 'pageLogo'];
 
-export default function EditorInspector({ onSnapshot, onReplaceImage, width = 280, imageLookup = null, groupBy, categoryColumns, onGroupByChange, root = null }) {
+export default function EditorInspector({ onSnapshot, onReplaceImage, width = 280, imageLookup = null, groupBy, categoryColumns, onGroupByChange, root = null, visibility = null }) {
   const t = useT();
   const selected = useCatalogSelectionStore((s) => s.selected);
   const overrides = useCatalogPageStore((s) => s.overrides);
@@ -413,6 +414,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
               <span className="pl-tt" data-tt={t('inspRootHelp')} aria-label={t('inspRootHelp')} role="img"
                 style={{ width: 18, height: 18, borderRadius: '50%', border: '1px solid var(--rule-2)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, cursor: 'help', flexShrink: 0 }}>i</span>
             </div>
+            <div style={{ margin: '0 -16px' }}><HiddenList visibility={visibility} /></div>
             {root}
           </>
         )}
@@ -467,6 +469,14 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
       {/* Whole-table surfaces + theme presets — the primary editing level when
           the user clicks anywhere in a Table-layout catalog. Document-wide by
           design; the per-role controls below stay the granular escape hatch. */}
+
+      {/* Vad visas vid markeringen (kort insp-what-then-how, steg 1). */}
+      {selected.length === 1 && mode === 'style' && (
+        <>
+          <WhatShowsRow elementId={primary?.id} visibility={visibility} />
+          <HiddenList visibility={visibility} />
+        </>
+      )}
 
       {arrangeFree && <ArrangePanel selectedIds={selected.map((s) => s.id)} onSnapshot={onSnapshot} />}
 
