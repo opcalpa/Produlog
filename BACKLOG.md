@@ -204,6 +204,11 @@ LIVE 822a97d efter Calles prov på localhost ("funkar!"): mallarnas steg 1–2, 
 - **Förslaget ritat:** https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Inspektorn-2026-12-11 (spelbart, Sandqvist-data).
 - **Bugg A LOKALT 83902b1e:** en bild per produkt (tabellen läser samma regel som listan), bildcellen ger Produktbild i stället för typsnitt, Meta heter Övrig info. Kvar i bildcellens inspektor: Förhållande och Fokus verkar inte i tabellen (reglage utan verkan, regel 5) – tas i bygget.
 
+### Läge 2026-12-11 kväll: Calle säger NEJ till skissen, tänk om (reflektion, omdömesmodellen)
+Calles ord: "inte nöjd med inspektor-skissen, vill tänka om och mer kreativt smart. det ser bara ut som en jobbigt lång lista att läsa nu, hur kan vi låta användarna antingen avgöra snabbt (kan göras med bra ikoner, knappar), antingen VAD som ska visas, och annars HUR det ska visas. VAD är ju som ett Filter, och layout är design/Smink, eller? det ska vara skönt och trevligt att röra sig runt i dessa menyer."
+- Vad han vill: ett snabbt val med ikoner eller knappar i stället för en lista att läsa. Två lägen: VAD (= filter) och HUR (= design, "smink").
+- Inget byggs. Nästa: omdömesmodellen ritar nya förslag på canvasen bredvid det gamla.
+
 ## Dra i en kolumnkant kan krascha hela tabellen: "This panel hit an error" i stället för produkterna
 
 **Sett av Calle 2026-11-23 i prod (skärmbild + konsol):** gäst med Goatlane inläst, drar ut kolumnbredder på Products. Tabellen ersätts av felrutan. Konsol: `TypeError: Cannot read properties of null (reading 'colIndex')` inne i en `useState`-uppdaterare.
