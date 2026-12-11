@@ -41,7 +41,8 @@ test('tunna kapitel delar sida när växeln slås på, och layouten avgör vad s
     const img = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
     for (const n of new Set(names)) useTableStore.getState().updateCategoryImage(categoryMetaKey(t.headers[ci], `Kapitel ${n}`), img);
     useCatalogPageStore.getState().setDocumentStyle({
-      layout: 'grid', cardsPerRow: 4, categoryHeaderStyle: 'overlay',
+      // Höga bilder (2:3) är förutsättningen: luxury-noir har kvadratiska sedan 2026-12-11.
+      layout: 'grid', cardsPerRow: 4, productImageRatio: '2:3', categoryHeaderStyle: 'overlay',
       grouping: { primary: { name: t.headers[ci].name }, showPrimaryImage: true },
       chapterStyles: undefined, thinChapterHeader: 'band', featuredMode: 'none',
     });

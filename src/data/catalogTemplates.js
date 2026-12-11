@@ -24,473 +24,9 @@ import { furnitureColor } from '../utils/contrast.js';
 const PV = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=600`;
 
 export const CATALOG_TEMPLATES = [
-  // 1. NORDIC MINIMAL — Muuto, HAY, COS, Arket
-  {
-    id: 'nordic-minimal',
-    cardFields: ['name', 'price'],
-    name: 'Nordic Minimal',
-    description: 'White canvas, serif + sans contrast, extreme whitespace',
-    // Gallery-card cover statement + personality chips (design-DNA metadata,
-    // additive — never read by the render engine, only by gallery/detail UI).
-    coverLine: 'Quiet forms.',
-    personality: ['calm', 'airy', 'serif'],
-    styles: {
-      fontFamily: 'DM Sans',
-      headingFont: 'Playfair Display',
-      fontSize: 9,
-      headingSize: 26,
-      color: '#4a4a4a',
-      accentColor: '#1a1a1a',
-      paletteStrategy: 'quiet',
-      tableBorderColor: '#e5e5e5',
-      tableHeaderBg: '#ffffff',
-      spacing: 'relaxed',
-      imageBgMode: 'transparent',
-      imageShadow: 'soft',
-      categoryHeaderStyle: 'rule', // extrem whitespace ÄR arketypen — tomrummet som dominant
-      tableBorderStyle: 'none',
-      catalogBgColor: '#ffffff',
-      // Per-role typography
-      nameFontFamily: 'DM Sans',
-      // Fas C hierarki-lyft: namnet var 11px mot pris 9px (ratio 1.2, platt) —
-      // domaren straffade hierarki. 14px ger ett tydligt skalhopp (1.55) så
-      // namnet ankrar kortet utan att bli skrikigt i den minimala paletten.
-      nameFontSize: 14,
-      nameFontWeight: '500',
-      nameColor: '#2d2d2d',
-      productNameTransform: 'none',
-      productNameSpacing: 0,
-      priceFontFamily: 'DM Sans',
-      priceFontSize: 9,
-      priceFontWeight: '300',
-      priceColor: '#999999',
-      priceLetterSpacing: 2,
-      descFontFamily: 'Playfair Display',
-      descFontSize: 8,
-      descFontWeight: '400',
-      descFontStyle: 'italic',
-      descColor: '#4a4a4a',
-      descOpacity: 65,
-      // Layout
-      layout: 'cards',
-      cardsPerRow: 3,
-      rowGap: 30,
-      columnGap: 26,
-      sectionSpacing: 32,
-      // Fas C polish-lyft: baseline-sidan hade en gapande void i nedre tredjedelen
-      // (6 korta 3:4-kort → sidan bara halvfull, läste oavslutat). 2:3 ger högre
-      // editorial-porträtt som fyller sidan och läser mer förfinat — samma spak
-      // som vann för Luxury Noir. Mäts mot frusen baseline; revert om regression.
-      productImageRatio: '2:3',
-      heroFullBleed: false,
-      cardDensity: 'minimal',
-      // Type-led cover: a big serif title up top, then a contained, mono-tinted
-      // photo below on the white page — never text-over-photo, so it holds with
-      // any image, and reads as a pure type cover with none.
-      coverAlign: 'left',
-      coverAccent: 'rule',
-      coverLayout: 'type-led',
-      coverImageTreatment: 'mono',
-      previewImage: PV(8251692),
-    },
-  },
-
-  // 2. TOKYO PRECISION — Dieter Rams, Le Corbusier, technical catalogs
-  {
-    id: 'tokyo-precision',
-    name: 'Tokyo Precision',
-    description: 'Strict grid, small text, numbered products, technical elegance',
-    coverLine: 'Stocklist.',
-    personality: ['technical', 'dense', 'numbered'],
-    styles: {
-      fontFamily: 'Space Grotesk',
-      headingFont: 'IBM Plex Serif',
-      fontSize: 8,
-      headingSize: 14,
-      color: '#333333',
-      accentColor: '#333333',
-      paletteStrategy: 'quiet',
-      tableBorderColor: '#d4d4d4',
-      tableHeaderBg: '#fafafa',
-      spacing: 'normal',
-      imageBgMode: 'transparent',
-      imageShadow: 'none',
-      categoryHeaderStyle: 'numbered', // referensen säger "numbered products, technical precision"
-      tableBorderStyle: 'rows',
-      catalogBgColor: '#ffffff',
-      // Per-role typography
-      nameFontFamily: 'Space Grotesk',
-      nameFontSize: 9,
-      nameFontWeight: '700',
-      nameColor: '#1a1a1a',
-      productNameTransform: 'uppercase',
-      productNameSpacing: 4,
-      priceFontFamily: 'Space Grotesk',
-      priceFontSize: 8,
-      priceFontWeight: '400',
-      priceColor: '#666666',
-      priceLetterSpacing: 0,
-      descFontFamily: 'IBM Plex Serif',
-      descFontSize: 7,
-      descFontWeight: '400',
-      descFontStyle: 'normal',
-      descColor: '#666666',
-      descOpacity: 75,
-      // Layout
-      layout: 'table',
-      rowGap: 8,
-      columnGap: 8,
-      sectionSpacing: 24,
-      productImageRatio: '1:1',
-      heroFullBleed: false,
-      cardDensity: 'normal',
-      // Technical type-led cover inside a hairline registration frame; a
-      // contained mono photo, monospace title — the precision archetype.
-      coverAlign: 'left',
-      coverAccent: 'double',
-      coverLayout: 'type-led',
-      coverImageTreatment: 'mono',
-      coverFrame: true,
-      previewImage: PV(6692600),
-    },
-  },
-
-  // 3. EDITORIAL RED — Bold portfolio, oversized type, single accent
-  {
-    id: 'editorial-red',
-    cardFields: ['name', 'price'],
-    name: 'Editorial Bold',
-    description: 'Oversized type, dramatic red accent, asymmetric layouts',
-    coverLine: 'Issue 04.',
-    personality: ['bold', 'loud', 'asymmetric'],
-    styles: {
-      fontFamily: 'Inter',
-      headingFont: 'Bebas Neue',
-      fontSize: 9,
-      headingSize: 36,
-      color: '#3d3d3d',
-      // Kontrast-beslut 2026-08-25 (Calle): kickern renderas som 8px TEXT via
-      // productEyebrow (roleTypography: eyebrowColor || accentColor), och den
-      // gamla #e63b2e gav 3.69:1 mot papperet — den MINSTA texten hade LÄGST
-      // kontrast. Två steg djupare röd når 5.09:1 utan att tappa uttrycket.
-      accentColor: '#c22a1e',
-      paletteStrategy: 'editorial',
-      tableBorderColor: '#d6cec4',
-      tableHeaderBg: '#f5f0eb',
-      spacing: 'relaxed',
-      imageBgMode: 'solid',
-      productImageBg: '#ffffff',
-      imageShadow: 'lift',
-      categoryHeaderStyle: 'editorial', // Editorial Bold = översized typografi; familjen äger typ-karaktären
-      tableBorderStyle: 'none',
-      catalogBgColor: '#f5f0eb',
-      // Per-role typography
-      nameFontFamily: 'Inter',
-      // Fas C hierarki-lyft: rubriken är dramatisk (Bebas 36) men kort-namnet
-      // låg på 10px/600 mot pris 9px — platt. 15px/700 ger editorial-mallen ett
-      // bestämt kort-namn som matchar dess höga kontrast-ambition (ratio 1.67).
-      nameFontSize: 15,
-      nameFontWeight: '700',
-      nameColor: '#1a1a1a',
-      productNameTransform: 'none',
-      productNameSpacing: 0,
-      priceFontFamily: 'Inter',
-      priceFontSize: 9,
-      priceFontWeight: '300',
-      // Samma beslut: priset låg på 3.55:1 vid 9px. #6f6355 = 5.16:1, fortfarande
-      // en dämpad gråbrun mot det bestämda produktnamnet (15.37:1).
-      priceColor: '#6f6355',
-      priceLetterSpacing: 0,
-      descFontFamily: 'Inter',
-      descFontSize: 8,
-      descFontWeight: '400',
-      descFontStyle: 'normal',
-      descColor: '#8a7d6b',
-      descOpacity: 70,
-      // Layout
-      layout: 'grid',
-      cardsPerRow: 2,
-      rowGap: 26,
-      columnGap: 22,
-      sectionSpacing: 36,
-      productImageRatio: '3:4',
-      heroFullBleed: true,
-      cardDensity: 'minimal',
-      // Oversized type in a solid ink band below a full-bleed photo — the
-      // signature red dot accent rides the band. Robust (type on solid colour,
-      // never the raw photo) and unmistakably bold.
-      coverAlign: 'left',
-      coverAccent: 'dot',
-      coverLayout: 'band-bottom',
-      previewImage: PV(1268579),
-    },
-  },
-
-  // 4. LUXURY NOIR — UY Studio, Saint Laurent, Tom Ford
-  {
-    id: 'luxury-noir',
-    cardFields: ['name', 'price'],
-    name: 'Luxury Noir',
-    description: 'Dark backdrop, warm accents, dramatic studio lighting',
-    coverLine: 'After dark.',
-    personality: ['moody', 'opulent', 'serif'],
-    styles: {
-      fontFamily: 'Jost',
-      headingFont: 'Cormorant',
-      fontSize: 9,
-      headingSize: 32,
-      color: '#8a8a8a',
-      accentColor: '#c4814f',
-      paletteStrategy: 'noir',
-      tableBorderColor: '#262626',
-      tableHeaderBg: '#0a0a0a',
-      tableHeaderColor: '#c4814f',
-      spacing: 'relaxed',
-      imageBgMode: 'transparent',
-      imageShadow: 'soft',
-      categoryHeaderStyle: 'overlay', // dramatiskt ljus, bildledd — fotot är dominant
-      tableBorderStyle: 'none',
-      catalogBgColor: '#0e0e0e',
-      cardEyebrow: true,
-      cardRule: true,
-      // Per-role typography — restrained, heavily tracked (UY Studio discipline)
-      nameFontFamily: 'Jost',
-      nameFontSize: 12,
-      nameFontWeight: '400',
-      nameColor: '#ededed',
-      productNameTransform: 'uppercase',
-      productNameSpacing: 16,
-      priceFontFamily: 'Jost',
-      priceFontSize: 9,
-      priceFontWeight: '300',
-      priceColor: '#9a8a78',
-      priceLetterSpacing: 3,
-      descFontFamily: 'Cormorant',
-      descFontSize: 10,
-      descFontWeight: '400',
-      descFontStyle: 'italic',
-      descColor: '#8a8a8a',
-      descOpacity: 75,
-      // Layout — noir needs MORE air than light templates
-      layout: 'grid',
-      cardsPerRow: 2,
-      rowGap: 34,
-      columnGap: 26,
-      sectionSpacing: 48,
-      // Fas C whitespace-lyft: 2-up-sidor lämnade en stor DÖD void nedtill (bild
-      // fyllde ~40% höjd, resten tomt) — passiv yta, inte aktiv komposition. 2:3
-      // ger högre, mer ceremoniella bilder som fyller vertikalen och gör de två
-      // produkterna heroiska i stället för hopträngda upptill.
-      productImageRatio: '2:3',
-      heroFullBleed: true,
-      cardDensity: 'minimal',
-      // Full-bleed, centred-low, ceremonial — a fine copper rule under the
-      // title. Keeps the photo's warm colour (on-brand brass glow) but a STRONG
-      // scrim guarantees the white title + logo read over any bright image.
-      coverAlign: 'center',
-      coverAccent: 'diamond',
-      coverLayout: 'center-low',
-      coverScrim: 0.42,
-      previewImage: PV(31242611),
-    },
-  },
-
-  // 5. WARM SAND — Furniture catalogs, soft shadows, featured products
-  {
-    id: 'warm-sand',
-    name: 'Warm Sand',
-    description: 'Sand tones, soft shadows, featured product emphasis',
-    coverLine: 'Sun-worn.',
-    personality: ['warm', 'organic', 'soft'],
-    styles: {
-      fontFamily: 'Outfit',
-      headingFont: 'Lora',
-      fontSize: 9,
-      headingSize: 22,
-      color: '#4a4a4a',
-      accentColor: '#5a4a3a',
-      paletteStrategy: 'earthy',
-      tableBorderColor: '#ccc5bb',
-      tableHeaderBg: '#e8e4de',
-      spacing: 'relaxed',
-      imageBgMode: 'transparent',
-      imageShadow: 'lift',
-      categoryHeaderStyle: 'banner',
-      tableBorderStyle: 'none',
-      catalogBgColor: '#e8e4de',
-      // Per-role typography
-      // Runda 2 prövade namn 14 / pris 11 (mot "inverterad hierarki") men domaren
-      // sa 0–2 mot baseline — det feta större priset ÄR en tillgång i den varma
-      // möbel-kontexten. Reverterat till round-1 (pris-framåt), behåll bara mätt.
-      nameFontFamily: 'Outfit',
-      nameFontSize: 10,
-      nameFontWeight: '500',
-      nameColor: '#2d2d2d',
-      productNameTransform: 'uppercase',
-      productNameSpacing: 6,
-      priceFontFamily: 'Outfit',
-      priceFontSize: 12,
-      priceFontWeight: '700',
-      priceColor: '#2d2d2d',
-      priceLetterSpacing: 0,
-      descFontFamily: 'Lora',
-      descFontSize: 8,
-      descFontWeight: '400',
-      descFontStyle: 'italic',
-      descColor: '#7a6e60',
-      descOpacity: 75,
-      // Layout
-      layout: 'cards',
-      cardsPerRow: 3,
-      // Fas C whitespace-lyft: 3×3-rutnätet låg för tätt (gap 22/20) och läste
-      // som ett kompakt rutnät, inte en kurerad möbelkatalog. Mer luft mellan
-      // celler + större sektionsavstånd ger fokalpunkterna andrum.
-      rowGap: 34,
-      columnGap: 28,
-      sectionSpacing: 40,
-      productImageRatio: '1:1',
-      heroFullBleed: false,
-      cardDensity: 'normal',
-      featuredMode: 'first-in-category',
-      // Editorial masthead cover: logo+issue masthead, a thin rule, a FRAMED
-      // warm-duotone photo panel, then a big serif title on the solid sand
-      // page. Robust to any image (it's framed + tinted, never raw full-bleed)
-      // and to NO image (the panel becomes an accent colour block).
-      coverAlign: 'left',
-      coverAccent: 'rule',
-      coverLayout: 'panel',
-      coverImageTreatment: 'warm-duotone',
-      previewImage: PV(5853827),
-    },
-  },
-
-  // 6. AESOP CLEAN — Category-driven, serif headings, warm grey
-  {
-    id: 'aesop-clean',
-    name: 'Aesop Clean',
-    description: 'Category-driven sections, warm grey, editorial left column',
-    coverLine: 'Made slowly.',
-    personality: ['restrained', 'apothecary', 'editorial'],
-    styles: {
-      fontFamily: 'Inter',
-      headingFont: 'Georgia',
-      fontSize: 9,
-      headingSize: 22,
-      color: '#3d3d3d',
-      accentColor: '#4a4a4a',
-      paletteStrategy: 'earthy',
-      tableBorderColor: '#b8b3aa',
-      tableHeaderBg: '#d4cfc7',
-      spacing: 'normal',
-      imageBgMode: 'transparent',
-      imageShadow: 'soft',
-      categoryHeaderStyle: 'rule', // Aesops återhållsamhet är typografisk tystnad
-      tableBorderStyle: 'rows',
-      catalogBgColor: '#d4cfc7',
-      // Per-role typography
-      nameFontFamily: 'Inter',
-      // Fas C hierarki-lyft (runda 2): 13px var för blygt — domaren höll "hierarchy"
-      // kvar som svagast. 16px/500 mot pris/SKU 8px ger ratio 2.0 och en otvetydig
-      // ankarnivå, men Inter (ej rubrik-snittet) håller apotekar-återhållsamheten.
-      nameFontSize: 16,
-      nameFontWeight: '500',
-      nameColor: '#2d2d2d',
-      productNameTransform: 'none',
-      productNameSpacing: 0,
-      priceFontFamily: 'Inter',
-      priceFontSize: 8,
-      priceFontWeight: '300',
-      // 4.45:1 mot papperet #d4cfc7 — strax UNDER WCAG AA. Blev synligt för
-      // design-lint först 2026-08-25, när priset fick egen roll i grid-
-      // renderarens 'normal'-gren (det räknades som productMeta förut).
-      // #545454 = 4.89:1, samma dämpade grå två steg djupare.
-      priceColor: '#545454',
-      priceLetterSpacing: 0,
-      descFontFamily: 'Georgia',
-      descFontSize: 8,
-      descFontWeight: '400',
-      descFontStyle: 'italic',
-      descColor: '#5a5a5a',
-      descOpacity: 70,
-      // Layout
-      layout: 'editorial',
-      // Fas C whitespace-lyft: 12px-gutters kramade bilderna kant-mot-kant medan
-      // nedre tredjedelen gapade tom — sned whitespace-distribution (domarens
-      // "whitespace"-svaghet efter att hierarki-lyftet bet). Vidare gutters ger
-      // apotekar-andrum mellan objekten och sprider raderna nedåt i void:en.
-      rowGap: 22,
-      columnGap: 24,
-      sectionSpacing: 24,
-      productImageRatio: '1:1',
-      heroFullBleed: false,
-      cardDensity: 'normal',
-      // Editorial left column — text band beside the image, quiet rule.
-      coverAlign: 'left',
-      coverAccent: 'rule',
-      coverLayout: 'split-left',
-      previewImage: PV(14320922),
-    },
-  },
-
-  // 7. RAYON PRO — Clean white, specs columns, technical but elegant
-  {
-    id: 'rayon-pro',
-    name: 'Rayon Pro',
-    description: 'Clean white, structured specs, geometric sans, professional',
-    coverLine: 'Line sheet.',
-    personality: ['structured', 'professional', 'tabular'],
-    styles: {
-      fontFamily: 'DM Sans',
-      headingFont: 'DM Serif Display',
-      fontSize: 9,
-      headingSize: 18,
-      color: '#2d2d2d',
-      accentColor: '#2d2d2d',
-      paletteStrategy: 'quiet',
-      tableBorderColor: '#e0e0e0',
-      tableHeaderBg: '#fafafa',
-      spacing: 'normal',
-      imageBgMode: 'transparent',
-      imageShadow: 'soft',
-      categoryHeaderStyle: 'inline',
-      tableBorderStyle: 'cells',
-      catalogBgColor: '#ffffff',
-      // Per-role typography
-      nameFontFamily: 'DM Sans',
-      nameFontSize: 10,
-      nameFontWeight: '700',
-      nameColor: '#1a1a1a',
-      productNameTransform: 'none',
-      productNameSpacing: 0,
-      priceFontFamily: 'DM Sans',
-      priceFontSize: 9,
-      priceFontWeight: '400',
-      priceColor: '#4a4a4a',
-      priceLetterSpacing: 0,
-      descFontFamily: 'DM Sans',
-      descFontSize: 8,
-      descFontWeight: '400',
-      descFontStyle: 'normal',
-      descColor: '#666666',
-      descOpacity: 80,
-      // Layout
-      layout: 'table',
-      rowGap: 10,
-      columnGap: 10,
-      sectionSpacing: 28,
-      productImageRatio: '1:1',
-      heroFullBleed: false,
-      cardDensity: 'normal',
-      // Clean professional type-led cover — title up top with the asterisk
-      // mark, a contained mono photo below. Structured and quiet.
-      coverAlign: 'left',
-      coverAccent: 'tapered',
-      coverLayout: 'type-led',
-      coverImageTreatment: 'mono',
-      previewImage: PV(8017404),
-    },
-  },
-
+  // ORDNINGEN ÄR DOMEN 2026-12-11 (specs/mallarnas-art-direction-2026-12-11.md):
+  // de sex första höll med tre riktiga butiker; listorna sist. Numren i
+  // kommentarerna nedan är mallarnas gamla ordning.
   // 8. SWISS INDEX — Cold grid, all-grotesk, tight setting, technical frame.
   // International Typographic Style (Müller-Brockmann / Vignelli), Braun-era
   // product sheets, Vitra/USM/Knoll system catalogues. Fills the library's one
@@ -580,8 +116,418 @@ export const CATALOG_TEMPLATES = [
   //   categoryHeaderStyle 'rule' → BYGGD 2026-09-02. DNA-kortet bad om en
   //     hårlinje över kategorinamnet; den blev en egen karaktär i
   //     sectionStyles.js och mallen pekar nu på den. Kommentaren stod kvar i
-  //     tre månader som en obetald skuld — den är betald.
-
+  //     tre månader som en obetald skuld — den är betald.,
+  // 5. WARM SAND — Furniture catalogs, soft shadows, featured products
+  {
+    id: 'warm-sand',
+    name: 'Warm Sand',
+    description: 'Sand tones, soft shadows, featured product emphasis',
+    coverLine: 'Sun-worn.',
+    personality: ['warm', 'organic', 'soft'],
+    styles: {
+      fontFamily: 'Outfit',
+      headingFont: 'Lora',
+      fontSize: 9,
+      headingSize: 22,
+      color: '#4a4a4a',
+      accentColor: '#5a4a3a',
+      paletteStrategy: 'earthy',
+      tableBorderColor: '#ccc5bb',
+      tableHeaderBg: '#e8e4de',
+      spacing: 'relaxed',
+      imageBgMode: 'transparent',
+      imageShadow: 'lift',
+      categoryHeaderStyle: 'banner',
+      tableBorderStyle: 'none',
+      catalogBgColor: '#e8e4de',
+      // Per-role typography
+      // Runda 2 prövade namn 14 / pris 11 (mot "inverterad hierarki") men domaren
+      // sa 0–2 mot baseline — det feta större priset ÄR en tillgång i den varma
+      // möbel-kontexten. Reverterat till round-1 (pris-framåt), behåll bara mätt.
+      nameFontFamily: 'Outfit',
+      nameFontSize: 10,
+      nameFontWeight: '500',
+      nameColor: '#2d2d2d',
+      productNameTransform: 'uppercase',
+      productNameSpacing: 6,
+      priceFontFamily: 'Outfit',
+      priceFontSize: 12,
+      priceFontWeight: '700',
+      priceColor: '#2d2d2d',
+      priceLetterSpacing: 0,
+      descFontFamily: 'Lora',
+      descFontSize: 8,
+      descFontWeight: '400',
+      descFontStyle: 'italic',
+      descColor: '#7a6e60',
+      descOpacity: 75,
+      // Layout
+      layout: 'cards',
+      cardsPerRow: 3,
+      // Fas C whitespace-lyft: 3×3-rutnätet låg för tätt (gap 22/20) och läste
+      // som ett kompakt rutnät, inte en kurerad möbelkatalog. Mer luft mellan
+      // celler + större sektionsavstånd ger fokalpunkterna andrum.
+      rowGap: 34,
+      columnGap: 28,
+      sectionSpacing: 40,
+      productImageRatio: '1:1',
+      heroFullBleed: false,
+      cardDensity: 'normal',
+      featuredMode: 'first-in-category',
+      // Editorial masthead cover: logo+issue masthead, a thin rule, a FRAMED
+      // warm-duotone photo panel, then a big serif title on the solid sand
+      // page. Robust to any image (it's framed + tinted, never raw full-bleed)
+      // and to NO image (the panel becomes an accent colour block).
+      coverAlign: 'left',
+      coverAccent: 'rule',
+      coverLayout: 'panel',
+      coverImageTreatment: 'warm-duotone',
+      previewImage: PV(5853827),
+    },
+  },
+  // 1. NORDIC MINIMAL — Muuto, HAY, COS, Arket
+  {
+    id: 'nordic-minimal',
+    cardFields: ['name', 'price'],
+    name: 'Nordic Minimal',
+    description: 'White canvas, serif + sans contrast, extreme whitespace',
+    // Gallery-card cover statement + personality chips (design-DNA metadata,
+    // additive — never read by the render engine, only by gallery/detail UI).
+    coverLine: 'Quiet forms.',
+    personality: ['calm', 'airy', 'serif'],
+    styles: {
+      fontFamily: 'DM Sans',
+      headingFont: 'Playfair Display',
+      fontSize: 9,
+      headingSize: 26,
+      color: '#4a4a4a',
+      accentColor: '#1a1a1a',
+      paletteStrategy: 'quiet',
+      tableBorderColor: '#e5e5e5',
+      tableHeaderBg: '#ffffff',
+      spacing: 'relaxed',
+      imageBgMode: 'transparent',
+      imageShadow: 'soft',
+      categoryHeaderStyle: 'rule', // extrem whitespace ÄR arketypen — tomrummet som dominant
+      tableBorderStyle: 'none',
+      catalogBgColor: '#ffffff',
+      // Per-role typography
+      nameFontFamily: 'DM Sans',
+      // Fas C hierarki-lyft: namnet var 11px mot pris 9px (ratio 1.2, platt) —
+      // domaren straffade hierarki. 14px ger ett tydligt skalhopp (1.55) så
+      // namnet ankrar kortet utan att bli skrikigt i den minimala paletten.
+      nameFontSize: 14,
+      nameFontWeight: '500',
+      nameColor: '#2d2d2d',
+      productNameTransform: 'none',
+      productNameSpacing: 0,
+      priceFontFamily: 'DM Sans',
+      priceFontSize: 9,
+      priceFontWeight: '300',
+      priceColor: '#999999',
+      priceLetterSpacing: 2,
+      descFontFamily: 'Playfair Display',
+      descFontSize: 8,
+      descFontWeight: '400',
+      descFontStyle: 'italic',
+      descColor: '#4a4a4a',
+      descOpacity: 65,
+      // Layout
+      layout: 'cards',
+      cardsPerRow: 3,
+      rowGap: 30,
+      columnGap: 26,
+      sectionSpacing: 32,
+      // Fas C polish-lyft: baseline-sidan hade en gapande void i nedre tredjedelen
+      // (6 korta 3:4-kort → sidan bara halvfull, läste oavslutat). 2:3 ger högre
+      // editorial-porträtt som fyller sidan och läser mer förfinat — samma spak
+      // som vann för Luxury Noir. Mäts mot frusen baseline; revert om regression.
+      productImageRatio: '2:3',
+      heroFullBleed: false,
+      cardDensity: 'minimal',
+      // Type-led cover: a big serif title up top, then a contained, mono-tinted
+      // photo below on the white page — never text-over-photo, so it holds with
+      // any image, and reads as a pure type cover with none.
+      coverAlign: 'left',
+      coverAccent: 'rule',
+      coverLayout: 'type-led',
+      coverImageTreatment: 'mono',
+      previewImage: PV(8251692),
+    },
+  },
+  // 6. AESOP CLEAN — Category-driven, serif headings, warm grey
+  {
+    id: 'aesop-clean',
+    name: 'Aesop Clean',
+    description: 'Category-driven sections, warm grey, editorial left column',
+    coverLine: 'Made slowly.',
+    personality: ['restrained', 'apothecary', 'editorial'],
+    styles: {
+      fontFamily: 'Inter',
+      headingFont: 'Georgia',
+      fontSize: 9,
+      headingSize: 22,
+      color: '#3d3d3d',
+      accentColor: '#4a4a4a',
+      paletteStrategy: 'earthy',
+      tableBorderColor: '#b8b3aa',
+      tableHeaderBg: '#d4cfc7',
+      spacing: 'normal',
+      imageBgMode: 'transparent',
+      imageShadow: 'soft',
+      categoryHeaderStyle: 'rule', // Aesops återhållsamhet är typografisk tystnad
+      tableBorderStyle: 'rows',
+      catalogBgColor: '#d4cfc7',
+      // Per-role typography
+      nameFontFamily: 'Inter',
+      // Fas C hierarki-lyft (runda 2): 13px var för blygt — domaren höll "hierarchy"
+      // kvar som svagast. 16px/500 mot pris/SKU 8px ger ratio 2.0 och en otvetydig
+      // ankarnivå, men Inter (ej rubrik-snittet) håller apotekar-återhållsamheten.
+      nameFontSize: 16,
+      nameFontWeight: '500',
+      nameColor: '#2d2d2d',
+      productNameTransform: 'none',
+      productNameSpacing: 0,
+      priceFontFamily: 'Inter',
+      priceFontSize: 8,
+      priceFontWeight: '300',
+      // 4.45:1 mot papperet #d4cfc7 — strax UNDER WCAG AA. Blev synligt för
+      // design-lint först 2026-08-25, när priset fick egen roll i grid-
+      // renderarens 'normal'-gren (det räknades som productMeta förut).
+      // #545454 = 4.89:1, samma dämpade grå två steg djupare.
+      priceColor: '#545454',
+      priceLetterSpacing: 0,
+      descFontFamily: 'Georgia',
+      descFontSize: 8,
+      descFontWeight: '400',
+      descFontStyle: 'italic',
+      descColor: '#5a5a5a',
+      descOpacity: 70,
+      // Layout
+      layout: 'editorial',
+      // Fas C whitespace-lyft: 12px-gutters kramade bilderna kant-mot-kant medan
+      // nedre tredjedelen gapade tom — sned whitespace-distribution (domarens
+      // "whitespace"-svaghet efter att hierarki-lyftet bet). Vidare gutters ger
+      // apotekar-andrum mellan objekten och sprider raderna nedåt i void:en.
+      rowGap: 22,
+      columnGap: 24,
+      sectionSpacing: 24,
+      productImageRatio: '1:1',
+      heroFullBleed: false,
+      cardDensity: 'normal',
+      // Editorial left column — text band beside the image, quiet rule.
+      coverAlign: 'left',
+      coverAccent: 'rule',
+      coverLayout: 'split-left',
+      previewImage: PV(14320922),
+    },
+  },
+  // 4. LUXURY NOIR — UY Studio, Saint Laurent, Tom Ford
+  {
+    id: 'luxury-noir',
+    cardFields: ['name', 'price'],
+    name: 'Luxury Noir',
+    description: 'Dark backdrop, warm accents, dramatic studio lighting',
+    coverLine: 'After dark.',
+    personality: ['moody', 'opulent', 'serif'],
+    styles: {
+      fontFamily: 'Jost',
+      headingFont: 'Cormorant',
+      fontSize: 9,
+      headingSize: 32,
+      color: '#8a8a8a',
+      accentColor: '#c4814f',
+      paletteStrategy: 'noir',
+      tableBorderColor: '#262626',
+      tableHeaderBg: '#0a0a0a',
+      tableHeaderColor: '#c4814f',
+      spacing: 'relaxed',
+      imageBgMode: 'transparent',
+      imageShadow: 'soft',
+      categoryHeaderStyle: 'overlay', // dramatiskt ljus, bildledd — fotot är dominant
+      tableBorderStyle: 'none',
+      catalogBgColor: '#0e0e0e',
+      cardEyebrow: true,
+      cardRule: true,
+      // Per-role typography — restrained, heavily tracked (UY Studio discipline)
+      nameFontFamily: 'Jost',
+      nameFontSize: 12,
+      nameFontWeight: '400',
+      nameColor: '#ededed',
+      productNameTransform: 'uppercase',
+      productNameSpacing: 16,
+      priceFontFamily: 'Jost',
+      priceFontSize: 9,
+      priceFontWeight: '300',
+      priceColor: '#9a8a78',
+      priceLetterSpacing: 3,
+      descFontFamily: 'Cormorant',
+      descFontSize: 10,
+      descFontWeight: '400',
+      descFontStyle: 'italic',
+      descColor: '#8a8a8a',
+      descOpacity: 75,
+      // Layout — noir needs MORE air than light templates
+      layout: 'grid',
+      cardsPerRow: 2,
+      rowGap: 34,
+      columnGap: 26,
+      sectionSpacing: 48,
+      // Fas C whitespace-lyft: 2-up-sidor lämnade en stor DÖD void nedtill (bild
+      // fyllde ~40% höjd, resten tomt) — passiv yta, inte aktiv komposition. 2:3
+      // ger högre, mer ceremoniella bilder som fyller vertikalen och gör de två
+      // produkterna heroiska i stället för hopträngda upptill.
+      productImageRatio: '1:1',
+      heroFullBleed: true,
+      cardDensity: 'minimal',
+      // Full-bleed, centred-low, ceremonial — a fine copper rule under the
+      // title. Keeps the photo's warm colour (on-brand brass glow) but a STRONG
+      // scrim guarantees the white title + logo read over any bright image.
+      coverAlign: 'center',
+      coverAccent: 'diamond',
+      coverLayout: 'center-low',
+      coverScrim: 0.42,
+      previewImage: PV(31242611),
+    },
+  },
+  // 11. JAPANESE MARGIN — Muji, Kinfolk Japan, Nendo
+  {
+    id: 'japanese-margin',
+    cardFields: ['name', 'price'],
+    name: 'Japanese Margin',
+    description: 'Bred tom marginal, vertikal överrad, mycket liten geometrisk typ, kallneutralt papper',
+    coverLine: 'Autumn 2026.',
+    personality: ['sparse', 'precise', 'calm'],
+    styles: {
+      fontFamily: 'Jost',
+      headingFont: 'Jost',
+      // 7 pt är rätt för förlagan; Inspektorns fält bottnar på 8, så en
+      // användare som rör siffran kan inte gå tillbaka under 8 — eget kort.
+      fontSize: 7,
+      headingSize: 13,
+      color: '#272a24',
+      catalogBgColor: '#f3f4f2',
+      accentColor: '#44584a',
+      paletteStrategy: 'quiet',
+      tableBorderColor: '#d5d8d2',
+      tableHeaderBg: '#eceeea',
+      spacing: 'relaxed',          // DNA-kortet: 'airy'
+      imageBgMode: 'solid',        // DNA-kortet: 'white'
+      imageShadow: 'none',
+      categoryHeaderStyle: 'numbered', // siffran i marginalen ÄR mallens namn
+      tableBorderStyle: 'rows',
+      nameFontFamily: 'Jost',
+      nameFontSize: 8,
+      nameFontWeight: '500',
+      nameColor: '#272a24',
+      productNameTransform: 'none',
+      productNameSpacing: 1,
+      priceFontFamily: 'Jost',
+      priceFontSize: 7,
+      priceFontWeight: '400',
+      priceColor: '#272a24',
+      priceLetterSpacing: 1,
+      descFontFamily: 'Jost',
+      descFontSize: 7,
+      descFontWeight: '400',
+      descFontStyle: 'normal',
+      descColor: '#565a52',
+      descOpacity: 100,
+      // cards-4up 1:1 — fyra mättade bilder läser som ett provark på tyst
+      // papper (kortets starkaste utfall i "skrikiga bilder"-testet).
+      layout: 'cards',
+      cardsPerRow: 4,
+      rowGap: 22,
+      columnGap: 18,
+      sectionSpacing: 40,
+      productImageRatio: '1:1',
+      heroFullBleed: false,
+      cardDensity: 'minimal',
+      // SIGNATUREN SAKNAS ÄN: den 52 mm tomma vänstermarginalen med vertikal
+      // överrad kräver en asymmetrisk marginal-token + vertikal text
+      // (kortets `_buildCost`, det enda i familjen). Utan den är mallen ett
+      // symmetriskt tyst rutnät — användbart, men signaturen är borta. Omslaget
+      // 'spine' (runda 2) är inte byggt; type-led tills dess. Eget kort.
+      coverAlign: 'left',
+      coverAccent: 'rule',
+      coverLayout: 'type-led',
+      coverFrame: false,
+      coverImageTreatment: 'none',
+      // En liten mörk skål i mitten av tomrum — marginalen som varumärke.
+      // Verifierad genom att titta på bilden.
+      previewImage: PV(6945262),
+    },
+  },
+  // 3. EDITORIAL RED — Bold portfolio, oversized type, single accent
+  {
+    id: 'editorial-red',
+    cardFields: ['name', 'price'],
+    name: 'Editorial Bold',
+    description: 'Oversized type, dramatic red accent, asymmetric layouts',
+    coverLine: 'Issue 04.',
+    personality: ['bold', 'loud', 'asymmetric'],
+    styles: {
+      fontFamily: 'Inter',
+      headingFont: 'Bebas Neue',
+      fontSize: 9,
+      headingSize: 36,
+      color: '#3d3d3d',
+      // Kontrast-beslut 2026-08-25 (Calle): kickern renderas som 8px TEXT via
+      // productEyebrow (roleTypography: eyebrowColor || accentColor), och den
+      // gamla #e63b2e gav 3.69:1 mot papperet — den MINSTA texten hade LÄGST
+      // kontrast. Två steg djupare röd når 5.09:1 utan att tappa uttrycket.
+      accentColor: '#c22a1e',
+      paletteStrategy: 'editorial',
+      tableBorderColor: '#d6cec4',
+      tableHeaderBg: '#f5f0eb',
+      spacing: 'relaxed',
+      imageBgMode: 'solid',
+      productImageBg: '#ffffff',
+      imageShadow: 'lift',
+      categoryHeaderStyle: 'editorial', // Editorial Bold = översized typografi; familjen äger typ-karaktären
+      tableBorderStyle: 'none',
+      catalogBgColor: '#f5f0eb',
+      // Per-role typography
+      nameFontFamily: 'Inter',
+      // Fas C hierarki-lyft: rubriken är dramatisk (Bebas 36) men kort-namnet
+      // låg på 10px/600 mot pris 9px — platt. 15px/700 ger editorial-mallen ett
+      // bestämt kort-namn som matchar dess höga kontrast-ambition (ratio 1.67).
+      nameFontSize: 15,
+      nameFontWeight: '700',
+      nameColor: '#1a1a1a',
+      productNameTransform: 'none',
+      productNameSpacing: 0,
+      priceFontFamily: 'Inter',
+      priceFontSize: 9,
+      priceFontWeight: '300',
+      // Samma beslut: priset låg på 3.55:1 vid 9px. #6f6355 = 5.16:1, fortfarande
+      // en dämpad gråbrun mot det bestämda produktnamnet (15.37:1).
+      priceColor: '#6f6355',
+      priceLetterSpacing: 0,
+      descFontFamily: 'Inter',
+      descFontSize: 8,
+      descFontWeight: '400',
+      descFontStyle: 'normal',
+      descColor: '#8a7d6b',
+      descOpacity: 70,
+      // Layout
+      layout: 'grid',
+      cardsPerRow: 2,
+      rowGap: 26,
+      columnGap: 22,
+      sectionSpacing: 36,
+      productImageRatio: '1:1',
+      heroFullBleed: true,
+      cardDensity: 'minimal',
+      // Oversized type in a solid ink band below a full-bleed photo — the
+      // signature red dot accent rides the band. Robust (type on solid colour,
+      // never the raw photo) and unmistakably bold.
+      coverAlign: 'left',
+      coverAccent: 'dot',
+      coverLayout: 'band-bottom',
+      previewImage: PV(1268579),
+    },
+  },
   // 9. NORDIC GRID — Tekla, HAY, Frama: den danska katalogtraditionen
   {
     id: 'nordic-grid',
@@ -648,7 +594,7 @@ export const CATALOG_TEMPLATES = [
       rowGap: 14,
       columnGap: 56,
       sectionSpacing: 36,
-      productImageRatio: '3:4',
+      productImageRatio: '1:1',
       heroFullBleed: false,
       cardDensity: 'minimal',
       // Omslag: runda 2:s 'index' — traditionen signerar nere till vänster.
@@ -662,7 +608,6 @@ export const CATALOG_TEMPLATES = [
       previewImage: PV(5854034),
     },
   },
-
   // 10. MONOCHROME LOOKBOOK — Acne Studios, A.PRESSE, COS
   {
     id: 'monochrome-lookbook',
@@ -740,75 +685,123 @@ export const CATALOG_TEMPLATES = [
       previewImage: PV(8602141),
     },
   },
-
-  // 11. JAPANESE MARGIN — Muji, Kinfolk Japan, Nendo
+  // 2. TOKYO PRECISION — Dieter Rams, Le Corbusier, technical catalogs
   {
-    id: 'japanese-margin',
-    cardFields: ['name', 'price'],
-    name: 'Japanese Margin',
-    description: 'Bred tom marginal, vertikal överrad, mycket liten geometrisk typ, kallneutralt papper',
-    coverLine: 'Autumn 2026.',
-    personality: ['sparse', 'precise', 'calm'],
+    id: 'tokyo-precision',
+    name: 'Tokyo Precision',
+    description: 'Strict grid, small text, numbered products, technical elegance',
+    coverLine: 'Stocklist.',
+    personality: ['technical', 'dense', 'numbered'],
     styles: {
-      fontFamily: 'Jost',
-      headingFont: 'Jost',
-      // 7 pt är rätt för förlagan; Inspektorns fält bottnar på 8, så en
-      // användare som rör siffran kan inte gå tillbaka under 8 — eget kort.
-      fontSize: 7,
-      headingSize: 13,
-      color: '#272a24',
-      catalogBgColor: '#f3f4f2',
-      accentColor: '#44584a',
+      fontFamily: 'Space Grotesk',
+      headingFont: 'IBM Plex Serif',
+      fontSize: 8,
+      headingSize: 14,
+      color: '#333333',
+      accentColor: '#333333',
       paletteStrategy: 'quiet',
-      tableBorderColor: '#d5d8d2',
-      tableHeaderBg: '#eceeea',
-      spacing: 'relaxed',          // DNA-kortet: 'airy'
-      imageBgMode: 'solid',        // DNA-kortet: 'white'
+      tableBorderColor: '#d4d4d4',
+      tableHeaderBg: '#fafafa',
+      spacing: 'normal',
+      imageBgMode: 'transparent',
       imageShadow: 'none',
-      categoryHeaderStyle: 'numbered', // siffran i marginalen ÄR mallens namn
+      categoryHeaderStyle: 'numbered', // referensen säger "numbered products, technical precision"
       tableBorderStyle: 'rows',
-      nameFontFamily: 'Jost',
-      nameFontSize: 8,
-      nameFontWeight: '500',
-      nameColor: '#272a24',
-      productNameTransform: 'none',
-      productNameSpacing: 1,
-      priceFontFamily: 'Jost',
-      priceFontSize: 7,
+      catalogBgColor: '#ffffff',
+      // Per-role typography
+      nameFontFamily: 'Space Grotesk',
+      nameFontSize: 9,
+      nameFontWeight: '700',
+      nameColor: '#1a1a1a',
+      productNameTransform: 'uppercase',
+      productNameSpacing: 4,
+      priceFontFamily: 'Space Grotesk',
+      priceFontSize: 8,
       priceFontWeight: '400',
-      priceColor: '#272a24',
-      priceLetterSpacing: 1,
-      descFontFamily: 'Jost',
+      priceColor: '#666666',
+      priceLetterSpacing: 0,
+      descFontFamily: 'IBM Plex Serif',
       descFontSize: 7,
       descFontWeight: '400',
       descFontStyle: 'normal',
-      descColor: '#565a52',
-      descOpacity: 100,
-      // cards-4up 1:1 — fyra mättade bilder läser som ett provark på tyst
-      // papper (kortets starkaste utfall i "skrikiga bilder"-testet).
-      layout: 'cards',
-      cardsPerRow: 4,
-      rowGap: 22,
-      columnGap: 18,
-      sectionSpacing: 40,
+      descColor: '#666666',
+      descOpacity: 75,
+      // Layout
+      layout: 'table',
+      rowGap: 8,
+      columnGap: 8,
+      sectionSpacing: 24,
       productImageRatio: '1:1',
       heroFullBleed: false,
-      cardDensity: 'minimal',
-      // SIGNATUREN SAKNAS ÄN: den 52 mm tomma vänstermarginalen med vertikal
-      // överrad kräver en asymmetrisk marginal-token + vertikal text
-      // (kortets `_buildCost`, det enda i familjen). Utan den är mallen ett
-      // symmetriskt tyst rutnät — användbart, men signaturen är borta. Omslaget
-      // 'spine' (runda 2) är inte byggt; type-led tills dess. Eget kort.
+      cardDensity: 'normal',
+      // Technical type-led cover inside a hairline registration frame; a
+      // contained mono photo, monospace title — the precision archetype.
       coverAlign: 'left',
-      coverAccent: 'rule',
+      coverAccent: 'double',
       coverLayout: 'type-led',
-      coverFrame: false,
-      coverImageTreatment: 'none',
-      // En liten mörk skål i mitten av tomrum — marginalen som varumärke.
-      // Verifierad genom att titta på bilden.
-      previewImage: PV(6945262),
+      coverImageTreatment: 'mono',
+      coverFrame: true,
+      previewImage: PV(6692600),
     },
   },
+  // 7. RAYON PRO — Clean white, specs columns, technical but elegant
+  {
+    id: 'rayon-pro',
+    name: 'Rayon Pro',
+    description: 'Clean white, structured specs, geometric sans, professional',
+    coverLine: 'Line sheet.',
+    personality: ['structured', 'professional', 'tabular'],
+    styles: {
+      fontFamily: 'DM Sans',
+      headingFont: 'DM Serif Display',
+      fontSize: 9,
+      headingSize: 18,
+      color: '#2d2d2d',
+      accentColor: '#2d2d2d',
+      paletteStrategy: 'quiet',
+      tableBorderColor: '#e0e0e0',
+      tableHeaderBg: '#fafafa',
+      spacing: 'normal',
+      imageBgMode: 'transparent',
+      imageShadow: 'soft',
+      categoryHeaderStyle: 'inline',
+      tableBorderStyle: 'cells',
+      catalogBgColor: '#ffffff',
+      // Per-role typography
+      nameFontFamily: 'DM Sans',
+      nameFontSize: 10,
+      nameFontWeight: '700',
+      nameColor: '#1a1a1a',
+      productNameTransform: 'none',
+      productNameSpacing: 0,
+      priceFontFamily: 'DM Sans',
+      priceFontSize: 9,
+      priceFontWeight: '400',
+      priceColor: '#4a4a4a',
+      priceLetterSpacing: 0,
+      descFontFamily: 'DM Sans',
+      descFontSize: 8,
+      descFontWeight: '400',
+      descFontStyle: 'normal',
+      descColor: '#666666',
+      descOpacity: 80,
+      // Layout
+      layout: 'table',
+      rowGap: 10,
+      columnGap: 10,
+      sectionSpacing: 28,
+      productImageRatio: '1:1',
+      heroFullBleed: false,
+      cardDensity: 'normal',
+      // Clean professional type-led cover — title up top with the asterisk
+      // mark, a contained mono photo below. Structured and quiet.
+      coverAlign: 'left',
+      coverAccent: 'tapered',
+      coverLayout: 'type-led',
+      coverImageTreatment: 'mono',
+      previewImage: PV(8017404),
+    },
+  }
 ];
 
 function isLight(hex) {
