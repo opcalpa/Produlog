@@ -161,13 +161,16 @@ Byggt enligt fix 1–6: korten collection · news · selection, ny brödtext på
 - Kaisa: inget nytt ställe i appen, ingen registerpost.
 
 ---
-id: tbl-column-resize-crash
-status: done
+id: insp-what-then-how
+status: doing
 priority: P1
-tags: [table, bug, crash]
-created: 2026-11-23
+tags: [inspector, ui, table]
+created: 2026-12-11
+owner: produlog-38 [8269a1]
+claimed: 2026-12-11 22:00
 ---
 ## ▶ INSPEKTORN: VAD VISAS, HUR SER DET UT 2026-12-11 — Calles reflektion efter en butiksimport, dom på omdömesmodellen
+Rör: src/components/inspector, src/components/table, specs/inspektorn-*
 
 id: `insp-what-then-how` · status: förslag, inget byggt · desktop först (mobilen döms för sig)
 
@@ -265,6 +268,21 @@ Calles ord: "inte nöjd med inspektor-skissen, vill tänka om och mer kreativt s
   7. **Klick på omslag, innehåll, baksida och kapitelrubrik:** panelerna är inte ritade (gråa i trädet).
 - **Inget byggs före Calles ja** på formen (Förslag först).
 
+### Läge 2026-12-11 22:30 (arbetshästen): steg 1 byggt LOKALT, väntar Calles prov på localhost:5003
+- **Mätt före bygget (datamodellen):** stil per cell (`row-<id>::col-<headerId>`), per produkt (`row-<id>::card`) och hela katalogen finns. Textstil per kapitel finns INTE (chapterStyles bär bara form, `lib/chapters.js` CHAPTER_STYLE_KEYS), och inte per kolumn (stilen är per roll, katalogbred). Skissens fyra nivåer för textstil kräver alltså två nya nivåer = ny datamodell = skyddsräcke 1, Calles beslut. Dölj produkt = `productFilter.excluded`, dölj kolumn = `selectedColumnIds` (dokumentdata båda).
+- **Byggt (56832479, c089e4bb, ej pushat):** klick på en cell → inspektorn säger "Bottle Bag · Pris" med Dölj kolumnen / Dölj produkten; det dolda står kvar som "Dold produkt: … · Visa igen" (under markeringen och i roten). Högerklick: kortmenyn och fältmenyn får samma val, tabellmallen får en meny (hade ingen). Fältmenyns Dölj går nu samma väg (ångra + platsminne). Ingen ny datamodell.
+- **Klick nu:** dölj kolumn 3 → 2, dölj produkt 4 → 2, visa igen 3 → 1 (mätt i Chrome).
+- **Prov:** e2e inspector-what-shows 4/4, field-menu-move, field-undo, inspector-text-body, layer-ladder, category-band, custom-studio gröna; enhetssviten 1904/1904.
+- **Inte gjort än (nästa steg på A):** tratt/palett-lägena, sök, smulor med ärvda värden, trädet. "Dold kolumn" listas bara under sessionen (Filter-menyn har dem alltid).
+- 🔑 Markera INTE vid högerklick på ett fält: ett markerat kort tar fältens högerklick (SKU fick kortets meny).
+
+---
+id: tbl-column-resize-crash
+status: done
+priority: P1
+tags: [table, bug, crash]
+created: 2026-11-23
+---
 ## Dra i en kolumnkant kan krascha hela tabellen: "This panel hit an error" i stället för produkterna
 
 **Sett av Calle 2026-11-23 i prod (skärmbild + konsol):** gäst med Goatlane inläst, drar ut kolumnbredder på Products. Tabellen ersätts av felrutan. Konsol: `TypeError: Cannot read properties of null (reading 'colIndex')` inne i en `useState`-uppdaterare.
@@ -576,7 +594,7 @@ Calle postar karusellen 9 dec och loggar datum; COMMON_TLD-fyndet väntar på be
 
 ---
 id: felvakt-loggen
-status: doing
+status: todo
 priority: P1
 tags: [ingest, telemetry, linkedin]
 created: 2026-12-09
@@ -638,7 +656,7 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - Vid nästa varv: läs `consent_prompt` (shown, accepted, declined) och om någon klickar `sandqvist.com →` (en guest_import med host sandqvist.com efter ett blocked-fel).
 
 ### Felvakt-logg
-- 2026-12-11 16:50 · varv 9 (sedan 12:48): 0 importer, 0 sidvisningar, 0 JS-fel och 0 stopp vid gästgränsen på getprodulog.com. I serverns logg bara 2 feed-anrop med 502 kl 13:30, samma Windows-Chrome 149 som i varv 8. Det är Playwrights egen identitet (`devices['Desktop Chrome']`), och klockslagen är våra e2e-körningar: tre tester låtsas att butiksdörren faller (store-import-failure-no-dead-button, store-import-floor-chapters, custom-guest-start), och då går kaskaden vidare till den riktiga ingest-feed i prod. Det ger falska fall här och äter gästkvoten för feed (10 per IP och dygn) på Calles nät · rättat LOKALT: de tre testerna svarar själva för ingest-feed. 7/7 gröna, och serverns logg visade 0 anrop under körningen. Väntar Calles ok för push (bara tester, inget syns)
+- 2026-12-11 16:50 · varv 9 (sedan 12:48): 0 importer, 0 sidvisningar, 0 JS-fel och 0 stopp vid gästgränsen på getprodulog.com. I serverns logg bara 2 feed-anrop med 502 kl 13:30, samma Windows-Chrome 149 som i varv 8. Det är Playwrights egen identitet (`devices['Desktop Chrome']`), och klockslagen är våra e2e-körningar: tre tester låtsas att butiksdörren faller (store-import-failure-no-dead-button, store-import-floor-chapters, custom-guest-start), och då går kaskaden vidare till den riktiga ingest-feed i prod. Det ger falska fall här och äter gästkvoten för feed (10 per IP och dygn) på Calles nät · rättat LOKALT: de tre testerna svarar själva för ingest-feed. 7/7 gröna, och serverns logg visade 0 anrop under körningen. Pushad d2a06825 (koll 2026-12-11 kväll)
 - 2026-12-11 12:48 · varv 8 (sedan 08:25): 0 importer och 0 sidvisningar på getprodulog.com i PostHog, 0 JS-fel, 0 stopp vid gästgränsen. I serverns logg 17 importer, alla lyckade och alla från vårt eget nät (Tele2, Kista): mina prov från headless-Chrome (sandqvist, tonn, goatlane), myrqvist.com från en vanlig Chrome (24 produkter) och 1 feed-import från en Windows-Chrome som fick 502 kl 09:54 (adressen gick inte att nå, ingen butiksimport efteråt). Samma IP som proven, alltså brus, inte en besökare · rättat: inget
 - 2026-12-11 08:45 · omvägen LIVE efter Calles ok: pushat ea7939a6 (Pages, ci, edge-guards gröna), ingest-store v17 utlagd. Prov i prod mot tonnfurniture.com: `shopify:429:retry:1500, retry:4000, relay, recovered`, SEK, svenska (Takskruv 25 kr), 24 produkter. Precis fallet som gav tyska i går
 - 2026-12-11 08:25 · varv 7 (sedan 10 dec 17:55): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen, 0 anrop till ingest-store, 0 sidvisningar. Sista riktiga besöket var 10 dec 10:00; `consent_prompt` har aldrig synts (ingen har nått en katalog sedan pillen gick live) · rättat: inget · väntar: Calles ok för push av omvägen (bf5b0dd3)
@@ -651,6 +669,10 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - 2026-12-09 kväll · v14 i prod: tonnfurniture.com 429 två gånger → tysk (`market:redirected:dex25`, `hreflang:5`); nästa anrop 200 → SEK och svenska. 429 är tillfälligt → v15 försöker två gånger (1,5 s + 4 s), LIVE 3910d269 + deploy; prov efter deploy: v15, Shopify direkt, SEK och svenska (Takskruv). `x-region: eu-north-1` respekteras inte (svaret kom från eu-central-1).
 - 2026-12-09 15:30 · Calles syster provade tonnfurniture.com (importen i PostHog var hennes, inte från LinkedIn): tysk text, inga priser, se tabellen
 - 2026-12-09 · första varvet (30 dagar): 7 importer, 2 misslyckade (båda butikens), 6 JS-fel i 4 slag · rättat: bildräknaren, delningslänkens förhandsvisning (båda lokalt)
+
+### Läge 2026-12-11
+Nästa varv 2026-12-12 (ett varv om dagen)
+
 
 ---
 id: onboarding-thinking-screen
