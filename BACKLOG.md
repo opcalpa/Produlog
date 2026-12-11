@@ -235,6 +235,13 @@ Calles ord: "inte nöjd med inspektor-skissen, vill tänka om och mer kreativt s
 - **Inte ritat:** menyn vid klicket (tratt och palett vid cellen, Calles kombination med B). Min invändning mot undernivåer som öppnar sig själva (hovring) står i svaret 21:20; förslag: två ikoner, ett klick visar allt den har. Stora grupper (40 produkter) behöver sök. Specialsidor och kapitel vid klick.
 - **Inte sett i webbläsare av mig:** logiken körd i Node, taggarna kontrollerade.
 
+### Läge 2026-12-11 21:40: Calle om sök och hierarki (reflektion, omdömesmodellen svarade)
+- **Calle:** "ska sökfunktion finnas kanske också? men även att man kan styra genom att klicka, och då se i panelen vad som markerats, och justera dess hierarkiska överblick och settings och förstå parent/child-relationer."
+- **Förslag (väntar Calles ja, inte ritat):**
+  1. **Sök överst i panelen:** ett fält som söker bland alla inställningar, uppgifter och produkter. Träffen öppnar rätt dörr med kontrollen markerad. Fel dörr kostar då inget.
+  2. **Smulor när något är klickat:** Katalogen › Produktsidor › Böcker › Cabin › Pris. Varje led går att trycka på, och panelen visar då den nivåns val. Smulorna finns redan delvis i dag (inspektorns rubrikrad), de byggs ut, inte om.
+  3. **Varje val säger varifrån det kommer:** en prick på rutan när värdet är ändrat just här, och ↺ för att gå tillbaka till det nivån ovanför har. Samma mekanism som dagens "Alla / Bara detta" och "Rensa åsidosättning", men synlig.
+
 ## Dra i en kolumnkant kan krascha hela tabellen: "This panel hit an error" i stället för produkterna
 
 **Sett av Calle 2026-11-23 i prod (skärmbild + konsol):** gäst med Goatlane inläst, drar ut kolumnbredder på Products. Tabellen ersätts av felrutan. Konsol: `TypeError: Cannot read properties of null (reading 'colIndex')` inne i en `useState`-uppdaterare.
