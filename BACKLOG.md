@@ -222,6 +222,11 @@ Calles ord: "inte nöjd med inspektor-skissen, vill tänka om och mer kreativt s
 - **Inte gjort:** förslagen är inte sedda i en webbläsare av mig (logiken körd i Node, taggarna kontrollerade). Mall, Varumärke och Kapitel är inte ritade. Mobilen döms för sig.
 - Ny regel i ui-proffs logg 2026-12-11: en panel med val är en bräda att trycka på, inte en lista att läsa.
 
+### Läge 2026-12-11 21:20: Calle väljer A som stomme, tre önskemål
+- **A vald** ("gillar nog 1:an fast vi måste förbättra det mycket"). Ikoner: Vad visas = filtertratt, Utseende = målarpalett. Vyn med Uppgifter och Produkter som knappar är "bra vy", och ska stå kvar när man klickat i katalogen, med extra markering på vald uppgift och vald produkt/grupp. Ritat på A samma kväll (ring på knapparna, gruppens produkter fälls ut, Dölj-knapparna ersatta av tryck på den ringade knappen).
+- **Utseende är den svåra nöten** (Calle): alla alternativ som går att justera i dag ska beaktas, inget får försvinna, men det ska bli enklare. Mallar, detaljer, produktsidor, tabell mot visuell layout. "Vi skissar och inspireras av världens bästa appar tills vi nailat det." Inventering av varje utseendekontroll pågår (hjälpagent), ritas först när den finns.
+- **Kombination med B (Calle, reflektion):** "kanske kan det kombineras med andra förslaget där man ser direkt på klickytan i katalogen, fast som en väldigt smart disponerad klick- eller högerklicksyta med autoöppnande av subnivåer för filter eller style … men att valt steg kan visas i inspektorn fortfarande?"
+
 ## Dra i en kolumnkant kan krascha hela tabellen: "This panel hit an error" i stället för produkterna
 
 **Sett av Calle 2026-11-23 i prod (skärmbild + konsol):** gäst med Goatlane inläst, drar ut kolumnbredder på Products. Tabellen ersätts av felrutan. Konsol: `TypeError: Cannot read properties of null (reading 'colIndex')` inne i en `useState`-uppdaterare.
