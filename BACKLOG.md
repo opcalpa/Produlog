@@ -486,7 +486,7 @@ created: 2026-12-09
 ## Felvakten: det som pajar för besökare loggas och rättas löpande
 
 **Calle 2026-12-09** (dagen LinkedIn-inlägget gick ut): "allt som pajar för folk nu dessa dagar, store URLer som inte funkar eller annat i vår domän, att vi loggar det och korrigerar löpande."
-**Rutinen:** `.claude/skills/felvakt/SKILL.md` (säg "felvakt" i valfri session). Varven loggas här, en rad per varv, och fallen i tabellen.
+**Rutinen:** `.claude/skills/felvakt/SKILL.md` (säg "felvakt" i valfri session). Varven loggas här, en rad per varv, och fallen i tabellen. **Takt: ett varv om dagen** (Calle 2026-12-11), fler bara efter ett utskick eller inlägg.
 - **Goal:** en besökare som provar sin butik i morgon slipper felet en annan fick i dag.
 - **Measure:** andelen misslyckade importer (utan gästgränsen) och nya JS-fel sjunker varv för varv.
 - **Plan B:** inga riktiga besökare → varven slutar, och det sägs rakt ut.

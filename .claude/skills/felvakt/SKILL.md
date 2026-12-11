@@ -15,6 +15,10 @@ inte funkar eller annat i vår domän, ska loggas och korrigeras löpande."
 - **Measure:** andelen `guest_import ok:false` (utan `gated`) och antalet nya `$exception` sjunker varv för varv.
 - **Plan B:** kommer inga riktiga besökare finns inget att vakta; då slutar varven och siffran sägs rakt ut.
 
+## Takt
+Ett varv om dagen (Calle 2026-12-11, efter tre tomma varv i rad 10 dec). Fler varv samma dag bara efter ett utskick,
+ett inlägg eller när Calle ber om det. Ett varv som redan körts i dag körs inte om: säg det och visa dagens rad.
+
 ## Varvet, i den ordningen
 
 1. **Läs förra varvets tid** ur `### Felvakt-logg` på kortet `felvakt-loggen` i BACKLOG.md. Första varvet: 7 dagar.
