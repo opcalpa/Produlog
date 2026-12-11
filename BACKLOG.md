@@ -167,6 +167,27 @@ priority: P1
 tags: [table, bug, crash]
 created: 2026-11-23
 ---
+## ▶ INSPEKTORN: VAD VISAS, HUR SER DET UT 2026-12-11 — Calles reflektion efter en butiksimport, dom på omdömesmodellen
+
+id: `insp-what-then-how` · status: förslag, inget byggt · desktop först (mobilen döms för sig)
+
+**Calle 2026-12-11:** klickade runt i en nyimporterad katalog i tabellmall. Två bildkolumner, klick på den andra gav "Meta" och typsnittsreglage. "Hur filtrerar jag enkelt bort den?" Vill klicka på en cell och därifrån dölja produkten, ta bort kolumnen eller ändra stilen.
+
+**Mätt samma dag (localhost, sandqvist.com, Tokyo Precision):**
+1. "Meta" är en textroll (allt som inte är namn eller pris), inte en bild. `PreviewTable.jsx:664` ger varje cell som inte är namn/pris `ROLE.meta`, också bildceller. Inspektorn visar då Familj/Storlek/Vikt/Färg för en bild: fyra reglage som inte gör något.
+2. Tabellen har TVÅ mekanismer för bilder: bildroller ur biblioteket (`imageRoleColumns`, `PreviewTable.jsx:179`) och datakolumnen "Bild" (`image-library`). Efter en butiksimport ritas båda, med samma bild. Listan Filter → Produktinfo har en rad "Bild"; "Fler bilder" är avbockad men två bildkolumner syns ändå.
+3. Vägen att dölja en kolumn i dag: Filter → Produktinfo → hitta raden → bocka ur = 3 klick och man måste veta att kolumner heter "Produktinfo" och bor under "Filter". Från den markerade cellen: ingen väg alls. Fliken Uppgifter visar produktens fält men har ingen "dölj".
+4. Inspektorns rot säger "Gäller hela katalogen" (Mall, Varumärke, Layout) = bara HUR. VAD som visas bor i en annan meny.
+
+**Dom:**
+- A. Dubbelbilden och Meta-etiketten på bilder är buggar, inte design. Rättas oavsett resten (eget steg, syns i UI).
+- B. Markeringen ska bära handlingarna. En klickad cell är två saker samtidigt: en produkt (raden) och en uppgift (kolumnen). Inspektorn ska säga båda med ord ("Bottle Bag · Bild") och ge "Dölj produkten" och "Dölj kolumnen" överst, stil under.
+- C. Inspektorns rot får lagret "Vad visas" överst (Uppgifter, Produkter, Kapitel), "Hur ser det ut" under (Mall, Varumärke, Layout). Samma kontroller som Filter-menyn har i dag, flyttade, inte kopierade.
+- D. Filter-menyn i toppen: behåll bara det snabba (produkter, kapitel) eller ta bort helt. Calles val.
+- E. "Meta" som ord försvinner ur UI:t. Förslag: "Övriga uppgifter" (rollen), och i tabellen kolumnens eget namn först.
+
+**Nästa:** Calle svarar på D och E, sedan ritas förslaget på Produlog-canvasen (arbetshästen) före bygge.
+
 ## Dra i en kolumnkant kan krascha hela tabellen: "This panel hit an error" i stället för produkterna
 
 **Sett av Calle 2026-11-23 i prod (skärmbild + konsol):** gäst med Goatlane inläst, drar ut kolumnbredder på Products. Tabellen ersätts av felrutan. Konsol: `TypeError: Cannot read properties of null (reading 'colIndex')` inne i en `useState`-uppdaterare.
