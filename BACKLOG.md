@@ -7681,10 +7681,11 @@ Sidnamnen (`src/lib/pageLabels.js`: ett förvalt engelskt namn i datat visas på
 
 ---
 id: wow-guest-share-dead-end
-status: doing
+status: todo
 priority: P1
 tags: [wow, share, growth, guest, bug]
 created: 2026-09-04
+updated: 2026-12-11
 ---
 ## Gästens delning var en återvändsgränd — dörren fanns men var aldrig inkopplad
 
@@ -7745,6 +7746,9 @@ Regeln som ska hindra att det händer igen: **Handarbetsgrinden** (CLAUDE.md SIL
 `tpl-parity-gate`, `tpl-slider-ranges`. De sex övriga är PARKERADE under Thor-regimen.
 Det som bevakas i samtalen: frågar någon "varför är mina namn i versaler?" är
 `tpl-name-transform-control` inte längre parkerat.
+
+### Läge 2026-12-11 (städ)
+Lager 1 live 2026-09-04. Lager 2 (låt gästen dela på riktigt) väntar Calles ok, så kortet går tillbaka till todo.
 
 ---
 id: tpl-thumbnail-truth
@@ -10071,10 +10075,11 @@ att kombinera; tre och fyra är positioneringen; fem väntar tills manifestet ha
 
 ---
 id: ingest-interpretation-panel
-status: doing
+status: todo
 priority: P1
 tags: [ingest, brand-ingest, plg, ui, growth]
 created: 2026-08-26
+updated: 2026-12-11
 ---
 ## "Vi läste av" — tolkningspanelen som visar vad URL:en/mappen gav och låter en rätta det
 I dag frågar `BrandIngestOverlay` "vad vill du göra?" men visar aldrig VAD vi såg. Användaren får ett
@@ -10134,12 +10139,16 @@ KVAR: skiva 2–4 + deploy.
 - Tänds när: `brand.sources.length > 0 && !brand.interpretationReviewed`
 - Mäts: `plg_card {capability:'interpretation-panel', action:'shown'|'tried'}` + `brand_interpretation_corrected {field}` i `src/lib/activation.js`. Andel importer där MINST en rad rättas är kvalitetsmåttet på tolkningen (hög andel = tolkningen är dålig, inte att panelen är bra).
 
+### Läge 2026-12-11 (städ)
+Skiva 1 byggd. Skiva 2–4 vilar, ingen jobbar på dem, så kortet går tillbaka till todo.
+
 ---
 id: ingest-source-provenance
-status: doing
+status: todo
 priority: P1
 tags: [ingest, brand, architecture, agentic-legible]
 created: 2026-08-26
+updated: 2026-12-11
 ---
 ## Källbok på varumärket — URL, mapp och moln kombineras i stället för att skriva över varandra
 Varje dörr är i dag en engångshändelse: mapp först, sedan URL → URL:en skriver över färgerna mappen
@@ -10196,12 +10205,16 @@ KVAR: (a) UI för boken — "ta bort källa X" och källa per rad i tolkningspan
 panelens skiva 2, som också blir den enda skrivaren av `user`); (b) mapp-/CSV-dörren skickar ännu
 ingen `origin` till `applyIngestPlan`; (c) delningslänk/moln bär boken redan (det är profil-data).
 
+### Läge 2026-12-11 (städ)
+Modellen byggd och verifierad lokalt. UI:t för källboken vilar, så kortet går tillbaka till todo.
+
 ---
 id: template-neutral-family
-status: doing
+status: todo
 priority: P1
 tags: [templates, cover, design, template-factory]
 created: 2026-08-26
+updated: 2026-12-11
 ---
 ## "Stilren/neutral" som giltigt tolkningssvar + en kall/nordisk mallfamilj (bibliotekets vita fläck)
 Mätningen mot riktiga sajter (2026-08-26, `coverSignals`) gav låg chroma på nästan alla mode-/
@@ -10277,6 +10290,9 @@ KVAR: del 1 (neutral som tolkningssvar + matcherns förslag) · `template-asymme
 `template-category-header-rule` (hårlinje över kategorinamn) · Inspektorns fontSize-golv 8 stoppar
 Japanese Margins 7 pt från att kunna återställas.
 
+### Läge 2026-12-11 (städ)
+Ingen jobbar på kortet. Det går tillbaka till todo och läses mot domen i specs/mallarnas-art-direction-2026-12-11.md innan det tas.
+
 ---
 id: ingest-toast-login-dead-end
 status: done
@@ -10323,10 +10339,11 @@ här grinden går att skilja från spara/exportera i tratten.
 
 ---
 id: template-building-blocks-flip
-status: doing
+status: todo
 priority: P1
 tags: [templates, design, kaisa, plg, architecture, key]
 created: 2026-08-26
+updated: 2026-12-11
 ---
 ## "Gör sidan mer →" / "Vänd den här till…" — mallarna som byggstenar, inte bara helheter
 Calles vision 2026-08-26: välj ett snyggt helhetstemplate, men styr sedan på sid-/detaljnivå med
@@ -10438,6 +10455,9 @@ action:'shown'|'tried'}` + `template_flip {from, to, axes, anchor:'chapter'|'col
    är ok i en Inspektor som är kollapsad som default.
 04 Kontrastsiffrorna godkända (15,81:1 / 7,81:1).
 
+### Läge 2026-12-11 (städ)
+Ingen jobbar på kortet. Det går tillbaka till todo, och mallarnas dom 2026-12-11 (skelettet är problemet) går före.
+
 ---
 id: grouping-is-document-data
 status: done
@@ -10492,10 +10512,11 @@ men i seed-vägen.
 
 ---
 id: chapter-scoped-layout
-status: doing
+status: todo
 priority: P2
 tags: [engine, pagination, templates, architecture]
 created: 2026-08-26
+updated: 2026-12-11
 ---
 ## Kapitel med egen layout — renderare och paginering per kategori, inte per dokument
 Förutsättningen för `template-building-blocks-flip`. **Beslutet är skrivet och mätt i
@@ -10595,6 +10616,9 @@ den hermetiska bild-blockeringen gör att allt som beror på en laddad bilds
 storlek (kategoribilder, hero-bilder i rubriker) mäts fel. Eget kort värt att
 skriva: en fixture med en LOKAL bild i rätt proportioner.
 
+### Läge 2026-12-11 (städ)
+Ingen jobbar på kortet, så det går tillbaka till todo.
+
 ---
 id: ingest-identity-factors
 status: todo
@@ -10679,10 +10703,11 @@ sänk golvet till 6 med varning under 7 (handoffens "warn below 7").
 
 ---
 id: presentation-dispositions
-status: doing
+status: todo
 priority: P1
 tags: [templates, design, engine, key]
 created: 2026-08-26
+updated: 2026-12-11
 ---
 ## Dispositioner — verklighetsbaserade sätt att disponera en produktsida, oberoende av identitet
 Calle 2026-08-26, efter att ha sett flip-chippen: "min grundtanke var att man kunde flippa
@@ -10751,9 +10776,12 @@ Renderare först: **Tillbehörsblock** (rekommendation, Calle: "ta det du rekomm
 finns redan (tillbehörssystemet LIVE 2026-07-09, Håkan-leadet), och det är det upplägg ingen konkurrent
 har; Specifikationsblad därefter.
 
+### Läge 2026-12-11 (städ)
+Ingen jobbar på kortet, så det går tillbaka till todo.
+
 ---
 id: page-type-dispositions
-status: doing
+status: todo
 done: 2026-08-27 — STEG 1 BYGGT (Opus). `src/lib/pageLayouts.js` = ETT register: varje sidtyp
   deklarerar sin nyckel (`coverLayout`/`backLayout`/`brandLayout`/`seasonLayout`/`tocLayout`) och sina
   arketyper; `layoutOf()` bär kaskaden sida → mall → renderarens egen regel. Inspektorn renderar nu EN
@@ -10775,6 +10803,7 @@ kvar: (2) upplägg-chip i SIDOR-rälsen; (3) resten av arketyperna (Bildindex, M
 priority: P1
 tags: [templates, design, inspector, cover, key]
 created: 2026-08-26
+updated: 2026-12-11
 ---
 ## Upplägg per sidtyp — Innehåll, Brand Story, Collection, Baksida får arketyper som framsidan
 Calle 2026-08-26: "vore häftigt med liknande ändra malldisposition för alla enskilda sidtyper
@@ -10821,6 +10850,9 @@ specialsida avviker från mallens default.
 **Upptäckt (plg-grind):** Yta: Inspektorn vid markerad specialsida + upplägg-chip i
 SIDOR-rälsen. Gest: "Byt upplägg →". Tänds när: `specialPages.<id>.enabled && !page.layout`.
 Mäts: `page_layout_flip {pageType, from, to}`.
+
+### Läge 2026-12-11 (städ)
+Ingen jobbar på kortet. Det går tillbaka till todo. Mallarnas steg 3 (ny sidtyp, templates-art-direction-bar) väntar Calles ja och rör samma sak.
 
 ---
 id: lifestyle-scope-chapter
@@ -11493,11 +11525,11 @@ Bygg: en "Fältordning"-kontroll i Layout-panelen (Design → Product pages) med
 ---
 ---
 id: column-groups
-status: doing
+status: todo
 priority: P2
 tags: [data, table, columns, ux, i18n, calle-vision]
 created: 2026-08-18
-updated: 2026-08-18
+updated: 2026-12-11
 slice1_done: 2026-08-18 (live-verifierat) — COLLAPSE + FLIK-LAGER shippat. Nya språkvariant-kolumner infogas nu DIREKT EFTER sin bas (useTableStore.addLanguageColumn, med remap av catalogSelectedColumns sa katalogen aldrig tyst byter kolumn) -> gruppen ar sammanhangande. buildColumnGroups(headers) i langVariants.js ger [{baseIndex,name,variantIndexes,memberIndexes,span}]. DataTable renderar en tunn FLIK-RAD i thead ovanfor kolumnhuvudena som spanner gruppen (colSpan mot faktiska renderade slots, absorberade hidden-run-index hoppas over sa alignment aldrig driftar), med gruppnamn + antal + chevron. Klick = falla ihop/expandera hela gruppen via publika setColumnsHidden (icke-destruktivt). Renderas BARA nar en grupp finns -> enspraks-tabeller helt ororda. VERIFIERAT live: "Beskrivning 2"-flik spanner Beskrivning + Beskrivning (Espanol); klick -> varianten blev en '<>'-markor + chevron vande; klick igen -> aterstalld. slice3_done: 2026-08-18 (live-verifierat) — FÄRGMARKERING shippat: högerklick på kolumnhuvud → Färg-rad i ColumnHeaderMenu (6 kurerade dämpade toner + ingen; COLUMN_COLORS). setHeaderColor (publik store-action, ren header-metadata). Rendering: kolumnhuvud tonas (30% mix + färgad underkant), celler mycket lätt (10% — datat läses obehindrat), grupp-fliken ärver basens färg, och SPRÅKVARIANTER ÄRVER basens färg utan egen markering (effectiveColumnColor) → gruppen läses som EN färgad enhet. Selection/active-states vinner alltid över färgen.
 princip_valfrihet: Calle 2026-08-18 — grupper är HELT VALFRIA, tvingas aldrig. En grupp uppstår bara när varianter faktiskt finns (idag: översättning). Centrala kolumner (Produkt/SKU/Pris) förblir ogrupperade för alltid om användaren vill. Framtida idé: KAISA FÖRESLÅR gruppering som städ-nudge ("du har 14 kolumner — vill du samla de här 5 spec-kolumnerna under 'Detaljer'?") med Genomför/Avfärda, aldrig auto — hör ihop med [[kaisa-table-column-doctor]].
 slice4_done: 2026-08-18 (live-verifierat) — GENERALISERING shippad: grupper är inte längre språk-exklusiva. Modell: header.groupOf (parent-id) vid sidan av variantOf/lang (språk-specialfallet); groupParentId/isGroupMember i langVariants.js; buildColumnGroups + effectiveColumnColor läser båda. Manuell gruppering: markera 2+ kolumner → högerklick → "Gruppera N markerade under X" (klickade kolumnen blir parent, medlemmar FLYTTAS intill parenten i en permutation som remappar catalogSelectedColumns via old→new). "Ta bort ur gruppen" (per medlem) + "Lös upp gruppen" (parent) i samma meny. Språkvarianter behåller alltid variantOf (datarelation, inte visuell gruppering — kan ej av-grupperas manuellt). VERIFIERAT live: Material+Färg grupperade → "▾ Material 2"-flik → collapse (‹›) → expand → Lös upp → åter ogrupperade. Grupper förblir HELT valfria.
@@ -11518,6 +11550,10 @@ Calles vision (2026-08-18, ur översättnings-diskussionen): kunna **gruppera ko
 Filer: /Users/calpa/Developer/Produlog/src/utils/langVariants.js · /Users/calpa/Developer/Produlog/src/store/useTableStore.js · /Users/calpa/Developer/Produlog/src/components/table/TableHeader.jsx · /Users/calpa/Developer/Produlog/src/components/table/DataTable.jsx
 
 ---
+
+### Läge 2026-12-11 (städ)
+Skiva 1–4 live 2026-08-18. Kvar är bara Kaisas förslag om gruppering, och det vilar. Kortet går tillbaka till todo.
+
 ---
 id: agent-conductor-core
 status: done
@@ -11664,16 +11700,19 @@ iOS Safari saknar Web Speech API → mic-knappen är dold där idag. Full mobilr
 
 ---
 id: review-rail-curation-ui
-status: doing
+status: todo
 priority: P2
 tags: [agent, pivot, ux, curation, inspector]
 created: 2026-06-26
-updated: 2026-07-12
+updated: 2026-12-11
 progress: 2026-07-12 — FIRST SLICE shippad: efter "generate from a spreadsheet" bär useGenerationStore dirigentens decisions[] (från generateCatalog) → GenerationSummaryRail överst i CatalogPage visar Mall/Gruppering/Bildroller/Kolumntyper med reason på hover, dismissbar ("Got it"). Stänger loopen på describe-to-draft (transparens: visar vad agenten gjorde). KVAR (full vision): kurera-punkter (acceptera/byt/regenerera sektion per beslut) + guidad spotlight-koppling + engelsk-lokalisering av decision-labels (kommer svenska från buildCatalogPlan). ~3–4 dgr för resten.
 ---
 ## Editor som granskningsyta: beslutsrad + kurera-punkter
 Efter generering öppnar editorn med en beslutsrad som visar agentens val ("Valde Nordic Minimal för 'dämpat editorial' · grupperade på Kategori · miljöbilder på omslag"), där varje beslut är en kurera-punkt (acceptera / byt / regenerera sektion). Den guidade spotlighten (in-app-helper-faq) återanvänds för att peka på vad agenten gjorde.
 SKYDDSRÄCKE 1: allt manuellt redigerande finns kvar oförändrat under huven; beslutsraden är ett lager ovanpå. Stark synergi med pågående inspector-as-data-editor (P1d) — samma riktning (kurera direkt i katalog-läget). ~3–4 dgr.
+
+### Läge 2026-12-11 (städ)
+Första skivan live 2026-07-12. Resten vilar sedan juli, så kortet går tillbaka till todo.
 
 ---
 id: vibe-brain-ai-optional
@@ -11690,16 +11729,19 @@ SKYDDSRÄCKE 2 i kodform. Modell efter analyze-design (redan server-keyed struct
 
 ---
 id: auto-image-sku-linking
-status: doing
+status: todo
 priority: P2
 tags: [agent, pivot, images, deterministic-first]
 created: 2026-06-26
-updated: 2026-07-12
+updated: 2026-12-11
 progress: 2026-07-12 — DETERMINISTISK KÄRNA shippad (0 credits): src/lib/autoLinkImages.js (collectSkus via kanoniska SKU_PATTERNS + matchImagesToSkus: filnamn↔SKU, längsta-match, hoppar redan-taggade) + useImageStore.autoLinkImagesBySku(skus) (taggar matchande, returnerar {linked, unmatched}) + "Auto-link SKUs"-knapp i FolderView-toolbaren (läser tabellens SKU:er, rapporterar antal + hur många behöver handpåläggning). KVAR: dedikerad confidence-gated "behöver ditt öga"-kö-vy för unmatched (idag bara en count i alert), + LLM-vision opt-in fallback (analyze-image, mätt — kräver edge-deploy). Auto-kör efter CSV-import kunde också övervägas.
 ---
 ## Auto bild→SKU-länkning (döda manuell review)
 Ersätt det manuella review-steget med deterministisk matchning först (filnamn↔SKU, redan delvis via inferColumnTypes roll-hints) = 0 credits. Bara omatchade bilder hamnar i en confidence-gated "behöver ditt öga"-kö = kuration, inte arbete. LLM-vision (analyze-image) blir opt-in fallback för svåra fall, mätt som vibe-brain-ai-optional.
 Bygger på image-roles-arbetet (P1a klart, P1b/P1c pågående). ~1–2 dgr.
+
+### Läge 2026-12-11 (städ)
+Kärnan live 2026-07-12. Kön för omatchade bilder vilar, så kortet går tillbaka till todo.
 
 ---
 id: programmatic-pdf-export
@@ -12045,12 +12087,12 @@ Steg-för-steg guidad produkt-inmatning för icke-tekniska användare (Vanessa-p
 
 ---
 id: beta-outreach-cold-icp
-status: doing
+status: archived
 priority: P2
 tags: [marketing, outreach, growth]
 resources: [Lång DM + connect-noter | /Users/calpa/PA/Documents/Projects/Produlog/outreach-drafts-2026-06-18.md, Intro-ask manus | /Users/calpa/PA/Documents/Projects/Produlog/outreach-intro-ask.md, Boknings-länk | https://calendar.app.google/cpD1Z1Qb6VQBhSAL9]
 created: 2026-06-18
-updated: 2026-06-23
+updated: 2026-12-11
 ---
 ## Beta-outreach: kalla ICP-brands
 Privat ICP-validering före publik launch (beslut 2026-06-11). Mål: nå små grundarledda nordiska produktvarumärken med säsongssortiment/wholesale som själva känner katalog-smärtan. LinkedIn-manus B ("brain-pick, inte sälj"), inte beta-säljet.
@@ -12068,14 +12110,17 @@ Detaljerad brand-lista, manus och logg:
 - /Users/calpa/PA/Documents/Projects/Produlog/outreach-drafts-2026-06-18.md
 - /Users/calpa/PA/Documents/Projects/Produlog/outreach-intro-ask.md
 
+### Läge 2026-12-11 (städ)
+Arkiverat vid städet: utskicken från juni ersattes av traction-korten (traction-send-what-is-ready, traction-linkedin-store-import) och lägesanalysen 2026-11-11. Loggen ligger kvar i filerna ovan.
+
 ---
 id: beta-outreach-warm-leads
-status: doing
+status: archived
 priority: P2
 tags: [marketing, outreach]
 resources: [Outreach-logg + manus | /Users/calpa/PA/Documents/Projects/Produlog/outreach-intro-ask.md, Boknings-länk | https://calendar.app.google/cpD1Z1Qb6VQBhSAL9]
 created: 2026-06-18
-updated: 2026-06-18
+updated: 2026-12-11
 ---
 ## Beta-outreach: varma reaktiveringar
 Personer som redan sett/gillat Produlog — egen track, separat från kall brain-pick. Pitch: "vi är live (beta), vill du testa gratis", inte intro-ask.
@@ -12083,6 +12128,9 @@ Personer som redan sett/gillat Produlog — egen track, separat från kall brain
 Cathy Nordström kontaktad 2026-06-17 (LinkedIn-connect + gratis beta-invite), väntar svar. Nästa: följ upp + fyll på fler varma leads.
 
 Logg: /Users/calpa/PA/Documents/Projects/Produlog/outreach-intro-ask.md
+
+### Läge 2026-12-11 (städ)
+Arkiverat vid städet: ersatt av traction-korten och lägesanalysen 2026-11-11. Cathy följs upp där.
 
 ---
 id: intro-ask-network
@@ -12859,23 +12907,26 @@ Det starkaste use caset: nya designbrands som säljer B2B skickar linesheets (fu
 
 ---
 id: fable-5-cleanup
-status: doing
+status: done
 priority: P2
 tags: [cleanup, refactor, i18n]
 created: 2026-07-23
-updated: 2026-07-23
+updated: 2026-12-11
 ---
 ## Städ: död kod ut, EditorInspector-split, onboarding-i18n, xlsx-vendoring
 KLART 2026-07-23: (1) död kod raderad — FreeFormEditor.jsx + EditorCanvas.jsx + EditorToolbar.jsx (~1 200 rader; resizeImage-utilen extraherad till src/utils/resizeImage.js, 2 importörer omkopplade) + "Old stuff/" ur repot. (4) xlsx vendorerad: vendor/xlsx-0.20.3.tgz (sha256 8dc73fc3…) — CDN-länken är inte längre single point of failure för installs/CI. (5) @imgly/background-removal pinnad exakt 1.7.0 (wasm 22,8 MB mot CF:s 25 MB-tak — bumpa ALDRIG utan att kolla wasm-storleken, se vite.config.js-kommentar).
 KVAR (Opus-session, mekaniskt m skyddsnätet): (2) dela EditorInspector.jsx (2 233 rader) i paneler. (3) OnboardingWizard hårdkodad engelska — dra genom t() (inkl. nya UnifiedDoor).
 
+### Läge 2026-12-11 (städ)
+Stängt vid städet, med bevis: (2) EditorInspector.jsx är 496 rader i dag, mot 2 233, alltså redan uppdelad. (3) OnboardingWizard går genom t() (168 anrop). Inget kvar ur listan.
+
 ---
 id: multi-catalog-per-brand
-status: doing
+status: done
 priority: P2
 tags: [growth, architecture, additive, idea]
 created: 2026-08-10
-updated: 2026-08-10
+updated: 2026-12-11
 ---
 BYGGT 2026-08-10 (verifierat inloggat på Swedign, ej än prod-verifierat): catalogKey()/catalogKeyForTeam() + ACTIVE_CATALOG_KEY i workspaceKey.js (default/null=legacy-nyckel → back-compat), useCatalogsStore.js (register + create/switch/rename/duplicate/delete, reload-baserat byte), CatalogSwitcher.jsx i app-baren, docName↔register (namn persisteras äntligen), App.jsx-bootstrap laddar per-katalog-nyckel + register + overrides-fix. Verifierat: skapa/växla/isolering/rename-persist/radera+guard/duplicera. Ingen DB-migration.
 
@@ -12897,6 +12948,9 @@ BYGGT 2026-08-10 (verifierat inloggat på Swedign, ej än prod-verifierat): cata
 4. Ny UI: "Mina kataloger"-lista (empty-state-dörr + i editorns app-bar) med Ny / Öppna / Byt namn / Duplicera / Radera. Öppna = `loadCatalogState` på vald katalogs blob (befintlig publik action → inget nytt renderlager).
 
 **Strategisk koppling:** riktig lucka för säsongs-/kund-kataloger, kopplar till linesheet + dela-länk-arbetet (shared_catalogs kan redan hålla flera publicerade snapshots). Bra kandidat att låta dirigenten seeda en ny katalog i.
+
+### Läge 2026-12-11 (städ)
+Stängt vid städet, med bevis: flera kataloger per varumärke är live sedan 2026-08-20. Ny, byt, duplicera och radera ligger i vänstermenyn (src/components/layout/SectionRail.jsx:66–464, 31a1af82). Den gamla CatalogSwitcher.jsx användes inte längre och togs bort samma dag.
 
 ---
 id: consolidate-pagerail-pagelist
@@ -12929,11 +12983,11 @@ BYGGT 2026-08-10 (verifierat i demo-läget): PageListPanel.jsx raderad, PAGES-se
 
 ---
 id: template-dna-gallery
-status: doing
+status: todo
 priority: P2
 tags: [ux, design, growth, handoff-audit]
 created: 2026-08-11
-updated: 2026-08-11
+updated: 2026-12-11
 ---
 ## Template-galleri med design-DNA: äkta uppslag på korten + rik detaljvy
 Från design-handoff-auditen 2026-08-11 (explorations/scr-templates-v2 + surfaces/templates.html + visuell sida-vid-sida-diff mot dagens byggda galleri). **Fynd:** strukturen (rail, rubrik, sort) migrerades troget men kort-hantverket tappades — dagens omslags-tumnaglar är ~70% tom yta (generisk CoverPreview), metaraden är tunn (namn + stil-etikett) och en permanent acid-CTA på varje kort skriker ×7. Mockens kort är sju små riktiga katalogomslag med personlighet.
@@ -12944,6 +12998,9 @@ Från design-handoff-auditen 2026-08-11 (explorations/scr-templates-v2 + surface
 3. **Detaljvyn till mockens nivå** (surfaces/template-detail.html): typografi-roller renderade i sina typsnitt, "Layouts included"-lista, sidfilmremsa, singel-Apply + ångra-toast (Try/Replace/Duplicate förblir medvetet borttaget per round-2-beslut). Både i pre-editor-galleriet (TemplatesGallery) och TemplateDetailModal.
 
 **Synergi:** DNA-dimensionerna = design-judge-rubrikens dimensioner (evals/design-judge/RUBRIC.md) — galleri och kvalitetsmätning talar samma språk; framtida eval-badge på korten möjlig.
+
+### Läge 2026-12-11 (städ)
+Ingen jobbar på kortet sedan augusti, så det går tillbaka till todo. Läs mallarnas dom 2026-12-11 före.
 
 ---
 id: kaisa-batch-ops-review
@@ -13025,11 +13082,11 @@ Härrör från designdiskussion 2026-08-13 (Calle på skärmdump med 84%-pill + 
 
 ---
 id: kaisa-table-column-doctor
-status: doing
+status: todo
 priority: P2
 tags: [kaisa, data, column-types, agent]
 created: 2026-08-13
-updated: 2026-08-17
+updated: 2026-12-11
 progress3: 2026-08-17 (commit 7958eb6) — TYP-NUDGE-SKIVA shippad (första EXEKVERBARA typ-nudgen): proactive.js check 8 upptäcker en kolumn vars VÄRDEN läses som priser (valuta- eller decimal-tecken) men som inte är satt som pris-kolumn → priser formateras/sorteras inte som pengar. Content-baserat som check 5: firar BARA när ingen priskolumn känns igen på NAMN alls (namn-detektionen missade en udda-namngiven priskolumn, t.ex. "Value") OCH värdena bär ett monetärt tecken — ren heltalskolumn (antal/år/id) eller EAN/GTIN-långheltal flaggas ALDRIG. EXEKVERBART: `set_column_type`-proposal (Genomför/Avfärda) → publika `updateHeaderType` (samma som typmenyn) m detekterad valuta; ångerbart via table-snapshoten. Ny återanvändbar `set_column_type`-action i applyProposals (speglar set_column_role → framtida typ-nudges som datum kan återanvända den). 8/8 vite-node-test. KVAR: SKU-mönster (namn-baserad idag, ingen settbar 'sku'-typ → kräver rename ELLER ny modell), datum (kan återanvända set_column_type 'date'), tabellformer, blandade enheter.
 progress2: 2026-08-17 (commit 472ea14) — RENHETS-SKIVA shippad: två nya proactive.js-checkar. (6) TOMMA RADER (alla celler blanka) → EXEKVERBART: remove_rows-proposal m Genomför/Avfärda (otvetydigt säkert + ångerbart via composite-snapshoten; ny remove_rows-action i applyProposals applicerar i EN setRows-skrivning). (7) DUBBLETTRADER (exakt identiska celler) → TIPS till tabellen (vilken förekomst som behålls är användarens omdöme → peka, radera ej tyst; NUL-separerad rad-signatur mot cell-gräns-kollision; tomma rader dubbelräknas ej). 7/7 vite-node-test. Apply/undo delar Tier A:s beprövade pipeline. KVAR: typ-nudges (SKU/pris-utan-pristyp/datum — inferColumnTypes kräver namnsignal så content-baserade behöver ny plumbing), tabellformer (line sheet vs lookbook), blandade enheter.
 progress: 2026-08-17 — FÖRSTA SKIVAN shippad (kolumntyper): Kaisas proaktiva doktor upptäcker nu en vanlig textkolumn vars celler MEST är bild-URLs men som aldrig taggats som bild (→ bilderna renderas inte i katalogen). src/agent/proactive.js check #5 återanvänder inferColumnTypes och triggar BARA på innehållsbeviset (confidence 'high' = ≥50% riktiga URLs), aldrig på namnet ensamt → ingen falsk-positiv på support-/länk-kolumner. Levereras som ett TIP (text + "Visa mig"), inte auto-action — det finns medvetet ingen set_column_type-action, och att bygga en vore en feature, inte en skiva (rätt fix bor i kolumnrubrikens typmeny, dit tipset pekar via nytt tour-anchor data-tour="column-header" på tabellhuvudet, registrerat i tourTargets.js). i18n sv/en (assistantTipImageUrlsInText). VERIFIERAT: vite-node-test mot riktiga inferColumnTypes (URL-kolumn detekterad + namnger kolumnen, textkolumn ej flaggad); anchor resolver i DOM på data-vyn (TR, full bredd); render-vägen identisk med de 4 befintliga tipsen. Build+lint rent. KVAR (fullt kort): fler typ-nudges (SKU-mönster, pris-utan-pristyp, datum) kräver antingen befintliga actions eller ny plumbing; tabellformer (line sheet vs lookbook); renhet (dubbletter/tomma rader/blandade enheter). Nästa naturliga bit efter denna skiva.
@@ -13043,6 +13100,9 @@ Vidga Kaisas proaktiva förmåga (hon gör redan rätt: ser att "Category" ÄR e
 Alla förslag via GENOMFÖR/AVFÄRDA. Skyddsräcke: additivt — Kaisa skriver bara via publika store-actions (typ-taggning, gruppering, mall-byte); manuella läget orört.
 Filer: /Users/calpa/Developer/Produlog/src/components/assistant/AssistantWidget.jsx · /Users/calpa/Developer/Produlog/src/utils/inferColumnTypes.js
 Härrör från samma designdiskussion 2026-08-13 — Calles mål: "Kaisa tar över så mycket dialog som möjligt i sitt uppdrag att hjälpa användarna skapa snygga kataloger och rena tabeller".
+
+### Läge 2026-12-11 (städ)
+Ingen jobbar på kortet sedan augusti, så det går tillbaka till todo. Läs specs/kaisa-roll-2026-11-16.md före.
 
 ---
 id: onboarding-image-step
@@ -13138,16 +13198,19 @@ FÖRSLAG (additivt): när aktiv mall INTE har ett beskrivnings-slot, antingen (a
 
 ---
 id: cowork-sku-as-title-fallback
-status: doing
+status: done
 priority: P1
 tags: [sil-proposal, cowork-proposed, data, bugfix, regression]
 created: 2026-08-18
-updated: 2026-08-18
+updated: 2026-12-11
 ---
 ## [P1] Produkttitel kan falla tillbaka på SKU i stället för namnkolumnen
 Cowork F7 + Vanessa-blickens "reagerar på före allt annat". På Madame Chelsior-katalogen visar korten "LYK-101" som stor titel trots kolumnen "Produkt" = "Stockholm Wool Throw". Misstänkt närliggande R6c:s namn-fallback.
 
 DELVIS ÅTGÄRDAT (Code, 2026-08-18, ej deployat): CatalogPage.jsx hade en LOKAL nameColumnIndex som bara matchade `/name/i` (missar svenska "Produkt"/"Namn"/"Benämning") och föll tillbaka på första icke-bild-kolumn = SKU när SKU står tidigt. Ersatt med den kanoniska cardColumns.nameColumnIndex (NAME_PATTERNS + SKU-skip), som nu bor i cardColumns och delas av katalog + agent + tabell. Den lokala buggen matade sidopanelens produktlista (CatalogSidebar/ProductFilter) — nu kanonisk. KVARSTÅR: verifiera att KORTEN (PreviewCards, som redan använder NAME_PATTERNS+fallbackNameIndex) faktiskt visar SKU på Madame-datan — med Lykke-datan (Produkt först) renderar korten namnen korrekt (0 SKU, verifierat). Reproduktion kräver Madame Chelsior-kontot (carl.palmquist+test1) för att se den exakta kolumnuppsättningen som triggar det. Se F7.
+
+### Läge 2026-12-11 (städ)
+Stängt vid städet, med bevis: namnvalet bor på ett ställe, `nameColumnIndex` i src/utils/cardColumns.js:135 (namnmönster först, hoppar över SKU och pris), och testet tests/unit/cardColumns.test.js:44 håller "Produkt". Den lokala varianten i CatalogPage finns inte längre.
 
 ---
 id: cowork-category-not-translated
@@ -13257,16 +13320,19 @@ FÖRSLAG (Cowork, rekommenderat): Code lägger en demo-genväg `/demo/onboarding
 
 ---
 id: cowork-editor-not-localized
-status: doing
+status: todo
 priority: P2
 tags: [cowork-proposed, i18n, ux]
 created: 2026-08-18
-updated: 2026-08-18
+updated: 2026-12-11
 progress: 2026-08-18 (commit 0ec09dc, live) — SKIVA 1 klar: editorns synliga ram lokaliserad. EditorAppBar (Granska/Exportera/Presentera/"Namnge din katalog"/Design/Data via t()) + CatalogSidebar (Innehåll/Produkter/Info/Design/Resurser + tab-tooltips). Nya nycklar editor* i translations.js. Verifierat i Chrome sv-läge. KVAR SKIVA 2: högerinspektorn (LAYOUT/LIFESTYLE IMAGE/COLOR SWATCHES/ACCESSORIES/GROUP BY/IMAGES/SPACING/TABLE COLORS + SELECTION-rubriker + hjälptext) — bor spritt i selectionBodies/elementBodies/pageBodies via SectionLabel-komponenter, djupare/högre risk. Även kvar: PreviewToolbar-verktygstips, ChromeSeg-labels (Align mm).
 progress: 2026-08-18 (commit 69ae8a8, live) — SKIVA 2 klar: inspektor-vyn Cowork fotograferade (PRODUCT PAGES) helt svensk. LayoutPanel + DocumentStylePanel StyleGroup-rubriker (Miljöbild/Färgprickar/Tillbehör/Gruppera efter/Bilder/Avstånd/Tabellfärger) + kontroll-labels + options + hints; EditorInspector Stil/Data-tabs + "Inget markerat"; pageBodies hjälptext. ~85 insp*-nycklar. Verifierat i Chrome. KVAR SKIVA 3 (lägre synlighet, EJ i Cowork-vyn): dynamisk SELECTION-header (roleLabel), element-selektion (page header/footer/divider, elementBodies, selectionBodies ~60 labels), format-options + <strong>-hints.
 ---
 ## [P2] Katalogeditorn är helt oöversatt i svenskt UI-läge
 VERIFIERAT I KOD (Code 2026-08-18): editorns strängar är HÅRDKODADE engelska, aldrig via t() — CatalogSidebar.jsx (label:'Content'/'Design'/'Assets', title="Info"), selectionBodies.jsx ('Product names'/'Prices'/'Descriptions'/'Section titles'), elementBodies.jsx, inspector-rubriker (LAYOUT/LIFESTYLE IMAGE/COLOR SWATCHES/GROUP BY/TABLE COLORS), PreviewToolbar-verktygstips. Skalet (nav, demo-banner, sidopanel-yttre) går via i18n och ÄR svenskt → halvöversatt app. Vanessa (icke-teknisk, premium-krav) + Håkan (vill ej lära sig verktyget) möter engelska facktermer i exakt den vy där jobbet görs. Ironiskt: en hel Fas ägnas åt att översätta KUNDENS katalogtext medan APPENS egen svenska saknas i editorn. Stort men värt: introducera t()-nycklar för editorns UI. Relaterat: [[cowork-kaisa-echoes-column-name]] (Kaisa ekar råa engelska kolumnnamn i svenska svar — löses gratis när kolumn-etiketter översätts). Se Cowork-runda-1 fynd 3+7.
+
+### Läge 2026-12-11 (städ)
+Skiva 1–2 live 2026-08-18. Skiva 3 (markeringens rubriker) vilar, så kortet går tillbaka till todo.
 
 ---
 id: cowork-page-thumb-two-clicks
@@ -13873,11 +13939,11 @@ auto-läge; Calle byter läge.
 
 ---
 id: catalog-direct-manipulation
-status: doing
+status: todo
 priority: P1
 tags: [editor, ux, drag-drop, context-menu, agentic]
 created: 2026-08-25
-updated: 2026-08-25
+updated: 2026-12-11
 ---
 ## ✅ SKIVA 1 BYGGD 2026-08-25 (Opus 5) — dra fält + högerklick i cards-renderaren
 
@@ -13975,6 +14041,9 @@ Skyddsräcke 1: additivt, bara publika store-actions, manuellt läge orört.
   `TryThisCard` i `catalog-idle`: "Dra ett fält för att ändra ordningen". Tänds när:
   `rows.length > 0 && !plg['drag-field'].tried`. Mäts: `plg_card {capability:'drag-field'}`.
 
+### Läge 2026-12-11 (städ)
+Skiva 1 live 2026-08-25. Skiva 2 vilar, så kortet går tillbaka till todo.
+
 ---
 id: visual-mode-fits-checked-fields
 status: todo
@@ -14003,10 +14072,11 @@ decisions[], inte som en specialfix.
 
 ---
 id: plg-feature-discovery
-status: doing
+status: todo
 priority: P1
 tags: [growth, plg, funnel, onboarding, kaisa, ui]
 created: 2026-08-25
+updated: 2026-12-11
 ---
 ## ✅ SKIVA 1 BYGGD 2026-08-25 (Opus 5) — registret, minnet, renderaren, eventet
 
@@ -14111,6 +14181,9 @@ blir registerposter; komponenterna tas bort först när posterna bevisligen tän
 **Skill:** `.claude/skills/plg/SKILL.md` — fyra frågor (yta, gest, tillstånd, mätning) som
 varje förmågekort svarar på innan `done`. Samma slags grind som eval-gaten. Kortmallen
 "**Upptäckt (plg-grind):**" används i korten från och med nu.
+
+### Läge 2026-12-11 (städ)
+Skiva 1 live 2026-08-25. Skiva 2 vilar, så kortet går tillbaka till todo.
 
 ---
 id: cover-from-url-identity
@@ -14695,10 +14768,11 @@ kvittot "Din butik följde med". (3) Grindtexten byter från "Registrera för at
 
 ---
 id: first-share-as-activation
-status: doing
+status: todo
 priority: P2
 tags: [growth, funnel, share, export, kaisa]
 created: 2026-08-25
+updated: 2026-12-11
 ---
 ## ⏳ HALVT 2026-08-25 (Opus 5) — delningen är nu det som föreslås, men INGET byggs automatiskt
 
@@ -14738,6 +14812,9 @@ två. (4) Fixa PDF-tystnaden i samma slag (Cowork-kortet).
 **Upptäckt (plg-grind):** Yta: katalogens tomma högerspalt + Kaisa. Gest: "Dela som länk".
 Tänds när: `designTouched && !milestones.firstShareAt`. Mäts: `plg_card
 {capability:'share-link'}` → `activation_first_share`.
+
+### Läge 2026-12-11 (städ)
+Halvt live 2026-08-25. Resten (PDF-knappen sekundär, PDF-tystnaden) vilar, så kortet går tillbaka till todo.
 
 ---
 id: store-url-visibility
@@ -15650,7 +15727,7 @@ klampa `current = Math.min(closest, total)`. Rendering `PreviewToolbar.jsx:664` 
 
 ---
 id: cowork-drag-feel-needs-human
-status: doing
+status: todo
 progress: 2026-08-27 — UPPDRAGET LAGT (Opus), väntar på svar. Cowork-brief i Drive-inboxen:
   `2026-08-27-uppdrag-kansla-panelkant-grepp-egenbutik.md`. Sex ytor (panelkantens 4px/300ms,
   greppets nya rännsten + Flytta upp/ner, egen butik i väljaren, färgprickarnas hint, dolda
@@ -15662,6 +15739,7 @@ progress: 2026-08-27 — UPPDRAGET LAGT (Opus), väntar på svar. Cowork-brief i
 priority: P2
 tags: [catalog, dnd, ux, cowork, needs-calle]
 created: 2026-08-27
+updated: 2026-12-11
 ---
 ## Känslan i draget är omätt — bara Calle (riktig mus) kan svara. Fem minuter.
 Cowork `review/2026-08-26-review-fardkansla-i-draget-ej-mätbar-fran-molnet.md` (status needs-carl):
@@ -15688,6 +15766,9 @@ Rapportera som 7 rader ("2: täcker B:et", "4a: mjukt", …). Svaren avgör om
 **Om spöket är fult (4c):** HTML5-drag ärver webbläsarens ghost. Coworks förslag — pointer-events i
 stället för HTML5-drag — ger kontroll över drop-indikatorn OCH gör draget mätbart från molnet. Det är
 ett eget kort (`field-drag-pointer-events`, P3) — skriv det bara om 4c säger att ghosten skadar.
+
+### Läge 2026-12-11 (städ)
+Väntar på Calles sju steg med riktig mus, ingen session jobbar på det. Kortet går tillbaka till todo.
 
 ---
 id: editor-panels-edge-collapse
@@ -17753,10 +17834,11 @@ läsarfunktionerna mot fixturerna och skriver tabellen. Inga nya beroenden.
 
 ---
 id: ingest-brand-book-floor
-status: doing
+status: done
 priority: P1
 tags: [ingest, growth, wow, onboarding]
 created: 2026-11-03
+updated: 2026-12-11
 ---
 ## Golvgarantin: en varumärkesbok utan produkter i stället för en felrad
 **✅ RESTERNA 3+4 KLARA 2026-11-04 (Opus).** (3) Namnet läses bit för bit ur länkens textnoder med mellanslag emellan; märkningar (NEW/SALE/-20 %) och priser som egna bitar sållas bort. MÄTT: bellroy lägger namnet och utgåvan i syskon utan mellanrum (`<translate-key>Hide & Seek</translate-key><span>RFID safe</span>`), innerText limmade. Nu "Hide & Seek RFID safe". (4) `npm run probe:floor` = golvpanelen: fem butiker mot uppmätta golv (vanbruun 12, bellroy 12, happysocks 12, stutterheim 8, troubadour 9) + ett namn per butik som ska komma ut rent, exit 1 vid fall. Kräver riktig Chrome, därför inte i CI. Första körningen: 5/5.
@@ -17795,6 +17877,9 @@ finns i varje sajt som går att rendera: logotyp (finns), omslagsbild (delvis), 
 `floor: true` → andel som sedan importerar produkter.
 **Verifiering:** panelen (`ingest-shell-store-panel`): vanbruun från 1/9 till 6/9 utan en enda
 produkt; goatlane oförändrad (golvet får aldrig köras när produkter finns).
+
+### Läge 2026-12-11 (städ)
+Stängt vid städet: alla rester klara 2026-11-04 (se överst), golvet bor i `importWithFloor` och golvpanelen körs med `npm run probe:floor`. Senare golvarbete (3 kategorier, alla valutor) gick live ef3a57d.
 
 ---
 id: ingest-cheap-readers
@@ -19605,10 +19690,11 @@ bc5db8b: gjort punkt 1 (luft under Kaisa i panelen), 4 ("Visar 2 av 8" står sti
 
 ---
 id: consent-pill-after-wow
-status: doing
+status: done
 priority: P2
 tags: [growth, ui, analytics]
 created: 2026-12-10
+updated: 2026-12-11
 ---
 ## Cookie-frågan efter wow:et, som ett reglage
 - **Action:** den breda cookie-listen på startsidan ersätts av en liten pill med ett reglage, som bara visas där en katalog syns och först efter 2,5 s. Reglaget står av och blir limegrönt när man slår på det, sedan glider pillen bort. "Nej tack" är en liten länk.
@@ -19619,6 +19705,9 @@ created: 2026-12-10
 
 ### Läge 2026-12-10
 Byggt lokalt (ConsentBanner.jsx + texter). Provat i debug-Chrome: syns inte på startsidan, syns på /demo/catalog efter 2,5 s, reglaget sparar granted och pillen försvinner, mobilen 390 px. e2e (12) gröna. LIVE 747205fd (pushad före Calles prov, CI grön, pillen syns i prod på /demo/catalog). Calle provar i prod. På mobil ligger pillen över nederkantens knapprad, men mindre än den gamla listen gjorde.
+
+### Läge 2026-12-11 (städ)
+Stängt vid städet: live 747205fd, Calle har provat i prod. Kvar är bara mätningen: läs andelen accepted av shown för `consent_prompt` 2026-12-24 och kör Plan B om den inte steg.
 
 ---
 id: templates-art-direction-bar
