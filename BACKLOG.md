@@ -186,7 +186,14 @@ id: `insp-what-then-how` · status: förslag, inget byggt · desktop först (mob
 - D. Filter-menyn i toppen: behåll bara det snabba (produkter, kapitel) eller ta bort helt. Calles val.
 - E. "Meta" som ord försvinner ur UI:t. Förslag: "Övriga uppgifter" (rollen), och i tabellen kolumnens eget namn först.
 
-**Nästa:** Calle svarar på D och E, sedan ritas förslaget på Produlog-canvasen (arbetshästen) före bygge.
+### Beslut och riktning 2026-12-11 (Calle)
+- **Riktning:** världens bästa inspektor: ren, enkel, EN yta som styrs av vad man klickar på i katalogen, allt går att ändra och ändra tillbaka där, så få klick som möjligt.
+- **E beslutat:** "Meta" heter **"Övrig info"** (en: "Other info"). Bildceller heter kolumnens namn och får bildval, aldrig typsnitt.
+- **D följer av riktningen (min dom, Calle har inte sagt nej):** Filter-menyn i toppen tas bort helt, valen flyttar till inspektorn. Design-menyn dubblar troligen roten på samma sätt: mäts före förslaget.
+- **Sex regler:** (1) klicket är frågan, inspektorn säger i ord vad som är markerat, "Bottle Bag · Bild"; (2) samma form för allt: Vad visas överst, Hur ser det ut under; (3) dolt ligger kvar som rad "Dold: … · Visa igen"; (4) räckvidd i ord, Bara den här / Alla N, alltid samma plats; (5) inga reglage utan verkan; (6) inget markerat = hela katalogen.
+- **Mätare:** klick före och efter på tio vanliga saker. Mål: dölj kolumn 3 → 2, visa igen 3 → 1, dölj produkt → 2, stil på det klickade → 1. Övriga sex mäts innan förslaget ritas.
+
+**Nästa (arbetshästen):** mät de tio sakerna, rita förslaget på Produlog-canvasen, rätta bugg A (dubbelbild, Meta på bilder) med test. Bygget av resten börjar på Calles ja.
 
 ## Dra i en kolumnkant kan krascha hela tabellen: "This panel hit an error" i stället för produkterna
 
