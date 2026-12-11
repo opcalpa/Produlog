@@ -195,6 +195,9 @@ id: `insp-what-then-how` · status: förslag, inget byggt · desktop först (mob
 
 **Nästa (arbetshästen):** mät de tio sakerna, rita förslaget på Produlog-canvasen, rätta bugg A (dubbelbild, Meta på bilder) med test. Bygget av resten börjar på Calles ja.
 
+### Läge 2026-12-11 13:50
+LIVE 822a97d efter Calles prov på localhost ("funkar!"): mallarnas steg 1–2, en bild per rad i tabellen, bildcellen ger bildens reglage, Meta heter Övrig info. Hela sviten 278/279, field-grip-drag föll under last och gick 3/3 ensamt. Kvar: Calles ja på canvasens inspektor.
+
 ### Läge 2026-12-11 förmiddag (arbetshästen)
 - **Menyn på ytan (Calle):** högerklick på en cell, och lappen vid markeringen ("BILD ▾"), ger samma handlingar som inspektorns Vad visas: Dölj kolumnen, Dölj produkten, Visa dold info bredvid, Ny produkt under den här, Ändra utseende. Samma ord och samma ångra, ingen syskonmeny. Mätt i dag: högerklick på en tabellcell eller ett produktkort gör ingenting (bara textmarkering). CanvasContextMenu.jsx gäller fria objekt och byggs inte om för detta.
 - **Mätt, klick i dag:** dölj kolumn 3 (Filter, Produktinfo, bock) · visa den igen 3 · dölj produkt 4 (Filter, Produkter, Enskilda produkter, bock bland 89) · visa igen 4 · stil på det klickade 1 · visa dold info 3 · ny produkt: ingen väg från katalogen. Design-menyn i toppen = Mall, Varumärke, Layout (samma som inspektorns rot) + Ton. Ett markerat produktkort har ingen dölj.
@@ -19636,6 +19639,9 @@ Rör: specs/, BACKLOG.md (kortet), inga källfiler
 - **Plan B:** håller mallarna, stängs den halvan med beviset och bara vägen utan butik blir kort.
 
 Tas efter att `brand-identity-from-store-url` (läget 10 dec) är provat: först då syns vad som är mallens fel och vad som var borttvättat märke. Två frågor, ett kort tills domen delar dem.
+
+### Läge 2026-12-11 13:50
+LIVE 822a97d efter Calles prov på localhost ("funkar!"): mallarnas steg 1–2, en bild per rad i tabellen, bildcellen ger bildens reglage, Meta heter Övrig info. Hela sviten 278/279, field-grip-drag föll under last och gick 3/3 ensamt. Kvar: Calles ja på canvasens inspektor.
 
 ### Läge 2026-12-11 kväll (steg 1–2 byggda LOKALT, arbetshästen)
 6968af55 + a65ef38c, ej pushade, väntar Calles prov på localhost:5003. Byggt: omslagstiteln = märkets namn (slogan ovanför när en kort lästs), kapitelordningen Störst först (vald vid import, tredje val i Design), Övrigt i stället för (Uncategorized), Aesops titel bryts bara mellan ord, ny ordning med de sex först (ingen mall borttagen), 1:1-bilder i Editorial Red, Luxury Noir och Nordic Grid (2 produkter/46 % fylld → 4/77 %). Tester: 1901 enhet, 28 e2e gröna. Kvar: steg 3 (ny sidtyp) och 4 (utan butik) väntar Calles ja; tre butiker gav ingen slogan, så raden ovanför står kvar som Volume One där.
