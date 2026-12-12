@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useT, useLang } from '../../i18n/useI18n';
+import { useT, useLang, countKey } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
 import useAssistantStore from '../../store/useAssistantStore';
 import useSpotlightStore from '../../store/useSpotlightStore';
@@ -701,7 +701,7 @@ export default function AssistantWidget() {
       return;
     }
     setBusy(true);
-    const workingMsg = mode === 'fill' ? t('assistantFillWorking', usable.length, colName)
+    const workingMsg = mode === 'fill' ? t(countKey('assistantFillWorking', usable.length), usable.length, colName)
       : mode === 'translate' ? t('assistantTranslateWorking', usable.length, langLabel)
       : mode === 'extract' ? t('assistantExtractWorking', usable.length, colName)
       : t('assistantRewriteWorking', usable.length, colName);
@@ -794,7 +794,7 @@ export default function AssistantWidget() {
           ? { type: 'batch_text_transform', mode: 'translate', colName: headers[existingVariantIdx].name,
               edits: edits.map((e) => ({ ...e, colIndex: existingVariantIdx, oldValue: rows.find((r) => r.id === e.rowId)?.cells?.[existingVariantIdx] || '' })) }
           : { type: 'add_language_column', edits, baseColIndex: colIndex, baseColName: colName, targetLang, langLabel };
-      const summary = mode === 'fill' ? t('assistantFillReview', edits.length, colName)
+      const summary = mode === 'fill' ? t(countKey('assistantFillReview', edits.length), edits.length, colName)
         : mode === 'translate'
           ? (existingVariantIdx >= 0
               ? t('assistantTranslateReviewRefresh', edits.length, headers[existingVariantIdx].name)
@@ -825,7 +825,7 @@ export default function AssistantWidget() {
       : p.action.mode === 'translate'
       ? t('assistantTranslateRefreshed', finalEdits.length, p.action.colName || '')
       : p.action.mode === 'fill'
-      ? t('assistantFillApplied', finalEdits.length, p.action.colName || '')
+      ? t(countKey('assistantFillApplied', finalEdits.length), finalEdits.length, p.action.colName || '')
       : t('assistantRewriteApplied', finalEdits.length, p.action.colName || '');
     const applied = {
       ...p,

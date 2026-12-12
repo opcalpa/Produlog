@@ -47,6 +47,15 @@ export function makeT(lang) {
   };
 }
 
+/**
+ * Nyckeln för ett antal: exakt 1 ger `<key>One` (singularformen, mönstret
+ * från assistantTipMissingPricesOne), allt annat ger `key`. "Writing 1 missing
+ * descriptions" var den enda texten hon läste medan hon väntade (Cowork F3).
+ */
+export function countKey(key, n) {
+  return n === 1 ? `${key}One` : key;
+}
+
 export function useT() {
   const lang = useI18nStore((s) => s.lang);
   return useMemo(() => makeT(lang), [lang]);
