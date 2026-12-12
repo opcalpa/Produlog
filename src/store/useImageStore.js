@@ -111,41 +111,13 @@ function migrateStoreState(state) {
 }
 
 // ─── Default folder tree ────────────────────────────────────────────
-const defaultFolders = [
-  {
-    id: '_templates',
-    name: 'Templates (example folders)',
-    defaults: emptyDefaults(),
-    children: [
-      {
-        id: 'produktbilder', name: 'Product Images',
-        defaults: { roles: ['main'], skus: [], categories: [], tags: [] },
-        children: [
-          { id: 'webshop', name: 'Webshop', defaults: { roles: ['main'], skus: [], categories: [], tags: [] }, children: [], images: [] },
-          { id: 'detaljbilder', name: 'Detail Shots', defaults: { roles: ['detail'], skus: [], categories: [], tags: [] }, children: [], images: [] },
-        ],
-        images: [],
-      },
-      {
-        id: 'kategoribilder', name: 'Category Images',
-        defaults: emptyDefaults(),
-        children: [],
-        images: [],
-      },
-      {
-        id: 'katalogmaterial', name: 'Catalog Assets',
-        defaults: emptyDefaults(),
-        children: [
-          { id: 'bakgrunder', name: 'Backgrounds', defaults: { roles: ['banner'], skus: [], categories: [], tags: [] }, children: [], images: [] },
-          { id: 'logos', name: 'Logos & Brand', defaults: { roles: ['logo'], skus: [], categories: [], tags: [] }, children: [], images: [] },
-        ],
-        images: [],
-      },
-      { id: 'general', name: 'General', defaults: emptyDefaults(), children: [], images: [] },
-    ],
-    images: [],
-  },
-];
+// Ett nytt bibliotek börjar TOMT (kort `lib-no-template-seed`). Fram till
+// 2026-12 seedades "Templates (example folders)" med nio tomma påhittade
+// mappar, som blev första vyn för varje nytt konto. Ingen kod beror på deras
+// id:n: uppladdning, Pixabay, sajtbilder och "Catalog Assets" skapas på namn
+// via ensureFolder/importSiteImages när de behövs. Befintliga bibliotek rörs
+// inte: hydrate() läser deras sparade mappar som förut.
+const defaultFolders = [];
 
 let nextId = Date.now();
 function genId() {
