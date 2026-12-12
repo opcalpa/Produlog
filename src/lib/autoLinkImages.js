@@ -20,14 +20,34 @@ export function collectSkus(headers, rows) {
   return [...set];
 }
 
-// The longest SKU whose normalized form is a substring of the filename, so
-// "ABC-1" doesn't win over "ABC-123" when both appear.
+// A SKU must be at least this long (after normalizing) to be matched from a
+// filename: a two-character SKU like "AB" would otherwise land on every image
+// whose name happens to contain those letters (lib-autolink-short-sku).
+const MIN_SKU_LEN = 3;
+
+// Does the normalized SKU equal a run of whole consecutive filename tokens?
+// "ML-105_front.jpg" → [ml,105,front,jpg] contains "ml"+"105" = ml105, so
+// SKU ML-105 matches; ML-1 (ml1) does not, because it ends inside a token.
+function skuOnTokenBoundary(tokens, n) {
+  for (let i = 0; i < tokens.length; i++) {
+    let acc = '';
+    for (let j = i; j < tokens.length && acc.length < n.length; j++) {
+      acc += tokens[j];
+      if (acc === n) return true;
+    }
+  }
+  return false;
+}
+
+// The longest SKU that sits on whole filename tokens, so "ABC-1" doesn't win
+// over "ABC-123" when both appear, and a SKU never matches mid-word.
 export function matchSku(filename, normalizedSkus) {
-  const nf = norm(filename);
-  if (!nf) return null;
+  const tokens = String(filename || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if (!tokens.length) return null;
   let best = null;
   for (const s of normalizedSkus) {
-    if (s.n.length >= 2 && nf.includes(s.n) && (!best || s.n.length > best.n.length)) best = s;
+    if (s.n.length < MIN_SKU_LEN || (best && s.n.length <= best.n.length)) continue;
+    if (skuOnTokenBoundary(tokens, s.n)) best = s;
   }
   return best?.raw || null;
 }
@@ -105,7 +125,7 @@ export function suggestImageMatches(images, products) {
 // alone (respect prior curation). Returns matches + the unmatched image ids
 // (the confidence-gated "needs your eye" queue).
 export function matchImagesToSkus(images, skus) {
-  const normalizedSkus = (skus || []).map((raw) => ({ raw, n: norm(raw) })).filter((x) => x.n.length >= 2);
+  const normalizedSkus = (skus || []).map((raw) => ({ raw, n: norm(raw) })).filter((x) => x.n.length >= MIN_SKU_LEN);
   const matches = [];
   const unmatched = [];
   for (const img of images || []) {
