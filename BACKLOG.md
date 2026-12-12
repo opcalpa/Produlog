@@ -656,6 +656,7 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - Vid nästa varv: läs `consent_prompt` (shown, accepted, declined) och om någon klickar `sandqvist.com →` (en guest_import med host sandqvist.com efter ett blocked-fel).
 
 ### Felvakt-logg
+- 2026-12-12 07:50 · varv 10 (sedan 11 dec 16:50): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen i PostHog. 1 sidvisning (/pricing 23:01, direkt, Chrome från USA, ingen import). I serverns logg 0 anrop till importfunktionerna, bara upptidsvakten varannan timme och nattens keepalive · rättat: inget
 - 2026-12-11 16:50 · varv 9 (sedan 12:48): 0 importer, 0 sidvisningar, 0 JS-fel och 0 stopp vid gästgränsen på getprodulog.com. I serverns logg bara 2 feed-anrop med 502 kl 13:30, samma Windows-Chrome 149 som i varv 8. Det är Playwrights egen identitet (`devices['Desktop Chrome']`), och klockslagen är våra e2e-körningar: tre tester låtsas att butiksdörren faller (store-import-failure-no-dead-button, store-import-floor-chapters, custom-guest-start), och då går kaskaden vidare till den riktiga ingest-feed i prod. Det ger falska fall här och äter gästkvoten för feed (10 per IP och dygn) på Calles nät · rättat LOKALT: de tre testerna svarar själva för ingest-feed. 7/7 gröna, och serverns logg visade 0 anrop under körningen. Pushad d2a06825 (koll 2026-12-11 kväll)
 - 2026-12-11 12:48 · varv 8 (sedan 08:25): 0 importer och 0 sidvisningar på getprodulog.com i PostHog, 0 JS-fel, 0 stopp vid gästgränsen. I serverns logg 17 importer, alla lyckade och alla från vårt eget nät (Tele2, Kista): mina prov från headless-Chrome (sandqvist, tonn, goatlane), myrqvist.com från en vanlig Chrome (24 produkter) och 1 feed-import från en Windows-Chrome som fick 502 kl 09:54 (adressen gick inte att nå, ingen butiksimport efteråt). Samma IP som proven, alltså brus, inte en besökare · rättat: inget
 - 2026-12-11 08:45 · omvägen LIVE efter Calles ok: pushat ea7939a6 (Pages, ci, edge-guards gröna), ingest-store v17 utlagd. Prov i prod mot tonnfurniture.com: `shopify:429:retry:1500, retry:4000, relay, recovered`, SEK, svenska (Takskruv 25 kr), 24 produkter. Precis fallet som gav tyska i går
@@ -670,8 +671,8 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - 2026-12-09 15:30 · Calles syster provade tonnfurniture.com (importen i PostHog var hennes, inte från LinkedIn): tysk text, inga priser, se tabellen
 - 2026-12-09 · första varvet (30 dagar): 7 importer, 2 misslyckade (båda butikens), 6 JS-fel i 4 slag · rättat: bildräknaren, delningslänkens förhandsvisning (båda lokalt)
 
-### Läge 2026-12-11
-Nästa varv 2026-12-12 (ett varv om dagen)
+### Läge 2026-12-12
+Nästa varv 2026-12-13 (ett varv om dagen). Fyra tomma varv i rad (7, 8, 9, 10): utan utskick eller inlägg finns inget att vakta
 
 
 ---
