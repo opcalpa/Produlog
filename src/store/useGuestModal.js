@@ -7,8 +7,9 @@ import { trackActivation, FUNNEL } from '../lib/activation';
 
 const useGuestModal = create((set) => ({
   open: false,
-  reason: null, // 'save' | 'createShare' | 'upload' | null
-  payload: null, // optional context for analytics
+  reason: null, // 'save' | 'createShare' | 'upload' | 'importQuota' | 'styleMatch' | null
+  // 'importQuota' = butiksimporten stängd för gästen (kvoten slut eller konto krävs).
+  payload: null, // optional context; `payload.message` replaces the modal's body text
 
   show: ({ reason, payload }) => {
     // The gate is 100 % hard, and until now completely invisible in the funnel:

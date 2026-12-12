@@ -204,7 +204,7 @@ export default function BrandIngestOverlay() {
     setRunning(false);
     setDialog(null);
     if (res.needLogin) {
-      useGuestModal.getState().show({ reason: 'upload' });
+      useGuestModal.getState().show({ reason: 'importQuota' });
       setResult({ needLogin: true, intent: token });
       return;
     }

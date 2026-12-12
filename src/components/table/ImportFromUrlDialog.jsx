@@ -66,8 +66,9 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
       // inte i gästflödet (GenerateFlow ligger över den), och samma lärdom
       // gäller varje ruta som kan möta grinden.
       if (res.needsSignup) {
-        setError(importErrorKey(res) ? importErrorText(res, t) : (res.error || t('importUrlNeedAccount')));
-        useGuestModal.getState().show({ reason: 'upload' });
+        const message = importErrorKey(res) ? importErrorText(res, t) : (res.error || t('importUrlNeedAccount'));
+        setError(message);
+        useGuestModal.getState().show({ reason: 'importQuota', payload: { message } });
         return;
       }
       if (res.error) { setError(importErrorText(res, t)); return; }

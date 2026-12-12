@@ -13,6 +13,10 @@ const TITLE_KEY = {
   save: 'guestGateTitleSave',
   createShare: 'guestGateTitleCreateShare',
   upload: 'guestGateTitleUpload',
+  // Butiksimportens gästkvot är slut: hon klistrade in en butiksadress, inte
+  // en bild. Rubriken "ladda upp bilder" svarade på en fråga hon inte ställt
+  // (mätt i prod 2026-09-04, kort guest-quota-modal-says-upload).
+  importQuota: 'guestGateTitleImportQuota',
   // Stilmatchningen är en egen anledning: modalen ska upprepa det löftet
   // knappen gav, inte "spara dina ändringar" (som gästen inte bad om).
   styleMatch: 'guestGateTitleStyleMatch',
@@ -23,6 +27,7 @@ export default function GuestSignupModal() {
   const navigate = useNavigate();
   const open = useGuestModal((s) => s.open);
   const reason = useGuestModal((s) => s.reason);
+  const payload = useGuestModal((s) => s.payload);
   const dismiss = useGuestModal((s) => s.dismiss);
 
   // Walking away from the gate is the funnel's biggest unmeasured moment —
@@ -93,7 +98,9 @@ export default function GuestSignupModal() {
             {title}
           </h2>
           <p style={{ fontSize: 13, fontWeight: 300, lineHeight: 1.55, color: 'var(--fg-2)', margin: '0 0 12px' }}>
-            {t(ownSpace ? 'guestGateBodyOwn' : 'guestGateBody')}
+            {/* Serverns egen text vinner när den finns (förbrukad kvot läser
+                annorlunda än "konto krävs"), samma regel som i feed-rutan. */}
+            {payload?.message || t(ownSpace ? 'guestGateBodyOwn' : 'guestGateBody')}
           </p>
           {/* Only shown when there IS something to carry over — a promise we
               can keep, never a generic reassurance (guest-claim-on-signup). */}

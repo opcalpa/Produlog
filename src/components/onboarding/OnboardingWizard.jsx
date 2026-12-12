@@ -896,8 +896,9 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
         // den texten och visa den generiska i stället lät Vanessa läsa taket
         // som "produkten kan inte importera min butik" (Cowork, allvarligt).
         // Serverns besked först, vår copy bara när servern tiger.
-        setFeedState({ loading: false, error: '', signup: true, signupMsg: importErrorText(table, t) });
-        useGuestModal.getState().show({ reason: 'upload' });
+        const signupMsg = importErrorText(table, t);
+        setFeedState({ loading: false, error: '', signup: true, signupMsg });
+        useGuestModal.getState().show({ reason: 'importQuota', payload: { message: signupMsg } });
         return;
       }
       // Orsakskoden översätts på UI-språket; `sheet` tänder länken till
@@ -1952,8 +1953,9 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
     if (res.needsSignup) {
       // Samma regel som gästvägen: säg det servern sa. Utan detta stängdes
       // rutan tyst och modalen var den enda ledtråden om vad som hänt.
-      setFeedState({ loading: false, error: importErrorText(res, t) });
-      useGuestModal.getState().show({ reason: 'upload' });
+      const message = importErrorText(res, t);
+      setFeedState({ loading: false, error: message });
+      useGuestModal.getState().show({ reason: 'importQuota', payload: { message } });
       return;
     }
     if (res.error) { setFeedState({ loading: false, error: importErrorText(res, t) }); return; }
