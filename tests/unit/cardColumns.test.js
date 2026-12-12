@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   NAME_PATTERNS,
   SKU_PATTERNS,
+  skuColumnIndex,
   isPriceName,
   isPriceHeader,
   isDescriptionHeader,
@@ -336,5 +337,28 @@ describe('isDescriptionHeader — EN regel, svenska namn inkluderade', () => {
   it('descriptionColumnIndex hittar första', () => {
     expect(descriptionColumnIndex([{ name: 'SKU' }, { name: 'Produktnamn' }, { name: 'Beskrivning' }])).toBe(2);
     expect(descriptionColumnIndex([{ name: 'SKU' }])).toBe(-1);
+  });
+});
+
+// Kort `datatable-sku-canonical`: tabellen och katalogen svarar samma sak om
+// vilken kolumn som är SKU — den kolumnen driver bildkopplingen och
+// dubblettvarningen.
+describe('skuColumnIndex', () => {
+  it('hittar svenska och förkortade namn, inte bara sku/artikelnr', () => {
+    expect(skuColumnIndex([{ name: 'Namn' }, { name: 'Artikel' }])).toBe(1);
+    expect(skuColumnIndex([{ name: 'Namn' }, { name: 'Art.nr' }])).toBe(1);
+    expect(skuColumnIndex([{ name: 'SKU ' }])).toBe(0);
+    expect(skuColumnIndex([{ name: 'Artikelnummer' }])).toBe(0);
+  });
+  it('-1 utan SKU-kolumn eller rubriker', () => {
+    expect(skuColumnIndex([{ name: 'Namn' }, { name: 'Pris' }])).toBe(-1);
+    expect(skuColumnIndex(undefined)).toBe(-1);
+    expect(skuColumnIndex([{}, null])).toBe(-1);
+  });
+  it('dubblettvarningen ser en "Artikel"-kolumn', async () => {
+    const { findDuplicateSkus } = await import('../../src/lib/skuBuilder');
+    const headers = [{ name: 'Namn' }, { name: 'Artikel' }];
+    const rows = [{ cells: ['A', 'X1'] }, { cells: ['B', 'X1'] }, { cells: ['C', 'X2'] }];
+    expect([...findDuplicateSkus(rows, skuColumnIndex(headers))]).toEqual(['X1']);
   });
 });

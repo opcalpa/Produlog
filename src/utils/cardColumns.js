@@ -13,6 +13,15 @@ export const NAME_PATTERNS =
 export const SKU_PATTERNS =
   /^(sku|art\.?\s*(nr|no)\.?|artikel|artikelnr\.?|artikelnummer|item\s*(no|nr|number)\.?|ean|gtin|id)$/i;
 
+// Index of the table's SKU column, or -1. The ONE place that answers "which
+// column is the SKU?" for the image-library join, the duplicate warning and the
+// catalog's image fallback — the table once matched only 'sku'/'artikelnr' and
+// the catalog matched SKU_PATTERNS, so an "Artikel" column joined images in the
+// catalog but not in the table (kort `datatable-sku-canonical`).
+export function skuColumnIndex(headers) {
+  return (headers || []).findIndex((h) => SKU_PATTERNS.test(String(h?.name || '').trim()));
+}
+
 // A column reads as price when it is TYPED as price (import inference or a
 // manual type pick) or when the header name says so. This is the SINGLE source
 // every module imports (inference, cell rendering, commands, proactive nudges,

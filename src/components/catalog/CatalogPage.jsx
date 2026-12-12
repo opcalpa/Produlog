@@ -52,7 +52,7 @@ import CatalogSelectionStyles from './CatalogSelectionStyles';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { rememberOrder, reinsertAt } from '../../lib/columnOrderMemory';
 import useCatalogVisibility from '../../store/useCatalogVisibility';
-import { SKU_PATTERNS, isKeyCatalogColumn, nameColumnIndex as pickNameColumnIndex, reorderCardFields, pruneCardNoise } from '../../utils/cardColumns';
+import { skuColumnIndex as findSkuColumnIndex, isKeyCatalogColumn, nameColumnIndex as pickNameColumnIndex, reorderCardFields, pruneCardNoise } from '../../utils/cardColumns';
 import { isLangVariant, availableCatalogLangs, activeLangVisibility, findLangVariantIndex } from '../../utils/langVariants';
 import DocumentPreview from './DocumentPreview';
 import GenerationSummaryRail from './GenerationSummaryRail';
@@ -718,9 +718,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // SKU-kolumnen via delade SKU_PATTERNS (cardColumns är kanon) — den lokala
   // exakt-match-listan ('sku'/'artikelnr') missade "Artikel" och gav ◇ i
   // stället för artikelnummer-initial i bildfallbacken (cowork R7 fynd 2).
-  const skuColumnIndex = useMemo(() => {
-    return headers.findIndex((h) => SKU_PATTERNS.test((h.name || '').trim()));
-  }, [headers]);
+  const skuColumnIndex = useMemo(() => findSkuColumnIndex(headers), [headers]);
 
   const { zoom, zoomIn, zoomOut, resetZoom: _resetZoom, setZoom, bindPinchZoom } = useZoom(1.0);
   // Panelkanten gör allt: klick fäller ihop, drag ändrar bredd, och BÅDA

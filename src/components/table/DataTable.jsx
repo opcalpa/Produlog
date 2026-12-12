@@ -21,6 +21,7 @@ import { takeTableHealthFilter, TABLE_HEALTH_FILTER_EVENT } from '../../lib/tabl
 import { trackActivation, FUNNEL } from '../../lib/activation';
 import { CATEGORY_ROLES, categoryLevelLabel, levelOfRole } from '../../lib/categoryLevels';
 import { findDuplicateSkus } from '../../lib/skuBuilder';
+import { skuColumnIndex as findSkuColumnIndex } from '../../utils/cardColumns';
 
 // Heuristic: does this folder (or its subtree) contain images linked to SKUs?
 function folderHasProductLinks(folder) {
@@ -487,7 +488,7 @@ export default function DataTable({
   const [addMenuMode, setAddMenuMode] = useState('main'); // 'main' | 'folder'
   const [openFlyout, setOpenFlyout] = useState(null); // 'number' | 'category' | 'image' | null
   const customRoles = useImageStore((s) => s.customRoles);
-  const skuColIndex = useMemo(() => headers.findIndex((h) => /^(sku|artikelnr)$/i.test(h.name)), [headers]);
+  const skuColIndex = useMemo(() => findSkuColumnIndex(headers), [headers]);
   // Kolumnen vars namn skrivs om just nu (en i taget), eller null.
   const [editingCol, setEditingCol] = useState(null);
   const addMenuRef = useRef(null);
@@ -612,11 +613,8 @@ export default function DataTable({
   }, [showAddMenu]);
 
   // Find SKU column index for image-library lookups
-  const skuColumnIndex = useMemo(() => {
-    return headers.findIndex(
-      (h) => h.name.toLowerCase() === 'sku' || h.name.toLowerCase() === 'artikelnr'
-    );
-  }, [headers]);
+  // Samma svar som katalogen: delade SKU_PATTERNS (kort `datatable-sku-canonical`).
+  const skuColumnIndex = useMemo(() => findSkuColumnIndex(headers), [headers]);
 
   // SKU values that appear on more than one row — flagged in the table because
   // a duplicate SKU silently breaks the image-library join.
