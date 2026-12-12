@@ -1,6 +1,6 @@
 import { COLUMN_TYPES, columnTypeIdOf } from '../../lib/columnTypes';
 import { COLLECTION_ROLE } from '../../lib/collectionColumns';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '../../i18n/useI18n';
 import { IMAGE_ROLES, IMAGE_ROLE_GROUPS } from '../../utils/imageAnalyzer';
@@ -56,6 +56,22 @@ export default function ColumnHeaderMenu({
 }) {
   const t = useT();
   const ref = useRef(null);
+  const [pos, setPos] = useState(position);
+
+  // Håll menyn inom skärmen, samma räkning som GroupMenu (ColumnGroupTab).
+  // Mätt 2026-11-23: 469 px hög, så i ett 520 px högt fönster hamnade Byt
+  // namn, Dölj och Ta bort under kanten. Menyn är nu högst skärmhöjden minus
+  // 16 px och rullar själv; den här räkningen flyttar upp den när den annars
+  // skulle sticka ut. Räknas om när kolumnen ändras, för att menyn växer
+  // när sorten byts till Kategori (kort tbl-ux-rond-2026-11-23-smaskav, punkt 1).
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const x = Math.max(8, Math.min(position.x, window.innerWidth - r.width - 8));
+    const y = Math.max(8, Math.min(position.y, window.innerHeight - r.height - 8));
+    if (x !== pos.x || y !== pos.y) setPos({ x, y });
+  }, [position.x, position.y, pos.x, pos.y, header]);
 
   useEffect(() => {
     function onDown(e) {
@@ -122,7 +138,7 @@ export default function ColumnHeaderMenu({
     <div
       ref={ref}
       className="pl-grid-menu fixed z-[200] border rounded-lg text-[13px] w-64 py-1"
-      style={{ left: position.x, top: position.y }}
+      style={{ left: pos.x, top: pos.y, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}
       onMouseDown={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}
     >
