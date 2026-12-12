@@ -3,7 +3,7 @@ import useFieldDrag from './useFieldDrag';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { surfaceMenuTarget } from '../customizer/CardCustomMenu';
-import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, cardTextMeta, cardBoxOverride, ROLE } from '../../lib/catalogOverrides';
+import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, cardTextMeta, cardBoxOverride, spansRows, ROLE } from '../../lib/catalogOverrides';
 import { publishCardFieldOrder } from '../../lib/cardFieldOrderBus';
 import { nameStyle, descStyle, metaStyle, priceStyle, imageTreatment, fieldLabelStyle, scopedCardStyles, cardBoxStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
@@ -19,7 +19,11 @@ import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, isDescriptionHeader, p
 import useImageFailures from '../../store/useImageFailures';
 import CardCustomMenu from '../customizer/CardCustomMenu';
 
-function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
+function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment, grow = false }) {
+  // Ett stort kort (två rader) fyller sin yta: bilden börjar på sitt format
+  // och växer nedåt, så kortets text hamnar i linje med andra raden i stället
+  // för att lämna ett hål under sig. Ensamt i sina rader behåller den formatet.
+  const growStyle = grow ? { flex: '1 0 auto' } : null;
   const [failed, setFailed] = useState(false);
   // Ett omförsök ska verkligen HÄMTA om: den lokala flaggan nollställs och
   // `key={retryToken}` monterar om <img> så webbläsaren går ut på nätet igen.
@@ -43,6 +47,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku
         style={applyStyle({
           width: '100%',
           aspectRatio,
+          ...growStyle,
           objectFit: 'cover',
           objectPosition: `${focalX}% ${focalY}%`,
           display: 'block',
@@ -63,6 +68,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku
       style={applyStyle({
         width: '100%',
         aspectRatio,
+        ...growStyle,
         backgroundColor: bgColor,
         display: 'flex',
         alignItems: 'center',
@@ -458,6 +464,7 @@ const PreviewCards = forwardRef(function PreviewCards(
             }, cardBoxOverride(overrides, cardEid))}
           >
             <HeroImage
+              grow={spansRows(isFeatured, cardBoxOverride(overrides, cardEid))}
               src={heroSrc}
               aspectRatio={aspectRatio}
               focalX={ds.productImageFocalX ?? 50}

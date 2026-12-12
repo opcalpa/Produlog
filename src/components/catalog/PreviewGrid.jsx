@@ -2,7 +2,7 @@ import { Fragment, forwardRef, useState, useEffect } from 'react';
 import useFieldDrag from './useFieldDrag';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, eyebrowElementId, ruleElementId, cardTextMeta, cardBoxOverride, ROLE } from '../../lib/catalogOverrides';
+import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, eyebrowElementId, ruleElementId, cardTextMeta, cardBoxOverride, spansRows, ROLE } from '../../lib/catalogOverrides';
 import { publishCardFieldOrder } from '../../lib/cardFieldOrderBus';
 import { nameStyle, priceStyle, descStyle, metaStyle, eyebrowStyle, imageTreatment, scopedCardStyles, cardBoxStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
@@ -17,7 +17,11 @@ import { isAccessoryRole } from '../../lib/accessoryColumns';
 import useImageFailures from '../../store/useImageFailures';
 import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldSlots } from '../../utils/cardColumns';
 
-function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
+function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment, grow = false }) {
+  // Ett stort kort (två rader) fyller sin yta: bilden börjar på sitt format
+  // och växer nedåt, så kortets text hamnar i linje med andra raden i stället
+  // för att lämna ett hål under sig. Ensamt i sina rader behåller den formatet.
+  const growStyle = grow ? { flex: '1 0 auto' } : null;
   const [failed, setFailed] = useState(false);
   // Ett omförsök ska verkligen HÄMTA om: den lokala flaggan nollställs och
   // `key={retryToken}` monterar om <img> så webbläsaren går ut på nätet igen.
@@ -34,7 +38,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku
         data-style-target="image" data-style-label="Image size & ratio"
         data-element-id={elementId}
         data-role={ROLE.image}
-        style={applyStyle({ width: '100%', aspectRatio, objectFit: 'cover', objectPosition: `${focalX}% ${focalY}%`, display: 'block', backgroundColor: bgColor, ...treatment }, cssOverride)}
+        style={applyStyle({ width: '100%', aspectRatio, ...growStyle, objectFit: 'cover', objectPosition: `${focalX}% ${focalY}%`, display: 'block', backgroundColor: bgColor, ...treatment }, cssOverride)}
         onError={() => { setFailed(true); useImageFailures.getState().note(src); }}
         onLoad={() => useImageFailures.getState().noteOk(src)}
       />
@@ -44,7 +48,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku
     <div data-style-target="image" data-style-label="Image size & ratio"
       data-element-id={elementId}
       data-role={ROLE.image}
-      style={applyStyle({ width: '100%', aspectRatio, backgroundColor: bgColor, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '6px' }, cssOverride)}>
+      style={applyStyle({ width: '100%', aspectRatio, ...growStyle, backgroundColor: bgColor, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '6px' }, cssOverride)}>
       <span style={{ width: 36, height: 36, borderRadius: '50%', backgroundColor: accentColor, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 500, color: pickTextColor(accentColor), fontFamily: font }}>
         {placeholderInitial(productName, sku)}
       </span>
@@ -368,6 +372,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
             }, cardBoxOverride(overrides, gCardEid))}
           >
             <HeroImage
+              grow={spansRows(isFeatured, cardBoxOverride(overrides, gCardEid))}
               src={heroSrc}
               aspectRatio={aspectRatio}
               focalX={ds.productImageFocalX ?? 50}

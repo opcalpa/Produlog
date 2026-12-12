@@ -149,3 +149,12 @@ export function collectValidIds(rows, headers) {
 }
 
 export { EMPTY };
+
+/** Spänner kortet över två rader eller fler? Kortets egen storlek (Normal/Stor/
+ *  Hela raden i inspektorn) vinner över regeln "framhävd produkt". */
+export function spansRows(isFeatured, cardOverride) {
+  const row = cardOverride && cardOverride.gridRow != null
+    ? String(cardOverride.gridRow)
+    : (isFeatured ? 'span 2' : '');
+  return /span\s*([2-9]|\d{2,})/.test(row);
+}
