@@ -301,7 +301,7 @@ Uppdateraren körs inte när musen rör sig utan när React renderar nästa gån
 - Kaisa: ingen ändring.
 ---
 id: column-group-tab-own-name
-status: todo
+status: done
 priority: P2
 tags: [table, columns, ui, plg]
 created: 2026-11-23
@@ -319,9 +319,12 @@ created: 2026-11-23
 ### Läge 2026-11-23
 Byggt och committat lokalt (namn, färg, meny, pilen fäller ihop), väntar på Calles prov på localhost:5003 innan push. Gruppnamnet och färgen bor på föräldern: groupName, groupColor.
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: a2a31a6b (groupName/groupColor, dubbelklick).
+
 ---
 id: column-group-collapse-hides-all
-status: todo
+status: done
 priority: P2
 tags: [table, columns, bug, sheets-feel]
 created: 2026-11-23
@@ -338,9 +341,12 @@ created: 2026-11-23
 ### Läge 2026-11-23
 Byggt och committat lokalt, väntar på Calles prov på localhost:5003 innan push.
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: 53c4b3d7.
+
 ---
 id: column-group-drag-in-out
-status: todo
+status: done
 priority: P2
 tags: [table, columns, drag, sheets-feel]
 created: 2026-11-23
@@ -354,6 +360,9 @@ created: 2026-11-23
 **Hör ihop med:** `column-group-tab-own-name`. Med ett eget gruppnamn spelar det ingen roll vilken kolumn som står först.
 **Klart när:** e2e drar en kolumn in i en grupp (rubrikens antal ökar) och en annan ut (antalet minskar), och båda överlever omladdning.
 - Kaisa: ingen ändring.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: f8264dc8.
 ---
 id: tbl-select-no-layout-shift
 status: done
@@ -855,7 +864,7 @@ created: 2026-11-23
 **Inte värt att bygga:** grupper i grupper, summarader per grupp, och låsta grupper. Ingen har bett om dem och varje ny nivå är en ny sak att förklara.
 ---
 id: tbl-mobile-toolbar-lift
-status: todo
+status: archived
 priority: P2
 tags: [table, mobile, ui, wow]
 created: 2026-11-23
@@ -868,9 +877,12 @@ created: 2026-11-23
 **Ny uppbyggnad av en vy:** ritas först som förslag i 390 px-ram på canvasen "Produlog – förslag" (https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM). Bygget börjar på Calles ja. Gör `tbl-mobile-arrange-menu-offscreen` och `tbl-mobile-kaisa-strip` i samma pass.
 **Klart när:** första produktraden syns på telefon utan att man scrollar förbi verktyg, och inget reglage har försvunnit från datorn.
 - Kaisa: tourTargets-registret pekar på reglagen. Flyttas något på telefon ska hennes pekare följa med.
+
+### Läge 2026-12-13 (nattstädet)
+Arkiverat: ingår i mobile-quality-2026-12 (fråga 6–7).
 ---
 id: tbl-mobile-arrange-menu-offscreen
-status: todo
+status: done
 priority: P2
 tags: [table, mobile, bug]
 created: 2026-11-23
@@ -883,9 +895,12 @@ created: 2026-11-23
 **Fix-riktning:** menyn placeras mot knappens rektangel i viewporten och hålls inom 8 px från skärmkanten.
 **Klart när:** e2e i 390 px bredd rullar tabellen i sidled, öppnar Ordna, och menyn ligger helt inom skärmen.
 - Kaisa: ingen ändring.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: a6079c59 + tests/e2e/mobile-quality.spec.js.
 ---
 id: tbl-mobile-kaisa-strip
-status: todo
+status: done
 priority: P3
 tags: [table, mobile, ui, kaisa]
 created: 2026-11-23
@@ -898,6 +913,9 @@ created: 2026-11-23
 **Fix-riktning:** tabellen går ända ner till bottenmenyn och Kaisas knapp flyter ovanpå, med egen bakgrundsskugga, som på datorn.
 **Klart när:** i 390 px bredd slutar rutnätet inom 4 px från bottenmenyns överkant, och knappen döljer ingen cell man måste nå (sista raden kan scrollas fram).
 - Kaisa: knappens plats ändras, inte hennes beteende.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: a6079c59 (ingen tom remsa), mobile-quality.spec.js.
 ---
 id: demo-switch-from-own-shop-loses-images
 status: todo
@@ -1040,7 +1058,7 @@ Inget tas bort: de tre systemens regler och mätning står kvar, de turas om på
 
 ---
 id: kaisa-knows-the-app-today
-status: todo
+status: done
 priority: P2
 tags: [kaisa, agent, custom, catalog, eval, reflektion]
 created: 2026-11-16
@@ -1060,6 +1078,9 @@ Dömt: `specs/kaisa-roll-2026-11-16.md`. Tre roller i ordning: peka rätt (`kais
 **Följd för användaren:** frågar man Kaisa om något nytt svarar hon "okänt", pekar på fel ställe (Mall i stället för Format), eller föreslår en äldre väg. Hennes självbeskrivning (regel 10) räknar upp förmågorna från juli.
 **Att döma (omdömesmodellen):** vad Kaisa ska vara i custom-studion (hjälpa rita delar? föreslå färger per klubb? bara peka?) och vilka av de nya kontrollerna hon ska kunna STYRA kontra bara PEKA på. Förslag att pröva: (1) hjälpdelen först och billigast: fler `show_me`-mål och FAQ-svar för de nya ytorna, så hon aldrig pekar fel; (2) ett eget eval-set per yta (`evals/agent-route`) före varje promptändring (prompt.js regel: ingen promptändring utan grön eval); (3) handlingar i studion först när en kund bett om det (traction-domen).
 **End user:** när hon frågar Kaisa om något hon ser i appen i dag får hon ett svar som stämmer med det hon ser.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: stängningsvillkoret uppfyllt: kaisa-knowledge-from-registry är done.
 ---
 id: kaisa-knowledge-from-registry
 status: done
@@ -1379,7 +1400,7 @@ Utseendena (11 st) delas inte in efter stil förrän det finns minst 25. Den log
 
 ---
 id: custom-save-points-to-catalog
-status: todo
+status: done
 priority: P2
 tags: [custom, catalog, plg, goatlane]
 created: 2026-11-13
@@ -1404,6 +1425,9 @@ created: 2026-11-13
 
 ### Läge 2026-11-13
 Live 04abff2. Kvar: Calles inloggade prov (egen katalog Custom-linje skapas en gång, öppnas sedan).
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: b486b3de, live 04abff2. Calles prov på kortet calle-prov-efter-nattstadet.
 
 
 ---
@@ -1509,7 +1533,7 @@ created: 2026-11-11
 
 ---
 id: traction-recipient-pass
-status: todo
+status: done
 priority: P1
 tags: [wow, qa, outreach, guest]
 created: 2026-11-11
@@ -1543,9 +1567,12 @@ Mobilkatalogen ritade sidan i fast skala 0,42. Nu fyller sidan bredden (366 px p
 | 2 Startsidan (allbirds) | Gången 12-03: ≈10 s, USD, 0 fel | Liten text i editorn rättad (bc09c17) |
 | 3 Provlänken (Goatlane) | Studion med skon och märket efter ≈2 s, 0 konsolfel | AI-finish och logguppladdning inte provade (kostar fal-anrop) |
 Inget stoppande fynd öppet. Två små fynd (cookie-raden på svenska i det engelska läsrummet, Zoom in under cookie-raden) rättade samma natt.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: alla tre dörrar gångna på telefon, 1d32742, 3c6c1ac, inget stoppande fynd.
 ---
 id: custom-sketch-delete
-status: todo
+status: done
 priority: P2
 tags: [custom, studio, ux]
 created: 2026-11-13
@@ -1564,9 +1591,12 @@ Byggt och committat LOKALT 2026-11-13 (6ac89df..905e6ca, sex commits), INTE push
 
 **Live 2026-11-13 i 04abff2** (Calle: "pusha tack", utan localhost-prov): hela e2e 215/215 efter ett inaktuellt test vänt, CI + edge-guards + Pages gröna, strängarna verifierade i den serverade bundlen. Calles prov återstår.
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: 0242aec9, live 04abff2.
+
 ---
 id: catalog-text-size-global
-status: todo
+status: done
 priority: P1
 tags: [inspector, typography, ui-proffs, disconnected-control]
 created: 2026-11-13
@@ -1605,6 +1635,9 @@ Byggt och committat LOKALT 2026-11-13 (6ac89df..905e6ca, sex commits), INTE push
 
 **Live 2026-11-13 i 04abff2** (Calle: "pusha tack", utan localhost-prov): hela e2e 215/215 efter ett inaktuellt test vänt, CI + edge-guards + Pages gröna, strängarna verifierade i den serverade bundlen. Calles prov återstår.
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: steg a och b i fbb8da68. Steg c är Calles beslut (eget kort vid behov).
+
 ---
 id: ref-koska-quiet-editorial
 status: todo
@@ -1634,7 +1667,7 @@ created: 2026-11-13
 
 ---
 id: brand-fetch-preview-and-template-fonts
-status: todo
+status: done
 priority: P2
 tags: [profile, ingest, templates, fonts, reflektion]
 created: 2026-11-13
@@ -1694,6 +1727,9 @@ Byggt och committat LOKALT 2026-11-13 (6ac89df..905e6ca, sex commits), INTE push
 
 
 **Live 2026-11-13 i 04abff2** (Calle: "pusha tack", utan localhost-prov): hela e2e 215/215 efter ett inaktuellt test vänt, CI + edge-guards + Pages gröna, strängarna verifierade i den serverade bundlen. Calles prov återstår.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: 6ac89df7, e553480/5be4d21. Calles prov på kortet calle-prov-efter-nattstadet.
 
 ---
 id: profile-drawer-everywhere-and-polished
@@ -2409,7 +2445,7 @@ created: 2026-11-12
 
 ---
 id: share-page-zoom-like-a-shop
-status: todo
+status: done
 priority: P2
 tags: [share, custom, ui, fabian]
 created: 2026-11-12
@@ -2434,6 +2470,9 @@ created: 2026-11-12
 
 ### Läge 2026-11-12 (produlog-e6, Opus): byggt (säljsidan)
 `ImageViewer` i PresentationView: klick 2× → 4× → 1× mot punkten, hjul och nyp 1–5×, dra flyttar; stäng med Esc, ✕ eller klick bredvid. e2e i try-link. **Ej gjort:** punkt 5 (samma komponent i studions Helskärm) och punkt 4 (skärpan vid 4× mätt på en riktig AI-bild).
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: ImageViewer i PresentationView (543685e5). Punkt 5 (samma visare i studions helskärm) inte gjord, studion väntar på Gustav.
 ---
 id: custom-ux-rond-2026-11-12b-smaskav
 status: todo
@@ -2466,7 +2505,7 @@ created: 2026-11-12
 
 ---
 id: custom-mark-patch-keeps-the-ai-leather
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, ai, polish, fabian]
 created: 2026-11-12
@@ -2500,10 +2539,13 @@ Punkt 1–2 byggda i `restoreMark`: räckvidden är rund (`distanceToInk`, chamf
 ### Läge 2026-11-12
 Calles nästa körning på Djursholm-skon avgör; ses kanten, läs __produlogLastPolish.answer
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: e6e53559 restoreMark. Calles ögonprov på Djursholm-skon på kortet calle-prov-efter-nattstadet.
+
 
 ---
 id: custom-present-steps-through-pictures
-status: todo
+status: done
 priority: P2
 tags: [custom, studio, share, fabian, ux]
 created: 2026-11-12
@@ -2530,10 +2572,13 @@ Visa för kunden: bilden som visas först, sedan remsans övriga AI-bilder; ← 
 ### Läge 2026-11-12
 Calles iPad-prov (svep); punkt 1 (PresentationView i helskärm) inte byggd
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: 22037cc3 (pilar, svep, prickar).
+
 
 ---
 id: custom-send-is-a-presentation-page
-status: todo
+status: done
 priority: P1
 tags: [custom, studio, share, plg, traction, fabian, wow]
 created: 2026-11-12
@@ -2590,6 +2635,9 @@ created: 2026-11-12
 ### Läge 2026-11-12
 Calle skickar Djursholm-skon till Gustav; ux-rond pågår
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: 27bce2c2 + 543685e5. Kvar är utskicket (traction-send-what-is-ready).
+
 
 ---
 id: custom-make-real-box-earns-every-word
@@ -2626,7 +2674,7 @@ Borta: raden "Produkten är av" (och att `material` skickas), `data-custom-fills
 
 ---
 id: custom-area-material
-status: todo
+status: done
 priority: P2
 tags: [custom, studio, ai, polish, material, fabian]
 created: 2026-11-12
@@ -2666,6 +2714,9 @@ Calle byggde Djursholm-skon själv efter UX-rondens rättningar och lämnade fem
 
 ### Läge 2026-11-12
 Calle driftsätter custom-polish, sedan en riktig körning: Lack på tåhättan (Djursholm-skon)
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: d08ef3a2 zone.finish, deployad.
 
 
 ---
@@ -3727,7 +3778,7 @@ created: 2026-11-09
 
 ---
 id: custom-polish-mark-as-print
-status: todo
+status: archived
 priority: P1
 tags: [custom, polish, ai, arbetshäst]
 created: 2026-11-09
@@ -3760,6 +3811,9 @@ Regel: ingen ny design av putsen före EN inloggad körning på burgundy-skon me
 2. Marks med agree 0,6–0,85 → AI:n gjorde jobbet men grinden är för strikt. Sänk MARK_AGREE till 0,7 och låt driften (färgen) vara den riktiga vakten. Mät igen.
 3. Agree < 0,6 eller svaret = fotot igen → modellen klarar inte "retuschera bild 1 med bild 2 som referens". Då: P2-kortet `custom-polish-free-interpretation` lyfts till P1 och mäts som eget spår (hel omritning utan lager, med domaren som grind), i stället för fler grindar på klienten.
 
+### Läge 2026-12-13 (nattstädet)
+Arkiverat: premissen (klistra tillbaka varje märke) ersattes av fd9267ca (grindar blev mätningar) och ec4b1a25.
+
 ---
 id: custom-brush-smooth-edge
 status: done
@@ -3784,7 +3838,7 @@ created: 2026-11-09
 
 ---
 id: custom-parts-understand-product
-status: todo
+status: done
 priority: P1
 tags: [custom, ai, parts, arbetshäst]
 created: 2026-11-09
@@ -3805,6 +3859,9 @@ Byggt, VÄNTAR på driftsättning av den nya edgen `custom-parts` (Gemini 2.5 fl
 
 ### Läge 2026-11-09
 driftsätt custom-parts, mät på två skor
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: 8dfbbae2 + 5522494b (edge custom-parts).
 
 
 ---
@@ -3855,7 +3912,7 @@ KLART. (1) Raden ovanför det markerade: Täckning för färg, mönster och logg
 
 ---
 id: custom-whole-product-correctable
-status: todo
+status: done
 priority: P3
 tags: [custom, mask, ai, reflektion]
 created: 2026-11-10
@@ -3893,10 +3950,13 @@ EJ BYGGT. Nästa Opus-kort i ordningen Calle godkände (efter `custom-polish-gat
 ### Läge 2026-11-10
 skiva 2 (AI-startmask) väntar på omdömesmodellen, se Läge kväll
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: 88774ac5 (pensel rättar Hela produkten). Skiva 2 (AI tar bort skuggan) byggdes inte.
+
 
 ---
 id: custom-find-parts-clear-and-findable
-status: todo
+status: done
 priority: P1
 tags: [custom, ai, ux, plg, reflektion]
 created: 2026-11-10
@@ -3924,10 +3984,13 @@ Calle hade rätt, och det är inte vinkeln. Samma foto, samma sko, samma modell 
 ### Läge 2026-11-10
 (4) Pro-kvaliteten sida vid sida — omdömesmodellen
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: punkt 1–3 byggda (Läge 11-10), punkt 4 ledde till custom-polish-colour-as-instruction (done).
+
 
 ---
 id: custom-layer-drag-between-areas
-status: todo
+status: done
 priority: P1
 tags: [custom, ux]
 created: 2026-11-10
@@ -3937,6 +4000,9 @@ created: 2026-11-10
 **Calle 2026-11-10:** "osäker på hur jag ändrar overlay-färg bara på en adderad logga som råkat hamna på Whole product … ska jag inte kunna drag n droppa den till att ligga som eget Layer, och därmed enbart färgändra den? … nu ändrar dess color-ändringar för hela produkten och inte bara logon."
 **Mätt i prod 2026-11-10 (demo, logga lagd på Hela produkten via + Lägg till → Logga):** loggan blir eget lager, raden ovanför säger "Loggans färg", ett färgklick sätter `tint` på LOGGAN och ingen färglagret ändras (`colourChanged: false`). Så mekaniken är rätt; det som kan ha hänt hos Calle (be om skärmbild): (a) raden "Hela produkten" eller dess Färg-lager var markerat, inte loggan; (b) läget "En färg" fyller hela loggans siluett, och en PNG med vit, ej bortklippt bakgrund blir då en färgad rektangel som ser ut som en ytfärg; "Behåll konturen" färgar bara trycket. 
 **Exakt fix (oavsett orsak):** (1) dra en lagerrad i trädet och släpp på en annan yta (ändrar `layer.zone`, samma som Yta-väljaren i inspektorn i dag); (2) en logga som läggs på Hela produkten visar i raden ovanför en rad "Bara loggan" så det är otvetydigt vad som färgas; (3) mät om (b): vit bakgrund som inte klipptes bort vid uppladdning → erbjud "Ta bort den vita bakgrunden" i raden.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: bd975d38 (lagerrader dras till annan yta).
 
 ---
 id: custom-angle-views
@@ -4167,7 +4233,7 @@ KLART, mätt genom att spela upp Pros RIKTIGA svar genom studion (route-mock av 
 
 ---
 id: custom-polish-model-bakeoff
-status: todo
+status: done
 priority: P1
 tags: [custom, ai, eval, fal]
 created: 2026-11-10
@@ -4236,6 +4302,9 @@ Calle: "vanliga Nano klarade inte ens finputs, för liten skillnad; skulle inte 
 
 ### Dom 2026-11-10 kväll (produlog-4c, Fable): grindarna var halva svaret
 Efter ec4b1a2 släpper grindarna Pros pixlar igenom (`shown-new.png`), och resultatet är ÄNDÅ en platta jämfört med `tour-recolour/nano-banana-pro-combo.png`. Resten av svaret är indatan: vår platta färg som bild 1. Frågan "färg som instruktion per namngiven del" är därmed besvarad: ja, under huven, med samma gest. Kort `custom-polish-colour-as-instruction`.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: körd, Pro vald och live (6f5b3240).
 ---
 id: custom-save-means-four-things
 status: done
@@ -4473,7 +4542,7 @@ created: 2026-11-06
 
 ---
 id: catalog-images-autodetect-latch
-status: review
+status: done
 priority: P1
 tags: [bug, catalog, images, demo]
 created: 2026-12-01
@@ -4491,9 +4560,12 @@ Rör: src/components/catalog/CatalogPage.jsx (effekten rad ~616–636)
 
 ## Varumärke → Hämta från min webbplats: utseende eller identitet? (loggan)
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: bdb0a646 på main, autoDetectRan borta.
+
 ---
 id: brand-fetch-look-vs-identity
-status: todo
+status: done
 priority: P2
 tags: [ux, brand, demo, reflektion, fable]
 created: 2026-12-01
@@ -4545,9 +4617,12 @@ Rör (troligen): BrandKit.jsx, brandIngest.js (captureUrl), applyDesignSpec
 
 ## ▶ MALLRESAN: FÖRSTA KATALOGEN, PROVA MALLAR, ALDRIG TAPPA SITT EGET — Calles reflektion 2026-12-01, väntar omdömesmodellen
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: byggt: brandIngest.js tar importvägen (adoptSiteIdentity), tests/unit/brandFetchExplicit.test.js.
+
 ---
 id: template-journey-preview-revert
-status: todo
+status: done
 priority: P2
 tags: [ux, editor, template, onboarding, reflektion, fable]
 created: 2026-12-01
@@ -4652,9 +4727,12 @@ Hela e2e-sviten i tre delar (hela körningen kraschade två gånger i Node efter
 ### Läge 2026-12-08 (produlog-46)
 00a3357: mätt att panelen går att använda under provet (77 kontroller). En ändring under provet läggs i provets patch (Använd tar med den, nästa prov också); Tillbaka kastar den och säger "kastar N ändring(ar)". Enhetstest + e2e. LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: live 5be4d21 (+58c3f8bd, 8251f3b7).
+
 ---
 id: mobile-adjust-start-view
-status: todo
+status: done
 priority: P2
 tags: [mobile, ux, catalog]
 created: 2026-12-03
@@ -4679,9 +4757,12 @@ Rör: src/components/catalog/MobileAdjustSheet.jsx, src/i18n/translations.js, te
 Calle: "kan du köra igenom alla dom kvarstående?" Ritat först: https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Mobil-anpassa-start-2026-12-03
 - `MobileAdjustSheet.jsx`: state `part` ('start' | 'look' | 'products' | 'fields'). Startvyn: Hitta en produkt, tre rader med läget (`data-adjust-part`, sammanfattning `data-adjust-part-summary`: "Luxury Noir · Bilder", "8 av 8 produkter visas", "Name, Price, Colors"), Finjustera på datorn. En del öppen åt gången med ‹ Tillbaka (`data-adjust-back`). Prova-läget behåller delen (Tillbaka i provet landar i Utseende).
 - Test: `mobile-quality.spec.js` 6/6 (startvy, del, tillbaka, sammanfattningen följer valet).
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: 9753abbf på main, mobile-quality.spec 6/6.
 ---
 id: editor-top-bars-cleanup
-status: todo
+status: done
 priority: P2
 tags: [ux, editor, ia, reflektion, fable]
 created: 2026-11-30
@@ -4780,6 +4861,9 @@ Produkter, Katalog, Bilder och Custom på samma yta, en meny längst till vänst
 ### Läge 2026-12-03
 Byggt och live (pushat 2026-12-03). Kvar: Calles eget prov, sedan done.
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: a95db515 (huvudmeny, Filter ▾, Design ▾).
+
 
 ---
 id: insp-root-design
@@ -4811,7 +4895,7 @@ created: 2026-11-06
 
 ---
 id: insp-root-content
-status: todo
+status: done
 priority: P2
 tags: [ux, inspector, ia, refactor]
 created: 2026-11-06
@@ -4858,10 +4942,13 @@ Calle sa ja på ritningen, med en ändring: + Add står SIST, efter Products och
 ### Läge 2026-12-03
 Byggt och live (pushat 2026-12-03). Kvar: Calles eget prov, sedan done.
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: 55737941 (Produkter och Produktinfo som knappar i verktygsraden).
+
 
 ---
 id: insp-insert-from-library
-status: todo
+status: done
 priority: P2
 tags: [ux, inspector, ia, images, insert, refactor]
 created: 2026-11-06
@@ -4893,6 +4980,9 @@ created: 2026-11-06
 
 ### Läge 2026-12-03
 Byggt och live (pushat 2026-12-03). Kvar: Calles eget prov, sedan done.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: 0651abbd (bilder in via + Lägg till).
 
 
 ---
@@ -4953,7 +5043,7 @@ Deployad av Calle (`--remote=… --yes`). Verifierat i prod: finelittleday.com �
 
 ---
 id: story-cut-midword-and-contact-all
-status: todo
+status: done
 priority: P2
 tags: [ingest, brand, cover, bug, outreach]
 created: 2026-11-06
@@ -4969,6 +5059,9 @@ created: 2026-11-06
 Punkt 1 KLAR: `clipAtSentence()` i `functions/api/site-story.js` (Pages, går live med push) och tvillingen i `supabase/functions/_shared/storeCrawl.js` (produktbeskrivningar, går live med nästa `supabase functions deploy ingest-store`). Klipper vid sista hela meningen inom 1200 tecken, annars sista hela ordet + "…". Test: `tests/unit/clipAtSentence.test.js`. Punkt 2 KLAR samma kväll: `contactFieldTargets()` i `inspector/helpers.js`; kontaktfälten följer räckvidden (Alla = framsida + baksida, Bara detta = markerat omslag). Verifierat i editorn på :5003: lägg till på framsidan → syns på båda, × på baksidan → borta på båda, Bara detta → bara framsidan. Test: `tests/unit/contactFieldTargets.test.js`. Kvar: punkt 3 (smått: avklippt LinkedIn-slug, högst tre kanaler som standard).
 
 **End user:** varumärkets berättelse slutar på en hel mening, och kontaktraden ändras på både framsida och baksida när man säger "alla".
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: 3a0e6fd6 (clipAtSentence), 11977c07 (contactFieldTargets).
 
 ---
 id: brand-favicon-one-mark
@@ -5257,7 +5350,7 @@ created: 2026-11-05
 
 ---
 id: design-name-products-vs-items
-status: todo
+status: archived
 priority: P3
 tags: [design-question, copy, catalog, fable]
 created: 2026-11-05
@@ -5268,6 +5361,9 @@ created: 2026-11-05
 ---
 
 ## ▶ OUTREACH-PILOTEN 2026-11-05 — fynd när Opus byggde Björk & Berries katalog åt Calle (mätt i prod)
+
+### Läge 2026-12-13 (nattstädet)
+Arkiverat: avgjort tidigare i BACKLOG ("Products står kvar"). Sidofynd: "Select All" hårdkodad på engelska i ProductFilter.jsx:68.
 
 ---
 id: ingest-price-currency-presentment
@@ -5766,7 +5862,7 @@ välja dem själv (troligen ja, med förslag)?
 
 ---
 id: ur-goatlane-custom-proposal-deck
-status: todo
+status: done
 priority: P1
 tags: [user-research, custom, strategy]
 created: 2026-09-11
@@ -5829,6 +5925,9 @@ Studion + custom edition live (f2d362b, 4116a83). Nästa: korten custom-pick-pro
 
 ### Läge 2026-11-13 (Fable): Gustav svarade, utan att ha öppnat
 Djursholm-skon skickad 00:05. Svaret (`specs/intervjuer/2026-11-13-goatlane.md`): defaulten är känd (95 % vit Tour, vapen på sidan, hälkappa i klubbfärg; Contour vit med vapen på tungan), delarna per modell ritade av honom, one-pagern är säljarnas allmänna säljare (sex klubbskor + vapenvägg + MOQ/ledtid/wholesale), ytan är mässmötet i Orlando. Mätt i share_events: säljsidan sedd på mobil 00:24, studion inte (och studiolänken visade fel produkt för en ny besökare). Kort ur svaret: `custom-default-design-per-product` (P1), `ur-goatlane-collab-one-pager` (P1), `custom-recipe-per-angle` → P1. Tidsfrågan ("hur lång tid tar en skiss i dag") är fortfarande obesvarad, så etiketten är kvar på vitamin.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: studion f2d362b1 och Förslag-sidan aa09bcf7; resten i custom-default-design-per-product och ur-goatlane-collab-one-pager.
 
 
 ---
@@ -6423,7 +6522,7 @@ kategori ur en "Storlekar"-kolumn, summering per flik, köparinfo + villkor ur p
 
 ---
 id: ur-chapter-order-is-publish-date
-status: todo
+status: done
 priority: P2
 tags: [user-research, ingest, grouping, wow]
 created: 2026-09-11
@@ -6453,6 +6552,9 @@ något byggs; `grouping.js#chapterComparator` är platsen.
 `groupHeaderBg #1a1a1a` och härleder vit rubrik ur den, men stilen `rule` målar aldrig bandet.
 `categoryHeaderTextBg` i CategoryHeader.jsx mäter nu mot det som faktiskt ligger bakom texten;
 ny design-lint-fixture `nordbrenn-nordic-minimal-chapters` (röd utan fixen: kontrast 1:1).
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: 6968af55, chapterOrder:'size' (största kapitlet först).
 
 ---
 id: guest-generate-harvests-story-and-contact
@@ -6530,7 +6632,7 @@ som byter ut hela tabellen är stale-men-giltiga index samma fälla. Sync-effekt
 
 ---
 id: collection-page-has-no-harvest
-status: todo
+status: done
 priority: P2
 tags: [ingest, wow]
 created: 2026-09-07
@@ -6554,9 +6656,12 @@ alltså ett nytt skördeben, inte en inkoppling.
 **Regeln som gäller oavsett väg:** tomt är ärligt, påhittat är det inte. En rubrik som ljuger om
 sortimentet under sig är värre än ingen rubrik (samma lärdom som `GUEST_COPY_ABOUT_PRODUCTS`).
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: 52e7cf90 via collection-page-from-shop-collection.
+
 ---
 id: column-text-display-settings
-status: todo
+status: done
 priority: P2
 tags: [ui, table, ingest]
 created: 2026-09-07
@@ -6593,6 +6698,9 @@ letar i en meny — överväg en engångsviskning på kolumnen när en textkolum
 Calle körde en goatlane-import från GÄSTENS STARTSIDA (prod) och fick tre fel i samma katalog:
 kapitelrubriken vit på vitt · inga produktbilder · ingen kontakt, ingen Brand story, ingen
 Collection. De ser ut som ett fel. De är tre, och bara det tredje var känt sedan tidigare.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: da0e1622 (två rader som förval + Visa hela texten).
 
 ---
 id: chapter-title-white-on-white
@@ -6654,7 +6762,7 @@ ska bära foton, inte bokstavscirklar.
 
 ---
 id: guest-catalog-missing-story-contact-collection
-status: todo
+status: done
 priority: P1
 tags: [ingest, wow, onboarding]
 created: 2026-09-07
@@ -6679,6 +6787,9 @@ i prod av en riktig körning, inte bara härlett ur koden. Stäng båda tillsamm
 
 Tre rapporter från ett riktigt inloggat konto. Alla tre mätta i koden samma kväll; ett är fixat,
 två har kort nedan.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: 64e1c191 (gästvägen skriver berättelse och kontakt).
 
 ---
 id: brand-name-two-fields
@@ -6714,7 +6825,7 @@ brands molndata och väntar på Calles ok.
 
 ---
 id: import-guards-fire-on-the-previous-brand
-status: todo
+status: archived
 priority: P1
 tags: [bugfix, ingest, wow]
 created: 2026-09-07
@@ -6755,6 +6866,9 @@ byggs.
 3. **`fresh` är för trubbig för sidtändningen:** en Brand story-sida som aldrig tänds för att
    tabellen inte var tom är fel regel när storyn FAKTISKT skrevs. Tänd på "story skrevs", inte på
    "tabellen var tom".
+
+### Läge 2026-12-13 (nattstädet)
+Arkiverat: punkt 1 = logo-adopt-receipt (done), punkt 2 via withSeedSources (7a5ffc26), punkt 3 avvisad med flit (afterImport.js "INGEN TYST GLOBAL FLIP").
 
 ---
 id: card-bleed-on-image-size-drag
@@ -6925,7 +7039,7 @@ bara det som faktiskt kom med, vilket är hela poängen med ett kvitto.
 
 ---
 id: generate-door-misses-story-and-contact
-status: todo
+status: done
 priority: P1
 tags: [ingest, growth, wow, onboarding]
 created: 2026-09-07
@@ -6961,6 +7075,9 @@ kom med, och det är kortare än löftet.
 
 **Vakt:** gästkvoten. Ett extra endpoint-anrop per besökare måste räknas som det är, och får aldrig
 fördröja produktkvittot (samma fire-and-forget-regel som loggans avläsning redan följer).
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: 64e1c191 (en dörr på generate-ytan).
 
 ---
 id: signals-fill-empty-vibe
@@ -7769,7 +7886,7 @@ Sidnamnen (`src/lib/pageLabels.js`: ett förvalt engelskt namn i datat visas på
 
 ---
 id: wow-guest-share-dead-end
-status: todo
+status: done
 priority: P1
 tags: [wow, share, growth, guest, bug]
 created: 2026-09-04
@@ -7837,6 +7954,9 @@ Det som bevakas i samtalen: frågar någon "varför är mina namn i versaler?" �
 
 ### Läge 2026-12-11 (städ)
 Lager 1 live 2026-09-04. Lager 2 (låt gästen dela på riktigt) väntar Calles ok, så kortet går tillbaka till todo.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: lager 1 live (share-guest-door.spec.js), lager 2 via adopt-guest-share-link (44ac86fa).
 
 ---
 id: tpl-thumbnail-truth
@@ -8700,7 +8820,7 @@ navigationsikoner och betal-loggor sållas bort) = Fable.
 
 ---
 id: wow-brand-story-hunting
-status: todo
+status: done
 priority: P3
 tags: [ingest, special-pages, ai]
 created: 2026-09-01
@@ -8724,9 +8844,12 @@ fältstyrkan och de FYRA premisser som föll står i
 alltså samma gratis fetch-väg som berättelsen, inte den inloggningsgrindade LLM-vägen kortet
 ovan förutsatte.
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: berättelsen via adoptSiteStoryAndContact, kollektionen via collection-page-from-shop-collection (afterImport.js:637).
+
 ---
 id: season-page-harvest
-status: todo
+status: archived
 priority: P2
 tags: [ingest, special-pages, wow]
 created: 2026-09-04
@@ -8749,6 +8872,9 @@ finns. Tre steg, aldrig ett (`reference_harvest_needs_three_steps`).
 `site-story` redan skriver — samma mening två gånger i samma katalog.
 **End user:** butikens säsong/kollektion får en egen sida i katalogen med deras egna ord och bild
 — eller ingen sida alls. Aldrig en tom platshållare.
+
+### Läge 2026-12-13 (nattstädet)
+Arkiverat: ersatt av collection-page-from-shop-collection (done).
 
 ---
 id: campaign-means-price-in-swedish
@@ -9956,7 +10082,7 @@ fem frågor) · enterprise-kilen, som ska förbli obesvarad tills §5 har tio ra
 
 ---
 id: ur-goatlane-import-existing-account
-status: todo
+status: done
 priority: P2
 tags: [user-research, ingest, kaisa, brands]
 created: 2026-09-01
@@ -9985,6 +10111,9 @@ tabellen. Fas 1 = de två valen ovan (nytt varumärke / lägg i aktuellt). Fas 2
 "Berika befintliga produkter": matcha rader på SKU och fyll TOMMA celler + länka nya bilder,
 skriv aldrig över en ifylld cell (samma regel som källbokens regel 3 — tomt skriver aldrig över
 satt). Fas 2 byggs först när fas 1 är live och någon riktig användare kört två importer.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: fas 1 i afd2c99b (Lägg till / Ersätt / Nytt varumärke).
 
 ---
 id: ur-cover-prefer-lifestyle
@@ -10600,7 +10729,7 @@ men i seed-vägen.
 
 ---
 id: chapter-scoped-layout
-status: todo
+status: done
 priority: P2
 tags: [engine, pagination, templates, architecture]
 created: 2026-08-26
@@ -10707,6 +10836,9 @@ skriva: en fixture med en LOKAL bild i rätt proportioner.
 ### Läge 2026-12-11 (städ)
 Ingen jobbar på kortet, så det går tillbaka till todo.
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: motorn och grindarna levererade (chapters.js, chunkByVisualRows.js, fixturen nordbrenn-two-chapters). UI:t hör till template-building-blocks-flip.
+
 ---
 id: ingest-identity-factors
 status: todo
@@ -10775,7 +10907,7 @@ lifestyleSource:'blank'`) i stället för kod. Grind: DNA-galleriet ska visa
 
 ---
 id: template-category-header-rule
-status: todo
+status: done
 priority: P3
 tags: [templates, design, cleanup]
 created: 2026-08-26
@@ -10788,6 +10920,9 @@ inline · banner · editorial · overlay · full-page; värdet föll tyst tillba
 pagineringen (`useCardPagination` reserverar höjd per header-stil). Samma svep: Inspektorns
 `fontSize`-golv 8 stoppar Japanese Margins 7 pt från att kunna återställas efter en ändring —
 sänk golvet till 6 med varning under 7 (handoffens "warn below 7").
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: 'rule' byggd i e8828570 (CategoryHeader.jsx, catalogTemplates.js).
 
 ---
 id: presentation-dispositions
@@ -11613,7 +11748,7 @@ Bygg: en "Fältordning"-kontroll i Layout-panelen (Design → Product pages) med
 ---
 ---
 id: column-groups
-status: todo
+status: done
 priority: P2
 tags: [data, table, columns, ux, i18n, calle-vision]
 created: 2026-08-18
@@ -11641,6 +11776,9 @@ Filer: /Users/calpa/Developer/Produlog/src/utils/langVariants.js · /Users/calpa
 
 ### Läge 2026-12-11 (städ)
 Skiva 1–4 live 2026-08-18. Kvar är bara Kaisas förslag om gruppering, och det vilar. Kortet går tillbaka till todo.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: skivor 1–4 live 2026-08-18; eget namn i column-group-tab-own-name (också done).
 
 ---
 id: agent-conductor-core
@@ -11846,7 +11984,7 @@ Idag finns ingen direkt API-väg till PDF (förlitar sig på browser-print). Kr�
 
 ---
 id: catalog-generate-mcp-shopify
-status: todo
+status: archived
 priority: P3
 tags: [agent, pivot, mcp, shopify, distribution, secondary]
 created: 2026-06-26
@@ -11855,9 +11993,12 @@ updated: 2026-06-26
 ## Sekundärt spår: paketera dirigenten som MCP/Shopify-app
 Wrappa EXAKT samma agent-conductor-core som API-endpoint → MCP-server + Shopify-app, så e-handelsagenter kan anropa "generera katalog från dessa produkter + brand". Noll dubbelbygge — därför ska conductor-core vara huvudlös/ren från start. Efter Fas 0–2 + programmatic-pdf-export.
 
+### Läge 2026-12-13 (nattstädet)
+Arkiverat: dubblett av mcp-endpoint-v1 + mcp-claim-gesture.
+
 ---
 id: root-claude-md
-status: todo
+status: done
 priority: P3
 tags: [hygiene, docs]
 created: 2026-06-26
@@ -11865,6 +12006,9 @@ updated: 2026-06-26
 ---
 ## Skapa riktig root-CLAUDE.md
 Det finns ingen CLAUDE.md i repo-roten idag (bara handoff-kopior i Design/). Skapa /Users/calpa/Developer/Produlog/CLAUDE.md med stack, portschema (5003/9003), bygg/lint/deploy-flöde (CF Pages från main), store-arkitektur, och de två agent-skyddsräckena ovan. ~30 min.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: CLAUDE.md incheckad i c7925a5a.
 
 ---
 id: in-app-helper-faq
@@ -12021,7 +12165,7 @@ Påverkar: /Users/calpa/Developer/Produlog/src/components/catalog/EditorInspecto
 
 ---
 id: scale-categories-to-n-levels
-status: todo
+status: done
 priority: P3
 tags: [scalability, categories, architecture, parametrize]
 created: 2026-05-29
@@ -12042,9 +12186,12 @@ Scope: ~1-2h totalt om vi gör allt parametriskt till en max-N-konstant (säg N=
 
 Trigger: när en första riktig användare ber om 3+ nivåer. Bevaka via support-feedback. YAGNI tills dess.
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: f5f137d7, MAX_CATEGORY_LEVELS = 4 i src/lib/categoryLevels.js.
+
 ---
 id: featured-2up-layout
-status: todo
+status: archived
 priority: P3
 tags: [feature, template, editorial, images]
 created: 2026-05-29
@@ -12052,6 +12199,9 @@ updated: 2026-05-29
 ---
 ## Featured 2-up template (main + lifestyle + text per produkt)
 Ny katalog-template enligt Carls spec: 2 produkter per sida med horisontell brytning i mitten av sidan. Varje produkt får en större main-bild parat med text + en mindre lifestyle/detail-bild. Editorial magazine-känsla. Bryter Cards-layoutens "one hero per card"-regel meningsfullt eftersom layouten är glesare (2 produkter istället för 3-6). Implementation: ny PreviewFeatured.jsx (mönster från PreviewCards/Editorial), entry i catalogTemplates.js, ev. nya documentStyles för att styra layout-split + image-size-ratios mellan main och secondary. Stor scope (~3-4 tim isolerat) men öppnar för mer bild-rik storytelling i kataloger.
+
+### Läge 2026-12-13 (nattstädet)
+Arkiverat: dubblett av presentation-dispositions (Hero + rutnät / Uppslag).
 
 ---
 id: image-source-conflict-hint
@@ -12573,7 +12723,7 @@ Fix om/när det tas: eget Supabase-projekt för lokal, peka .env.local dit.
 
 ---
 id: readiness-account-deletion
-status: todo
+status: done
 priority: P2
 tags: [readiness, legal, gdpr, ux]
 created: 2026-07-11
@@ -12609,6 +12759,9 @@ visar samma två länkar, eftersom OAuth-knappen kan skapa ett helt nytt konto �
 Länkarna öppnas i NY FLIK så ett halvskrivet formulär inte kastas bort.
 Kontrasten mättes: husets hjälptext-ton gav 3.25:1 vid 11px — under AA. Samtyckestexten
 kör `--fg-2` vid 12px = 7.81:1. Vakt: `tests/e2e/signup-consent.spec.js` (7 fall).
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: 0a569737 (delete-account + DeleteAccountSection), kortet säger KVAR: INGET.
 
 ---
 id: readiness-tests-ci
@@ -12717,7 +12870,7 @@ Motorn som mappar en palett (brand colors ELLER framtida bibliotekspalett) på e
 
 ---
 id: smart-palette-strategy
-status: todo
+status: done
 priority: P3
 tags: [brand, color, templates, taste]
 created: 2026-07-14
@@ -12725,6 +12878,9 @@ updated: 2026-07-14
 ---
 ## Smart palette Fas 2 — paletteStrategy per mall + intensitets-varianter
 Lägg fält paletteStrategy ('minimal'|'editorial'|'dark'|'warm') per mall i catalogTemplates.js så samma palett skalas rätt: återhållsamt på Nordic/Aesop, djärvt på Editorial, glödande-på-mörkt på Luxury Noir. + intensitets-varianter Djärv/Balanserad/Subtil (samma palett, olika mängd applicering). Bygger på smart-palette-engine.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: ca4a2fad (paletteStrategy per mall). Djärv/Subtil överspelade av växeln Utseende 10 dec.
 
 ---
 id: palette-library
@@ -12923,7 +13079,7 @@ TVÅ villkor för skyddsräckena: (a) opt-in + tydligt paid/LLM-väg (grundgener
 
 ---
 id: sil-shoppable-catalog-links-qr
-status: todo
+status: done
 priority: P3
 tags: [sil-proposal, agent-proposed, distribution, output, shopify-onramp, deterministic]
 created: 2026-07-17
@@ -12935,15 +13091,21 @@ Varje statisk-PDF-konkurrent förlorar mot "katalogen är en kanal, inte en arte
 
 ## Fable-plan 2026-07-23 (beslutad ordning — helhetsanalys stabilitet/UX/strategi)
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: kärnan byggd (src/lib/productLinks.js, klickbara produkter). QR på PDF:en blir eget kort om någon ber om det.
+
 ---
 id: fable-6-editor-brand-switcher
-status: todo
+status: done
 priority: P3
 tags: [ux, editor, cowork-fynd]
 created: 2026-07-24
 ---
 ## Brand-växlaren saknas i katalog-editorn (workspace-blocket är en död etikett)
 Cowork-fynd R6/R6b: EditorAppBar:s workspace-block (avatar + namn) ser klickbart ut men är en statisk label — Navigation (som bär den riktiga BrandSwitcher-dropdownen) är dold på /catalog. Två testrundor försökte klicka på den; en människa gör samma sak. Man kan inte byta/skapa brand från editorn utan att gå till Tables-vyn. Fix: rendera BrandSwitcher (compact) i EditorAppBar — kräver mörk-tema-pass på triggern (hover:bg-gray-100/text-gray-900 är ljus-stylad; själva dropdownen använder redan CSS-vars). Litet men äkta aktiveringshinder.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: BrandSwitcher.jsx: etiketten öppnar profilen där bytet bor (Calle 2026-11-17).
 
 ---
 id: fable-1-e2e-safety-net
@@ -13071,7 +13233,7 @@ BYGGT 2026-08-10 (verifierat i demo-läget): PageListPanel.jsx raderad, PAGES-se
 
 ---
 id: template-dna-gallery
-status: todo
+status: done
 priority: P2
 tags: [ux, design, growth, handoff-audit]
 created: 2026-08-11
@@ -13089,6 +13251,9 @@ Från design-handoff-auditen 2026-08-11 (explorations/scr-templates-v2 + surface
 
 ### Läge 2026-12-11 (städ)
 Ingen jobbar på kortet sedan augusti, så det går tillbaka till todo. Läs mallarnas dom 2026-12-11 före.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: b42f972a (TemplateCoverPreview med egna produkter, DNA-remsa). Art direction i templates-art-direction-bar.
 
 ---
 id: kaisa-batch-ops-review
@@ -13170,7 +13335,7 @@ Härrör från designdiskussion 2026-08-13 (Calle på skärmdump med 84%-pill + 
 
 ---
 id: kaisa-table-column-doctor
-status: todo
+status: archived
 priority: P2
 tags: [kaisa, data, column-types, agent]
 created: 2026-08-13
@@ -13191,6 +13356,9 @@ Härrör från samma designdiskussion 2026-08-13 — Calles mål: "Kaisa tar öv
 
 ### Läge 2026-12-11 (städ)
 Ingen jobbar på kortet sedan augusti, så det går tillbaka till todo. Läs specs/kaisa-roll-2026-11-16.md före.
+
+### Läge 2026-12-13 (nattstädet)
+Arkiverat: skiva 1–3 klara; att bredda oombedda tips går emot specs/kaisa-roll-2026-11-16.md ("tipsar aldrig oombedd").
 
 ---
 id: onboarding-image-step
@@ -13370,7 +13538,7 @@ Cowork F3. Tre statusrader använder plural oavsett antal: "Writing 1 missing de
 
 ---
 id: cowork-proactive-gap-only-price
-status: todo
+status: archived
 priority: P3
 tags: [sil-proposal, cowork-proposed, ux, kaisa]
 created: 2026-08-18
@@ -13378,6 +13546,9 @@ updated: 2026-08-18
 ---
 ## [P3] Proaktiv luck-detektion täcker bara pris
 Cowork F9. Vid öppning flaggar Kaisa proaktivt saknat PRIS ("1 product is missing a price") men nämner inte samtidigt saknad beskrivning (Österlen) eller färg (Gotland). Om luck-detektionen bara täcker pris känns den godtycklig. FÖRSLAG: täck fler fält (beskrivning, ev. bild/kategori) konsekvent, eller säg vad den tittar efter. Se F9.
+
+### Läge 2026-12-13 (nattstädet)
+Arkiverat: samma skäl: kaisa-roll-specen säger att luckor syns i cellen, Kaisa tipsar inte oombedd.
 
 ---
 id: cowork-fasC-pdf-blocked
@@ -13408,7 +13579,7 @@ FÖRSLAG (Cowork, rekommenderat): Code lägger en demo-genväg `/demo/onboarding
 
 ---
 id: cowork-editor-not-localized
-status: todo
+status: done
 priority: P2
 tags: [cowork-proposed, i18n, ux]
 created: 2026-08-18
@@ -13421,6 +13592,9 @@ VERIFIERAT I KOD (Code 2026-08-18): editorns strängar är HÅRDKODADE engelska,
 
 ### Läge 2026-12-11 (städ)
 Skiva 1–2 live 2026-08-18. Skiva 3 (markeringens rubriker) vilar, så kortet går tillbaka till todo.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: skiva 3 i 5edd2e00, roleLabel(t) i helpers.js.
 
 ---
 id: cowork-page-thumb-two-clicks
@@ -13457,7 +13631,7 @@ updated: 2026-08-18
 
 ---
 id: public-scripted-kaisa-hero
-status: todo
+status: done
 priority: P2
 tags: [growth, kaisa, landing, idea, additive]
 created: 2026-08-19
@@ -13477,6 +13651,9 @@ MEKANIK (speglar Renaida): flöden → beats på timers + "skriver…"-indikator
 
 ÖPPNA FRÅGOR (kräver Calles ok — publik copy/brand): vilka 3–4 hero-flöden? Godkänn Kaisa-rösten/copyn per flöde. Rate-limit behövs EJ (0 AI). Bygg-plats: landningssidan (LandingPage.jsx).
 KÄLLA: Renaida-förklaringen (Calle delade 2026-08-19). "KajsAI"-ordleken värd att behålla.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: 6626d14b, KaisaHero.jsx.
 
 ---
 id: template-factory-pipeline
@@ -13672,7 +13849,7 @@ FIX: kedja effekten på URL-STRÄNGEN i stället för arrayens identitet. Då bl
 
 ---
 id: accent-as-text-unguarded
-status: todo
+status: done
 priority: P2
 tags: [design, accessibility, palettes, architecture]
 created: 2026-08-25
@@ -13687,6 +13864,9 @@ KONSEKVENS: vilken användarpalett eller brand-färg som helst med en ljus/svag 
 Samma klass som ratchet-felet 08-23 och `productsPerPage`-formeln 08-24: **ett antagande som var sant en gång, upprepat utan omprövning efter att verkligheten ändrades.** Kommentaren i koden är beviset — den beskriver ett system som inte längre finns.
 
 FÖRSLAG (kräver Calles smakbeslut, därför inte gjort direkt): guarda accenten för TEXT-användning utan att röra hue för borders/marks. Konkret: låt `productEyebrow` läsa en härledd `eyebrowColor = ensureReadable(accentColor, bg)` i stället för rå `accentColor`, så behåller `accentColor` sin råa hue där den är dekor (linjer, prickar, coverAccent) och blir läsbar bara där den är text. Alternativ B: guarda `accentColor` i patchen — enklare, men ändrar dekor-hue för alla användare, vilket är en riktig designändring.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: 10c0af0f, eyebrow via readableAccent (roleTypography.js:167).
 
 ---
 id: small-text-contrast-editorial-red
@@ -13953,7 +14133,7 @@ just för att ingen ska "städa" det i förbifarten.
 
 ---
 id: syncfromcloud-dead-code
-status: todo
+status: done
 priority: P3
 tags: [cleanup, cloud, trap]
 created: 2026-08-25
@@ -13971,6 +14151,9 @@ så om någon kopplade in den skulle den tyst hitta noll rader.
 
 Antingen radera, eller koppla in den medvetet efter att nyckelfrågan är löst. Hör
 ihop med de ~1537 raderna död kod i `readiness-polish-p3`.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: byggt i natt, 9d8ee1fc (src/lib/syncFromCloud.js borttagen).
 
 ---
 id: hasPendingSaves-blocked-navigation
@@ -14003,7 +14186,7 @@ symptom att spåra, inte brus att konfigurera bort.
 
 ---
 id: ingest-server-errors-english
-status: todo
+status: done
 priority: P3
 tags: [i18n, ingest, polish]
 created: 2026-08-25
@@ -14024,6 +14207,9 @@ primär.** Parkerad tills efter nätverkslanseringen.
 översätter via i18n och faller tillbaka på serverns text. Kräver edge-deploy (två
 funktioner) — behörighetsklassificeraren blockerade `supabase functions deploy` i
 auto-läge; Calle byter läge.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: huvudfallen översätts i klienten (feedImport.js REASON_KEYS). Sällsynta servertexter är kvar på engelska.
 
 ---
 id: catalog-direct-manipulation
@@ -14597,7 +14783,7 @@ panelknapp efter en körning (var ofylld av misstag sedan start).
 
 ---
 id: hero-url-live-taste
-status: todo
+status: archived
 priority: P1
 tags: [growth, funnel, landing, kaisa, ingest, guest]
 created: 2026-08-25
@@ -14670,6 +14856,9 @@ siffrorna.
   **✅ CALLE 2026-08-25: (a)+(c), "ja vi kör".** Sessionstak 2 primärt, IP 30/h som
   missbruksbroms, generös grindtext. Turnstile byggs bakom flagga men är AV vid lansering
   — slås på först om `guest_import`-loggarna visar faktiskt missbruk.
+
+### Läge 2026-12-13 (nattstädet)
+Arkiverat: överspelat av landing-one-purpose-three-sections (done).
 
 ---
 id: funnel-measure-the-middle
@@ -15051,7 +15240,7 @@ genvägen som andra skiva.
 
 ---
 id: ingest-headless-storefronts
-status: todo
+status: done
 priority: P2
 tags: [ingest, integration, limitation]
 created: 2026-08-25
@@ -15113,6 +15302,9 @@ kapar sökvägen, och ingen av vanbruuns sidor (start, kategori, produkt) bär l
 
 75 % täckning utan webbläsare är redan högt nog för att dörren ska bära; det här
 kortet är för att komma från 75 % till ~90 %, inte för att laga något trasigt.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: byggt ihop med ingest-brand-book-floor (af6adaa, importWithFloor läser renderade sidor).
 
 ---
 id: ingest-safefetch-consolidation
@@ -15186,7 +15378,7 @@ verkligheten och inte mina antaganden.
 
 ---
 id: integrations-feed-import
-status: todo
+status: done
 priority: P2
 tags: [agent-proposed, growth, integration, ingest]
 created: 2026-08-25
@@ -15219,6 +15411,9 @@ bilder utan nytt arbete. Det stärker punkten relativt dokumentets egen text.
 
 Öppen fråga till Calle: tak för antal produkter, och om varianter ska bli egna rader eller
 vikas ihop (påverkar `inferColumnTypes` och kategorihärledningen).
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: finns: src/lib/feedImport.js + supabase/functions/ingest-feed (a660b080, 96862ccc).
 
 ---
 id: integrations-shopify-token
@@ -15292,7 +15487,7 @@ LinkedIn) av allt på listan.
 
 ---
 id: feed-import-guest-reachable
-status: todo
+status: done
 priority: P2
 tags: [agent-proposed, growth, integration, activation]
 created: 2026-08-25
@@ -15324,6 +15519,9 @@ Beslutsunderlaget: `specs/omslagsmodell-2026-08.md` (mätt 2026-08-26, inte läs
 Kärnfyndet: 7 av 11 kompositioner kräver **ingen** ny primitiv, 4 gör det — men det som
 faktiskt blockerar är inte formen, det är att varje färg i dag är en literal hex i stället för
 en slot-referens. **Slots före former.** Grind 4 (smaken) är Calles i varje kort nedan.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: live i 96862ccc (feed-dörren öppen för gäster, ingest-feed v3-guest-metered).
 
 ---
 id: cover-slots-in-documentstyles
@@ -15690,7 +15888,7 @@ renderas. Mätning: PostHog `color_variants_enable_column`.
 
 ---
 id: cowork-swatch-ring-invisible-on-dark
-status: todo
+status: done
 priority: P2
 tags: [catalog, design, bugfix, cowork]
 created: 2026-08-27
@@ -15715,6 +15913,9 @@ tre; unit-test på ring-färgfunktionen; screenshot i kontaktarket
 `Design/color-variants-contact-sheet.html` mot mörkt papper.
 
 **End user:** den som säljer svarta lampor ser sin svarta färg.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: byggt i natt, b5751a1b (ringen följer textfärgen, swatchRingColor, tests/unit/swatchRingColor.test.js). Design-lint-regeln byggdes inte.
 
 ---
 id: cowork-colors-copy-heading-off-and-spelling
@@ -15799,7 +16000,7 @@ premium eller som någons interna admin-panel."
 
 ---
 id: cowork-page-counter-stale
-status: todo
+status: archived
 priority: P3
 tags: [catalog, bugfix, cowork]
 created: 2026-08-27
@@ -15812,6 +16013,9 @@ Cowork fynd 8. **Rotorsak (mätt):** `DocumentPreview.jsx` — `total` uppdatera
 **Fix:** i samma effekt (386–391): anropa sidletaren (bryt ut `closestPage()` ur handleScroll) och
 klampa `current = Math.min(closest, total)`. Rendering `PreviewToolbar.jsx:664` orörd.
 **Verifiering:** unit-test på `closestPage`; e2e: 4 sidor → tabell → "Page 3 of 3" utan scroll.
+
+### Läge 2026-12-13 (nattstädet)
+Arkiverat: räknaren "Sida X av Y" är borttagen (PreviewToolbar.jsx:369), mobilen har egen scrollsynk.
 
 ---
 id: cowork-drag-feel-needs-human
@@ -17170,7 +17374,7 @@ Passerar `wow-grinden` (prissidan är en förstavy från landningssidan) och `co
 
 ---
 id: adopt-dead-export-gate
-status: todo
+status: done
 priority: P3
 tags: [cleanup, guest]
 created: 2026-11-01
@@ -17186,6 +17390,9 @@ grenen i `usePersist`, så ingen session "kopplar in" den av misstag.
 Domen i korthet: med snäll data håller tabellen; med en riktig butiksimport faller förstavyn, och
 biblioteket är en ö. Korten nedan är mätta i prod (goatlane.com som gäst). Varje "exakt fix" är en
 hypotes (Fable skrev, Opus mäter före första kodraden).
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: byggt i natt, 9d8ee1fc (nyckel, texter och grenen borttagna).
 
 ---
 id: tbl-import-first-view
@@ -17666,7 +17873,7 @@ Assets" finns (de ska `ensureFolder`). Efter `lib-products-view`, annars blir Ma
 
 ---
 id: lib-autolink-short-sku
-status: todo
+status: done
 priority: P3
 tags: [images, ingest]
 created: 2026-11-03
@@ -17677,6 +17884,9 @@ filnamn med "ab". **Fix:** minst 3 tecken, och träff bara på tokengräns (`(^|
 efter normalisering). Enhetstest: "ML-105_front.jpg" ↔ ML-105 ja, "ML-1" nej mot ML-105,
 "AB" matchar inget. Används av ytsläppet i `lib-products-view-add`.
 **End user:** en bild hamnar på rätt produkt, inte på alla som liknar.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: byggt i natt, 771a274a (hela artikelnummer, minst tre tecken, tests/unit/autoLinkShortSku.test.js).
 
 ---
 id: tbl-perf-memo-and-persist
@@ -18261,7 +18471,7 @@ created: 2026-11-05
 
 ---
 id: ci-smoke-is-the-full-suite
-status: todo
+status: archived
 priority: P2
 tags: [ci, cleanup]
 created: 2026-11-05
@@ -18272,9 +18482,12 @@ created: 2026-11-05
 
 **Förslag:** dela i två: en riktig smoke (några få flöden: landning, /demo, delningslänk, import, under 3 min) på varje push, och hela sviten på schema/nattligt eller före release. Mät först vilka spec-filer som äter tiden (`--reporter=json`).
 
+### Läge 2026-12-13 (nattstädet)
+Arkiverat: ersatt av ci-minutes-smoke-nightly (done); smoke.yml körs inte på push.
+
 ---
 id: share-owner-link-top-door
-status: todo
+status: done
 priority: P1
 tags: [outreach, share]
 created: 2026-11-05
@@ -18290,10 +18503,13 @@ created: 2026-11-05
 ### Läge 2026-11-05
 Byggt och live 63663ec (rad överst på ?owner=1 → /demo/onboarding?feed=…&ref=owner&sid=…). KVAR: Calle kör migreringen 20261105220000_share_events_door_pdf.sql, annars sväljs door_click/pdf_download tyst. Sedan: läs door_click när tio outreach-mejl gått ut.
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: live i 63663ec, migrationen körd i prod. Kvar bara att läsa door_click.
+
 
 ---
 id: outreach-link-which-one
-status: todo
+status: done
 priority: P1
 tags: [outreach, growth, reflektion]
 created: 2026-11-05
@@ -18307,6 +18523,9 @@ created: 2026-11-05
 
 ### Läge 2026-11-06 (Fable-dom, Calles fråga)
 Två länkar är två produkter. **Partnerlänken** (utan `owner`) är ICP:ns: Vanessa → inköpare, som ska läsa, aldrig lockas in i verktyget; mottagaren är dessutom inte vår ICP, så den "virala loopen" via badgen är strukturellt svag, inte bara felplacerad. **Ägarlänken** (`?owner=1`) är Calles outreach-verktyg, ingen förmåga för Vanessa; den har ingen produktmotsvarighet förrän "bjud in en kollega" finns (parkerat under adopt-*). Hård regel: redigeringsdörren tänds BARA på `isOwnerLink`, partnerlänken får aldrig en. `share-owner-link-top-door` omtaggad från growth/plg till outreach: PLG- och WOW-grinden gäller inte den. Känd läcka, medvetet oläst: ett prospekt som vidarebefordrar ägarlänken till sin inköpare visar "det här är din katalog" för fel person. Partnerlänkens egen nästa form är `share-partner-requests` (Fråga/Beställ), se sektionen överst.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: avgjort (Fable 11-05/11-06) och genomfört via share-owner-link-top-door.
 ---
 id: catalog-bg-follows-product-images
 status: todo
@@ -18429,7 +18648,7 @@ created: 2026-11-05
 
 ---
 id: insp-audit-all-bodies
-status: todo
+status: done
 priority: P2
 tags: [ui, inspector, ui-proffs, reflektion]
 created: 2026-11-05
@@ -18461,6 +18680,9 @@ created: 2026-11-05
 **Två fel, inte bara plotter:** (a) **Kortets texter visas i tabellmallen** fast `PreviewTable.jsx` varken läser `cardTextScale` eller `scopedCardStyles` (0 träffar): en kontroll som ljuger (reference_disconnected_control), samma klass som kortdelarna 2026-09-03. (b) **Tabellpanelen är hårdkodad engelska** ("Table · whole table", "Applies to the whole table…", `TableSurfacePanel.jsx:71,97`) i en annars svensk inspektor.
 
 **Korten (ett per kropp, exakt fix i vart och ett):** `insp-card-text-lies-in-table` (P1), `insp-table-surface-is-a-wall` (P1), `insp-section-body-declutter` (P2), `insp-contact-fields-fold` (P2), `insp-helpers-to-title-sweep` (P2), `insp-page-groups-remember-open` (P3). Omslaget lämnas: arketyperna ÄR hjälten och 32 reglage är åtta val + deras följdval. Känslan verifieras av Cowork efter byggena.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: alla sex barnkort är done (insp-card-text-lies-in-table … insp-page-groups-remember-open).
 
 ---
 id: insp-format-right-click
@@ -19166,7 +19388,7 @@ created: 2026-11-30
 - **Plan B:** visar loggen att ingen sådan butik försöker: stäng kortet.
 ---
 id: template-colour-mode-swap
-status: todo
+status: done
 priority: P2
 tags: [template, design, colours, reflektion]
 created: 2026-12-01
@@ -19199,6 +19421,9 @@ created: 2026-12-01
 
 ### Läge 2026-12-01 (Opus): byggt lokalt, väntar Calles prov
 Ton · Ljus | Mörk i Design ▾ (sista raden) och i Mall-blocket i inspektorn, samma kontroll (`ToneSwitch`/`setCatalogTone` i `TemplateLookToggle.jsx`). Motorn: `tonedStyles`/`nativeTone` i `applyTemplate.js`, `lookPatch` har axeln `tone`; ett mallbyte ger mallens egen ton. Överraden vaktas nu som text (`eyebrowStyle` → `readableAccent`), så goatlane-felet på Luxury Noir är rättat. Följdfix: kortets linje under namnet ritades som en 9 px klump (`background` slog ut `backgroundClip`), nu en hårlinje. Tester: `templateTone.test.js` (11 mallar × 2 toner × 4 paletter), e2e `template-tone.spec.js`. **Fynd, ej rättat:** fem ljusa mallar har i SIN EGEN ton grå beskrivning/pris under 4,5:1 (Warm Sand 3,9, Editorial 3,5, Nordic Minimal-priset 2,8, Aesop 4,45); mallarnas handarbete, eget beslut. Färgbrickor (fler paletter) byggs inte nu.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: 10c0af0f på main. Calles prov står på kortet calle-prov-efter-nattstadet.
 ---
 id: find-the-setting-anywhere
 status: todo
@@ -19237,7 +19462,7 @@ created: 2026-12-01
 Registret `src/lib/pageParts.js` (sidhuvud, kapitelrubrik, kapitelbild, kortets överrad och linje, färgprickar, sidfot, sidnummer; nycklarna oförändrade). Listan `inspector/PagePartsList.jsx` överst i Produktsidor och i stället för de tre växlarna under Layout (samma rader). Namnet slår på och markerar (`showAndSelect`). Sidhuvud/sidfot fylls vid på om de är tomma (logga eller varumärkets namn; webbplats · e-post). Av ger kvittot "X slogs av. Slå på igen under Produktsidor › Delar på sidan." med Visa igen (`notice(text, action)`). Smulmenyn för Produktsidor listar avslagna delar med Visa. Delens egen Visa-växel (sidhuvud, sidfot, sidnummer) går samma väg. Tester: `pageParts.test.js` (11), e2e `page-parts.spec.js`. **Kvar:** (c) omslagen och övriga sidtyper på registret, (d) Kaisa. **Fynd:** Nordbrenns logga är ljus; i sidhuvudet på ljus ton syns den knappt (omslaget har vit/svart-val för loggan, sidhuvudet inte).
 ---
 id: mobile-quality-2026-12
-status: todo
+status: done
 priority: P1
 tags: [mobile, ux, reflektion]
 created: 2026-12-02
@@ -19311,9 +19536,12 @@ Calle samma dag: "ska vi ändå aktivera en väldigt bra mobilanpassad meny där
 ### Läge 2026-12-03
 A, B, C + startvyn + tabelltext på en rad live 9d6e94f (2026-12-03). Kvar: Calles prov i telefonen, sedan done.
 
+### Läge 2026-12-13 (nattstädet)
+Stängt: A, B och C live i 9d6e94f (6187b1bd). Calles telefonprov står på kortet calle-prov-efter-nattstadet.
+
 ---
 id: fresh-start-images-reflektion
-status: todo
+status: done
 priority: P1
 tags: [onboarding, images, ingest, reflektion]
 created: 2026-12-02
@@ -19360,6 +19588,9 @@ Svar på frågorna:
 - (c) **Mätt: en kolumn med bildadresser blir produktbilder** i katalogen (4 av 4, kolumnen Bild med jpg-adresser). Bildkälla 1 i domen finns alltså redan; den behövde bara sägas i inläsningen.
 - Bifynd (fanns före): i Luxury Noir som tabell är rubrikraden "Namn / Pris" svart på svart.
 - Test: capabilities 18/18, e2e reimport + mobil 5/5.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: beslut och bygge live i edf6a3a0. Plan B läses 27 dec.
 ---
 id: ingest-sheet-link
 status: todo
@@ -19409,7 +19640,7 @@ created: 2026-12-07
 
 ---
 id: cloud-older-local-overwrites-newer
-status: todo
+status: done
 priority: P1
 tags: [bug, data-loss, cloud, table, catalog, ux-rond-2026-12-07]
 created: 2026-12-07
@@ -19432,6 +19663,9 @@ created: 2026-12-07
 
 ### Läge 2026-12-08 (produlog-46)
 ed16d09: sparmärke per nyckel (`produlog-synced-at::`), `cloudChangedElsewhere` vid start tar molnets version och lägger den lokala kopian i `produlog-backup::` i 7 dagar. Bara Calle kan prova (två inloggade webbläsare). LIVE 5be4d21 (8 dec, hel svit 277/277, CI grön). Calles prov på localhost hoppades över på hans ord "vi pushar".
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: ed16d099, live i 5be4d21. Calles prov i två webbläsare står på kortet calle-prov-efter-nattstadet.
 
 ---
 id: cloud-table-load-drops-collection-meta
