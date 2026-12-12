@@ -84,8 +84,8 @@ describe('saveStore — the write path', () => {
   // It is harmless TODAY only because reads and writes mangle identically, and
   // it is pinned here rather than fixed because changing the rule would orphan
   // every existing row — that needs a migration, not a one-line edit. The one
-  // caller that would break, syncFromCloud, reads the CLEAN key and is dead
-  // code (exported, never imported). See BACKLOG: cloud-store-key-uuid-mangling.
+  // caller that would have broken, syncFromCloud, read the CLEAN key and was
+  // removed as dead code 2026-12-13. See BACKLOG: cloud-store-key-uuid-mangling.
   it('mangles a UUID workspace prefix — pinned so a "fix" cannot silently orphan prod rows', async () => {
     const uuidTeam = '550e8400-e29b-41d4-a716-446655440000';
     localStorage.setItem('produlog-active-team-id', uuidTeam);
