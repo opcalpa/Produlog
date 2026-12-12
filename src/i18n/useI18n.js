@@ -16,13 +16,24 @@ function getInitialLang() {
   return 'en';
 }
 
+/**
+ * `<html lang>` följer UI-språket. index.html säger "en", och utan detta läste
+ * skärmläsare svensk text med engelskt uttal (kort cowork-html-lang-static).
+ */
+export function syncHtmlLang(lang, doc = typeof document !== 'undefined' ? document : undefined) {
+  if (doc?.documentElement && lang) doc.documentElement.lang = lang;
+}
+
 const useI18nStore = create((set) => ({
   lang: getInitialLang(),
   setLang(lang) {
     localStorage.setItem(STORAGE_KEY, lang);
+    syncHtmlLang(lang);
     set({ lang });
   },
 }));
+
+syncHtmlLang(useI18nStore.getState().lang);
 
 /**
  * Hook for translations.
