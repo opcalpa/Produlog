@@ -1,6 +1,6 @@
 /**
  * AI Image Analyzer for Produlog
- * Uses Claude Haiku 4.5 vision (via the analyze-image edge function) to analyze
+ * Uses Claude vision (via the analyze-image edge function, which names the model) to analyze
  * product images and suggest categorization, tagging, and product matching.
  */
 
@@ -226,8 +226,13 @@ export async function analyzeImageBatch(images, context, onProgress) {
   return results;
 }
 
-export function hasAiKey() {
-  return !!SUPABASE_URL;
+// AI-analysen kräver en inloggning: analyzeImage() faller tillbaka på
+// filnamnsgissning ('signed-out') utan session. Förr frågades bara om appen
+// hade en Supabase-adress, så en utloggad fick frågan "analysera med AI?" och
+// sedan filnamnsgissningen (kort `lib-small-fixes`). Nu erbjuds AI bara den
+// som är inloggad.
+export function hasAiKey(signedIn) {
+  return !!SUPABASE_URL && signedIn === true;
 }
 
 /**

@@ -9,6 +9,7 @@ import {
   addFilesToProduct, addFilesByFileName, addUrlToProduct, attachLibraryImageToProduct,
 } from '../../lib/productImageAdd';
 import { notice } from '../../lib/notice';
+import LibraryImg from './LibraryImg';
 import { askText } from '../../lib/ask';
 import { resolveRole } from '../../utils/imageAnalyzer';
 import RoleSelect from './RoleSelect';
@@ -37,7 +38,7 @@ function Thumb({ image, isHero, roleLabel, onMakeHero, onPreview, onRole, t }) {
         title={fromCell ? t('libFromCell') : (isHero ? image.name : t('libThumbHint'))}
         style={{ width: THUMB, height: THUMB, padding: 0, border: `1px solid ${isHero ? 'var(--fg-2)' : 'var(--rule-2)'}`, background: 'var(--bg-3)', cursor: 'pointer', display: 'block', overflow: 'hidden' }}
       >
-        <img src={image.src} alt={image.name || ''} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        <LibraryImg src={image.src} alt={image.name || ''} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
       </button>
       {isHero ? (
         <div style={{ fontSize: 10, lineHeight: 1.3, marginTop: 3, color: 'var(--fg)', fontWeight: 600 }}>{t('libMainImage')}</div>
@@ -322,7 +323,7 @@ export default function ProductImagesView({ onPreview, onShowCoverage }) {
               <div key={img.id} style={{ width: THUMB }} data-product-image={img.id}>
                 <button type="button" onClick={() => onPreview?.(img)} title={img.name}
                   style={{ width: THUMB, height: THUMB, padding: 0, border: '1px solid var(--rule-2)', background: 'var(--bg-3)', cursor: 'zoom-in', display: 'block', overflow: 'hidden' }}>
-                  <img src={img.src} alt={img.name || ''} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                  <LibraryImg src={img.src} alt={img.name || ''} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                 </button>
                 {roleLabel(img) && <div style={{ fontSize: 10, marginTop: 3, color: 'var(--fg-3)' }}>{roleLabel(img)}</div>}
               </div>

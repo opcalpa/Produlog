@@ -9,6 +9,7 @@ import { collectSkus } from '../../lib/autoLinkImages';
 import { analyzeImage, extractProductData } from '../../utils/imageAnalyzer';
 import RoleSelect from './RoleSelect';
 import { hasAiKey } from '../../utils/aiImageAnalyzer';
+import useCurrentUser from '../../lib/useCurrentUser';
 import { SkuBadge, CategoryBadge, RoleBadge } from './TagBadge';
 import FolderContextMenu from './FolderContextMenu';
 import ImageContextMenu from './ImageContextMenu';
@@ -18,6 +19,7 @@ import PixabaySearchModal from './PixabaySearchModal';
 import { studioBackdrop } from '../../lib/enhanceImage';
 import { hasStudioRunsLeft, recordStudioRuns } from '../../lib/studioQuota';
 import { ensureFolder } from '../../lib/imageFolders';
+import LibraryImg from './LibraryImg';
 import { useT } from '../../i18n/useI18n';
 import { notice } from '../../lib/notice';
 import { askConfirm, askText } from '../../lib/ask';
@@ -126,7 +128,7 @@ function ImageCard({ image, folderId, onPreview, onRemove, onRestore, isTrash, o
         onClick={() => isSelecting ? onToggleSelect?.(image.id) : onPreview({ ...image, folderId })}
         className="block w-full aspect-square bg-gray-100 cursor-pointer relative"
       >
-        <img
+        <LibraryImg
           src={image.src}
           alt={image.name}
           className="w-full h-full object-cover"
@@ -285,6 +287,8 @@ function getFolderPath(folders, folderId) {
 export default function FolderView({ currentFolderId, onNavigate, onPreview, imageFilter }) {
   const t = useT();
   const navigate = useNavigate();
+  // AI-analysen av bilder kräver inloggning (hasAiKey).
+  const signedIn = !!useCurrentUser();
   const folders = useImageStore((s) => s.folders);
   const addFolder = useImageStore((s) => s.addFolder);
   const addImage = useImageStore((s) => s.addImage);
@@ -440,7 +444,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
     if (imageFiles.length === 0) return;
 
     // If AI key is available, show prompt before uploading
-    if (hasAiKey()) {
+    if (hasAiKey(signedIn)) {
       setAiPromptFiles(imageFiles);
       setAiPromptFolderId(folderId);
       return;
@@ -651,12 +655,6 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
     return new Promise((resolve) => {
       fileEntry.file(resolve, () => resolve(null));
     });
-  }
-
-  // eslint-disable-next-line no-unused-vars -- kept for a planned "add subfolder" action; not wired yet
-  async function handleAddSubfolder() {
-    const name = await askText({ title: t('folderNamePrompt'), confirmLabel: t('askCreateFolder') });
-    if (name) addFolder(currentFolderId, name);
   }
 
   async function handleRenameFolder(folderId) {
@@ -1287,7 +1285,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
             const folderIds = importedFolderIds;
             setImportedFolderIds(null);
             // After folder types are set, offer AI analysis if key exists
-            if (hasAiKey()) {
+            if (hasAiKey(signedIn)) {
               setPendingAiFolderIds(folderIds);
             }
           }}
@@ -1328,7 +1326,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
               <h3 className="text-lg font-semibold text-gray-800">{t('aiReview')}</h3>
               <p className="text-sm text-gray-500">{t('aiAnalyzePrompt')}</p>
               <div className="flex flex-col gap-2">
-                {hasAiKey() && (
+                {hasAiKey(signedIn) && (
                   <button
                     onClick={() => collectAndOpenDialog(true)}
                     className="w-full px-4 py-2.5 text-sm bg-gray-900 text-white rounded-lg hover:bg-gray-800 font-medium"

@@ -37,11 +37,12 @@ async function phonePhoto(page) {
   return Buffer.from(b64, 'base64');
 }
 
-// Uppladdningen frågar först om AI ska tagga bilderna; storleken prövas här
-// på den vanliga vägen (AI-vägen läser via samma läsare).
+// Storleken prövas på den vanliga vägen (AI-vägen läser via samma läsare).
+// Testet kör utloggat, och AI-frågan visas bara för inloggade (kort
+// `lib-small-fixes`): utan inloggning hade AI:n ändå bara gissat på filnamnet.
 async function upload(page, file) {
   await page.locator('input[type="file"]').first().setInputFiles(file);
-  await page.getByRole('button', { name: /Skip AI analysis|Hoppa över AI/ }).click();
+  await expect(page.getByRole('button', { name: /Skip AI analysis|Hoppa över AI/ })).toHaveCount(0);
 }
 
 const libraryImage = (page, name) => page.evaluate(async (n) => {

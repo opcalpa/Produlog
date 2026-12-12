@@ -4,6 +4,7 @@ import { SkuBadge, CategoryBadge, RoleBadge } from './TagBadge';
 import FolderContextMenu from './FolderContextMenu';
 import ImageContextMenu from './ImageContextMenu';
 import { useT } from '../../i18n/useI18n';
+import LibraryImg from './LibraryImg';
 
 function flattenFolders(folders, depth = 0, parentPath = '') {
   let result = [];
@@ -93,7 +94,7 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
                     onClick={() => onPreview(image)}
                     className="flex-shrink-0 w-10 h-10 rounded-lg border border-gray-100 overflow-hidden hover:ring-2 hover:ring-gray-300 transition-all cursor-pointer"
                   >
-                    <img src={image.src} alt={image.name} className="w-full h-full object-cover" />
+                    <LibraryImg compact src={image.src} alt={image.name} className="w-full h-full object-cover" />
                   </button>
                   <span className="text-xs text-gray-700 truncate">{image.name}</span>
                   {image.linked && (
