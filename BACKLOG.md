@@ -162,15 +162,12 @@ Byggt enligt fix 1–6: korten collection · news · selection, ny brödtext på
 
 ---
 id: insp-what-then-how
-status: doing
+status: todo
 priority: P1
 tags: [inspector, ui, table]
 created: 2026-12-11
-owner: produlog-38 [8269a1]
-claimed: 2026-12-11 22:00
 ---
 ## ▶ INSPEKTORN: VAD VISAS, HUR SER DET UT 2026-12-11 — Calles reflektion efter en butiksimport, dom på omdömesmodellen
-Rör: src/components/inspector, src/components/table, specs/inspektorn-*
 
 id: `insp-what-then-how` · status: förslag, inget byggt · desktop först (mobilen döms för sig)
 
@@ -278,6 +275,10 @@ Calles prov på localhost, sedan "kör". CI, edge-guards och Pages gröna. Prov 
 - **Prov:** e2e inspector-what-shows 4/4, field-menu-move, field-undo, inspector-text-body, layer-ladder, category-band, custom-studio gröna; enhetssviten 1904/1904.
 - **Inte gjort än (nästa steg på A):** tratt/palett-lägena, sök, smulor med ärvda värden, trädet. "Dold kolumn" listas bara under sessionen (Filter-menyn har dem alltid).
 - 🔑 Markera INTE vid högerklick på ett fält: ett markerat kort tar fältens högerklick (SKU fick kortets meny).
+
+### Läge 2026-12-12
+Steg 1 LIVE 2f9f8800. Kvar av förslag A: tratt/palett-lägena, sök, smulor med ärvda värden, träd + öppna frågor (dörrarnas namn, tre eller fyra nivåer textstil = ny datamodell, Calles beslut). Tas på omdömesmodellen.
+
 
 ---
 id: tbl-column-resize-crash
