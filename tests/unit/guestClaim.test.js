@@ -15,13 +15,15 @@ const profileState = {
   setField: vi.fn(),
   setBrandColors: vi.fn(),
   setBrandLogo: vi.fn(),
+  claimBrandField: vi.fn(),
+  recordBrandSource: vi.fn(),
 };
 
 vi.mock('../../src/store/useTableStore', () => ({ default: { getState: () => table } }));
 vi.mock('../../src/store/useCatalogPageStore', () => ({ default: { getState: () => page } }));
 vi.mock('../../src/store/useProfileStore', () => ({ default: { getState: () => profileState } }));
 
-const { markGuestWork, readGuestClaim, clearGuestClaim, claimGuestWorkspace, hasClaimableGuestWork, refreshGuestWork } =
+const { markGuestWork, readGuestClaim, clearGuestClaim, claimGuestWorkspace, hasClaimableGuestWork, refreshGuestWork, harvestedForClaim } =
   await import('../../src/lib/guestClaim');
 
 const GUEST_TABLE = {
@@ -198,5 +200,71 @@ describe('refreshGuestWork — ett återbesök förnyar 30-dagarshorisonten', ()
     localStorage.setItem('pl-guest-claim', JSON.stringify({ at: Date.now() - 31 * DAY, kind: 'import', workspaceId: 'guestabc' }));
     refreshGuestWork();
     expect(readGuestClaim()).toBeNull();
+  });
+});
+
+// Kort `guest-claim-drops-harvested-contact`: story, kontakt och kanaler från
+// HENNES butik följer med in i kontot; demots påhittade identitet gör det inte.
+describe('guest claim: skördade fält följer källboken', () => {
+  const SHOP = { id: 'src_1_goat', kind: 'url', ref: 'https://goatlane.com', at: 1, gave: ['story', 'email', 'instagram', 'address'] };
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+    profileState.brandLogo = '';
+  });
+
+  it('en gäst i ett demovarumärke tar inte med demots story, e-post eller Instagram', async () => {
+    markGuestWork('import');
+    localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
+    localStorage.setItem('produlog-profile', JSON.stringify({
+      brandName: 'Maja', brandStory: 'Majas påhittade historia', email: 'hej@maja.se',
+      instagram: '@majasdemo', brandLogo: '/demo-assets/maja/logo.svg',
+      brandFieldSources: { logo: 'seed' }, brandSources: [],
+    }));
+
+    const receipt = await claimGuestWorkspace();
+
+    const written = profileState.setField.mock.calls.map(([f]) => f);
+    expect(written).not.toContain('brandStory');
+    expect(written).not.toContain('email');
+    expect(written).not.toContain('instagram');
+    expect(profileState.recordBrandSource).not.toHaveBeenCalled();
+    expect(receipt.harvested).toBe(0);
+  });
+
+  it('en gäst som läst in sin egen butik tar med story, kontakt och kanaler, med källan', async () => {
+    markGuestWork('import');
+    localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
+    localStorage.setItem('produlog-profile', JSON.stringify({
+      brandName: 'Goatlane', brandStory: 'Golf för dem som går.', email: 'begoat@goatlane.com',
+      instagram: 'https://instagram.com/goatlanegolfers', companyAddress: 'Storgatan 1', city: 'Stockholm',
+      tiktok: '@hennes', facebook: 'fb.com/ingenkalla',
+      brandSources: [SHOP],
+      brandFieldSources: { story: SHOP.id, email: SHOP.id, instagram: SHOP.id, address: SHOP.id, tiktok: 'user' },
+    }));
+
+    const receipt = await claimGuestWorkspace();
+
+    for (const [f, v] of [['brandStory', 'Golf för dem som går.'], ['email', 'begoat@goatlane.com'],
+      ['instagram', 'https://instagram.com/goatlanegolfers'], ['companyAddress', 'Storgatan 1'], ['city', 'Stockholm'], ['tiktok', '@hennes']]) {
+      expect(profileState.setField).toHaveBeenCalledWith(f, v);
+    }
+    // Ett värde utan ägare i källboken följer inte med.
+    expect(profileState.setField).not.toHaveBeenCalledWith('facebook', expect.anything());
+    expect(profileState.recordBrandSource).toHaveBeenCalledTimes(1);
+    const [src, words] = profileState.recordBrandSource.mock.calls[0];
+    expect(src.id).toBe(SHOP.id);
+    expect([...words].sort()).toEqual(['address', 'email', 'instagram', 'story']);
+    expect(profileState.claimBrandField).toHaveBeenCalledWith('tiktok');
+    expect(receipt.harvested).toBe(6);
+  });
+
+  it('harvestedForClaim släpper aldrig ett seed-ägt värde, även om källan säger url', () => {
+    const { values } = harvestedForClaim({
+      brandImage: '/demo-assets/maja/story.jpg',
+      brandSources: [SHOP], brandFieldSources: { storyImage: SHOP.id },
+    });
+    expect(values).toEqual({});
   });
 });

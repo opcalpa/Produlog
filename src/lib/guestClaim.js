@@ -26,6 +26,7 @@ import useImageStore from '../store/useImageStore';
 import { read as idbRead } from './idbStorage';
 import { BASE_KEYS, getGuestWorkspaceId, GUEST_WORK_MAX_AGE_MS } from './workspaceKey';
 import { touchGuestBrand } from './guestBrands';
+import { USER, isSeedOwned, brandFieldOfProfileKey } from './brandSources';
 
 const KEY = 'pl-guest-claim';
 export const GUEST_CLAIM_KEY = KEY;
@@ -36,6 +37,45 @@ const MAX_AGE_MS = GUEST_WORK_MAX_AGE_MS;
 // seed's own identity fields must not ride along into a real account (the
 // same leak that had to be fixed for the sample starter, loadSeedProfile).
 const CLAIMABLE_PROFILE_FIELDS = ['brandName', 'companyName', 'websiteUrl', 'seasonTitle'];
+
+// Det skörden hämtade ur HENNES butik (story, kontakt, kanaler), kort
+// `guest-claim-drops-harvested-contact`. Mätt 2026-09-11: listan ovan flyttade bara
+// fyra fält, så baksidans kontaktblock blev tomt i samma stund som gästen sparade.
+// Här avgör källboken, inte en lista: ett fält följer med bara när dess ägare är
+// en adress-import (`url`) eller hon själv (`user`). Demots fält har ingen sådan
+// ägare (eller är seedens), så Majas Instagram stannar i demot.
+const HARVESTED_PROFILE_KEYS = [
+  'brandStory', 'tagline', 'brandImage',
+  'email', 'phone', 'contacts',
+  'companyAddress', 'addressLine2', 'postalCode', 'city', 'country',
+  'instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest',
+];
+
+const hasValue = (v) => (Array.isArray(v) ? v.length > 0 : String(v ?? '').trim() !== '');
+
+/**
+ * Vilka skördade fält i gästens profil som är hennes att ta med, och vem som äger dem.
+ * Ren funktion: { values: { profilnyckel: värde }, owners: { ord: 'user' | källa } }.
+ */
+export function harvestedForClaim(profile = {}) {
+  const fieldSources = profile?.brandFieldSources || {};
+  const sources = Array.isArray(profile?.brandSources) ? profile.brandSources : [];
+  const values = {};
+  const owners = {};
+  for (const key of HARVESTED_PROFILE_KEYS) {
+    const value = profile?.[key];
+    const word = brandFieldOfProfileKey(key);
+    if (!word || !hasValue(value)) continue;
+    if (isSeedOwned(word, fieldSources, value)) continue;
+    const owner = fieldSources[word];
+    if (owner === USER) { values[key] = value; owners[word] = USER; continue; }
+    const src = owner ? sources.find((x) => x?.id === owner) : null;
+    if (src?.kind !== 'url') continue;
+    values[key] = value;
+    owners[word] = src;
+  }
+  return { values, owners };
+}
 
 function readJson(key) {
   try {
@@ -184,11 +224,24 @@ export async function claimGuestWorkspace() {
   }
 
   let hadLogo = false;
+  let harvested = 0;
   if (profile) {
     const p = useProfileStore.getState();
     CLAIMABLE_PROFILE_FIELDS.forEach((f) => {
       if (profile[f]) p.setField(f, profile[f]);
     });
+    // Story, kontakt och kanaler från hennes butik, med sin källa: en adress-import
+    // förblir en import (nästa import får uppdatera den), hennes egna rättelser förblir hennes.
+    const { values, owners } = harvestedForClaim(profile);
+    Object.entries(values).forEach(([f, v]) => p.setField(f, v));
+    const bySource = new Map();
+    for (const [word, owner] of Object.entries(owners)) {
+      if (owner === USER) { p.claimBrandField(word); continue; }
+      if (!bySource.has(owner.id)) bySource.set(owner.id, { source: owner, words: [] });
+      bySource.get(owner.id).words.push(word);
+    }
+    for (const { source, words } of bySource.values()) p.recordBrandSource(source, words);
+    harvested = Object.keys(values).length;
     if (Array.isArray(profile.brandColors) && profile.brandColors.length) p.setBrandColors(profile.brandColors);
     // The logo only ever FILLS AN EMPTY SLOT — same identity rule as the
     // ingest path. A brand-new account is empty, but this keeps the rule in
@@ -209,5 +262,5 @@ export async function claimGuestWorkspace() {
   }
 
   clearGuestClaim();
-  return { rows: rows.length, columns: headers.length, images, hadDesign, hadLogo, kind: claim.kind || 'unknown' };
+  return { rows: rows.length, columns: headers.length, images, hadDesign, hadLogo, harvested, kind: claim.kind || 'unknown' };
 }
