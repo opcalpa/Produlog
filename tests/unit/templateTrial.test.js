@@ -97,6 +97,26 @@ describe('"· ändrad" utan falska träffar (mätt i demot 2026-12-03)', () => {
   });
 });
 
+describe('"· ändrad" räknar inte importens tre-rader-förminskning (2026-12-10)', () => {
+  it('Nordic Minimal efter import: fit-steget är inte hennes ändring, men hennes egen flytt är det', async () => {
+    const { defaultDocumentStyles } = await import('../../src/data/catalogDefaults');
+    const { templatePatchFor, templateDrift } = await import('../../src/lib/templateTrial');
+    const { nextFitStep } = await import('../../src/lib/fitRows');
+    const tpl = CATALOG_TEMPLATES.find((x) => x.id === 'nordic-minimal');
+    const applied = { ...defaultDocumentStyles, ...templatePatchFor(tpl, defaultDocumentStyles), fitRows: 'pending' };
+    // Redigeraren mäter två rader per sida och tar första steget, sedan tre rader: klart.
+    const step = nextFitStep(applied, 2);
+    expect(step.productImageRatio).toBeDefined();
+    const fitted = { ...applied, ...step, ...nextFitStep({ ...applied, ...step }, 3) };
+    expect(fitted.fitRows).toBe('done');
+    expect(fitted.productImageRatio).not.toBe(applied.productImageRatio);
+    expect(templateDrift(tpl, fitted)).toEqual([]);
+    // Hon väljer själv ett annat bildformat: då är det hennes, och mallen står som ändrad.
+    const other = ['1:1', '4:3', '16:9', '2:3', '3:4'].find((r) => r !== fitted.productImageRatio && r !== applied.productImageRatio);
+    expect(templateDrift(tpl, { ...fitted, productImageRatio: other })).toContain('productImageRatio');
+  });
+});
+
 describe('"Behåll mina justeringar" (tillägg 1 punkt 2)', () => {
   it('lägger hennes formjusteringar ovanpå nästa mall, och tar bort dem igen', async () => {
     const { defaultDocumentStyles } = await import('../../src/data/catalogDefaults');

@@ -12,6 +12,7 @@ import { mapTemplateToDocumentStyles, CATALOG_TEMPLATES } from '../data/catalogT
 import { templateApplyPatch, brandOf } from './applyTemplate';
 import { normalizeLayout, pickRenderer } from './layoutNormalize';
 import { catalogKey } from './workspaceKey';
+import { fitLadder } from './fitRows';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
 
@@ -60,6 +61,25 @@ export function templatePatchFor(template, savedDs, { tone } = {}) {
 const sameValue = (a, b) => (a ?? null) === (b ?? null)
   || (typeof a === 'object' && typeof b === 'object' && JSON.stringify(a) === JSON.stringify(b));
 
+// Importens egen förminskning (kort `fit-three-rows`) är inte hennes ändring. Mätt
+// 2026-12-10: Nordic Minimal stod som "ändrad" direkt efter en butiksimport, för att
+// redigeraren bytt bildformat för att få tre produktrader per sida. Nycklarna räknas
+// bort bara så länge de står EXAKT på det steg förminskningen skrev, från mallens egna
+// värden; flyttar hon dem själv efteråt är de hennes igen.
+const FIT_KEYS = { productImageRatio: 'ratio', cardsPerRow: 'perRow' };
+function fitOwnedKeys(pure, ds) {
+  const out = new Set();
+  const from = ds.fitRowsFrom;
+  const i = ds.fitRowsStep;
+  if (!from || !Number.isInteger(i) || i < 0) return out;
+  const step = fitLadder(from)[i];
+  if (!step) return out;
+  for (const [k, f] of Object.entries(FIT_KEYS)) {
+    if (k in pure && sameValue(ds[k], step[k]) && sameValue(pure[k], from[f])) out.add(k);
+  }
+  return out;
+}
+
 /**
  * Vilka av mallens nycklar hon har ändrat ("Warm Sand · ändrad", tillägg 1
  * punkt 4). Jämför bara det mallen skriver, så rester från förra mallen och
@@ -69,7 +89,9 @@ export function templateDrift(template, ds = {}) {
   if (!template || !ds) return [];
   const pure = templatePatchFor(template, ds, { tone: ds.tone });
   const asRendered = (s) => JSON.stringify([pickRenderer(s), normalizeLayout(s)]);
+  const fitted = fitOwnedKeys(pure, ds);
   return Object.keys(pure).filter((k) => {
+    if (fitted.has(k)) return false;
     // Av/på-flaggor: saknas = av (mätt i demot: null mot false gav falskt "ändrad").
     if (typeof pure[k] === 'boolean' || typeof ds[k] === 'boolean') return !!pure[k] !== !!ds[k];
     // Layouten har två namn för samma sak ('grid' i mallen, 'visual' efter

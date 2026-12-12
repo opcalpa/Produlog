@@ -15,6 +15,8 @@ import { luminance, ensureReadable, readableAccent } from '../utils/contrast';
 // "apply my brand colors" and the curated Palette Library.
 
 const HEX6 = /^#[0-9a-f]{6}$/i;
+// Under denna HSV-mättnad räknas en färg som grå (#f6f6f6 = 0, beige #f5efe8 ≈ 0,05).
+const GREY_SAT = 0.12;
 
 function hexRgb(hex) {
   const h = String(hex || '').replace('#', '');
@@ -57,8 +59,16 @@ export function classifyPalette(brandColors) {
   const meta = cols.map((hex) => ({ hex, lum: luminance(hex), sat: saturation(hex) }));
   const byVivid = [...meta].sort((a, b) => b.sat - a.sat);
   const byLum = [...meta].sort((a, b) => a.lum - b.lum);
+  // En helt grå palett (Tekla 2026-12-10: svart, vitt, #f6f6f6) har ingen livfull färg.
+  // Då vann den som råkade stå först, ofta en nästan vit, och accenten (linjer, märken)
+  // försvann mot pappret. Grått märke = den mörkaste tonen är accenten; är även den ljus
+  // mörkas den tills den läses mot vitt.
+  let vivid = byVivid[0].hex;
+  if (byVivid[0].sat < GREY_SAT) {
+    vivid = byLum[0].lum < 0.4 ? byLum[0].hex : readableAccent(byLum[0].hex, '#ffffff');
+  }
   return {
-    vivid: byVivid[0].hex,
+    vivid,
     darkest: byLum[0].hex,
     lightest: byLum[byLum.length - 1].hex,
     all: cols,
