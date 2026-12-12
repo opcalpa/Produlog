@@ -41,10 +41,6 @@ export default function usePersist() {
       if (images) saveStore(wsKey(BASE_KEYS.images), images);
     }),
 
-    // Export to PDF (wired to the existing /api/render-pdf pipeline by the
-    // caller; this gate only decides whether a guest is allowed to proceed).
-    exportPdf: gate('exportPdf', async (payload) => payload),
-
     // Create a shareable smart link (server storage required).
     createShare: gate('createShare', async (payload) => payload),
 
@@ -54,8 +50,8 @@ export default function usePersist() {
 }
 
 /* Usage in a component:
-   const { save, exportPdf } = usePersist();
-   exportPdf({ catalogId: 'aw26' }).catch((e) => {
+   const { save } = usePersist();
+   save({ catalog }).catch((e) => {
      if (e.message !== 'GUEST_GATED') console.error(e);
    });
 */

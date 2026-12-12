@@ -2004,7 +2004,6 @@ export const translations = {
     saveMyCatalog: 'Save my catalog →',
     // Guest signup gate modal
     guestGateTitleSave: 'Sign up to save your changes',
-    guestGateTitleExportPdf: 'Sign up to export as PDF',
     guestGateTitleCreateShare: 'Create an account and see who opens your link',
     guestShareLead: 'Send the catalog as a link. It opens on a phone and lasts 30 days. At the bottom it says "Made with Produlog".',
     guestShareCreate: 'Create link',
@@ -4579,7 +4578,6 @@ export const translations = {
     saveMyCatalog: 'Spara min katalog →',
     // Guest signup gate modal
     guestGateTitleSave: 'Registrera dig för att spara dina ändringar',
-    guestGateTitleExportPdf: 'Registrera dig för att exportera som PDF',
     guestGateTitleCreateShare: 'Skapa ett konto och se vem som öppnar länken',
     guestShareLead: 'Skicka katalogen som en länk. Den öppnas i mobilen och gäller i 30 dagar. Längst ned står "Made with Produlog".',
     guestShareCreate: 'Skapa länk',

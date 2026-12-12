@@ -11,7 +11,6 @@ import { hasClaimableGuestWork, claimGuardsActiveSpace } from '../../lib/guestCl
 // which is exactly the "I edit but can't save" confusion in demo mode.
 const TITLE_KEY = {
   save: 'guestGateTitleSave',
-  exportPdf: 'guestGateTitleExportPdf',
   createShare: 'guestGateTitleCreateShare',
   upload: 'guestGateTitleUpload',
   // Stilmatchningen är en egen anledning: modalen ska upprepa det löftet

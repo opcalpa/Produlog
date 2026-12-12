@@ -7,7 +7,7 @@ import { trackActivation, FUNNEL } from '../lib/activation';
 
 const useGuestModal = create((set) => ({
   open: false,
-  reason: null, // 'save' | 'exportPdf' | 'createShare' | 'upload' | null
+  reason: null, // 'save' | 'createShare' | 'upload' | null
   payload: null, // optional context for analytics
 
   show: ({ reason, payload }) => {
