@@ -21,6 +21,8 @@ const filled = (cell) => String(cell ?? '').trim() !== '';
  * state = { headers, rows, brandName, companyName, documentStyles, imageCount }
  * Each check is a 0..1 fraction; score is their average (0..100). Failing checks
  * become gap rows (worst-first) with a count + a Kaisa show-me `target`.
+ * Per-product gaps (prices, photos, sku) also carry `rowIds`, so the text can
+ * name the products instead of only counting them (kort help-names-the-product).
  */
 export function readinessFromState(state = {}) {
   const headers = state.headers || [];
@@ -35,19 +37,22 @@ export function readinessFromState(state = {}) {
 
   if (n) {
     if (priceIdx >= 0) {
-      const missing = rows.filter((r) => !filled(r.cells[priceIdx])).length;
-      checks.push({ score: (n - missing) / n, gap: missing ? { key: 'prices', count: missing, target: 'add-row' } : null });
+      const ids = rows.filter((r) => !filled(r.cells[priceIdx])).map((r) => r.id);
+      const missing = ids.length;
+      checks.push({ score: (n - missing) / n, gap: missing ? { key: 'prices', count: missing, rowIds: ids, target: 'add-row' } : null });
     }
     if (imageIdx >= 0) {
-      const missing = rows.filter((r) => !filled(r.cells[imageIdx])).length;
-      checks.push({ score: (n - missing) / n, gap: missing ? { key: 'photos', count: missing, target: 'images' } : null });
+      const ids = rows.filter((r) => !filled(r.cells[imageIdx])).map((r) => r.id);
+      const missing = ids.length;
+      checks.push({ score: (n - missing) / n, gap: missing ? { key: 'photos', count: missing, rowIds: ids, target: 'images' } : null });
     } else {
       const hasPhotos = (state.imageCount || 0) > 0;
       checks.push({ score: hasPhotos ? 1 : 0, gap: hasPhotos ? null : { key: 'photos', target: 'images' } });
     }
     if (skuIdx >= 0) {
-      const missing = rows.filter((r) => !filled(r.cells[skuIdx])).length;
-      checks.push({ score: (n - missing) / n, gap: missing ? { key: 'sku', count: missing, target: 'add-row' } : null });
+      const ids = rows.filter((r) => !filled(r.cells[skuIdx])).map((r) => r.id);
+      const missing = ids.length;
+      checks.push({ score: (n - missing) / n, gap: missing ? { key: 'sku', count: missing, rowIds: ids, target: 'add-row' } : null });
     }
   }
 

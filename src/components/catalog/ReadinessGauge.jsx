@@ -4,6 +4,7 @@ import useImageStore from '../../store/useImageStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useAssistantStore from '../../store/useAssistantStore';
 import { readinessFromState, countImages } from '../../lib/readinessCore';
+import { rowNames, namesPhrase } from '../../lib/tableHealth';
 import { useT } from '../../i18n/useI18n';
 
 // Catalog Readiness gauge — an always-visible "is this good enough to send to a
@@ -35,6 +36,13 @@ export default function ReadinessGauge() {
   const color = score >= 90 ? 'var(--accent, #b6ff3a)' : score >= 60 ? '#e0a326' : '#d0693b';
 
   const gapLabel = (g) => {
+    // Namnge produkterna i stället för att bara räkna dem: "Astrid Tablecloth
+    // saknar foto", samma hjälpare som Kaisas "Vad saknas?" (kort help-names-the-product).
+    const namedKey = { photos: 'gapMissingImage', prices: 'gapMissingPrice', sku: 'gapMissingSku' }[g.key];
+    if (namedKey && g.rowIds?.length) {
+      const who = namesPhrase(rowNames(headers, rows, g.rowIds), { and: t('gapAnd'), more: (n) => t('gapMore', n) });
+      if (who) return t(namedKey, who);
+    }
     if (g.key === 'photos') return g.count ? t('readinessGapPhotos', g.count) : t('readinessGapPhotosNone');
     const map = { prices: 'readinessGapPrices', sku: 'readinessGapSku', category: 'readinessGapCategory', brand: 'readinessGapBrand', template: 'readinessGapTemplate' };
     return t(map[g.key] || g.key, g.count ?? '');
