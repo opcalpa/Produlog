@@ -112,8 +112,10 @@ export default function ExportDialog({ onPrint, onClose }) {
         </div>
 
         <div className="p-6 space-y-4">
-          {/* Hero output (fable-3): the live share link — always current data,
-              trackable per link. PDF is the take-away artifact below it. */}
+          {/* Hero output (fable-3): the share link, trackable per link. It is a
+              snapshot from the moment of publishing (Uppdatera refreshes the same
+              link; a new publish makes a new one), and the hint below says so
+              (share-link-is-frozen-snapshot). PDF is the take-away artifact below it. */}
           <div>
             <p className="text-[11px] uppercase tracking-wider text-gray-400 mb-2">{t('shareLiveLabel')}</p>
             <SharePanel />
