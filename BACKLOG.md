@@ -315,6 +315,9 @@ Calles prov på localhost, sedan "kör". CI, edge-guards och Pages gröna. Prov 
 ### Läge 2026-12-12
 Steg 1 LIVE 2f9f8800. Kvar av förslag A: tratt/palett-lägena, sök, smulor med ärvda värden, träd + öppna frågor (dörrarnas namn, tre eller fyra nivåer textstil = ny datamodell, Calles beslut). Tas på omdömesmodellen.
 
+### Läge 2026-12-13 (nattstädet)
+e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
+
 
 ---
 id: tbl-column-resize-crash
