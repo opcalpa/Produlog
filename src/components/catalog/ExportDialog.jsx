@@ -4,6 +4,7 @@ import SharePanel from './SharePanel';
 import useProfileStore from '../../store/useProfileStore';
 import { useT } from '../../i18n/useI18n';
 import { trackActivation, ACTIVATION } from '../../lib/activation';
+import { buildPdfFilename } from '../../lib/pdfFilename';
 import usePlgStore from '../../store/usePlgStore';
 import { ACTIVE_TEAM_KEY, ACTIVE_CATALOG_KEY, GUEST_WORKSPACE_KEY, BASE_KEYS, wsKey, catalogKey } from '../../lib/workspaceKey';
 
@@ -27,7 +28,7 @@ export default function ExportDialog({ onPrint, onClose }) {
     setErrorMsg('');
     try {
       const path = location.pathname || '/catalog';
-      const filename = buildFilename(brandName);
+      const filename = buildPdfFilename(brandName);
       const auth = readSupabaseSession();
       // The cloud renderer is a FRESH browser that only gets the auth token, so
       // it has no idea which WORKSPACE or CATALOG the user is looking at — those
@@ -199,12 +200,6 @@ function isLocalDev() {
   } catch {
     return false;
   }
-}
-
-function buildFilename(brandName) {
-  const date = new Date().toISOString().slice(0, 10);
-  const brand = (brandName || 'catalog').toString().trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'catalog';
-  return `${brand}-${date}.pdf`;
 }
 
 // Lift the user's current Supabase session out of localStorage so the worker
