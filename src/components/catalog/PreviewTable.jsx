@@ -5,7 +5,8 @@ import { pickTextColor, luminance, ensureReadable } from '../../utils/contrast';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useCatalogVisibility from '../../store/useCatalogVisibility';
 import CardCustomMenu, { surfaceMenuTarget } from '../customizer/CardCustomMenu';
-import { applyStyle, overrideStyle, cellElementId, cardElementId, nameElementId, columnHeaderElementId, categoryElementId, ROLE } from '../../lib/catalogOverrides';
+import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, cardElementId, nameElementId, imageElementId, columnHeaderElementId, categoryElementId, ROLE } from '../../lib/catalogOverrides';
+import { imageTreatment } from './roleTypography';
 import { nameStyle, metaStyle, priceStyle, columnHeaderStyle, scaledPx } from './roleTypography';
 import ColorChips, { parseColors } from './ColorChips';
 import { resolveImageRoleColumns, resolveImageRoleColumnPositions, imageRolesNotCoveredByData } from '../../lib/imageRoleColumns';
@@ -23,7 +24,7 @@ function capitalise(s) {
 
 import { NAME_PATTERNS, SKU_PATTERNS, isPriceHeader, placeholderInitial, isWholesaleName, wholesalePriceColumnIndex } from '../../utils/cardColumns';
 
-function FallbackThumbnail({ src, size, bgColor, productName, sku, categoryName, accentColor, font }) {
+function FallbackThumbnail({ src, size, bgColor, productName, sku, categoryName, accentColor, font, imgStyle }) {
   const [failed, setFailed] = useState(false);
   // Ett omförsök ska verkligen HÄMTA om: den lokala flaggan nollställs och
   // `key={retryToken}` monterar om <img> så webbläsaren går ut på nätet igen.
@@ -44,6 +45,7 @@ function FallbackThumbnail({ src, size, bgColor, productName, sku, categoryName,
           backgroundColor: bgColor,
           display: 'inline-block',
           verticalAlign: 'middle',
+          ...imgStyle,
         }}
         onError={() => { setFailed(true); useImageFailures.getState().note(src); }}
         onLoad={() => useImageFailures.getState().noteOk(src)}
@@ -203,6 +205,7 @@ const PreviewTable = forwardRef(function PreviewTable(
   // so a printed/shared linesheet doubles as an order form.
   if (ds.showOrderColumn) columns.push({ type: 'order' });
   const colCount = columns.length;
+  const firstImageRole = columns.find((c) => c.type === 'image')?.role;
 
   // Linesheet price mode (fable-4): 'wholesale' renders the wholesale column's
   // values (and title) in place of the retail price column — used per share
@@ -624,15 +627,35 @@ const PreviewTable = forwardRef(function PreviewTable(
             <tr>
               {columns.map((col) => {
                 if (col.type === 'image') {
-                  const src = sku ? imageLookup?.getProductImage(sku, col.role) : null;
+                  // Radens bild får samma identitet som kortlägets bild
+                  // (`row-<id>::image`, ROLE.image), så ett klick väljer JUST
+                  // den bilden och "Byt bild", fokus och färg för bara denna
+                  // följer med mellan tabell och kort (kort
+                  // `table-row-images-unselectable`). Bara den första
+                  // bildkolumnen: två kolumner med samma id hade bytts tillsammans.
+                  const isHeroCol = col.role === firstImageRole;
+                  const imgEid = isHeroCol ? imageElementId(row.id) : null;
+                  const src = (imgEid && overrideImageSrc(overrides, imgEid))
+                    || (sku ? imageLookup?.getProductImage(sku, col.role) : null);
+                  let imgStyle;
+                  if (imgEid) {
+                    const { imgColor: _ic, aspectRatio: _ar, ...cssOverride } = overrideStyle(overrides, imgEid) || {};
+                    const imgColor = overrideImgColor(overrides, imgEid);
+                    imgStyle = {
+                      ...(imgColor !== undefined ? { filter: imageTreatment(ds, false, imgColor).filter } : null),
+                      ...cssOverride,
+                    };
+                  }
                   return (
                     <td
                       key={`__img_${col.role}`}
                       className={`${cellBorderClass} px-2 py-1 text-center`}
                       style={tdStyle}
                       data-style-target="image" data-style-label="Image size & style"
+                      {...(imgEid ? { 'data-element-id': imgEid, 'data-role': ROLE.image } : null)}
                     >
                       <FallbackThumbnail
+                        imgStyle={imgStyle}
                         src={src}
                         size={productImgSize}
                         bgColor={placeholderBg}
