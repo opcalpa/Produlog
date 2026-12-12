@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import { translations } from './translations';
 
@@ -28,11 +29,14 @@ const useI18nStore = create((set) => ({
  * Usage: const t = useT();  t('save') → 'Save' or 'Spara'
  * With params: t('showingXofY', 5, 10) → 'Showing 5 of 10 rows'
  */
-export function useT() {
-  const lang = useI18nStore((s) => s.lang);
+// 🔑 SAMMA FUNKTION SÅ LÄNGE SPRÅKET ÄR DETSAMMA. En ny `t` vid varje rendering
+// gjorde varje useMemo med `t` i beroendena verkningslös. 2026-12-11 kom `t` in i
+// kapitelbygget (CatalogPage, "Övrigt"): varje rendering gav nya rader, nya rader
+// startade om sidmätningen, mätningen renderade om sidan. En katalog med kapitel
+// mätte om sig i all oändlighet och blev aldrig klar för PDF (design-lint röd).
+export function makeT(lang) {
   const strings = translations[lang] || translations.en;
   const fallback = translations.en;
-
   return function t(key, ...params) {
     let str = strings[key] ?? fallback[key] ?? key;
     // Replace {0}, {1}, etc. with params
@@ -41,6 +45,11 @@ export function useT() {
     }
     return str;
   };
+}
+
+export function useT() {
+  const lang = useI18nStore((s) => s.lang);
+  return useMemo(() => makeT(lang), [lang]);
 }
 
 export function useLang() {
