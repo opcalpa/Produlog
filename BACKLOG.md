@@ -41,6 +41,39 @@ Claude loggar utfallet i `outreach-intro-ask.md` och Outreach/README.md när Cal
 ### Läge 2026-11-13 (Fable)
 Steg 1 gjort 13 nov 00:05: Djursholm-sidan + provlänken till Gustav via WhatsApp. Svar kom samma natt och vid lunch (logg: `specs/intervjuer/2026-11-13-goatlane.md`), **han såg säljsidan på telefonen** (share_events: ny session öppnar 00:24, trycker Svara 00:25), **inte studion**, och studiolänken han fick (`/demo/custom?row=13&via=try`, adressen efter omdirigeringen) visar handtvålar utan bilder i en ren webbläsare → `try-link-redirect-not-shareable`. ⚠️ PostHog räknar bara efter Godkänn; använd share_events. Hans önskan "ladda upp en logga och placera den på skon" finns redan. Nästa meddelande: rätt länk `/try/goatlane-oqx67auoqp6h` + EN handling på datorn (en klubbs logga på skon) + tidsfrågan "hur lång tid tar en skiss i dag?". Nya kort ur svaret: `custom-default-design-per-product`, `ur-goatlane-collab-one-pager`.
 
+---
+id: calle-prov-efter-nattstadet
+status: todo
+priority: P1
+tags: [calle, prov]
+created: 2026-12-13
+---
+## Prova det nattstädet byggde, och det som bara väntar på ditt eget prov (Calles uppgift, ingen kod)
+
+Natten 12→13 dec: 242 öppna kort granskades mot koden. 66 var redan byggda och 12 överspelade, de är stängda med beviset på kortet. 22 små kort byggdes och gick live. Allt nedan är provat med tester men inte av dig.
+
+**Nytt i natt (getprodulog.com eller localhost:5003):**
+1. Importera en butik med helt grå färger (tekla.com): linjer och markeringar syns i mörkgrått, inte nästan vitt.
+2. Importera en butik så att den hamnar på Nordic Minimal: mallen heter bara "Nordic Minimal", utan "· ändrad".
+3. Klicka i butiksadressfältet: hela adressen markeras, så att det du klistrar in ersätter den.
+4. Goatlane på baksidan med kanalerna påslagna: ikonerna står bredvid varandra och "@goatlane" skrivs en gång.
+5. Som gäst, importera en egen butik och skapa sedan konto: baksidan har kvar butikens story, e-post och kanaler.
+6. Som gäst, klistra in butiker tills gratisförsöken tar slut: rutan säger att det gäller fler butiker, inte bilder.
+7. En svart färgvariant på mörkt papper har nu en ljus ring och syns.
+8. Ladda ner PDF:en för ett märke med å, ä eller ö i namnet: filen heter till exempel bjork-berries-<datum>.pdf.
+9. Klicka på en produktbild i tabellmallen (Tokyo Precision): bara den bilden markeras och kan bytas.
+10. Gör fönstret lågt och öppna en kolumnmeny i tabellen: hela menyn ryms och går att rulla.
+11. Bilder, nytt konto: inga påhittade mallmappar. En bild med död länk säger "Bilden gick inte att hämta".
+12. Klicka på beredskapsmätaren nere till vänster: Kaisa säger vilken produkt som saknar pris eller foto.
+
+**Väntar på ditt ja:** utloggningen som rensar kontots data ligger på grenen `natt/signout-clears-account-data` och är inte live. Den laddar om sidan vid utloggning och rensar det förra kontots data, så nästa konto inte ser det. Prova med två konton innan den slås ihop.
+
+**Byggt tidigare, bara ditt prov saknas** (korten är stängda): mallens ljusa/mörka växel (template-colour-mode-swap), mobilen A/B/C (mobile-quality-2026-12), två webbläsare skriver inte över varandra (cloud-older-local-overwrites-newer), "Till katalogen" i studion (custom-save-points-to-catalog), förhandsvisningen vid Hämta från sajten (brand-fetch-preview-and-template-fonts), märket på Djursholm-skon (custom-mark-patch-keeps-the-ai-leather).
+
+**Frågor som bara du kan stänga:** radera testkontot plogtest0904 (delete-test-account-plogtest0904), minns någon frågan i pagination-discriminator-question (annars stängs den), och ska custom-polish-free-interpretation och ur-goatlane-market-editions stängas som inte-gör?
+
+**End user:** inget nytt att lära sig. Det som var fel i en butiksimport, en PDF eller en gästregistrering är rättat.
+
 ## ▶ STARTSIDAN 2026-11-14 — ett syfte, och en rubrik som säger vad Produlog är (Fable-dom)
 
 Mätningen, jämförelsen med tolv andra verktyg, hierarkin och rubrikförslagen: `specs/startsida-ett-syfte-2026-11-14.md`. Går inte före utskicken (`traction-send-what-is-ready`); startsidan är en av de tre dörrarna.
@@ -59,6 +92,9 @@ created: 2026-11-17
 **Fix (hypotes, mät först):** vid `SIGNED_OUT`: rensa alla workspace-prefixade nycklar och lagrad team-id, behåll gästens oprefixade nycklar och uiPrefs. Test: logga in A → ut → in B, B ser inget av A.
 **End user:** den som delar dator med någon ser aldrig den andras produkter efter att hen loggat ut.
 **CTO:** dataskydd; billigt nu, dyrt efter första kunden på en delad butiksdator.
+
+### Läge 2026-12-13 (nattstädet)
+Byggt i natt men INTE på main: grenen natt/signout-clears-account-data (2f4f042d). Den rensar kontots nycklar och laddar om sidan vid utloggning, så den väntar på Calles ok och ett inloggat prov med två konton. Bildbiblioteket i IndexedDB rensas inte.
 
 ---
 id: landing-says-what-it-is
@@ -847,6 +883,9 @@ created: 2026-11-23
 8. **Radflytt med drag gick inte för testaren (osäkert, B29):** greppet syns vid hovring men raden rörde sig inte. Bara Calles hand kan döma: dra en rad i /demo och säg om den följer med.
 9. **Fart med stora kataloger (mätt lokalt i utvecklingsläge, värsta fall):** alla rader ritas ut samtidigt. 500 rader: klick 0,1 s, 20 ms per tangent. 2 000 rader: klick 0,4 s, 54 ms per tangent, inläsning 0,9 s. Skroll jämn i båda. Ingen kund har så många i dag. Mät om i ett prod-bygge när första katalogen över 500 rader dyker upp; först då är rad-virtualisering värd sitt pris.
 **Fungerade bra (ska inte röras):** skriva direkt, Enter, Tab, Esc, piltangenter, Cmd+Z/Shift+Z, Cmd+C/V, Delete, Cmd+D, kolumndrag, sortering som tal, fast rubrikrad vid skroll, filtret som filtrerar medan man skriver. 13 av 20 gester som i Sheets.
+
+### Läge 2026-12-13 (nattstädet)
+Punkt 1 byggd i natt, a6673edf: kolumnmenyn ryms i ett lågt fönster och rullar (e2e i column-types-one-list.spec.js). Punkt 3 och 4 gjordes av tbl-select-no-layout-shift. Övriga kvar.
 ---
 id: column-group-what-more
 status: todo
@@ -931,6 +970,9 @@ created: 2026-11-18
 **Reproducera:** ren webbläsare, /demo, läs in en butik, byt till Maja i menyn, Custom editions.
 **Klart när:** samma steg ger Majas bilder i listan och fotot på duken, och ett e2e-test gör bytet.
 - Kaisa: ingen ändring.
+
+### Läge 2026-12-13 (nattstädet)
+Inte återskapat i natt: kräver en egen butiksimport som gäst (drar på gästkvoten). Kolla först om 76f36eb1 (8 dec) redan rättade det.
 ---
 id: landing-custom-row
 status: done
@@ -1028,6 +1070,9 @@ Namngivningen är byggd i Kaisas lista (`tbl-one-help-slot-kaisa`): `rowNames` +
 4. Samma hjälpare i `TableHealthStrip` och ReadinessGauge, så att varje ruta som räknar kan namnge.
 **Done:** enhetstest på etiketten (1, 2, 3+, namn saknas → artikelnummer → radnummer); e2e: ta bort bilden på en demoprodukt → raden namnger den → Fix gör cellen aktiv. Calle provar lokalt före push.
 **End user:** hon ser direkt vilken produkt det gäller och hamnar på den med ett klick, i stället för att leta efter "1 produkt" bland sextio.
+
+### Läge 2026-12-13 (nattstädet)
+Namngivningen byggd i natt, de68b635: mätaren säger "Astrid Tablecloth saknar foto". Kvar: att Fix markerar raden; mätarens fotokoll läser en annan kolumn än tabellens filter, så det finns ingen väg att markera just de raderna i dag.
 
 ---
 id: tbl-one-help-slot-kaisa
@@ -2199,7 +2244,7 @@ created: 2026-11-12
 Mätt i Calles konto: Goatlanes palett = platshållaren (#1a1a2e först), inga källor, katalogen vitt/svart/Arial. `pageLook(documentStyles, profile)` läser vad katalogen renderar; en källa- eller användarsatt Background/Text vinner; kontrastvakt 4,5:1 (`readableInk`); gamla sidor via `lookOf`. Sidan ritar allt i papper/bläck med hårlinjer. Sedd i 390 och 1440 px (inget sidledsflöde).
 ---
 id: brand-identity-from-store-url
-status: todo
+status: done
 priority: P1
 tags: [brand, ingest, onboarding, traction]
 created: 2026-11-12
@@ -2266,6 +2311,9 @@ Rör: src/lib/applyTemplate.js, src/lib/startTemplate.js, src/lib/afterImport.js
 
 ### Läge 2026-12-10
 Calles prov live: Tonn plus en egen butik. Kvar: grå paletter väljer nästan vit accent (Tekla), Nordic Minimal står som ändrad efter import (fit-three-rows ändrar bildformatet). Sedan templates-art-direction-bar.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: de två sista resterna byggda i natt, 437ce363: en helt grå palett får mörkaste tonen som accent (Tekla → #111111, minst 4,5:1), och importens tre-rader-steg gör inte mallen "ändrad". Nästa steg är templates-art-direction-bar.
 
 
 ---
@@ -5020,6 +5068,9 @@ Plus de redan kortade: 1200-teckensklippet och "Alla 2" (`story-cut-midword-and-
 
 **End user:** vilken plattform butiken än kör ska katalogen få butikens namn, rätt valuta, hela sortimentet i ordning och en PDF som går att mejla.
 
+### Läge 2026-12-13 (nattstädet)
+Bugg 1, 7 och 8 byggda i natt, 37a1c30a: namnet blir aldrig bara siffror eller en adress (brandNameGuess.js), adressfältet markeras vid fokus, samma @handtag skrivs en gång med alla ikoner. "Vaxbolin" (domänen som ord) fångas inte. Bugg 2–6 kvar.
+
 ---
 id: ingest-currency-param-fallback
 status: done
@@ -5162,7 +5213,7 @@ created: 2026-11-05
 
 ---
 id: share-link-is-frozen-snapshot
-status: todo
+status: done
 priority: P2
 tags: [share, ui, honesty]
 created: 2026-11-05
@@ -5173,6 +5224,9 @@ created: 2026-11-05
 **End user:** en länk hon redan mejlat till en kund ska visa det hon menar, eller så ska hon veta att hon måste skicka den nya.
 
 ## ▶ OUTREACHENS IMPORT 2026-11-05 — en kollektionslänk ska ge kollektionen
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: alternativ (b) byggt i natt, 11456ff7: texten säger att länken visar katalogen som den var vid publiceringen och att Uppdatera visar ändringarna. En levande länk (a) blir eget kort om någon ber om det.
 
 ---
 id: ingest-collection-url-scope
@@ -5411,7 +5465,7 @@ Nedskalningen är live men gav bara **4,42 → 4,17 MB**. `X-Produlog-Shrunk` p�
 
 ---
 id: pdf-filename-strips-nordic-letters
-status: todo
+status: done
 priority: P3
 tags: [pdf, i18n]
 created: 2026-11-05
@@ -5427,6 +5481,9 @@ created: 2026-11-05
 - Kontaktraden på omslaget upprepar samma handtag tre gånger (@bjorkandberries på instagram, tiktok, pinterest).
 
 ## ▶ MEDLEMMENS BUTIKSIMPORT SKRIVER ÖVER UTAN ATT FRÅGA 2026-11-05 — hände på Calles konto
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: byggt i natt, 6f0baddf: src/lib/pdfFilename.js, "Björk & Berries" → bjork-berries-<datum>.pdf.
 
 ---
 id: tbl-member-url-import-asks-target
@@ -5729,7 +5786,7 @@ rått värde (översatt variant) hellre än att gissa. 914 unit · 30/30 conduct
 
 ---
 id: guest-claim-drops-harvested-contact
-status: todo
+status: done
 priority: P2
 tags: [bugfix, growth, ingest]
 created: 2026-09-11
@@ -5745,6 +5802,9 @@ nyss fyllde blir alltså tom igen i samma ögonblick som gästen konverterar.
 **Fix-riktning:** källboken finns redan. `brandFieldSources` vet vilka fält som kom från en `url`-källa
 och `isSeedOwned` vilka som är demots. Flytta fält vars källa är `url` (eller `user`), aldrig seedens.
 Mät först i en riktig claim-körning vad som finns i gästnyckeln.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: byggt i natt, 2e896302: harvestedForClaim flyttar story, kontakt och kanaler vars källa är url eller user, aldrig seed. Mätt i koden och enhetstester, inte med en riktig registrering.
 
 ---
 id: ur-goatlane-market-editions
@@ -6942,6 +7002,9 @@ den?). Den som vet att hon vill ha Editorial före bygget ska kunna säga det i 
 **Sekvens:** två Opus-kvällar med befintligt recept, och det ligger på Gustavs väg in — första
 riktiga användaren träffar exakt den här skärmen. Skäl att göra det FÖRE utskicket, inte skäl att
 skjuta på samtalen (grindens varning gäller).
+
+### Läge 2026-12-13 (nattstädet)
+Nattstädet rörde inte kortet: det kräver repro med riktig mus och en avläsning av window.__produlogPagination, och en ommätningsvakt utan repro riskerar samma eviga ommätning som useT-loopen 12 dec.
 
 ---
 id: wow-generate-single-door
@@ -11730,6 +11793,9 @@ NÄSTA: filtrera exempelprompter till vad demo-Kaisa faktiskt kan göra, och til
 Tre varianter testade (cell markerad/redigeringsläge, klick i Kaisas textfält, skriv text) — texten hamnade enbart i Kaisas fält i alla tre fallen, ingen tyst överskrivning av celldata. Ser ut att hålla i prod idag.
 ✅ **KLART 2026-08-26 — den formella regressionstesten finns:** `tests/e2e/grid-keyboard-scope.spec.js`, körs i `smoke` på varje PR. Kortet är därmed stängt ur bevakningen.
 
+### Läge 2026-12-13 (nattstädet)
+Titelbuggen rättades i f6a8a07. Kortet bär ~50 gamla augustifynd från Cowork; två stickprov var lagade. Behöver ett svep fynd för fynd innan det stängs.
+
 ---
 id: card-field-order-override
 status: done
@@ -12497,6 +12563,9 @@ Två sammanhängande rester efter [[pagenumber-contrast-fas-c]] 2026-08-25.
 
 **2. Grinden kan inte uttrycka sanningen.** `allow.lowContrastRoles` gäller en roll på ALLA sidor i fixturen. Fyra fixtures måste därför allow-lista `pageNumber` för OMSLAGETS skull — vilket samtidigt gör grinden blind för en framtida regression på deras DATASIDOR. Elementets id (`page::pageNumber`) är detsamma på varje sida, så `lowContrastElementIds` hjälper inte heller. FÖRSLAG: låt `auditInPage` bära sidindex/sidtyp per violation och tillåt `allow.lowContrastRoles` att kvalificeras (t.ex. `"pageNumber@special"`). Då blir allow-posten exakt så bred som sanningen. (Att i stället ge specialsidors sidnummer ett EGET element-id vore mer objektkontrakts-riktigt men orphanar befintliga overrides — väg det.)
 
+### Läge 2026-12-13 (nattstädet)
+Nattstädet rörde inte kortet: om sidnumret ligger på bilden eller på papperet beror på hur varje omslag är komponerat (FrontCoverContent onDark), så det måste mätas per omslag först.
+
 ---
 id: sista-sidan-balans
 status: done
@@ -12827,7 +12896,7 @@ Buntade lågprio-fynd från reviewen, biter INTE på nuvarande skala:
 
 ---
 id: datatable-sku-canonical
-status: todo
+status: done
 priority: P3
 tags: [bugfix, images, canon, two-images-of-the-data]
 created: 2026-07-12
@@ -12835,6 +12904,9 @@ updated: 2026-07-12
 ---
 ## DataTable.skuColumnIndex → kanoniska SKU_PATTERNS
 Hittad under images-as-roles-url-citizens (2026-07-12): src/components/table/DataTable.jsx ~rad 518 har egen exakt-match `h.name.toLowerCase() === 'sku' || 'artikelnr'` för SKU-kolumnen som driver image-library-join + dubblett-varnaren. Missar "Artikel", "Art.nr", "SKU " m.fl. — samma två-bilder-av-datat-buggklass som slagit 4 ggr. Byt till delade SKU_PATTERNS från src/utils/cardColumns.js (kanon). Litet, men verifiera image-join + duplicateSkus efteråt.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: byggt i natt, c8d1cc7b: skuColumnIndex(headers) i cardColumns.js används av DataTable (två ställen) och CatalogPage. Obs: en kolumn som heter "ID" räknas nu som SKU även i tabellen, som i katalogen.
 
 ---
 id: global-color-picker
@@ -13525,9 +13597,12 @@ updated: 2026-08-18
 ## [P3] Skydda översättningssteget mot instruktionsliknande cellinnehåll
 Cowork F5. En cell vars innehåll läser som en uppmaning ("fyll i beskrivningarna som saknas") översattes inte utan LYDDES: resultatet blev "Complete the missing descriptions" (engelska, inte spanska). En riktig katalog kan innehålla uppmaningsliknande text ("Se skötselråd", "Kontakta oss för mått") som då kan översättas fel eller till fel språk, tyst. FÖRSLAG: översättningssteget (och fill/rewrite) bör behandla cellinnehåll STRIKT som data — t.ex. avgränsa varje cell tydligt i prompten och instruera modellen att aldrig följa instruktioner i datat. Se F5.
 
+### Läge 2026-12-13 (nattstädet)
+Fortfarande öppet (batch-rewrite/index.ts saknar "cellen är data"-regeln). Kräver deploy av edge-funktionen, så det gjordes inte i natt.
+
 ---
 id: cowork-plural-status-copy
-status: todo
+status: done
 priority: P3
 tags: [sil-proposal, cowork-proposed, copy]
 created: 2026-08-18
@@ -13535,6 +13610,9 @@ updated: 2026-08-18
 ---
 ## [P3] Pluralisering i Kaisas statusrader
 Cowork F3. Tre statusrader använder plural oavsett antal: "Writing 1 missing descriptions", "1 new descriptions for …", "Filled in 1 descriptions". Det är den enda texten användaren läser medan hon väntar, och slarv i copy sänker förtroendet för ett verktyg som säljs på att göra saker proffsiga. FÖRSLAG: enkel pluralisering (1 description / N descriptions) i assistant-i18n-nycklarna. Se F3.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: byggt i natt, d0beb55e: countKey(key, n) väljer …One-nyckeln, tests/unit/countKey.test.js.
 
 ---
 id: cowork-proactive-gap-only-price
@@ -13609,7 +13687,7 @@ Reproducerat 3x (Cowork): i katalogeditorn "SIDOR"-spalten gör första klicket 
 
 ---
 id: cowork-html-lang-static
-status: todo
+status: done
 priority: P3
 tags: [cowork-proposed, a11y, seo, i18n]
 created: 2026-08-18
@@ -13617,6 +13695,9 @@ updated: 2026-08-18
 ---
 ## [P3] `<html lang>` är statiskt "en" även i svenskt UI-läge
 index.html har hårdkodat `<html lang="en">` och document.documentElement.lang sätts aldrig dynamiskt (grep: 0 träffar). I svenskt läge (produlog-lang='sv') uttalar skärmläsare svensk text med engelsk fonetik + fel SEO-signal. TRIVIAL FIX: sätt document.documentElement.lang från produlog-lang i i18n-lagret (src/i18n/useI18n.js) vid init + språkbyte. Se Cowork-runda-1 fynd 6.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: byggt i natt, eecdcf67: syncHtmlLang i useI18n.js, tests/unit/htmlLang.test.js.
 
 ---
 id: cowork-kaisa-echoes-column-name
@@ -13677,7 +13758,7 @@ NÄSTA KONKRETA SKIVA: grind 2:s DNA-schema + extrahera de 7 befintligas DNA. Sl
 
 ---
 id: table-row-images-unselectable
-status: todo
+status: done
 priority: P3
 tags: [inspector, selectability, table, additive]
 created: 2026-08-23
@@ -13687,6 +13768,9 @@ Vid audit 2026-08-23 (alla 7 mallar, alla 4 renderare) var kontraktet uppfyllt �
 
 FIX-SKISS (additiv, samma mönster som överrad/avdelare 2026-08-23): stämpla `imageElementId(row.id)` + `ROLE.image` på radbilden i PreviewTable.jsx → ImageBody-inspektorn (byt bild, färg/filter, "alla bilder / bara denna") blir tillgänglig gratis eftersom rollen redan finns. Verifiera med `node evals/design-lint/run.mjs --only maja-tokyo-precision` (bilder rapporteras i `unidentified` men fäller inte — efter fixen ska listan vara tom där).
 MEDVETET UNDANTAG som INTE ska ändras: omslagets hjältebild pekar på `cover` by design (klick väljer hela kompositionen, inkl. bildbyte).
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: byggt i natt, 2500bb8d: bilden i tabellmallen har row-<id>::image och läser inspektorns val för just den bilden. design-lint tokyo-precision 3 → 2 (kvar: omslagsbilden, som kortet säger).
 
 ---
 id: pagenumber-contrast-fas-c
@@ -13821,6 +13905,9 @@ Upptäckt 2026-08-25 när aesop-clean-priset fälldes. Linten rapporterade **4.4
 Linten läser alltså computed `color` och paint-stacken men folder inte in elementets egen `opacity`. Konsekvens: varje roll som renderas med opacity < 1 (pris och meta i grid-renderaren, beskrivningar via `descOpacity`, dämpade sidnummer) mäts snällare än verkligheten. Ratchet-listorna bygger på de siffrorna, så vi kan ha allow-poster som ser marginella ut men i praktiken är grova.
 
 FÖRSLAG: multiplicera in effektiv alpha i `auditInPage` innan kontrastberäkningen — gå uppåt genom föräldrarna och ackumulera `opacity` (och alpha i `color: rgba(...)`), blenda mot den uppmätta bakgrunden, mät sedan. Kör sedan om baseline och triagera vad som faller ut: det blir sannolikt flera nya träffar, och de är ÄKTA. Släkt med [[pagenumber-contrast-fas-c]].
+
+### Läge 2026-12-13 (nattstädet)
+Nattstädet rörde inte kortet: fixen ger sannolikt flera nya äkta träffar som kräver beslut (allow eller kontrast) per mall.
 
 ---
 id: google-fonts-unloaded-after-first-render
@@ -14736,7 +14823,7 @@ Importvägen är prod-verifierad separat samma dag (teklafabrics, 24 av 353 prod
 
 ---
 id: guest-quota-modal-says-upload
-status: todo
+status: done
 priority: P2
 tags: [guest, funnel, copy, bug]
 created: 2026-09-04
@@ -14755,6 +14842,9 @@ konverterat. Samma klass som Cowork-fyndet där taket lästes som "produkten kan
 min butik".
 **End user:** hon bygger en katalog av sin egen butik, klickar spara, skapar konto — och katalogen
 är kvar. Innan i dag försvann den tyst i samma klick.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: byggt i natt, 3257343d: egen orsak importQuota med rubriken "Skapa ett gratis konto för att hämta fler butiker", serverns text står i rutan (guiden + URL-dialogen).
 
 ---
 id: landing-primary-cta-never-filled
@@ -15954,6 +16044,9 @@ EN-blocket efter `/colour/i` och faller.
 
 **End user:** en katalog som stavar sitt eget ord likadant överallt känns som ett verktyg, inte en
 admin-panel.
+
+### Läge 2026-12-13 (nattstädet)
+Del (c) byggd i natt, cda2df51: "Colours" i de engelska färgvariant-texterna (den engelska texten är mest brittisk, 63 mot 23). Del (a) och (b) kvar.
 
 ---
 id: cowork-technical-labels-leak
@@ -17856,7 +17949,7 @@ Ej mätt i Chrome: gästkvoten var slut för dagen.
 
 ---
 id: lib-no-template-seed
-status: todo
+status: done
 priority: P3
 tags: [images, cleanup]
 created: 2026-11-03
@@ -17870,6 +17963,9 @@ går via `ensureFolder` på namn. **Fix:** `folders: []` som default; `hydrate`/
 oförändrade. Kolla `TypeAssignmentWizard` och `CatalogAssetsPanel` som kan anta att "Catalog
 Assets" finns (de ska `ensureFolder`). Efter `lib-products-view`, annars blir Mappar tom utan ord.
 **End user:** inga påhittade mappar i hennes bibliotek.
+
+### Läge 2026-12-13 (nattstädet)
+Stängt: byggt i natt, eff01fb3: folders: [] som förval, tests/unit/libraryStartsEmpty.test.js, e2e library-products-view grön.
 
 ---
 id: lib-autolink-short-sku
@@ -17925,6 +18021,9 @@ created: 2026-11-01
 · Ingen urklipps-paste av bild (`onPaste` finns inte).
 · SKU-kolumnen hittas med tre olika regex (`TablePage.jsx:~416`, `DataTable.jsx:462`,
   `ImageContextMenu.jsx:46`, `CoverageView.jsx:33`); kortet `datatable-sku-canonical` täcker det.
+
+### Läge 2026-12-13 (nattstädet)
+Byggt i natt, 54a06e96: en död bildlänk i biblioteket säger "Bilden gick inte att hämta", AI-frågan visas bara för inloggade, död kod bort. Kvar: studiobakgrunden (beslut), fem collectAll-kopior, __all__-uppladdningen, klistra in.
 
 ---
 id: tbl-tests-store-and-grid
