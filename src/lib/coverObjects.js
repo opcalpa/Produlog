@@ -146,9 +146,22 @@ export function coverContactGroups(coverFields = {}, profile = {}) {
   const address = formatCoverAddress(profile);
   if (coverFields.companyAddress && address) companyLines.push(address);
 
-  const socials = COVER_SOCIAL_OBJECTS
-    .filter((o) => coverFields[o.source] && profile[o.source])
-    .map((o) => ({ source: o.source, value: profile[o.source], display: socialDisplay(o.source, profile[o.source]) }));
+  // Samma @handtag på flera kanaler skrivs EN gång, med kanalernas ikoner före
+  // (kort `ingest-versatility-findings-2026-11-06`, bugg 8: "@goatlane" stod fyra
+  // gånger i rad för IG, FB, TikTok och Pinterest). Den första kanalen bär raden,
+  // de andra följer med i `also`; ingen kanal försvinner, bara texten upprepas inte.
+  const socials = [];
+  const byHandle = new Map();
+  for (const o of COVER_SOCIAL_OBJECTS) {
+    if (!coverFields[o.source] || !profile[o.source]) continue;
+    const display = socialDisplay(o.source, profile[o.source]);
+    const key = display.startsWith('@') ? display.toLowerCase() : '';
+    const first = key ? byHandle.get(key) : null;
+    if (first) { first.also = [...(first.also || []), o.source]; continue; }
+    const entry = { source: o.source, value: profile[o.source], display };
+    if (key) byHandle.set(key, entry);
+    socials.push(entry);
+  }
 
   return { companyLines, socials };
 }

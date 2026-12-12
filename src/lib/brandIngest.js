@@ -30,6 +30,7 @@ import useImageStore from '../store/useImageStore';
 import useUiPrefsStore from '../store/useUiPrefsStore';
 import useWorkspaceStore from '../store/useWorkspaceStore';
 import { importProductsFromUrl, brandFromTable, listingAsTable, FLOOR_REASONS, hostFromInput, suggestionsFromTypedHeaders } from './feedImport';
+import { pickBrandName } from './brandNameGuess';
 import { trackActivation, FUNNEL } from './activation';
 import { captureIngestSnapshot } from './ingestSnapshot';
 import { INGEST_MODES } from './ingestTarget';
@@ -520,7 +521,7 @@ const GUEST_COPY_ABOUT_PRODUCTS = ['seasonTitle', 'seasonSubtitle', 'seasonDescr
 function adoptShopIdentityForGuest(table) {
   if (!useWorkspaceStore.getState().isGuest) return '';
   const profile = useProfileStore.getState();
-  const name = String(table.shopName || brandFromTable(table.headers, table.rows) || '').trim();
+  const name = pickBrandName(table.shopName, brandFromTable(table.headers, table.rows));
   if (name) {
     GUEST_COPY_ABOUT_PRODUCTS.forEach((f) => { if (profile[f]) profile.setField(f, ''); });
     profile.setField('brandName', name);

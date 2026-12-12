@@ -18,6 +18,7 @@ import useTableStore from '../store/useTableStore';
 import useWorkspaceStore from '../store/useWorkspaceStore';
 import { mirrorCsvImagesToLibrary } from '../utils/mirrorCsvImages';
 import { brandFromTable } from './feedImport';
+import { pickBrandName } from './brandNameGuess';
 import { finishImport } from './afterImport';
 import { INGEST_MODES } from './ingestTarget';
 
@@ -56,7 +57,7 @@ export async function applyStoreImport({ finalHeaders, pending, mode = INGEST_MO
     finishImport({
       headers: finalHeaders,
       rows: pending.rows,
-      brandName: pending.shopName || brandFromTable(finalHeaders, pending.rows),
+      brandName: pickBrandName(pending.shopName, brandFromTable(finalHeaders, pending.rows)),
       url: pending.origin,
       siteImages: pending.coverCandidates,
       collection: pending.collection || '',
@@ -68,9 +69,11 @@ export async function applyStoreImport({ finalHeaders, pending, mode = INGEST_MO
 
 /** Ett namn för det nya varumärket: butikens eget, annars värdnamnet. */
 export function brandNameForImport(pending, finalHeaders) {
-  const name = (pending?.shopName || '').trim()
-    || brandFromTable(finalHeaders || pending?.headers || [], pending?.rows || [])
-    || (pending?.host || '').replace(/^www\./, '');
+  // Utrymmets namn får vara värdnamnet ("klintaco.se"), men aldrig "1" ur vendor-fältet.
+  const name = pickBrandName(
+    pending?.shopName,
+    brandFromTable(finalHeaders || pending?.headers || [], pending?.rows || []),
+  ) || (pending?.host || '').replace(/^www\./, '');
   return String(name || 'Ny butik').slice(0, 60);
 }
 

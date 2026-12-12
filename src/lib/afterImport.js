@@ -36,6 +36,7 @@ import useTableStore from '../store/useTableStore';
 import { applyStartTemplate, applyBrandLook } from './startTemplate';
 import { canWrite, isSeedOwned, makeSource, staleImportValues, hostKey, USER, SEED, storeMayWriteColours } from './brandSources';
 import { dedupeSiteImages } from './siteImageCandidates';
+import { plausibleBrandName } from './brandNameGuess';
 import { pickShopCollection } from './siteCollections';
 import { storeCollectionFromUrl } from '../../supabase/functions/_shared/storeCrawl.js';
 
@@ -389,7 +390,8 @@ export function seedChapterImages(headers = [], rows = []) {
  */
 export function seedBrandName(name) {
   const clean = String(name || '').trim();
-  if (!clean) return false;
+  // "1" eller "vaxbolin.se" är inget namn (Centra-vendorn 2026-11-06): hellre tomt än fel.
+  if (!plausibleBrandName(clean)) return false;
   const profile = useProfileStore.getState();
   if (String(profile.brandName || '').trim()) return false;
   profile.setField('brandName', clean);

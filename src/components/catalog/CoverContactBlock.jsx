@@ -106,11 +106,12 @@ export default function CoverContactBlock({ eid, pageId, align = 'center', cover
       ))}
       {socials.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: align === 'left' ? 'flex-start' : 'center', gap: '6px 14px', marginTop: companyLines.length ? 12 : 0, fontSize: '0.9em', letterSpacing: '0.04em' }}>
-          {socials.map(({ source, value, display }) => {
-            const Icon = socialIcons[source];
+          {socials.map(({ source, value, display, also = [] }) => {
+            // Samma handtag på flera kanaler: alla ikoner, texten en gång.
+            const icons = [source, ...also].map((s) => [s, socialIcons[s]]).filter(([, I]) => I);
             return (
               <span key={source} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                {Icon && <Icon style={{ width: '1em', height: '1em', flexShrink: 0 }} />}
+                {icons.map(([s, Icon]) => <Icon key={s} style={{ width: '1em', height: '1em', flexShrink: 0 }} />)}
                 {display || value}
               </span>
             );

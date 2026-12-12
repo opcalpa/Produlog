@@ -12,6 +12,7 @@ import useWorkspaceStore from '../../store/useWorkspaceStore';
 import useProfileStore from '../../store/useProfileStore';
 import useGuestModal from '../../store/useGuestModal';
 import { useT } from '../../i18n/useI18n';
+import { SELECT_ALL_ON_FOCUS } from '../../lib/selectOnFocus';
 
 // import-from-url-dialog — "klistra in din butiks-adress" inne i verktyget.
 //
@@ -316,6 +317,7 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
             </div>
 
             <input
+              {...SELECT_ALL_ON_FOCUS}
               autoFocus
               value={url}
               onChange={(e) => { setUrl(e.target.value); if (error) setError(''); }}

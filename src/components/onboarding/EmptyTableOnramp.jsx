@@ -6,6 +6,7 @@ import useSyncStore from '../../store/useSyncStore';
 import { urlFromText } from '../../lib/classifyDrop';
 import { emptyOnrampVisible } from '../../lib/firstViewRules';
 import { useT } from '../../i18n/useI18n';
+import { SELECT_ALL_ON_FOCUS } from '../../lib/selectOnFocus';
 
 // empty-table-onramp — the FIRST screen of an empty brand, and the surface the
 // `paste-shop-url` capability (capabilities.js, slot EMPTY_TABLE) actually
@@ -128,6 +129,7 @@ export default function EmptyTableOnramp({
         </label>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', maxWidth: 560 }}>
           <input
+            {...SELECT_ALL_ON_FOCUS}
             id="empty-onramp-url"
             data-empty-onramp-url
             value={url}

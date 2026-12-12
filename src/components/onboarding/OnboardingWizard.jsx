@@ -18,6 +18,8 @@ import {
 import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
 import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable, importErrorText, hostFromInput } from '../../lib/feedImport';
+import { pickBrandName } from '../../lib/brandNameGuess';
+import { SELECT_ALL_ON_FOCUS } from '../../lib/selectOnFocus';
 
 // En butik vi mätt fungerar från servern (9 dec: 8,1 s, alla bilder, pris).
 const TRY_SHOP = 'sandqvist.com';
@@ -59,6 +61,8 @@ const URL_FIELD_PROPS = {
   autoCapitalize: 'off',
   autoCorrect: 'off',
   spellCheck: false,
+  // Hela adressen markeras vid fokus, så en ny adress ersätter den förra (bugg 7).
+  ...SELECT_ALL_ON_FOCUS,
 };
 
 
@@ -941,7 +945,8 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       // Butikens eget namn (Shopify meta.json) vinner över en gissning ur
       // raderna — den handlare som heter något annat än sina produkters
       // `vendor` ska se SITT namn på omslaget.
-      const feedBrand = table.shopName || brandFromTable(table.headers, table.rows);
+      // "1" ur vendor-fältet eller en ren adress är inget namn (bugg 1, 2026-11-06).
+      const feedBrand = pickBrandName(table.shopName, brandFromTable(table.headers, table.rows));
       // 🔑 VÅRT EGET förifyllda namn är inte hennes (Calle 2026-11-03: omslaget
       // sa "GOATLANE — The Collection" efter en vanbruun-import i samma flik).
       // Regeln "skriv aldrig över ett namn hon skrivit" skyddade också namnet

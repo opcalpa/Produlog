@@ -12,6 +12,7 @@ import useIsMobile from '../../hooks/useIsMobile'
 import { urlFromText } from '../../lib/classifyDrop'
 import { useLang } from '../../i18n/useI18n'
 import { landingCopy } from './landingCopy'
+import { SELECT_ALL_ON_FOCUS } from '../../lib/selectOnFocus'
 
 // Varje sektion läser sitt språk själv (samma `useLang()` som editorn och
 // Kaisa), så ingen prop behöver trådas genom sidan. Se landingCopy.js.
@@ -62,6 +63,7 @@ function ShopUrlForm({ id, onShopUrl, ariaLabel }) {
   return (
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', maxWidth: isMobile ? '100%' : 520 }}>
       <input
+        {...SELECT_ALL_ON_FOCUS}
         id={id}
         data-hero-shop-url={id}
         aria-label={ariaLabel}
