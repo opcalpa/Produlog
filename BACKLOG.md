@@ -268,6 +268,9 @@ Calles ord: "inte nöjd med inspektor-skissen, vill tänka om och mer kreativt s
   7. **Klick på omslag, innehåll, baksida och kapitelrubrik:** panelerna är inte ritade (gråa i trädet).
 - **Inget byggs före Calles ja** på formen (Förslag först).
 
+### Läge 2026-12-12 (arbetshästen): steg 1 LIVE 2f9f8800
+Calles prov på localhost, sedan "kör". CI, edge-guards och Pages gröna. Prov i prod (Maja-demot): klick på en cell ger "Lina Bedlinen Set · Name" med Dölj Name / Dölj Produkt, Dölj produkt → "Dolt · 1", klick på raden tar tillbaka den. Med i samma push: det stora kortet fyller sina två rader (bilden växer, `spansRows`). Kvar av A: tratt/palett, sök, smulor, träd och de öppna frågorna, på omdömesmodellen.
+
 ### Läge 2026-12-11 22:30 (arbetshästen): steg 1 byggt LOKALT, väntar Calles prov på localhost:5003
 - **Mätt före bygget (datamodellen):** stil per cell (`row-<id>::col-<headerId>`), per produkt (`row-<id>::card`) och hela katalogen finns. Textstil per kapitel finns INTE (chapterStyles bär bara form, `lib/chapters.js` CHAPTER_STYLE_KEYS), och inte per kolumn (stilen är per roll, katalogbred). Skissens fyra nivåer för textstil kräver alltså två nya nivåer = ny datamodell = skyddsräcke 1, Calles beslut. Dölj produkt = `productFilter.excluded`, dölj kolumn = `selectedColumnIds` (dokumentdata båda).
 - **Byggt (56832479, c089e4bb, ej pushat):** klick på en cell → inspektorn säger "Bottle Bag · Pris" med Dölj kolumnen / Dölj produkten; det dolda står kvar som "Dold produkt: … · Visa igen" (under markeringen och i roten). Högerklick: kortmenyn och fältmenyn får samma val, tabellmallen får en meny (hade ingen). Fältmenyns Dölj går nu samma väg (ångra + platsminne). Ingen ny datamodell.
