@@ -41,6 +41,18 @@ export function colorVariantsEnabled(ds = {}) {
   return ds.colorDotsEnabled !== false;
 }
 
+/**
+ * Ringen runt en färgprick följer TEXTEN, inte linjefärgen (kort
+ * `cowork-swatch-ring-invisible-on-dark`): en svart ring på svart papper
+ * gjorde Nordbrenns svarta kulör osynlig. Textfärgen är redan vald för att
+ * synas mot papperet, så 35 % av den ger mörk ring på ljust och ljus på mörkt.
+ */
+export function swatchRingColor(ds = {}) {
+  const text = metaStyle(ds).color;
+  if (!text) return 'rgba(0,0,0,0.18)';
+  return `color-mix(in srgb, ${text} 35%, transparent)`;
+}
+
 /** Aktivt läge, med standarden på ETT ställe. */
 export function colorVariantsMode(ds = {}) {
   return ds.colorVariantsDisplay || DEFAULT_COLOR_VARIANTS_DISPLAY;
@@ -60,7 +72,7 @@ export default function ColorVariants({
   const mode = colorVariantsMode(ds);
   const shape = ds.colorDotsShape === 'square' ? 'square' : 'dot';
   const size = ds.colorDotsSize ?? 11;
-  const border = ds.borderColor || 'rgba(0,0,0,0.18)';
+  const border = swatchRingColor(ds);
   // Djupare axlar — bara nåbara när man markerar blocket (Inspektorn).
   const limit = ds.colorVariantsMax ?? null;
   const align = ds.colorVariantsAlign || 'inherit';
