@@ -431,12 +431,14 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
           </div>
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative', minWidth: 0, flex: '1 1 auto' }}>
+            {/* Fältet är så brett som namnet: den tomma ytan efter namnet ska
+                inte starta en namnändring när hon siktar på pilen (Cowork aug). */}
             <input
               value={docName ?? ''}
               onChange={(e) => onDocNameChange?.(e.target.value)}
               placeholder={t('editorNameCatalog')}
               spellCheck={false}
-              style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)', background: 'transparent', outline: 'none', border: 0, minWidth: 60, flex: '0 1 240px', textOverflow: 'ellipsis' }}
+              style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)', background: 'transparent', outline: 'none', border: 0, minWidth: 60, maxWidth: 240, flex: '0 1 auto', width: `${Math.max(String(docName || t('editorNameCatalog')).length, 6) + 1}ch`, textOverflow: 'ellipsis' }}
             />
             {!isDemo && (
               <button
