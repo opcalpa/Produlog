@@ -846,10 +846,13 @@ export async function runIngestIntent(token, cls, payload = {}) {
           // PARALLELLT. Två oberoende hämtningar där den ena (capture-site med
           // skärmdump + VLM) tar sekunder — sekventiellt hade dubblat väntan på
           // exakt det flöde som ska imponera.
-          const [products, design] = await Promise.all([
-            pullProductsFromUrl(url, source, payload.mode),
-            captureSiteDesign(url),
-          ]);
+          // Båda startar samtidigt, men produktbenet väntas in FÖRST: säger det
+          // "logga in" (gästens försök slut) ska hon få veta det direkt, inte
+          // efter att skärmdumpen tagit sina 30 s (Cowork-fynd 25 aug).
+          const designP = captureSiteDesign(url).catch((e) => ({ error: String(e?.message || 'CAPTURE_FAILED') }));
+          const products = await pullProductsFromUrl(url, source, payload.mode);
+          if (products.needLogin) return { needLogin: true };
+          const design = await designP;
           // 🔑 DE TVÅ BENEN HAR OLIKA GRINDAR. Produkthämtningen har en gästlana;
           // stilmatchningen är inloggningsgrindad (den kostar en modell). Att
           // låta stilens LOGIN_REQUIRED stoppa hela resultatet var en bugg jag
