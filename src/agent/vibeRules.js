@@ -60,12 +60,12 @@ const TEMPLATE_KEYWORDS = {
 // Helt deterministiska, säkra (skriver bara över ett fåtal layout-/spacing-
 // fält). Tomt = ingen justering.
 const ADJUSTMENT_RULES = [
-  { keys: ['luftig', 'airy', 'spacious', 'rymlig', 'glesare'], patch: { pageMargin: 28 }, label: 'luftig spacing' },
-  { keys: ['kompakt', 'compact', 'tät', 'tat', 'dense', 'tight'], patch: { pageMargin: 14 }, label: 'kompakt spacing' },
-  { keys: ['tabell', 'table', 'lista', 'list', 'prislista', 'pricelist'], patch: { layout: 'table' }, label: 'tabell-layout' },
-  { keys: ['kort', 'cards', 'card'], patch: { layout: 'cards' }, label: 'kort-layout' },
-  { keys: ['rutnät', 'rutnat', 'grid'], patch: { layout: 'grid' }, label: 'rutnäts-layout' },
-  { keys: ['editorial', 'redaktionell'], patch: { layout: 'editorial' }, label: 'editorial-layout' },
+  { keys: ['luftig', 'airy', 'spacious', 'rymlig', 'glesare'], patch: { pageMargin: 28 }, label: 'luftigare sidor', labelEn: 'more space on the pages' },
+  { keys: ['kompakt', 'compact', 'tät', 'tat', 'dense', 'tight'], patch: { pageMargin: 14 }, label: 'tätare sidor', labelEn: 'tighter pages' },
+  { keys: ['tabell', 'table', 'lista', 'list', 'prislista', 'pricelist'], patch: { layout: 'table' }, label: 'produkterna som tabell', labelEn: 'products as a table' },
+  { keys: ['kort', 'cards', 'card'], patch: { layout: 'cards' }, label: 'produkterna som kort', labelEn: 'products as cards' },
+  { keys: ['rutnät', 'rutnat', 'grid'], patch: { layout: 'grid' }, label: 'produkterna i rutnät', labelEn: 'products in a grid' },
+  { keys: ['editorial', 'redaktionell'], patch: { layout: 'editorial' }, label: 'redaktionell layout', labelEn: 'editorial layout' },
 ];
 
 const DEFAULT_TEMPLATE_ID = 'nordic-minimal';
@@ -137,10 +137,12 @@ export function resolveVibe(vibe) {
   // Samla deterministiska justeringar.
   const adjustments = {};
   const adjustmentLabels = [];
+  const adjustmentLabelsEn = [];
   for (const rule of ADJUSTMENT_RULES) {
     if (rule.keys.some((k) => matchesKeyword(vibeText, tokens, k))) {
       Object.assign(adjustments, rule.patch);
       adjustmentLabels.push(rule.label);
+      adjustmentLabelsEn.push(rule.labelEn);
     }
   }
 
@@ -155,6 +157,7 @@ export function resolveVibe(vibe) {
     matched: best.matched,
     adjustments,
     adjustmentLabels,
+    adjustmentLabelsEn,
     reason,
   };
 }

@@ -288,7 +288,7 @@ function ruleVibe(t, ctx, lang) {
     out.push(proposal(
       { type: 'set_template', templateId: r.templateId, adjustments: r.adjustments },
       L[lang].setTemplate(r.template.name)
-        + (r.adjustmentLabels.length ? ` · ${L[lang].adjustments(r.adjustmentLabels)}` : ''),
+        + (r.adjustmentLabels.length ? ` · ${L[lang].adjustments(lang === 'en' ? r.adjustmentLabelsEn : r.adjustmentLabels)}` : ''),
       Math.min(0.9, 0.5 + r.score * 0.1),
       { reason: r.reason },
     ));
@@ -305,7 +305,7 @@ function ruleVibe(t, ctx, lang) {
     if (Object.keys(effective).length) {
       out.push(proposal(
         { type: 'set_document_style', patch: effective },
-        L[lang].adjustments(r.adjustmentLabels),
+        L[lang].adjustments(lang === 'en' ? r.adjustmentLabelsEn : r.adjustmentLabels),
         0.85,
       ));
     }
