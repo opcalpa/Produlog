@@ -76,8 +76,8 @@ Natten 12→13 dec: 242 öppna kort granskades mot koden. 66 var redan byggda oc
 19. Som gäst med full mätare: den säger "Klar · inte sparad än". Ny tråd med Kaisa som gäst: hon säger att hon förstår kommandon och att ett konto ger fritext.
 20. Markera loggan på ett mörkt omslag: Loggans färg har valet "Egna färger".
 21. Dina typsnitt: välj ett typsnitt som kom med en butiksimport. Katalogen byter till det (förut blev det fel).
-23. Tabellen: dubbelklicka en cell och skriv: bokstaven läggs till sist, texten ersätts inte. Ändra en cell, klicka på en annan, tryck Cmd+Z: markeringen hoppar tillbaka till cellen som ändrades.
 22. Importera vaxbolin.se: badhandduken heter "Bubbel Badhandduk", inte "Kampanj" (kräver push, importen går via servern).
+23. Tabellen: dubbelklicka en cell och skriv: bokstaven läggs till sist, texten ersätts inte. Ändra en cell, klicka på en annan, tryck Cmd+Z: markeringen hoppar tillbaka till cellen som ändrades.
 
 **Väntar på ditt ja:** utloggningen som rensar kontots data ligger på grenen `natt/signout-clears-account-data` och är inte live. Den laddar om sidan vid utloggning och rensar det förra kontots data, så nästa konto inte ser det. Prova med två konton innan den slås ihop.
 
