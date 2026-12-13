@@ -31,7 +31,7 @@
       "expect": {
         "templateId": "tokyo-precision",
         "adjustmentLabels": [
-          "rutnäts-layout"
+          "produkterna i rutnät"
         ]
       }
     },
@@ -57,7 +57,7 @@
       "expect": {
         "templateId": "rayon-pro",
         "adjustmentLabels": [
-          "tabell-layout"
+          "produkterna som tabell"
         ]
       }
     },
@@ -83,7 +83,7 @@
       "expect": {
         "templateId": "nordic-minimal",
         "adjustmentLabels": [
-          "luftig spacing"
+          "luftigare sidor"
         ]
       }
     },
