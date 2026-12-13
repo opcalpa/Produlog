@@ -1,5 +1,6 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { firstChangedCell } from '../../lib/firstChangedCell';
 import useTableStore from '../../store/useTableStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useImageStore, { IMAGE_ROLES } from '../../store/useImageStore';
@@ -966,11 +967,23 @@ export default function DataTable({
   // Cmd+Z gör samma sak.
   function undoLastCellOp() {
     lastCellOpRef.current = null;
-    if (useTableStore.getState().undo()) flashCells(t('tableUndone'));
+    const before = useTableStore.getState().rows;
+    if (useTableStore.getState().undo()) { flashCells(t('tableUndone')); selectChangedCell(before); }
     else flashCells(t('tableNothingToUndo'));
   }
   function redoLastCellOp() {
-    if (useTableStore.getState().redo()) flashCells(t('tableRedone'));
+    const before = useTableStore.getState().rows;
+    if (useTableStore.getState().redo()) { flashCells(t('tableRedone')); selectChangedCell(before); }
+  }
+  // Markeringen hoppar till cellen som kom tillbaka, som i Sheets (B16).
+  function selectChangedCell(beforeRows) {
+    const st = useTableStore.getState();
+    const hit = firstChangedCell(beforeRows, st.rows, (i) => !!st.headers[i]?.hidden);
+    if (!hit) return;
+    cellAnchorRef.current = hit;
+    cellFocusRef.current = hit;
+    setSelectedCells(new Set([`${hit.rowId}:${hit.ci}`]));
+    setActiveCell?.({ rowId: hit.rowId, colIndex: hit.ci });
   }
 
   // Visible (non-hidden) data column indices, in order — the columns a
