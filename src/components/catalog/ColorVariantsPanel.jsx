@@ -205,6 +205,21 @@ export default function ColorVariantsPanel({ onSnapshot }) {
               onChange={(v) => set('colorVariantsHeadingText', v)}
             />
           )}
+          {/* Utan rubrik står ett ord före namnen ("Färger: Sand"), så att
+              "Sand" inte läses som material. Ordet går att ändra eller tömma. */}
+          {!ds.colorVariantsHeadingEnabled && mode === 'text' && (
+            <>
+              <ChromeText
+                label={t('colorVariantsPrefixLabel')}
+                value={typeof ds.colorVariantsPrefix === 'string' ? ds.colorVariantsPrefix : t('colorVariantsAvailableIn')}
+                placeholder={t('colorVariantsPrefixEmpty')}
+                onChange={(v) => set('colorVariantsPrefix', v)}
+              />
+              <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', lineHeight: 1.5, margin: '-2px 0 10px' }}>
+                {t('colorVariantsPrefixHint')}
+              </p>
+            </>
+          )}
         </>
       )}
 

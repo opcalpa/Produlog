@@ -16051,6 +16051,9 @@ admin-panel.
 ### Läge 2026-12-13 (nattstädet)
 Del (c) byggd i natt, cda2df51: "Colours" i de engelska färgvariant-texterna (den engelska texten är mest brittisk, 63 mot 23). Del (a) och (b) kvar.
 
+### Läge 2026-12-13 (dagstädet)
+Del (a) byggd: med rubriken av och Visa som Text finns fältet "Ord före färgerna" i panelen (förval "Färger:", tömt = bara namnen, eget ord vinner). Ny nyckel `colorVariantsPrefix`, `colorVariantsPrefix()` i ColorVariants.jsx, test i tests/unit/colorVariantsPrefix.test.js. Provat i debug-Chrome på demot: tomt → "Black", "Finns i" → "Finns i Black". Kvar: (b), som är eget kort catalog-language-independent-of-ui.
+
 ---
 id: cowork-technical-labels-leak
 status: done

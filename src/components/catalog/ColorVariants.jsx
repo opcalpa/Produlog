@@ -54,6 +54,15 @@ export function swatchRingColor(ds = {}) {
 }
 
 /** Aktivt läge, med standarden på ETT ställe. */
+// Ordet före färgnamnen när rubriken är av ("Färger: Sand, Ecru"). Ett eget
+// värde vinner; ett tömt fält betyder inget ord alls, bara "Sand, Ecru".
+// Inget satt värde = förvalet på katalogens språk.
+export function colorVariantsPrefix(ds, t) {
+  const own = ds?.colorVariantsPrefix;
+  if (typeof own === 'string') return own.trim();
+  return t('colorVariantsAvailableIn');
+}
+
 export function colorVariantsMode(ds = {}) {
   return ds.colorVariantsDisplay || DEFAULT_COLOR_VARIANTS_DISPLAY;
 }
@@ -117,7 +126,7 @@ export default function ColorVariants({
       <div {...wrapperProps} style={{ marginTop: 4 }}>
         {headingEl}
         <div style={{ ...metaStyle(ds), lineHeight: 1.35, opacity: 0.85, textAlign: effJustify === 'center' ? 'center' : undefined }}>
-          {heading ? names : `${t('colorVariantsAvailableIn')} ${names}`}
+          {heading ? names : [colorVariantsPrefix(ds, t), names].filter(Boolean).join(' ')}
         </div>
       </div>
     );

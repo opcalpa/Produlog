@@ -475,6 +475,9 @@ export const translations = {
     // Colour variants — the add-on block modelled on Accessories.
     colorVariantsHeadingDefault: 'Colours',
     colorVariantsAvailableIn: 'Colours:',
+    colorVariantsPrefixLabel: 'Word before the colours',
+    colorVariantsPrefixEmpty: 'No word, just the colours',
+    colorVariantsPrefixHint: 'Shown before the colour names when the heading is off. Empty it to show only the names.',
     colorModeDots: 'Dots',
     colorModeDotsHint: 'Swatch dots only',
     colorModeNamed: 'Named',
@@ -3087,6 +3090,9 @@ export const translations = {
     // Färgvarianter — tilläggsblocket byggt på tillbehörens modell.
     colorVariantsHeadingDefault: 'Färger',
     colorVariantsAvailableIn: 'Färger:',
+    colorVariantsPrefixLabel: 'Ord före färgerna',
+    colorVariantsPrefixEmpty: 'Inget ord, bara färgerna',
+    colorVariantsPrefixHint: 'Står före färgnamnen när rubriken är av. Töm fältet så syns bara namnen.',
     colorModeDots: 'Prickar',
     colorModeDotsHint: 'Bara färgprickar',
     colorModeNamed: 'Med namn',
