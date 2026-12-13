@@ -25,6 +25,9 @@ describe('logoToneFilter: hon väljer loggans färg själv', () => {
     expect(logoToneFilter({ logoTone: 'light' }, undefined)).toBe('brightness(0) invert(1)');
     expect(logoToneFilter({ logoTone: 'dark' }, tmpl)).toBe('brightness(0)');
   });
+  it('egna färger stänger av mallens vita filter även på mörkt omslag', () => {
+    expect(logoToneFilter({ logoTone: 'original' }, tmpl)).toBe('none');
+  });
 });
 
 describe('setOverride behåller utbytt logga och text', () => {

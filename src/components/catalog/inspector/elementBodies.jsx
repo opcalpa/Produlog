@@ -1592,7 +1592,7 @@ export function LogoBody({ single, hasOverride, onSnapshot, onReplaceImage }) {
         <div style={ROW}>
           <span className="pl-mono pl-caps" style={LABEL}>{t('elLogoTone')}</span>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, minWidth: 0 }} data-testid="logo-tone">
-            {[['', 'elLogoToneTemplate'], ['light', 'elLogoToneLight'], ['dark', 'elLogoToneDark']].map(([v, k]) => {
+            {[['', 'elLogoToneTemplate'], ['light', 'elLogoToneLight'], ['dark', 'elLogoToneDark'], ['original', 'elLogoToneOriginal']].map(([v, k]) => {
               const on = (entry?.overrides?.logoTone || '') === v;
               return (
                 <button key={k} onClick={() => { onSnapshot?.(); setOverride(single.id, 'pageLogo', { logoTone: v || null }); }}

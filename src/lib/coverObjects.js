@@ -33,10 +33,13 @@ export function coverTransform(o) {
 // Loggans färg. Mallen väljer ljus eller mörk efter sidans BAKGRUND (`onDark`),
 // men en flyttad logga kan ligga på ett foto där mallens val blir oläsligt
 // (Studio Argile 2026-12-03: mörk logga på ljust foto). `logoTone` i loggans
-// override låter henne välja själv: 'light' | 'dark', annars mallens filter.
+// override låter henne välja själv: 'light' | 'dark' | 'original', annars mallens filter.
 export function logoToneFilter(o, templateFilter) {
   if (o?.logoTone === 'light') return 'brightness(0) invert(1)';
   if (o?.logoTone === 'dark') return 'brightness(0)';
+  // Loggans egna färger, oavsett sidans bakgrund: en magenta logga får vara
+  // magenta även på ett mörkt omslag (Cowork-fynd 25 aug).
+  if (o?.logoTone === 'original') return 'none';
   return templateFilter;
 }
 
