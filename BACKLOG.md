@@ -66,6 +66,18 @@ Natten 12→13 dec: 242 öppna kort granskades mot koden. 66 var redan byggda oc
 11. Bilder, nytt konto: inga påhittade mallmappar. En bild med död länk säger "Bilden gick inte att hämta".
 12. Klicka på beredskapsmätaren nere till vänster: Kaisa säger vilken produkt som saknar pris eller foto.
 
+**Nytt från dagstädet 13 dec (localhost:5003, inte pushat än):**
+13. Färgvarianter visade som Text med rubriken av: panelen har fältet "Ord före färgerna". Töm det så står bara "Black"; skriv "Finns i" så står "Finns i Black".
+14. Kataloglistan: radera en katalog mitt i listan, så hamnar du på grannen. Duplicera samma katalog två gånger: den andra heter "… kopia 2".
+15. Klicka till höger om katalognamnet uppe till vänster: ingen namnändring startar.
+16. Tabellen med produkter i, läs in en annan CSV: förvalet är "Lägg till rader", inte "Ersätt allt".
+17. Byt appen till engelska och låt Kaisa göra katalogen ("make it airy"): remsan överst och kvittot är på engelska. På svenska heter remsan nu "✦ Gjord åt dig".
+18. Samma sak på en tabell med kategorikolumn: katalogen blir grupperad i kapitel, inte en platt lista.
+19. Som gäst med full mätare: den säger "Klar · inte sparad än". Ny tråd med Kaisa som gäst: hon säger att hon förstår kommandon och att ett konto ger fritext.
+20. Markera loggan på ett mörkt omslag: Loggans färg har valet "Egna färger".
+21. Dina typsnitt: välj ett typsnitt som kom med en butiksimport. Katalogen byter till det (förut blev det fel).
+22. Importera vaxbolin.se: badhandduken heter "Bubbel Badhandduk", inte "Kampanj" (kräver push, importen går via servern).
+
 **Väntar på ditt ja:** utloggningen som rensar kontots data ligger på grenen `natt/signout-clears-account-data` och är inte live. Den laddar om sidan vid utloggning och rensar det förra kontots data, så nästa konto inte ser det. Prova med två konton innan den slås ihop.
 
 **Byggt tidigare, bara ditt prov saknas** (korten är stängda): mallens ljusa/mörka växel (template-colour-mode-swap), mobilen A/B/C (mobile-quality-2026-12), två webbläsare skriver inte över varandra (cloud-older-local-overwrites-newer), "Till katalogen" i studion (custom-save-points-to-catalog), förhandsvisningen vid Hämta från sajten (brand-fetch-preview-and-template-fonts), märket på Djursholm-skon (custom-mark-patch-keeps-the-ai-leather).
@@ -5073,6 +5085,9 @@ Plus de redan kortade: 1200-teckensklippet och "Alla 2" (`story-cut-midword-and-
 
 ### Läge 2026-12-13 (nattstädet)
 Bugg 1, 7 och 8 byggda i natt, 37a1c30a: namnet blir aldrig bara siffror eller en adress (brandNameGuess.js), adressfältet markeras vid fokus, samma @handtag skrivs en gång med alla ikoner. "Vaxbolin" (domänen som ord) fångas inte. Bugg 2–6 kvar.
+
+### Läge 2026-12-13 (dagstädet)
+Bugg 4 mätt i debug-Chrome mot riktiga sidor: Sätila ger rena namn i dag (GRACE, ANNA …, lagat av tidigare kortläsning). Växbo Lin gav fortfarande "Kampanj" för Bubbel Badhandduk: kortet ÄR länken och nameIn sökte bara länkar inuti. Lagat i ec8372d0 (kortet räknas med, etikettrutor sållas, fler etikettord); efter fixen "Bubbel Badhandduk", careofcarl 60 av 60 namn oförändrade. Gäller importen via webbläsaren (CF-funktionen capture-site), som går live vid push. Bugg 2, 3, 5 och 6 kvar.
 
 ---
 id: ingest-currency-param-fallback
