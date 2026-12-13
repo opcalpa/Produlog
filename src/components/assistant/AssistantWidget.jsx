@@ -115,6 +115,10 @@ export default function AssistantWidget() {
   const inStudio = /\/custom\/?$/.test(location.pathname) && typeof window !== 'undefined' && window.innerWidth >= 768;
   const fabRight = inStudio ? 338 : 18;
   const isDemo = useDemoMode();
+  // Utan inloggning förstår hon bara kommandona (regelmotorn); hälsningen
+  // säger det i stället för att lova fritext (Cowork-fynd 25 aug).
+  const [aiSession, setAiSession] = useState(null);
+  useEffect(() => { let on = true; hasAiSession().then((v) => { if (on) setAiSession(v); }); return () => { on = false; }; }, []);
   const showSpotlight = useSpotlightStore((s) => s.show);
   const open = useAssistantStore((s) => s.open);
   const setOpen = useAssistantStore((s) => s.setOpen);
@@ -1042,7 +1046,7 @@ export default function AssistantWidget() {
           <div ref={threadRef} style={{ flex: 1, overflowY: 'auto', padding: '11px 13px', display: 'flex', flexDirection: 'column', gap: 9 }}>
             {messages.length === 0 && (
               <div style={{ fontSize: isMobile ? 14 : 11.5, color: 'var(--fg-2)', lineHeight: 1.55, whiteSpace: 'pre-line' }}>
-                {t('assistantGreeting', greetingProductName())}
+                {t(aiSession === false ? 'assistantGreetingGuest' : 'assistantGreeting', greetingProductName())}
               </div>
             )}
             {messages.map((m) => (
