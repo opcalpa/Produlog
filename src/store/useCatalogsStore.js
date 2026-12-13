@@ -69,6 +69,18 @@ function newId() {
 
 const stored = loadRegistry() || defaultRegistry();
 
+
+/** "Vår kopia" finns redan → "Vår kopia 2", "Vår kopia 3". Två lika namn i listan går inte att skilja åt. */
+export function uniqueCatalogName(name, catalogs) {
+  const taken = new Set((catalogs || []).map((c) => String(c.name || '').trim().toLowerCase()));
+  if (!taken.has(name.toLowerCase())) return name;
+  for (let n = 2; n < 1000; n++) {
+    const cand = `${name} ${n}`;
+    if (!taken.has(cand.toLowerCase())) return cand;
+  }
+  return name;
+}
+
 const useCatalogsStore = create((set, get) => ({
   catalogs: stored.catalogs,
   // The localStorage pointer is the source of truth for "which catalog is
@@ -180,7 +192,7 @@ const useCatalogsStore = create((set, get) => ({
     } catch { /* ignore */ }
     const src = get().catalogs.find((c) => c.id === sourceId);
     const fallback = src ? `${src.name || 'Catalog'} copy` : 'Catalog';
-    const entry = { id, name: (name || fallback).trim(), updatedAt: Date.now() };
+    const entry = { id, name: uniqueCatalogName((name || fallback).trim(), get().catalogs), updatedAt: Date.now() };
     await flushPendingSaves();
     writePointer(id);
     set({ catalogs: [...get().catalogs, entry], activeId: id });
@@ -197,7 +209,10 @@ const useCatalogsStore = create((set, get) => ({
     try { localStorage.removeItem(catalogKeyForTeam(teamId, id)); } catch { /* ignore */ }
     const nextCatalogs = catalogs.filter((c) => c.id !== id);
     const switching = activeId === id;
-    const nextActive = switching ? nextCatalogs[0].id : activeId;
+    // Grannen, inte den första: hon raderade något mitt i listan och vill
+    // stå kvar där (Cowork-fynd aug).
+    const at = catalogs.findIndex((c) => c.id === id);
+    const nextActive = switching ? nextCatalogs[Math.min(Math.max(at, 0), nextCatalogs.length - 1)].id : activeId;
     if (switching) {
       await flushPendingSaves();
       writePointer(nextActive);
