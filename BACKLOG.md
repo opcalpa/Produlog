@@ -11799,6 +11799,21 @@ Tre varianter testade (cell markerad/redigeringsläge, klick i Kaisas textfält,
 ### Läge 2026-12-13 (nattstädet)
 Titelbuggen rättades i f6a8a07. Kortet bär ~50 gamla augustifynd från Cowork; två stickprov var lagade. Behöver ett svep fynd för fynd innan det stängs.
 
+
+### Läge 2026-12-13 (dagstädet): alla 57 fynd prövade mot koden
+Tre granskare dömde varje fynd utan ✅ med bevis (fil:rad eller commit). Resultat: 30 redan lagade eller överspelade, 13 lagade i dag, 14 kvar.
+
+**Redan lagade (bevis):** två undo-system → ett (22d88d0c, b0476ac6) · window.confirm vid radering (eda91f3a) · "Catalog N" på engelska (eda91f3a) · Kaisa-erbjudandet engångs (6754cbd0) · "Generated for you" kvar efter Ångra (6754cbd0) · katalogbyte ritar inte om + falsk SAVE FAILED (37f086f5, 5c533237) · kvittot ekar frågan (6754cbd0) · brand-väljarens namn (2eb9c70b) · VLM-font Garamond → Times och font utan fallback (de1c20c0, 394d378e) · färgheuristiken (394d378e) · icke-laddbara fonter i Dina typsnitt (de1c20c0) · "Catalog copy" (eda91f3a) · SIGN UP kastar arbetet (29898804) · osynlig gästkvot (f1cb0548) · PDF tystnar (ExportDialog.jsx:85, 137e2fcb) · Reload-toasten (0064747e) · demokatalogens + CONTACT DETAILS, instruktionstext, 2 produkter per sida (CoverContactBlock.jsx:40, 0b35b869, e57a8359) · två sample-vägar (64e1c191, överspelat) · vibe styr omslagsfärg (överspelat av växeln Varumärkets/Mallens) · Download PDF fel katalog (137e2fcb) · butiksimport i demo försvinner och omslaget behåller exemplet (1fbace2a, 83c455a5) · /demo/tables tomt (0064747e) · Ångra i tabellen (850222bd) · Cmd+Z ångrade fel sak (b0476ac6) · priset når AA (01950e37) · signup-modalen vid varje redigering (usePersist utan anropare, 76f36eb1) · Kaisas exempel i demo (200ca319) · "Använd en annan källa" markerar inte (SELECT_ALL_ON_FOCUS, 37a1c30a).
+
+**Lagade i dag:** typsnitt från importen blev undefined när det valdes under Dina typsnitt (7457f8b8, ny bugg hittad på vägen) · maskintaggar i kategorier (babb5ff0) · radering landar på grannen + "kopia 2" (89c31d5e) · kvittots slugs (1eb683ec) · erbjudandet lovar gruppering (d07167d2) · klistra-in hänger 30 s (d709bd0c) · CSV Ersätt allt förvalt (56927df4) · namnfältets klickyta (34d0fcb7) · blandat språk i kvittot (9d029c71) · "Klar att dela ✓" för gäst (0521def5) · Kaisas gästhälsning (0e1353d1) · logga tvingad vit (c0361fa0, valet Egna färger).
+
+**Kvar:**
+- Beslut för Calle: ska ordet "editorial" i en vibe byta mall till Editorial Red (`vibeRules.js:21`, i dag samma som standard)?
+- Kräver edge-deploy: "de första 24 av 50" påstås för varje stor Shopify-butik (`storeCascade.js:182,292`, total = all.length med limit 50).
+- Medel: CSV-importen saknar kolumndoktorn (`TablePage.jsx:39-43`, ColumnReviewStep som eget steg).
+- Rensning: gamla `ws-guest*`-nycklar ligger kvar i localStorage efter att varumärket gått ut (`guestBrands.js:141-151`); rör data, så inte utan beslut.
+- Kräver webbläsare: Luxury Noir nedre 35 % tom · Gymshark första försöket (troligen lagat av 3cbedaf6) · sidminiatyrerna efter fri sida (addBlankPage rullar inte dit, `PageRail.jsx:143`) · brödsmulan vid byte av demovarumärke · bildmatchningens grå ruta · Kaisa-panelen klipps i studion · omslagets tomma röda yta efter generering.
+- Valfritt: fallback-stack på typsnitt (`DocumentPreview.jsx:207`), filtrera gamla oladdbara namn ur Dina typsnitt (`FontPicker.jsx:112`).
 ---
 id: card-field-order-override
 status: done
