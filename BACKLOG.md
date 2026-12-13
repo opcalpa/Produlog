@@ -730,6 +730,7 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - Vid nästa varv: läs `consent_prompt` (shown, accepted, declined) och om någon klickar `sandqvist.com →` (en guest_import med host sandqvist.com efter ett blocked-fel).
 
 ### Felvakt-logg
+- 2026-12-13 16:50 · varv 12 (sedan 12:48, på Calles begäran): 0 importer, 0 JS-fel, 0 sidvisningar och 0 stopp vid gästgränsen i PostHog. I serverns logg bara upptidsvakten (13:17 och 15:17, headless-Chrome mot demo_data), 0 anrop till funktionerna. Skannern från varv 11 har inte kommit tillbaka · rättat: inget
 - 2026-12-13 12:48 · varv 11 (sedan 12 dec 07:50): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen i PostHog. 1 sidvisning på startsidan (13 dec 01:37, direkt, Chrome på Linux från USA). 38 minuter senare, 02:13–02:17, provade ett skript (curl, molnleverantören ETCLOUDS, Kansas City) 94 funktionsnamn på servern: 49 fanns inte (404), 35 avvisades (401 utan nyckel, 400 vid felaktig indata) och 10 svarade, alla inom gästgränserna (Hitta delarna ×5, Kaisa ×2, AI-tonen ×2, AI-putsen ×1). Dom: brus, inte en besökare. Gränserna höll och ingen gräns nåddes. Nyckeln de använde är den publika som ligger i sidan. Kostnaden blev ett tiotal AI-anrop · rättat: inget
 - 2026-12-12 07:50 · varv 10 (sedan 11 dec 16:50): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen i PostHog. 1 sidvisning (/pricing 23:01, direkt, Chrome från USA, ingen import). I serverns logg 0 anrop till importfunktionerna, bara upptidsvakten varannan timme och nattens keepalive · rättat: inget
 - 2026-12-11 16:50 · varv 9 (sedan 12:48): 0 importer, 0 sidvisningar, 0 JS-fel och 0 stopp vid gästgränsen på getprodulog.com. I serverns logg bara 2 feed-anrop med 502 kl 13:30, samma Windows-Chrome 149 som i varv 8. Det är Playwrights egen identitet (`devices['Desktop Chrome']`), och klockslagen är våra e2e-körningar: tre tester låtsas att butiksdörren faller (store-import-failure-no-dead-button, store-import-floor-chapters, custom-guest-start), och då går kaskaden vidare till den riktiga ingest-feed i prod. Det ger falska fall här och äter gästkvoten för feed (10 per IP och dygn) på Calles nät · rättat LOKALT: de tre testerna svarar själva för ingest-feed. 7/7 gröna, och serverns logg visade 0 anrop under körningen. Pushad d2a06825 (koll 2026-12-11 kväll)
@@ -747,7 +748,7 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - 2026-12-09 · första varvet (30 dagar): 7 importer, 2 misslyckade (båda butikens), 6 JS-fel i 4 slag · rättat: bildräknaren, delningslänkens förhandsvisning (båda lokalt)
 
 ### Läge 2026-12-13
-Nästa varv 2026-12-14 (ett varv om dagen). Fem varv i rad utan riktiga besökare (7–11). Varv 11 såg en skanner som provade serverns funktioner, och gästgränserna höll. Kommer den tillbaka och når en gräns syns det som 429 i serverns logg
+Nästa varv 2026-12-14 (ett varv om dagen). Sex varv i rad utan riktiga besökare (7–12). Varv 11 såg en skanner som provade serverns funktioner, och gästgränserna höll. Kommer den tillbaka och når en gräns syns det som 429 i serverns logg
 
 
 ---
