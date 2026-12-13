@@ -189,7 +189,7 @@ export function applyDesignSpec(spec, origin = {}) {
   // Only register fonts we can actually load — never leave an unloadable name in
   // the "Your fonts" picker for the user to re-pick into Times.
   [resolved.headingFont, resolved.bodyFont].filter(Boolean).forEach((name) => {
-    try { profile.addCustomFont?.({ name }); } catch { /* best-effort */ }
+    try { profile.addCustomFont?.({ name, value: name }); } catch { /* best-effort */ }
   });
   // Kort profile-drawer-everywhere-and-polished: the fonts are the BRAND's too, not only this
   // catalog's. `resolved` already lost every field she set herself (filterBySources above).

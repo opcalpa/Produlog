@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { FONT_LIST, preloadAllFonts } from '../../hooks/useGoogleFonts';
 import useProfileStore from '../../store/useProfileStore';
 import { useT } from '../../i18n/useI18n';
@@ -32,7 +32,13 @@ export default function FontPicker({ value, onChange, previewText, triggerClassN
   const [dropPos, setDropPos] = useState({ top: 0, left: 0, width: 280 });
   const ref = useRef(null);
   const dropRef = useRef(null);
-  const customFonts = useProfileStore((s) => s.customFonts || []);
+  // Ett importerat typsnitt sparades före 13 dec utan `value` (bara namnet),
+  // och då satte ett klick typsnittet till undefined. Namnet ÄR värdet.
+  const storedCustomFonts = useProfileStore((s) => s.customFonts);
+  const customFonts = useMemo(
+    () => (storedCustomFonts || []).map((f) => (f.value ? f : { ...f, value: f.name })),
+    [storedCustomFonts],
+  );
   const addCustomFont = useProfileStore((s) => s.addCustomFont);
 
   useEffect(() => {
