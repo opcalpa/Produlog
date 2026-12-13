@@ -133,7 +133,10 @@ function ImportDialog({ csvText, fileName, onClose }) {
   // Kolumner med bildadresser (samma gissning som inläsningen gör).
   const imageCols = typedHeaders.filter((h) => h.type === 'image' || h.type === 'image-library');
   const canReview = !!(reDiff?.key && reDiff.matched > 0);
-  const effMode = mode || (canReview ? 'update' : 'replace');
+  // Finns det redan produkter är förvalet att LÄGGA TILL: ett klick på den
+  // promotade knappen ska aldrig radera hennes tabell (Cowork-fynd 25 aug).
+  // Ersätt allt är ett aktivt val. En tom tabell har inget att förlora.
+  const effMode = mode || (canReview ? 'update' : (currentHeaders.length > 0 && currentRows.length > 0 ? 'merge' : 'replace'));
   const effSel = reSel || (reDiff ? defaultSelection(reDiff) : null);
 
   // Check column matching for merge mode
