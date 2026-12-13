@@ -53,9 +53,14 @@ function CellDraftInput({ header, compact, initial, seed, onCommit, onCancel }) 
     const el = ref.current;
     if (!el) return;
     el.focus();
-    // Opened via Enter/double-click → select the existing value (typing
-    // replaces it, arrows edit it). Opened by typing → caret stays at end.
-    if (seed == null && !isDate) el.select();
+    // Öppnad med Enter eller dubbelklick → markören sist i texten, som i
+    // Sheets: nästa bokstav läggs TILL, den ersätter inte hela värdet
+    // (tabellronden 23 nov, B08). Vill hon ersätta skriver hon direkt på den
+    // markerade cellen (seed), som i Sheets. Öppnad genom att skriva → samma.
+    if (seed == null && !isDate && typeof el.setSelectionRange === 'function') {
+      const n = String(el.value || '').length;
+      try { el.setSelectionRange(n, n); } catch { /* input-typ utan markering */ }
+    }
     // Cell mousedown handlers preventDefault (to stop native text selection),
     // which suppresses blur — so commit on any outside mousedown explicitly.
     function onDown(e) { if (!el.contains(e.target)) finishRef.current(true, null); }
