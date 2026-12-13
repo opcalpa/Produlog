@@ -118,7 +118,10 @@ test('ett produktnamn i tabellen visar ingen tabellpanel, bara vägen till den',
     }
     return n;
   });
-  expect(rows, 'synliga textrader (före: 52)').toBeLessThanOrEqual(26);
+  // Taket höjt 26 → 31 med flit (kort insp-what-then-how): raden "produkt · uppgift"
+  // med Dölj-knapparna (3 textrader, 12 dec) och flikarna Vad visas/Utseende (2, 13 dec).
+  // Själva tabellpanelen är fortfarande borta, det är det testet vaktar.
+  expect(rows, 'synliga textrader (före: 52)').toBeLessThanOrEqual(31);
 
   const link = page.locator('[data-table-look-link]');
   await expect(link).toBeVisible();

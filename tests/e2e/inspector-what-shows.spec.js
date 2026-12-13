@@ -92,3 +92,30 @@ test('tabellmallen: högerklick på en rad ger menyn, markerar cellen och Dölj 
   await menu.getByRole('button', { name: /^(Dölj|Hide) (?!produkt$|product$)/ }).first().click();
   await expect.poll(() => colCount(page, col)).toBeLessThan(before);
 });
+
+// Förslag A (Calle ja 2026-12-13): fliken Vad visas har uppgifter och grupper
+// som knappar, och det klickade ringas in i stället för att panelen byter vy.
+test('fliken Vad visas: det klickade ringas in, en uppgift döljs med ett tryck och markeringen står kvar', async ({ page }) => {
+  await openDemoCatalog(page);
+  await page.locator('[data-insp-tab="what"]').click();
+  await expect(page.locator('[data-what-panel]')).toBeVisible();
+  const { cell, col } = await firstCell(page);
+  await cell.click();
+  // Uppgiften och produkten som klickades har en ring.
+  await expect(page.locator('[data-what-panel] [data-what-column][data-ring]')).toHaveCount(1);
+  await expect(page.locator('[data-what-panel] [data-what-product][data-ring]')).toHaveCount(1);
+  // En ANNAN påslagen uppgift döljs, och markeringen står kvar.
+  const other = page.locator('[data-what-column][aria-pressed="true"]:not([data-ring])').first();
+  const name = await other.getAttribute('data-what-column');
+  await other.click();
+  await expect(page.locator(`[data-what-column="${name}"]`)).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('[data-what-shows-label]')).toBeVisible();
+  expect(await colCount(page, col)).toBeGreaterThan(0);
+  // En grupp döljs med ett tryck och kommer tillbaka med ångra.
+  const cards = () => page.locator(CARD).count();
+  const before = await cards();
+  await page.locator('[data-what-group-value][aria-pressed="true"]:not([data-ring])').first().click();
+  await expect.poll(cards).toBeLessThan(before);
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+  await expect.poll(cards).toBe(before);
+});

@@ -75,6 +75,9 @@ import { rowAnchorPageId, isRowAnchorPageId } from '../../lib/rowAnchorPages';
 import { findFreeElement, rowIdFromElementId, parentOf } from './inspector/helpers';
 import { readCardFieldOrder } from '../../lib/cardFieldOrderBus';
 import { CATALOG_TEMPLATES } from '../../data/catalogTemplates';
+
+// Är något markerat inuti det som just dolts? (adressen innehåller kolumnen eller raden)
+const selectionIn = (needle) => useCatalogSelectionStore.getState().selected.some((x) => String(x.id || '').includes(needle));
 import { resolveTemplateCardFields } from '../../lib/templateCardFields';
 
 const MM_TO_PX = 3.78;
@@ -360,7 +363,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
       setPref('catalogColumnOrderMemory', rememberOrder(columnOrderMemory, selectedColumns));
       setSelectedColumns(selectedColumns.filter((c) => c !== index));
       setHiddenHere((h) => (h.includes(index) ? h : [...h, index]));
-      useCatalogSelectionStore.getState().clear();
+      // Avmarkera bara när det markerade försvann (fliken Vad visas står kvar
+      // på produkten man klickat, Calle 2026-12-11).
+      if (selectionIn(`::col-${headers[index]?.id}`)) useCatalogSelectionStore.getState().clear();
     },
     showColumn: (index) => {
       snapshot?.();
@@ -370,13 +375,20 @@ export default function CatalogPage({ forceBare = false } = {}) {
     hideProduct: (rowId) => {
       snapshot?.();
       setExcludedProductIds([...excludedProductIds, rowId]);
-      useCatalogSelectionStore.getState().clear();
+      if (selectionIn(`row-${rowId}::`)) useCatalogSelectionStore.getState().clear();
     },
     showProduct: (rowId) => {
       snapshot?.();
       setExcludedProductIds([...excludedProductIds].filter((id) => id !== rowId));
     },
-  }), [selectedColumns, excludedProductIds, hiddenHere, headers.length, columnOrderMemory, setPref, setSelectedColumns, setExcludedProductIds, snapshot]);
+    // Grupperna i fliken Vad visas: samma väg som Filter-menyns kategorival.
+    categoryFilters,
+    setCategory: (headerId, values) => {
+      snapshot?.();
+      setCategoryFilters((prev) => ({ ...prev, [headerId]: values }));
+      useCatalogSelectionStore.getState().clear();
+    },
+  }), [selectedColumns, excludedProductIds, hiddenHere, headers, categoryFilters, setCategoryFilters, columnOrderMemory, setPref, setSelectedColumns, setExcludedProductIds, snapshot]);
   // Ytans högerklicksmeny läser samma handlingar (bara i editorn).
   useEffect(() => {
     useCatalogVisibility.setState({ v: inspectorVisibility });

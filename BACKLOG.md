@@ -211,12 +211,15 @@ Byggt enligt fix 1–6: korten collection · news · selection, ny brödtext på
 
 ---
 id: insp-what-then-how
-status: todo
+status: doing
 priority: P1
 tags: [inspector, ui, table]
 created: 2026-12-11
+owner: produlog-38 [8269a1]
+claimed: 2026-12-13 13:41
 ---
 ## ▶ INSPEKTORN: VAD VISAS, HUR SER DET UT 2026-12-11 — Calles reflektion efter en butiksimport, dom på omdömesmodellen
+Rör: src/components/catalog/Inspector*, src/components/catalog/inspector/*, src/lib/inspector*
 
 id: `insp-what-then-how` · status: förslag, inget byggt · desktop först (mobilen döms för sig)
 
@@ -327,6 +330,12 @@ Calles prov på localhost, sedan "kör". CI, edge-guards och Pages gröna. Prov 
 
 ### Läge 2026-12-12
 Steg 1 LIVE 2f9f8800. Kvar av förslag A: tratt/palett-lägena, sök, smulor med ärvda värden, träd + öppna frågor (dörrarnas namn, tre eller fyra nivåer textstil = ny datamodell, Calles beslut). Tas på omdömesmodellen.
+
+### Läge 2026-12-13 em (arbetshästen): Calle "jag godkänner" A, steg 2 byggt LOKALT, väntar prov på localhost:5003
+- **Byggt:** flikarna Vad visas (tratt) och Utseende (palett) överst i panelen, i roten och vid markering. Utseende är förvald, så allt som fanns står kvar där det stod. Vad visas: Uppgifter (en knapp per kolumn), Produkter (grupperna i kapitelkolumnen med antal, den klickade gruppens produkter fälls ut, dolda produkter streckade), Kapitel (samma väljare som Filter-menyn), På sidan (pageParts-registret). Det klickade ringas in (uppgift, grupp, produkt); fliken står kvar när man klickar runt. "Fler val" öppnar Filter-menyn för det ovanliga (kollektioner, andra kolumner, bildroller).
+- **Ingen ny datamodell:** allt skriver genom samma vägar som Filter-menyn (kolumnurvalet, productFilter.categories/excluded) med ångra. Dölj avmarkerar nu bara om det markerade försvann.
+- **Testtaket** i `table-chapters.spec.js:100` höjt 26 → 31 med motivering i testet (Dölj-raden 3 + flikarna 2).
+- **Kvar av A, i ordning:** (3) svarta raden vid cellen med tratt och palett, (4) sök överst, (5) Utseendes sex dörrar med Finjustera, (6) ärvda värden ↺, (7) Filter-menyn i toppen tas bort när allt den har finns i panelen (D). Fyra nivåer textstil kräver ny datamodell: byggs inte utan Calles uttryckliga ja (skyddsräcke 1).
 
 ### Läge 2026-12-13 (nattstädet)
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.

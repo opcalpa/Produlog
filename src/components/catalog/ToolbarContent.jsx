@@ -122,7 +122,7 @@ function catLabel(t, header) {
   return level ? `${t('inspCategory')} › ${level}` : header.name;
 }
 
-function ChapterPicker({ groupBy, onGroupByChange, categoryColumns }) {
+export function ChapterPicker({ groupBy, onGroupByChange, categoryColumns }) {
   const t = useT();
   const labelOf = (c) => categoryRoleLabel(t, c.header.role) || c.header.name;
   const pre = `${t('inspCategory')} › `;

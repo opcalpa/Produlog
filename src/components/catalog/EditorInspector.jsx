@@ -26,6 +26,7 @@ import { roleLabel, pageLocator, FREE_ROLES, ancestryOf, childrenOf, ladderOf, n
 import { ScopeToggle, ScopeResetRow, ProductFormatControl } from './inspector/controls';
 import { SelectedBody, DataModeBody, MultiBody } from './inspector/selectionBodies';
 import WhatShowsRow, { HiddenList } from './inspector/WhatShowsRow';
+import WhatShowsPanel, { ModeTabs } from './inspector/WhatShowsPanel';
 import { productPageParts, showAndSelect } from '../../lib/pageParts';
 
 // Page-chrome roles are document-wide: they have no per-element override scope
@@ -130,6 +131,26 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
   // "Inuti:" med knappar i panelen och ett eget "Inuti"-led i smulorna.
   // `crumbMenu` = 'catalog' | ett leds id | null.
   const [crumbMenu, setCrumbMenu] = useState(null);
+  // 🔑 TVÅ FLIKAR (kort insp-what-then-how, förslag A, Calle ja 2026-12-13):
+  // Vad visas (tratt) och Utseende (palett). Fliken står kvar när man klickar
+  // runt i katalogen; markeringen ringas in i Vad visas. Utseende är förvalet,
+  // så allt som fanns i panelen före flikarna står kvar där det stod.
+  const [tab, setTab] = useState('look');
+  const whatMode = tab === 'what';
+  useEffect(() => {
+    const toLook = () => setTab('look');
+    const toTab = (e) => { if (e?.detail === 'what' || e?.detail === 'look') setTab(e.detail); };
+    window.addEventListener('produlog:inspector-root', toLook);
+    window.addEventListener('produlog:inspector-tab', toTab);
+    return () => {
+      window.removeEventListener('produlog:inspector-root', toLook);
+      window.removeEventListener('produlog:inspector-tab', toTab);
+    };
+  }, []);
+  const pickTab = (next) => {
+    if (next !== tab) trackActivation('inspector_tab', { to: next, selected: selected.length });
+    setTab(next);
+  };
   useEffect(() => {
     const r = requestAnimationFrame(() => setTick((n) => n + 1));
     return () => cancelAnimationFrame(r);
@@ -184,6 +205,24 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
   useEffect(() => { setLadderOpen(false); setCrumbMenu(null); }, [selected.length, onlyId]);
 
   const showScope = !!(primary && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && primary.role !== 'accessoryBlock' && primary.role !== 'colorVariants' && !FREE_ROLES.includes(primary.role) && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style');
+
+  // Trädet under "Hela katalogen ▾": samma lista i båda flikarna.
+  const ladderMenu = ladder.length > 0 ? (
+              <div data-ladder style={{ display: ladderOpen ? 'block' : 'none', margin: '0 0 12px', padding: 4, border: '1px solid var(--rule-2)', borderRadius: 8, background: 'var(--bg-2)', boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}>
+                <button type="button" data-ladder-root onClick={() => setLadderOpen(false)}
+                  style={{ ...ROW, background: 'var(--bg-3)', color: 'var(--fg)' }}>
+                  <span>{t('hdrWholeCatalog')}</span><span aria-hidden="true">✓</span>
+                </button>
+                {ladder.map((item) => (
+                  <button key={item.id} type="button" data-rung={item.role} onClick={() => { setLadderOpen(false); step(item, 'ladder'); }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                    style={{ ...ROW, color: 'var(--fg-2)' }}>
+                    <span>{labelFor(item)}</span>
+                  </button>
+                ))}
+              </div>
+  ) : null;
 
   return (
     <div
@@ -276,10 +315,11 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
             </span>
           )}
       </div>
+      <ModeTabs mode={tab} onMode={pickTab} />
       {/* Markeringens ton ligger HÄR, under rubrikraden — inte på den. */}
       {/* Står bara namnet här och det redan syns i smulorna, ritas ingen tom
           grå rand (Calle 2026-12-01, Framsida). */}
-      <div style={{ display: single && !multi && !showScope && !crumbMenu && !dataModeAvailable ? 'none' : undefined, padding: '10px 16px 14px', borderBottom: '1px solid var(--rule)', background: single || multi ? 'var(--bg-3)' : 'transparent' }}>
+      <div style={{ display: (whatMode ? !crumbMenu && !ladderOpen : (single && !multi && !showScope && !crumbMenu && !dataModeAvailable)) ? 'none' : undefined, padding: '10px 16px 14px', borderBottom: '1px solid var(--rule)', background: single || multi ? 'var(--bg-3)' : 'transparent' }}>
         {crumbMenu && selected.length > 0 && (() => {
           // Menyn för ett led: ledet självt överst (= gå dit), dess delar under.
           const isCat = crumbMenu === 'catalog';
@@ -319,7 +359,9 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
             </div>
           );
         })()}
-        {primary ? (
+        {whatMode ? (
+          ladderOpen && selected.length === 0 ? ladderMenu : null
+        ) : primary ? (
           // 🔑 RÄCKVIDDEN STÅR PÅ DOMRADEN (kort `insp-scope-one-line`, Calle
           // 2026-11-05). Förut en egen ruta med rubrik, två 41 px-knappar och ett
           // stycke (≈120 px) överst i varje val, fast "Alla" är rätt i 90 % av
@@ -393,22 +435,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           // räckvidd på EN rad, hjälpen är ett ⓘ, och listan över det som går
           // att välja är EN hopfälld rad (ett klick i katalogen gör samma sak).
           <>
-            {ladder.length > 0 && (
-              <div data-ladder style={{ display: ladderOpen ? 'block' : 'none', margin: '0 0 12px', padding: 4, border: '1px solid var(--rule-2)', borderRadius: 8, background: 'var(--bg-2)', boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}>
-                <button type="button" data-ladder-root onClick={() => setLadderOpen(false)}
-                  style={{ ...ROW, background: 'var(--bg-3)', color: 'var(--fg)' }}>
-                  <span>{t('hdrWholeCatalog')}</span><span aria-hidden="true">✓</span>
-                </button>
-                {ladder.map((item) => (
-                  <button key={item.id} type="button" data-rung={item.role} onClick={() => { setLadderOpen(false); step(item, 'ladder'); }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-                    style={{ ...ROW, color: 'var(--fg-2)' }}>
-                    <span>{labelFor(item)}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+            {ladderMenu}
             <div data-root-scope style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 12, color: 'var(--fg-3)', margin: '2px 0 10px' }}>
               <span>{t('inspScopeWhole')}</span>
               <span className="pl-tt" data-tt={t('inspRootHelp')} aria-label={t('inspRootHelp')} role="img"
@@ -429,11 +456,11 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
             betyder normalt att man designar om mallen, inte pillar på ett kort. */}
         {/* Återställ-raden hör till räckvidden men tar plats bara när det finns
             något att återställa: den ritas under domraden, inte i den. */}
-        {showScope && scope === 'override' && roleOverrideCount > 0 && (
+        {!whatMode && showScope && scope === 'override' && roleOverrideCount > 0 && (
           <ScopeResetRow role={primary.role} roleOverrideCount={roleOverrideCount} onResetRole={resetRole} />
         )}
 
-        {dataModeAvailable && (
+        {!whatMode && dataModeAvailable && (
           <div style={{ marginTop: 12, display: 'flex', gap: 0, border: '1px solid var(--rule-2)', background: 'var(--bg)' }}>
             {[
               { key: 'style', label: t('inspTabStyle') },
@@ -470,6 +497,13 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           the user clicks anywhere in a Table-layout catalog. Document-wide by
           design; the per-role controls below stay the granular escape hatch. */}
 
+      {whatMode && (
+        <>
+          {selected.length === 1 && <WhatShowsRow elementId={primary?.id} visibility={visibility} />}
+          <WhatShowsPanel visibility={visibility ? { ...visibility, groupBy, onGroupByChange, categoryColumns: categoryColumns || [] } : null} />
+        </>
+      )}
+      {!whatMode && (<>
       {/* Vad visas vid markeringen (kort insp-what-then-how, steg 1). */}
       {selected.length === 1 && mode === 'style' && (
         <>
@@ -501,6 +535,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
       {(isProductSelection || isCategorySelection) && mode === 'style' && pickRenderer(documentStyles) === 'table' && (
         <TableSurfacePanel />
       )}
+      </>)}
     </div>
   );
 }
