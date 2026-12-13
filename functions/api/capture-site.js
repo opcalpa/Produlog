@@ -775,7 +775,10 @@ export const TILE_PROBE = `(() => {
   // Samma regel som enhetstestet prövar (PRICE_RE ovan, alla länders form).
   const PRICE = new RegExp(${JSON.stringify(PRICE_RE.source)}, 'i');
   const AMOUNT_ONLY = new RegExp(${JSON.stringify(AMOUNT_ONLY_RE.source)}, 'i');
-  const BADGE = /^(new|nyhet|nytt|sale|rea|bestseller|best seller|-?\\d+\\s?%|sold out|slutsåld|online exclusive|show inside|quick ?(view|add)|add to (cart|bag)|köp|lägg i varukorgen)$/i;
+  const BADGE = /^(new|nyhet|nytt|sale|rea|bestseller|best seller|-?\\d+\\s?%|sold out|slutsåld|online exclusive|show inside|quick ?(view|add)|add to (cart|bag)|köp!?|lägg i varukorgen|kampanj|campaign|outlet|limited( edition)?|begränsad upplaga|exklusiv|webbexklusiv|online only|få kvar|few left|low stock|fri frakt|free shipping)$/i;
+  // Etikettrutor på bilden ("Kampanj", vaxbolin.se 2026-12-13: class="IkonKampanjArtgruppFalt")
+  // är aldrig namnet, vad de än säger.
+  const BADGE_BOX = /badge|ribbon|sticker|splash|ikon|promo|campaign|kampanj/i;
   // Betyg och recensioner läses aldrig som namn (granit.com 2026-11-26: alla
   // tolv produkter hette "Betyg: 4.5 utav 5 stjärnor").
   const RATING = /^(?:(?:betyg|rating|rated)\\s*:?\\s*)?\\d(?:[.,]\\d+)?\\s*(?:utav|av|out of|of|\\/)\\s*5(?:[.,]0)?\\s*(?:stjärnor|stjärna|stars?)?$|^\\(?\\d+\\)?\\s*(?:recensioner|recension|omdömen|omdöme|reviews?|betyg)$|^[★☆\\s]+$|^(?:betyg|rating|omdöme|reviews?)\\s*:?$/i;
@@ -800,6 +803,12 @@ export const TILE_PROBE = `(() => {
   // Länkens text bit för bit: innerText limmar ihop syskon utan mellanrum
   // ("Hide & Seek" + "RFID safe" → "Hide & SeekRFID safe", bellroy 2026-11-04).
   // Märkningar (NEW, SALE, -20 %) som egna bitar sållas bort.
+  const inBadgeBox = (pe, stop) => {
+    for (let p = pe; p && p !== stop; p = p.parentElement) {
+      if (BADGE_BOX.test(typeof p.className === 'string' ? p.className : '')) return true;
+    }
+    return false;
+  };
   const textOf = (a) => {
     const parts = [];
     const w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
@@ -809,12 +818,14 @@ export const TILE_PROBE = `(() => {
       const pe = x.parentElement;
       if (!s || BADGE.test(s) || RATING.test(s) || PRICE.test(s)) continue;
       if (pe && pe.closest('[hidden],[aria-hidden="true"]')) continue;
+      if (inBadgeBox(pe, a)) continue;
       parts.push(s);
     }
     return parts.join(' ').replace(/\\s+/g, ' ').trim();
   };
   const nameIn = (el, href) => {
-    for (const a of el.querySelectorAll('a[href]')) {
+    // Kortet kan självt vara länken (vaxbolin.se): räkna med det, som hrefs gör.
+    for (const a of [...(el.matches('a[href]') ? [el] : []), ...el.querySelectorAll('a[href]')]) {
       if (keyOf(a.href) !== href) continue;
       const t = textOf(a);
       if (t && /[a-zåäöæøü]{2}/i.test(t) && !PRICE.test(t) && !BADGE.test(t) && !RATING.test(t) && t.length <= 90) return t;
