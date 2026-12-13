@@ -299,3 +299,20 @@ describe('applyKnownTypes — specen slår gissningen', () => {
     expect(byName('Kategori 1').type).toBe('category');
   });
 });
+
+describe('humanizeTag — maskintaggar i kategorier blir ord (Cowork-fynd aug, Gymshark)', () => {
+  it('snake_case blir ord, bindestreck lämnas', async () => {
+    const { humanizeTag } = await import('../../src/agent/sourceAdapters/googleFeed');
+    expect(humanizeTag('mens_shorts')).toBe('Mens shorts');
+    expect(humanizeTag('t-shirts')).toBe('t-shirts');
+  });
+  it('handlarens egen text lämnas orörd', async () => {
+    const { humanizeTag } = await import('../../src/agent/sourceAdapters/googleFeed');
+    expect(humanizeTag('T-Shirts')).toBe('T-Shirts');
+    expect(humanizeTag('Hem & Kök')).toBe('Hem & Kök');
+    expect(humanizeTag('Pendlar')).toBe('Pendlar');
+  });
+  it('splitProductType använder det på varje nivå', () => {
+    expect(splitProductType('Men > Shorts > mens_running_shorts')['Kategori 3']).toBe('Mens running shorts');
+  });
+});

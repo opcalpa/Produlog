@@ -210,11 +210,23 @@ export function parseFeedXml(text) {
 export function splitProductType(value) {
   const parts = String(value || '')
     .split('>')
-    .map((p) => p.trim())
+    .map((p) => humanizeTag(p.trim()))
     .filter(Boolean);
   const out = {};
   parts.forEach((p, i) => { out[`Kategori ${i + 1}`] = p; });
   return out;
+}
+
+/**
+ * En maskintagg ("mens_shorts") blir ord ("Mens shorts"). Bara understreck,
+ * utan mellanslag och bara gemener: bindestreck är vanliga i riktiga ord
+ * ("t-shirts", "e-bike"), och en handlares egen text lämnas orörd.
+ */
+export function humanizeTag(part) {
+  const s = String(part || '');
+  if (!s || /\s/.test(s) || !s.includes('_') || s !== s.toLowerCase()) return s;
+  const words = s.split(/_+/).filter(Boolean).join(' ');
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : s;
 }
 
 /** Ett rått feed-fältobjekt → en record med mänskliga kolumnnamn. */
