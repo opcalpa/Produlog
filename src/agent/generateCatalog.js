@@ -38,7 +38,17 @@ export function designExistingCatalog({ vibe } = {}) {
   const rows = table.rows || [];
 
   const plan = buildCatalogPlan({ headers, rows, vibe });
+  const hadGrouping = !!catalog.documentStyles?.grouping?.primary;
   catalog.setDocumentStyle(plan.documentStyles);
+
+  // Kvittot säger "grupperar efter Kategori" (plan.groupBy) — då ska katalogen
+  // också grupperas, som i applyCatalogPlan (Cowork-fynd aug: löftet landade
+  // som "Ingen (platt lista)"). Bara när hon inte redan valt en gruppering:
+  // hennes eget val skrivs aldrig över.
+  if (!hadGrouping && Array.isArray(plan.groupBy) && plan.groupBy.length) {
+    const grouping = groupingFromHeaders(headers);
+    if (grouping) catalog.setDocumentStyle({ grouping, thinChapterHeader: 'inline' });
+  }
 
   const decisions = [...(plan.decisions || [])];
   const brandColors = profile.brandColors;
