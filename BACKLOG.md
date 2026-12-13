@@ -5092,6 +5092,7 @@ Bugg 1, 7 och 8 byggda i natt, 37a1c30a: namnet blir aldrig bara siffror eller e
 
 ### Läge 2026-12-13 (dagstädet)
 Bugg 4 mätt i debug-Chrome mot riktiga sidor: Sätila ger rena namn i dag (GRACE, ANNA …, lagat av tidigare kortläsning). Växbo Lin gav fortfarande "Kampanj" för Bubbel Badhandduk: kortet ÄR länken och nameIn sökte bara länkar inuti. Lagat i ec8372d0 (kortet räknas med, etikettrutor sållas, fler etikettord); efter fixen "Bubbel Badhandduk", careofcarl 60 av 60 namn oförändrade. Gäller importen via webbläsaren (CF-funktionen capture-site), som går live vid push. Bugg 2, 3, 5 och 6 kvar.
+Bugg 2 prövad i koden, inte återskapad: sidorna tänds synkront i `finishImport` (afterImport.js:908) direkt efter `importData`, i storen och inte i en komponent, och det enda asynkrona (`adoptSiteIdentity`) är ett löfte på modulnivå som överlever vybyte. Ett vybyte kan alltså inte avbryta efterarbetet som det står. Kvarvarande hypotes: katalogsidan läser in katalogen från localStorage när den monteras och skriver över sidorna innan de sparats. Avgörs bara med en riktig import och ett vybyte inom en sekund på ett inloggat konto, och kostar en gästkvot. Gör inget innan det är återskapat.
 
 ---
 id: ingest-currency-param-fallback
