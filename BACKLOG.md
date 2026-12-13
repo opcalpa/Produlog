@@ -76,6 +76,7 @@ Natten 12→13 dec: 242 öppna kort granskades mot koden. 66 var redan byggda oc
 19. Som gäst med full mätare: den säger "Klar · inte sparad än". Ny tråd med Kaisa som gäst: hon säger att hon förstår kommandon och att ett konto ger fritext.
 20. Markera loggan på ett mörkt omslag: Loggans färg har valet "Egna färger".
 21. Dina typsnitt: välj ett typsnitt som kom med en butiksimport. Katalogen byter till det (förut blev det fel).
+23. Tabellen: dubbelklicka en cell och skriv: bokstaven läggs till sist, texten ersätts inte. Ändra en cell, klicka på en annan, tryck Cmd+Z: markeringen hoppar tillbaka till cellen som ändrades.
 22. Importera vaxbolin.se: badhandduken heter "Bubbel Badhandduk", inte "Kampanj" (kräver push, importen går via servern).
 
 **Väntar på ditt ja:** utloggningen som rensar kontots data ligger på grenen `natt/signout-clears-account-data` och är inte live. Den laddar om sidan vid utloggning och rensar det förra kontots data, så nästa konto inte ser det. Prova med två konton innan den slås ihop.
@@ -901,6 +902,9 @@ created: 2026-11-23
 
 ### Läge 2026-12-13 (nattstädet)
 Punkt 1 byggd i natt, a6673edf: kolumnmenyn ryms i ett lågt fönster och rullar (e2e i column-types-one-list.spec.js). Punkt 3 och 4 gjordes av tbl-select-no-layout-shift. Övriga kvar.
+
+### Läge 2026-12-13 (dagstädet)
+Punkt 5 byggd: Enter eller dubbelklick lägger markören sist i texten (TableRow.jsx), provat i debug-Chrome (selectionStart = längden). Punkt 7 byggd: Ångra och Gör om markerar första ändrade cellen (src/lib/firstChangedCell.js + test), provat i debug-Chrome: ändrad cell → klick på annan → Cmd+Z → den ändrade cellen är aktiv. Punkt 6: kvittot ligger redan fast längst ned i mitten och går genom t(), så språket stämmer; om det fortfarande täcker kategoritabellen kräver det en bild. Kvar: 2, 6 (prov), 8 (Calles hand), 9 (vänta på stor katalog).
 ---
 id: column-group-what-more
 status: todo
