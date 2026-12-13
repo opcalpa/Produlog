@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useT, useLang, countKey } from '../../i18n/useI18n';
+import { decisionText } from '../../agent/decisionText';
 import { useDemoMode } from '../demo/DemoContext';
 import useAssistantStore from '../../store/useAssistantStore';
 import useSpotlightStore from '../../store/useSpotlightStore';
@@ -176,7 +177,7 @@ export default function AssistantWidget() {
       if (plan.dataMode === 'empty') { addMessage({ role: 'assistant', text: t('assistantFolderEmpty') || 'No images or spreadsheet found in that folder.' }); return; }
       const result = await applyIngestPlan(plan);
       useGenerationStore.getState().setDecisions(result.decisions || [], '', result.gaps || []);
-      const lines = plan.decisions.map((d) => `• ${d.label}: ${d.value}`).join('\n');
+      const lines = plan.decisions.map((d) => { const x = decisionText(d, t, lang); return `• ${x.label}: ${x.value}`; }).join('\n');
       const gaps = plan.gaps.length ? '\n\n' + plan.gaps.map((g) => `⚠︎ ${g.hint}`).join('\n') : '';
       addMessage({ role: 'assistant', text: (t('assistantFolderDone') || 'Done — built a catalog from your folder:') + '\n' + lines + gaps, showTarget: '/catalog' });
       trackAgentEvent('applied', { source: 'rules', actionType: 'ingest_folder' });

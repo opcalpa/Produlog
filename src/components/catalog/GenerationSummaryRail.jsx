@@ -5,7 +5,8 @@ import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useAssistantStore from '../../store/useAssistantStore';
 import useWorkspaceStore from '../../store/useWorkspaceStore';
 import { refineVibeDesign, specToDocumentStyles, columnSummary } from '../../lib/vibeRefine';
-import { useT } from '../../i18n/useI18n';
+import { useT, useLang } from '../../i18n/useI18n';
+import { decisionText } from '../../agent/decisionText';
 import { claimGuardsActiveSpace } from '../../lib/guestClaim';
 
 // Turn folder-ingest gaps into concrete, CLICKABLE Kaisa follow-ups ("request
@@ -41,6 +42,7 @@ export default function GenerationSummaryRail() {
   const isGuest = useWorkspaceStore((s) => s.isGuest);
 
   const t = useT();
+  const lang = useLang();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { ok } | { text }
 
@@ -86,7 +88,7 @@ export default function GenerationSummaryRail() {
       }}
     >
       <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', whiteSpace: 'nowrap', flexShrink: 0 }}>
-        ✦ Generated for you
+        {t('genDecGeneratedForYou')}
       </span>
       <div className="pl-scroll-x-hidden" style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
         {decisions.map((d) => (
@@ -99,8 +101,8 @@ export default function GenerationSummaryRail() {
               borderRadius: 6, background: 'var(--bg)', color: 'var(--fg-2)', cursor: 'default',
             }}
           >
-            <span className="pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)' }}>{d.label}</span>
-            <span style={{ color: 'var(--fg)' }}>{d.value}</span>
+            <span className="pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)' }}>{decisionText(d, t, lang).label}</span>
+            <span style={{ color: 'var(--fg)' }}>{decisionText(d, t, lang).value}</span>
           </span>
         ))}
         {/* Gaps — what the ingest could NOT resolve, shown so "request afterward"

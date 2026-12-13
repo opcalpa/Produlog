@@ -154,11 +154,13 @@ export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe
 
   // 6. Beslutsrad-data (förbrukas senare av review-rail-curation-ui).
   const decisions = [
-    { key: 'template', label: 'Mall', value: vibeResult.template.name, reason: vibeResult.reason },
+    { key: 'template', label: 'Mall', labelKey: 'genDecTemplate', value: vibeResult.template.name, reason: vibeResult.reason },
     {
       key: 'group',
       label: 'Gruppering',
+      labelKey: 'genDecGroup',
       value: groupBy.length ? groupBy.map((g) => g.name).join(' › ') : 'Ingen (platt lista)',
+      ...(groupBy.length ? {} : { valueKey: 'genDecGroupNone' }),
       reason: groupBy.length
         ? `Hittade ${groupBy.length} kategorikolumn(er) och grupperade på dem`
         : thinChapters
@@ -168,6 +170,8 @@ export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe
     {
       key: 'images',
       label: 'Bildroller',
+      labelKey: 'genDecImages',
+      ...(imageRoles.length ? {} : { valueKey: 'genDecImagesLibrary' }),
       // No image COLUMN in the data isn't a gap — the renderer resolves product
       // images from the image library. Say that, so uploaded/linked library
       // images don't read as "didn't come through" (cowork fynd 8).
@@ -179,7 +183,10 @@ export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe
     {
       key: 'columns',
       label: 'Kolumntyper',
+      labelKey: 'genDecColumns',
       value: `${finalHeaders.length} kolumner`,
+      valueKey: 'genDecColumnsN',
+      valueArgs: [finalHeaders.length],
       reason: summarizeColumnTypes(finalHeaders),
     },
   ];
@@ -187,7 +194,9 @@ export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe
     decisions.push({
       key: 'adjustments',
       label: 'Justeringar',
+      labelKey: 'genDecAdjust',
       value: vibeResult.adjustmentLabels.join(', '),
+      valueEn: (vibeResult.adjustmentLabelsEn || []).join(', '),
       reason: 'Härledda direkt ur vibe-texten',
     });
   }
@@ -195,7 +204,9 @@ export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe
     decisions.push({
       key: 'brand',
       label: 'Varumärke',
+      labelKey: 'genDecBrand',
       value: brand.brandName || '(färger satta)',
+      ...(brand.brandName ? {} : { valueKey: 'genDecBrandColours' }),
       reason: brand.colors ? `${brand.colors.length} brandfärg(er) applicerade` : 'Brandnamn satt',
     });
   }
@@ -208,7 +219,9 @@ export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe
   decisions.push({
     key: 'cover',
     label: 'Omslag',
+    labelKey: 'genDecCover',
     value: coverImage ? 'Bild från din data' : 'Typografiskt (ingen bild)',
+    valueKey: coverImage ? 'genDecCoverImage' : 'genDecCoverType',
     reason: coverImage
       ? 'Första produktbilden i din egen ordning — byt den på omslaget'
       : 'Inga bild-URL:er i datan — omslaget bygger på typografi',
