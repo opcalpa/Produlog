@@ -6,6 +6,7 @@ import useAssistantStore from '../../store/useAssistantStore';
 import { readinessFromState, countImages } from '../../lib/readinessCore';
 import { rowNames, namesPhrase } from '../../lib/tableHealth';
 import { useT } from '../../i18n/useI18n';
+import { useDemoMode } from '../demo/DemoContext';
 
 // Catalog Readiness gauge — an always-visible "is this good enough to send to a
 // customer?" score, bottom-left (Kaisa owns bottom-right).
@@ -18,6 +19,9 @@ import { useT } from '../../i18n/useI18n';
 // reactive: re-derives from the same stores the catalog renders from.
 export default function ReadinessGauge() {
   const t = useT();
+  // En gäst får inte "Klar att dela ✓" bredvid "sparas bara i den här
+  // webbläsaren": klar, men inte hennes än (Cowork-fynd 25 aug).
+  const isGuest = !!useDemoMode();
 
   const headers = useTableStore((s) => s.headers);
   const rows = useTableStore((s) => s.rows);
@@ -59,7 +63,7 @@ export default function ReadinessGauge() {
     const last = msgs[msgs.length - 1];
     if (last && last.nudge === 'readiness') return;
     if (!gaps.length) {
-      a.addMessage({ role: 'assistant', text: t('readinessKaisaAllGood'), nudge: 'readiness' });
+      a.addMessage({ role: 'assistant', text: t(isGuest ? 'readinessKaisaAllGoodGuest' : 'readinessKaisaAllGood'), nudge: 'readiness' });
       return;
     }
     a.addMessage({ role: 'assistant', text: t('readinessKaisaIntro', score), nudge: 'readiness' });
@@ -86,7 +90,7 @@ export default function ReadinessGauge() {
       >
         <span style={{ width: 9, height: 9, borderRadius: '50%', background: color, flexShrink: 0 }} />
         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg, #eaeaef)' }}>
-          {score >= 100 ? t('readinessAllGood') : t('readinessReady', score)}
+          {score >= 100 ? t(isGuest ? 'readinessAllGoodGuest' : 'readinessAllGood') : t('readinessReady', score)}
         </span>
         {gaps.length > 0 && (
           <span className="pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>{gaps.length}</span>
