@@ -351,6 +351,16 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
 
 
+### Beslut 2026-12-14 22:30 (Calle): ja på skiss b, med ett tillägg: förslag som knappar, reglaget fälls ut under dem
+- **Calles ord:** "ja vi kör skiss b", och: appen föreslår ändringar, de vanligaste stiländringarna samlas som enkla knappar; trycker man på en dyker ett manuellt reglage upp precis under knapparna, utan att resten av valen försvinner, "så att man behöver gå mindre fram och tillbaka".
+- **Dom (omdömesmodellen): ja, det är rätt form.** Knappen är ett steg på reglaget, inte en egen mekanism: samma värde, två grepp. Fem regler för ritningen:
+  1. **Ett reglage åt gången**, för den senast tryckta knappen, direkt under knappraden. Nästa knapp byter reglage. Listan Din katalog i dag står kvar under.
+  2. **Rätt kontroll per knapp:** Mer mellanrum och Större bilder får dragreglage med siffra; Mörkt papper får pappersrutor; Namn utan versaler får tre val (ABC, Abc, abc).
+  3. **Mellanrum är sex reglage i dag** (marginal, rader, sidled, bild till text, kapitel, inuti kortet). Under knappen ligger ETT sammanvägt reglage som flyttar dem tillsammans, och "Finjustera ›" bredvid leder till dörren. Har någon ställt dem var för sig visar reglaget "Eget". Skriver via befintliga actions, ingen ny datamodell (skyddsräcke 1).
+  4. **Bocken betyder "skiljer sig från mallen"**, och ↺ vid reglaget tar tillbaka mallens värde.
+  5. **Vilka knappar:** börja med fasta, fyra till sex, och dölj den som inte gör något i den här katalogen. Förslag som appen räknar fram ur katalogen (små bilder → Större bilder) är nästa steg, efter att de fasta provats på Tônn, Sandqvist och Goatlane.
+- **Nästa (arbetshästen):** rita tillägget på artboarden `Inspektorn-studio-2026-12-14`, Calle tittar, sedan bygge. Ordlistans 24 ord: inget nej från Calle, används i ritningen så han ser dem på plats.
+
 ### Beslut 2026-12-14 20:55 (Calle): ja på alla sex ordfrågor
 "jag håller med dig på dom 6 frågorna." Alltså: (1) valet heter **Tabell · Kort**, (2) **Papper: Ljust · Mörkt** i stället för Ton, (3) **ett** sätt att spara, Spara som egen mall (mät först vad som skiljer mot Sparade utseenden, inget sparat får gå förlorat), (4) **Premium-märket bort** vid Ta bort bakgrund, (5) temana SaaS Clean och Bottega får nya namn (förslag Ren och Läder), (6) bildens Storlek i kortläget heter **Produkter per rad**. Inte sagt än: ja på ordlistans 24 ord och ja på skiss b. Bygget är arbetshäst-jobb.
 
