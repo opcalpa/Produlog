@@ -331,6 +331,14 @@ Calles prov på localhost, sedan "kör". CI, edge-guards och Pages gröna. Prov 
 ### Läge 2026-12-12
 Steg 1 LIVE 2f9f8800. Kvar av förslag A: tratt/palett-lägena, sök, smulor med ärvda värden, träd + öppna frågor (dörrarnas namn, tre eller fyra nivåer textstil = ny datamodell, Calles beslut). Tas på omdömesmodellen.
 
+### Läge 2026-12-14 (omdömesmodellen): dom över ChatGPT:s två granskningar, väntar Calles ja
+Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om orden, chatgpt-bred.md om hela ytan). Calle: "ett steg åt rätt håll men ingen WOW än".
+- Håller med: Uppgifter betyder två saker, två flikrader i varandra, smulor med två ellipser, fyra meddelanden samtidigt vid första besöket, grönt betyder sex saker, blå reglage (webbläsarens förval, en bugg), Filter/Design i toppen dubblar flikarna, pillermolnet skalar inte till 89 produkter (rader med öga i stället).
+- Håller inte med: "markeringen saknar ankare" är ett mätfel (mitt skript klickade en cell utanför bild). Versalerna i mono är Produlogs identitet (Direction B) och byts inte i hela appen, bara inspektorns etiketter mjukas.
+- Flikarna: Innehåll / Utseende (Content / Design) OM ändra-värden flyttar till Innehåll och inre flikraden Stil/Uppgifter försvinner. Annars står Vad visas kvar.
+- Det ChatGPT missade: roten under Utseende är tre länkar och ett svart tomrum. WOW:et bor där: katalogens design som levande sammanfattning (riktiga färgprov, typsnittsprov, mallens miniatyr) och en rad regi-knappar (Luftigare, Större bilder, Mörkare) som skriver via befintliga actions. Riktning: Lugna studion som kropp, en rad Regirum överst.
+- Ordning om ja: (a) småsaker utan canvas: blå reglage, ett tips åt gången, smulorna, etiketternas skiftläge, "Alla 8 produktnamn". (b) ritas på canvasen först: Innehåll/Utseende med flytten, roten som sammanfattning med regi-rad, rader med öga.
+
 ### Läge 2026-12-13 em (arbetshästen): Calle "jag godkänner" A, steg 2 byggt LOKALT, väntar prov på localhost:5003
 - **Byggt:** flikarna Vad visas (tratt) och Utseende (palett) överst i panelen, i roten och vid markering. Utseende är förvald, så allt som fanns står kvar där det stod. Vad visas: Uppgifter (en knapp per kolumn), Produkter (grupperna i kapitelkolumnen med antal, den klickade gruppens produkter fälls ut, dolda produkter streckade), Kapitel (samma väljare som Filter-menyn), På sidan (pageParts-registret). Det klickade ringas in (uppgift, grupp, produkt); fliken står kvar när man klickar runt. "Fler val" öppnar Filter-menyn för det ovanliga (kollektioner, andra kolumner, bildroller).
 - **Ingen ny datamodell:** allt skriver genom samma vägar som Filter-menyn (kolumnurvalet, productFilter.categories/excluded) med ångra. Dölj avmarkerar nu bara om det markerade försvann.
