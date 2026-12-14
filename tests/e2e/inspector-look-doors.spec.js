@@ -20,3 +20,25 @@ test('dörrarna Visa som och Sidan visar valen direkt och raden följer valet', 
   await page.locator('[data-look-door-back]').click();
   await expect(doors.locator('[data-look-door="page"]')).toContainText(/landscape|liggande/);
 });
+
+test('alla åtta dörrar finns, och en ruta visar valet med musen över och behåller det med klick', async ({ page }) => {
+  await page.goto('/demo/catalog');
+  await page.getByText(/Open Maja|Öppna Maja/i).first().click();
+  const doors = page.locator('[data-look-doors] [data-look-door]');
+  await expect(doors).toHaveCount(8, { timeout: 30_000 });
+
+  const gray = () => page.locator('[data-page] *').evaluateAll((els) => els.filter((e) => /grayscale/.test(getComputedStyle(e).filter)).length);
+  await page.locator('[data-look-door="images"]').click();
+  const base = await gray();
+  const bw = page.locator('[data-look-tile="bw"]');
+  await bw.hover();
+  await expect.poll(gray).toBeGreaterThan(base);
+  await page.locator('[data-look-door-back]').hover();
+  await expect.poll(gray).toBe(base);
+  await expect(page.getByRole('button', { name: /^(Undo|Ångra)/ })).toBeDisabled();
+  await bw.click();
+  await expect.poll(gray).toBeGreaterThan(base);
+  await expect(bw).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /^(Undo|Ångra)/ }).click();
+  await expect.poll(gray).toBe(base);
+});

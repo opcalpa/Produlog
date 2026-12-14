@@ -31,6 +31,9 @@ test('katalogen på Varumärkets färger byter accent när varumärkets färg ä
   await expect(brandOpt).toHaveAttribute('aria-checked', 'true');
   const before = await docStyle(page, 'accentColor');
 
+  // Färgerna bor i dörren Färger (kort insp-what-then-how).
+  await page.locator('[data-look-door-back]').click();
+  await page.locator('[data-look-door="colours"]').click();
   const swatches = page.locator('[data-catalog-root] label').filter({ hasText: /accent/i }).locator('input[type="color"]');
   await swatches.first().fill('#00aa55');
   await expect.poll(() => docStyle(page, 'accentColor')).not.toBe(before);

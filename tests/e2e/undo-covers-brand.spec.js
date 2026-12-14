@@ -56,8 +56,9 @@ test('en ändring i menyns Varumärke (fet rubrik) går att ångra', async ({ pa
     const url = performance.getEntriesByType('resource').map((e) => e.name).find((u) => u.includes('/src/store/useCatalogPageStore.js'));
     return !!(await import(url)).default.getState().documentStyles.headerBold;
   });
-  const section = page.locator('[data-tour="section-brand"]').first();
-  if ((await section.getAttribute('data-collapsible')) !== 'open') await section.locator('> button').click();
+  // Fet rubrik bor i dörren Typsnitt (kort insp-what-then-how).
+  await page.locator('[data-look-door="type"]').click();
+  const section = page.locator('[data-look-door-open="type"]');
   const before = await bold();
   await section.getByTitle(/Bold heading|Fet rubrik/).click();
   await expect.poll(bold).toBe(!before);

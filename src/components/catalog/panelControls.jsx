@@ -221,7 +221,7 @@ export function requestOpenStyleGroup(id) {
   try { window.dispatchEvent(new CustomEvent('pl-open-style-group', { detail: id })); } catch { /* no window */ }
 }
 
-export function StyleGroup({ id, label, defaultOpen = false, children, ...rest }) {
+export function StyleGroup({ id, label, defaultOpen = false, flat = false, children, ...rest }) {
   // Öppet läge MINNS (kort `insp-page-groups-remember-open`): byter man
   // markering eller laddar om ska det man fällt upp stå kvar uppfällt. Samma
   // minne som Kortets texter (useUiPrefsStore.inspectorOpenSections), nyckel = id.
@@ -253,6 +253,9 @@ export function StyleGroup({ id, label, defaultOpen = false, children, ...rest }
     window.addEventListener('pl-open-style-group', onReq);
     return () => window.removeEventListener('pl-open-style-group', onReq);
   }, [id]);
+  // flat: inne i en dörr (kort insp-what-then-how) syns valen direkt, utan
+  // rubrik att fälla ut. Samma barn, samma nycklar.
+  if (flat) return <div id={id} ref={rootRef} data-style-group-open="true" data-style-group-flat {...rest}>{children}</div>;
   return (
     <div id={id} ref={rootRef} data-style-group-open={open ? 'true' : 'false'} {...rest} style={{ borderBottom: '1px solid var(--rule)' }}>
       <button

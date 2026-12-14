@@ -37,6 +37,10 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
   const isFonts = scope === 'fonts';
   const isPage = scope === 'page';
   const isProduct = scope === 'product';
+  // Dörrarna Bilder, Mellanrum och Färger visar en grupp i taget, utfälld.
+  const isImages = scope === 'images';
+  const isSpacing = scope === 'spacing';
+  const isColours = scope === 'colours';
 
   const _kind = pickRendererImported(s);
   const isCards = _kind === 'cards';
@@ -102,8 +106,8 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
       )}
 
       {/* Images — layout sizing + treatment merged into a single group. */}
-      {isProduct && (
-      <StyleGroup id="style-section-images" label={t("inspImages")}>
+      {(isProduct || isImages) && (
+      <StyleGroup id="style-section-images" label={t("inspImages")} flat={isImages}>
         <ChromeSlider label={isCardLike ? t('inspHero') : t('inspProduct')} min={isCardLike ? 60 : 20} max={isCardLike ? 300 : 120}
           value={s.productImageSize ?? (isCardLike ? 140 : 40)}
           onChange={(v) => set('productImageSize', v)} />
@@ -164,8 +168,8 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
       )}
 
       {/* Spacing — every gap / margin in one place. */}
-      {isProduct && (
-      <StyleGroup id="style-section-spacing" label={t("inspSpacing")}>
+      {(isProduct || isSpacing) && (
+      <StyleGroup id="style-section-spacing" label={t("inspSpacing")} flat={isSpacing}>
         <ChromeSlider label={t("inspPageMargin")} value={s.pageMargin ?? 24} min={0} max={60}
           onChange={(v) => {
             if (s.gridGapLockToMargin) onDocumentStyleChange({ pageMargin: v, rowGap: v, columnGap: v });
@@ -226,8 +230,8 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
       )}
 
       {/* Page background only (global, cascades to every page). */}
-      {(isGlobal || isPage) && (
-      <StyleGroup id="style-section-page" label={t("inspPageBg")}>
+      {(isGlobal || isPage || isColours) && (
+      <StyleGroup id="style-section-page" label={t("inspPageBg")} flat={isColours}>
         <ChromeColor label={t("inspPageBgColor")} value={s.catalogBgColor || '#ffffff'} onChange={(v) => set('catalogBgColor', v)} />
         {s.catalogBgColor && s.catalogBgColor !== '#ffffff' && (
           <button onClick={() => set('catalogBgColor', '#ffffff')} className="pl-mono pl-caps"
