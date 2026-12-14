@@ -354,6 +354,11 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
 
 
+### Läge 2026-12-14 23:20 (arbetshästen): Calle ja på formen, alla sju dörrar ritade, väntar hans intryck före bygget
+- Calle 23:15: "vi kör jag håller med dina rekommendationer här". Ritat i samma form: **Mall** (sex mallar som bilder, Färger och typsnitt från Varumärket · Mallen: med Varumärket byter mallen bara formen), **Färger** (papper, märkesfärg, färdiga paletter, färger från), **Typsnitt** (fyra typsnitt med Aa-prov, textstorlek, versaler, tjocklek, uppgiftens namn), **Bilder** (filter, bildens form, rundade hörn, bakom bilden, skugga), **Mellanrum** (Tätt · Normalt · Luftigt flyttar alla, sedan tre reglage och Mellan kapitel). Katalogen i skissen följer allt utom färgprickar, tillbehör, uppgiftens namn, mellan kapitel.
+- Logiken körd i Node per dörr, inte sedd i webbläsare. Inte ritat: förslag som appen räknar fram, mobilen, Spara som egen mall.
+- **Nästa:** Calles intryck → bygget i steg (förslag: dörrarnas skal och rutor först, Visa som och Sidan, sedan resten), Calle provar varje steg på localhost.
+
 ### Läge 2026-12-14 23:10 (arbetshästen): dörrarna Visa som och Sidan ritade utan Finjustera, väntar Calles intryck
 - Ritat på `Inspektorn-studio-2026-12-14`: Visa som (Kort · Tabell som rutor; vid Kort upplägg 5 rutor, produkter per rad, större kort för, raderna linjer/uppgiftens namn/färgprickar/tillbehör; vid Tabell tabellens färger 6 rutor, linjer 3 rutor, kolumnrubriker). Sidan (format 4 rutor, stående/liggande, marginal, raderna sidhuvud/sidfot/sidnummer). Musen över en ruta = katalogen visar valet, klick behåller; panelen står still under musen. Katalogen ritar tabell, sidformat, marginal, sidhuvud, sidfot och sidnummer.
 - Övriga fem dörrar visar sina rader utan Finjustera, med en rad att de ritas i samma form efter ja. Logiken körd i Node (19 steg), inte sedd i webbläsare. Färgprickar och tillbehör syns inte i den ritade katalogen.
