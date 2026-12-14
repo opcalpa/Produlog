@@ -755,6 +755,7 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - Vid nästa varv: läs `consent_prompt` (shown, accepted, declined) och om någon klickar `sandqvist.com →` (en guest_import med host sandqvist.com efter ett blocked-fel).
 
 ### Felvakt-logg
+- 2026-12-14 20:47 · varv 17 (sedan 16:47, på Calles begäran): 0 importer, 0 JS-fel, 0 sidvisningar och 0 stopp vid gästgränsen i PostHog. I serverns logg bara upptidsvakten (17:17 och 19:17), 0 anrop till funktionerna · rättat: inget
 - 2026-12-14 16:47 · varv 16 (sedan 12:47, på Calles begäran): 0 importer, 0 JS-fel, 0 sidvisningar och 0 stopp vid gästgränsen i PostHog (allt som kom in var Renofine på localhost). I serverns logg bara upptidsvakten (13:17 och 15:17), 0 anrop till funktionerna. Inspektorns flikar gick live 14:30 (74102f5), inga fel efter det · rättat: inget
 - 2026-12-14 12:47 · varv 15 (sedan 08:47, på Calles begäran): 0 importer, 0 JS-fel, 0 sidvisningar och 0 stopp vid gästgränsen i PostHog. I serverns logg bara upptidsvakten, 0 anrop till funktionerna · rättat: inget
 - 2026-12-14 08:47 · varv 14 (sedan 13 dec 20:47): 0 importer, 0 JS-fel, 0 sidvisningar och 0 stopp vid gästgränsen i PostHog. I serverns logg bara upptidsvakten varannan timme och nattens keepalive (05:23), 0 anrop till funktionerna · rättat: inget
