@@ -16,7 +16,7 @@ test('Textstorlek i Format gör all text större lika mycket, och Återställ ta
   await openMaja(page);
   const name0 = await sizeOf(page, 'productName');
   const title0 = await sizeOf(page, 'pageTitle');
-  await page.locator('[data-catalog-root]').getByRole('button', { name: /^Layout$/ }).click();
+  await page.locator('[data-look-door="page"]').click();
   const row = page.locator('[data-text-scale-row]');
   await row.locator('[data-text-scale="larger"]').click();
   await row.locator('[data-text-scale="larger"]').click();

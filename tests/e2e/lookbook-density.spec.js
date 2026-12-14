@@ -30,7 +30,7 @@ async function openLookbookCatalog(page) {
   // Fälla 4 i [reference_e2e_panel_traps]: sektionen är KOLLAPSAD som default,
   // så väljaren finns inte i DOM:en förrän Layout öppnats. Den manuella
   // mätningen i Chrome lurades av att panelen redan stod öppen där.
-  await page.getByRole('button', { name: /^Layout$/i }).first().click();
+  await page.locator('[data-look-door="view"]').click();
   await page.locator('[data-layout-picker="disposition"] [data-layout-option="lookbook"]').click();
   await expect.poll(
     () => page.locator('[data-page] [data-element-id^="row-"]').count(),

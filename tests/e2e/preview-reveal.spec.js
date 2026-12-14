@@ -50,7 +50,7 @@ async function openCatalog(page) {
 async function openRootLayout(page) {
   const rootCrumb = page.locator('[data-panel-title="selection"] [data-crumb="catalog"]');
   if (await rootCrumb.count()) await goToCrumb(page, 'catalog');
-  await page.locator('[data-catalog-root]').getByRole('button', { name: /^Layout$/ }).click();
+  await page.locator('[data-look-door="view"]').click();
 }
 
 test('byte av layout i katalogens rot tar vyn till första produktsidan', async ({ page }) => {

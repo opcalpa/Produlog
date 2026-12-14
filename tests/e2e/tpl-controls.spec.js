@@ -136,7 +136,7 @@ test.describe('accentfärgen (tpl-accent-swatch)', () => {
     // brödsmulan "Hela katalogen" tar dit, sedan sektionen Format.
     const rootCrumb = page.locator('[data-panel-title="selection"] [data-crumb="catalog"]');
     if (await rootCrumb.count()) await goToCrumb(page, 'catalog');
-    await page.locator('[data-catalog-root]').getByRole('button', { name: /^layout$/i }).click();
+    await page.locator('[data-look-door="page"]').click();
     // Grupperna är ett dragspel: rubriken syns, raderna inte förrän den fälls
     // ut ([[reference_e2e_panel_traps]], "en sektion öppen i taget"). Accenten
     // ligger under Sidbakgrund, precis där kortet placerade den.

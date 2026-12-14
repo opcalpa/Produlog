@@ -88,8 +88,9 @@ test('högerklick på ett fält ger Dölj produkt bredvid Dölj <fältet>, och d
 
 test('tabellmallen: högerklick på en rad ger menyn, markerar cellen och Dölj kolumnen verkar', async ({ page }) => {
   await openDemoCatalog(page);
-  // Knappen bor i inspektorns hopfällda Layout; samma klick som där.
-  await page.locator('[data-layout-option="table"]').first().evaluate((b) => b.click());
+  // Knappen bor bakom dörren Visa som (kort insp-what-then-how, steg 1).
+  await page.locator('[data-look-door="view"]').click();
+  await page.locator('[data-layout-picker="mode"] [data-layout-option="table"]').click();
   const cell = page.locator('[data-page] table [data-element-id*="::col-"]').first();
   await expect(cell).toBeVisible({ timeout: 20_000 });
   const col = (await cell.getAttribute('data-element-id')).split('::')[1];

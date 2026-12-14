@@ -216,10 +216,10 @@ priority: P1
 tags: [inspector, ui, table]
 created: 2026-12-11
 owner: produlog-38 [8269a1]
-claimed: 2026-12-14 22:33
+claimed: 2026-12-14 23:20
 ---
 ## ▶ INSPEKTORN: VAD VISAS, HUR SER DET UT 2026-12-11 — Calles reflektion efter en butiksimport, dom på omdömesmodellen
-Rör: specs/inspektorn-skiss/canvas/project/*, src/components/catalog/inspector/* (Produkter i Innehåll)
+Rör: src/components/catalog/inspector/CatalogRoot.jsx, src/components/catalog/inspector/LookDoors*.jsx (ny), src/i18n/translations.js, tests/e2e/inspector-*.spec.js
 
 id: `insp-what-then-how` · status: förslag, inget byggt · desktop först (mobilen döms för sig)
 
@@ -353,6 +353,11 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 ### Läge 2026-12-13 (nattstädet)
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
 
+
+### Läge 2026-12-14 23:55 (arbetshästen): bygget steg 1 LOKALT, dörrarna Visa som och Sidan
+- Calle 23:20 "vi kör". Sektionen Layout i inspektorns rot är ersatt av "Din katalog i dag" med två dörrar: Visa som (Tabell · Bilder, upplägg, Produkter per rad) och Sidan (format, stående/liggande, sidmarginal, sidhuvud/sidfot/sidnummer, textstorlek, sidbakgrund). Raden visar dagens värde ("Bilder, 3 per rad", "A4, stående"), klick visar valen direkt, Alla val tar tillbaka. Samma komponenter och nycklar som förut (`src/components/catalog/inspector/LookDoors.jsx`). Design ▾ → Layout öppnar Visa som.
+- e2e: nytt `inspector-look-doors.spec.js`, tio tester flyttade från klick på Layout till dörrarna; 52 + 6 gröna lokalt. Inte i steg 1: titt vid hover, Mall/Färger/Typsnitt/Bilder/Mellanrum som dörrar (Mall och Varumärke står kvar som förut), förslagsknapparna.
+- **Väntar:** Calles prov på localhost:5003, sedan push tillsammans med produktfiltret (3af57b35).
 
 ### Läge 2026-12-14 23:20 (arbetshästen): Calle ja på formen, alla sju dörrar ritade, väntar hans intryck före bygget
 - Calle 23:15: "vi kör jag håller med dina rekommendationer här". Ritat i samma form: **Mall** (sex mallar som bilder, Färger och typsnitt från Varumärket · Mallen: med Varumärket byter mallen bara formen), **Färger** (papper, märkesfärg, färdiga paletter, färger från), **Typsnitt** (fyra typsnitt med Aa-prov, textstorlek, versaler, tjocklek, uppgiftens namn), **Bilder** (filter, bildens form, rundade hörn, bakom bilden, skugga), **Mellanrum** (Tätt · Normalt · Luftigt flyttar alla, sedan tre reglage och Mellan kapitel). Katalogen i skissen följer allt utom färgprickar, tillbehör, uppgiftens namn, mellan kapitel.

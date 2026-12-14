@@ -1,16 +1,13 @@
 import { useState, useEffect } from 'react';
 import CollapsibleSection from '../CollapsibleSection';
 import DocumentStylePanel from '../DocumentStylePanel';
-import SizeControls from '../SizeControls';
-import MasterElementsPanel from '../MasterElementsPanel';
 import BrandKit from '../BrandKit';
 import PaletteLibrary from '../PaletteLibrary';
 import TemplatePickerPanel from '../TemplatePickerPanel';
-import LayoutModeToggle from '../LayoutModeToggle';
 import BrandColorsPanel from '../BrandColorsPanel';
 import BrandLogoPanel from '../BrandLogoPanel';
 import DesignInspector from '../DesignInspector';
-import TextScaleRow from './TextScaleRow';
+import LookDoors from './LookDoors';
 import { useT } from '../../../i18n/useI18n';
 
 /* Inspektorns ROT: det man ser när inget är markerat (kort `insp-root-design`,
@@ -127,36 +124,21 @@ export default function CatalogRoot({
         </div>
       </CollapsibleSection>
 
-      {/* LAYOUT = formen på hela katalogen (dom 2026-11-30, kort
-          editor-top-bars-cleanup): tabell eller kort, och det som förut hette
-          Format (textstorlek, sidbakgrund, pappersformat, sidhuvud/sidfot).
-          Ordet Format försvann; modellen är tre rader: Mall (förinställningen)
-          · Varumärke (identiteten) · Layout (formen). Fästet section-format
-          och id:t collapsible-typography lever kvar för rundturen och canvasens
-          sidhuvud-piller. */}
-      <CollapsibleSection id="collapsible-typography" openNonce={nonce.layout} closeNonce={closed.layout} onOpen={() => closeOthers('layout')} tour="section-format" title={t('designSecLayout')} icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z">
-        <LayoutModeToggle
+      {/* LAYOUT blev dörrar (kort insp-what-then-how, steg 1 2026-12-14): Visa som
+          och Sidan under "Din katalog i dag", valen syns direkt när dörren
+          öppnas. Fästet section-format och id:t collapsible-typography lever
+          kvar för rundturen och canvasens sidhuvud-piller. */}
+      <div id="collapsible-typography" data-tour="section-format">
+        <LookDoors
           documentStyles={documentStyles}
           onDocumentStyleChange={onDocumentStyleChange}
+          size={size}
+          onSizeChange={onSizeChange}
+          openNonce={nonce.layout}
+          closeNonce={closed.layout}
+          onOpen={() => closeOthers('layout')}
         />
-        <div style={{ height: 1, background: 'var(--rule)', margin: '14px 0' }} />
-        <TextScaleRow />
-        <DocumentStylePanel
-          scope="page"
-          documentStyles={documentStyles}
-          onDocumentStyleChange={onDocumentStyleChange}
-        />
-        <div id="style-section-page-elements">
-          <div style={{ height: 1, background: 'var(--rule)', margin: '14px 0' }} />
-          <SizeControls size={size} onSizeChange={onSizeChange} />
-          <div style={{ height: 1, background: 'var(--rule)', margin: '14px 0' }} />
-          <MasterElementsPanel
-            documentStyles={documentStyles}
-            onDocumentStyleChange={onDocumentStyleChange}
-          />
-        </div>
-      </CollapsibleSection>
-
+      </div>
 
       {/* Brand Kit section was here — folded into the top "Brand"
           section above so swatches + Apply button + presets all live

@@ -30,7 +30,7 @@ test('Gruppera efter i Produktinfo delar katalogen i kapitel — samma val som i
 
   // Samma state: Layoutpanelens kryssruta för samma kolumn är ibockad.
   await goToPlace(page, 'catalog');
-  await page.getByRole('button', { name: /^Layout$/i }).first().click();
+  await page.locator('[data-look-door="view"]').click();
   // Editorn öppnar på Hela katalogen (kort `insp-root-as-start`): Gruppera efter bor i Produktsidor.
   await openLadder(page);
   await page.locator('[data-ladder] [data-rung="page"]').click();
