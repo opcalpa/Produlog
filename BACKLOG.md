@@ -211,15 +211,12 @@ Byggt enligt fix 1–6: korten collection · news · selection, ny brödtext på
 
 ---
 id: insp-what-then-how
-status: doing
+status: todo
 priority: P1
 tags: [inspector, ui, table]
 created: 2026-12-11
-owner: produlog-38 [8269a1]
-claimed: 2026-12-13 13:41
 ---
 ## ▶ INSPEKTORN: VAD VISAS, HUR SER DET UT 2026-12-11 — Calles reflektion efter en butiksimport, dom på omdömesmodellen
-Rör: src/components/catalog/Inspector*, src/components/catalog/inspector/*, src/lib/inspector*
 
 id: `insp-what-then-how` · status: förslag, inget byggt · desktop först (mobilen döms för sig)
 
@@ -331,6 +328,11 @@ Calles prov på localhost, sedan "kör". CI, edge-guards och Pages gröna. Prov 
 ### Läge 2026-12-12
 Steg 1 LIVE 2f9f8800. Kvar av förslag A: tratt/palett-lägena, sök, smulor med ärvda värden, träd + öppna frågor (dörrarnas namn, tre eller fyra nivåer textstil = ny datamodell, Calles beslut). Tas på omdömesmodellen.
 
+### Läge 2026-12-14 kväll (bye): a byggt lokalt, b ritat, nästa session bygger vidare
+- **Lokalt, ej pushat, väntar Calles prov på localhost:5003:** 4da11074 (flikarna), 93cd921d (det dolda bor under Vad visas, Utseende har en rad dit), 2c3cf49b (steg a: ett tips åt gången, smulor Katalog › … › produktens namn, "Ändringen gäller", läsbara etiketter via LABEL, neutrala reglage). 59 e2e i området + 1979 enhetstester gröna. Push först efter Calles ok och hela sviten.
+- **Steg b ritat:** canvas-artboard `Inspektorn-studio-2026-12-14` (källa `specs/inspektorn-skiss/canvas/project/`). Calle 14 dec: "gillar riktningen", men orden ska hålla för en proffsig app. Rättat i skissen: Mer mellanrum, Större bilder, Mörkt papper, Namn utan versaler; dörren Luft → Mellanrum, Kort och tabell → Visa som; grupperna fälls ut så en enskild produkt kan döljas, Sök produkt.
+- **Nästa, i ordning:** (1) Calles prov av a → push. (2) Ordgenomgång av alla 233 inställningar med testet "säger ordet vad som händer" (omdömesmodellen, före bygget av b). (3) Calles ja på b → bygg: Innehåll/Utseende med värderedigeringen flyttad och Stil/Uppgifter borta, roten som sammanfattning med regi-raden, rader med öga och utfällbara grupper. Regiknapparna provas på Tônn, Sandqvist och Goatlane innan de byggs brett. (4) Sedan A:s rest: svarta raden vid cellen, sök, ärvda värden ↺, Filter/Design ur toppraden.
+
 ### Läge 2026-12-14 (omdömesmodellen): dom över ChatGPT:s två granskningar, väntar Calles ja
 Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om orden, chatgpt-bred.md om hela ytan). Calle: "ett steg åt rätt håll men ingen WOW än".
 - Håller med: Uppgifter betyder två saker, två flikrader i varandra, smulor med två ellipser, fyra meddelanden samtidigt vid första besöket, grönt betyder sex saker, blå reglage (webbläsarens förval, en bugg), Filter/Design i toppen dubblar flikarna, pillermolnet skalar inte till 89 produkter (rader med öga i stället).
@@ -347,6 +349,10 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 
 ### Läge 2026-12-13 (nattstädet)
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
+
+
+### Läge 2026-12-14
+a lokalt väntar Calles prov; b ritat, ordgenomgång (omdömesmodellen) och Calles ja före bygget, se Läge 2026-12-14 kväll
 
 
 ---
