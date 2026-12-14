@@ -351,8 +351,19 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
 
 
+### Läge 2026-12-14 15:10 (omdömesmodellen): a LIVE, ordgenomgången klar, väntar Calles svar på sex frågor
+- **a är LIVE 74102f5** efter Calles "jag godkänner": lint, 1979 enhetstester, 43 e2e i området, ci + edge-guards + Pages gröna, flikarna sedda i Maja-demot i prod. Hela sviten kördes inte.
+- **Ordgenomgången:** `specs/inspektorn-ord-2026-12-14.md`. 233 rader: 56 behålls, 133 nytt ord, 12 översätts, 23 dubbletter, 9 frågor. Ordlista på 24 ord (Uppgift, Upplägg, Papper, Märkesfärg, Typsnitt, Tjocklek, Versaler, Synlighet, Mellanrum, Linje, Plats, Flytta, Filter …). Bugg på vägen: kapitelrubrikens form "Regel" är en felöversättning av rule (linje).
+- **Väntar Calle:** (1) Tabell · Bilder eller Tabell · Kort, (2) Ton eller Papper, (3) en eller två sätt att spara ett utseende, (4) Premium-märket bort, (5) temanamnen SaaS Clean och Bottega, (6) bildens Storlek som ändrar produkter per rad. Plus ja på ordlistan och på skiss b.
+- **Mäts före bygget (arbetshästen):** vad Täthet: Minimal gör, vad Kortstorlek Stor och Full ger, vad reglaget Sektion flyttar, vad som skiljer egen mall från sparat utseende.
+- **Inte gjort:** engelskan rad för rad (bara ordlistan), namnen omlästa i appen (lästa ur inventeringen 11 dec).
+
 ### Läge 2026-12-14
 a lokalt väntar Calles prov; b ritat, ordgenomgång (omdömesmodellen) och Calles ja före bygget, se Läge 2026-12-14 kväll
+
+
+### Läge 2026-12-14
+Väntar Calles svar på sex ordfrågor + ja på ordlistan och skiss b, se Läge 2026-12-14 15:10
 
 
 ---
