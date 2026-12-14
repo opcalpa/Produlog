@@ -354,6 +354,18 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
 
 
+### Dom 2026-12-14 23:00 (omdömesmodellen): Finjustera stryks, dörrarna visar valen direkt
+- **Calle:** "knappen Finjustera känns väl som ett extra onödigt klick för att ens se alternativen?" och vill kunna "flippa runt med alternativen snyggt och enkelt".
+- **Dom: han har rätt, knappen stryks.** Ett klick som säger vart man ska (Sidhuvud) är en väg; ett klick som heter Finjustera är en tull. Men allt kan inte stå öppet: dörrarna har 8 till 32 inställningar var (räknat ur inventeringens Nytt hem: Mellanrum 8, Mall 11, Typsnitt 13, Bilder 15, Färger 19, Sidan 22, Visa som 32).
+- **Formen, samma i alla sju dörrar:**
+  1. **Överst: dörrens stora val som bildrutor**, alla synliga. Hovring ger en titt i katalogen, klick behåller (samma mekanism som mallkorten har i dag). Piltangenter stegar.
+  2. **Sedan högst fyra reglage**, öppna, för det som är en skala.
+  3. **Sedan delarna som rader med sitt läge** (Sidhuvud · av ›, Färgprickar · runda ›), som öppnar på plats, en åt gången. Samma grepp som roten och som förslagsknapparna: allt öppnar där det står.
+  4. **Dörren visar bara det som verkar just nu** (Tabell vald: tabellens färger och linjer; Kort vald: upplägg, per rad, kortets linjer).
+- **Visa som (Calles bild):** två rutor Kort · Tabell. Vid Kort: Sidornas upplägg (fem rutor), Produkter per rad (reglage), Större kort för (tre val), och raderna Kortets linjer och bakgrund, Uppgifternas ordning och namn, Färgprickar, Tillbehör. Vid Tabell: Tabellens färger (tolv rutor), Linjer i tabellen (tre rutor), Kolumnrubriker.
+- **Mätare:** tio vanliga ändringar nås på högst två klick från roten, och en dörr ryms utan scroll i 900 px höjd när inga rader är öppna. **Antagande, inte mätt:** att hovringstitten går fort nog i en stor katalog; mäts på Goatlane (78 rader) före bygget.
+- **Nästa (arbetshästen):** rita Visa som och Sidan (den tyngsta) på artboarden som prov på formen, Calle tittar, sedan de övriga fem.
+
 ### Läge 2026-12-14 22:50 (arbetshästen): tillägget ritat, produktfiltret utan kategorier LOKALT, väntar Calles prov
 - **Ritat** på artboarden `Inspektorn-studio-2026-12-14`: knappen sätter förslaget och fäller ut ett reglage under knapparna (Mellanrum 8–60 px med siffra, Produkter per rad 1–5, pappersrutor, versaler i tre val), ↺ Som mallen, länk till dörren. Bocken följer riktningen ("✓ Mindre bilder", "✓ Papper: Sand"). Logiken körd i Node, tio steg; inte sedd i webbläsare.
 - **Calle 22:45: produkter utan kategorier ska gå att filtrera under Innehåll › Produkter.** Mätt före: över 40 produkter utan grupper gav ingen knapp alls, och en kategorikolumn utan värden gav inga grupper och inga produkter. Byggt: sök ("Sök bland N produkter") när de är fler än 40, de 40 första som knappar, "Visa alla N", "Ingen produkt heter …", och dolda produkter står kvar som streckade knappar. e2e `inspector-what-shows` "utan kategorier" röd före, grön efter; 44 e2e i området och 1979 enhetstester gröna. Ej pushat.
