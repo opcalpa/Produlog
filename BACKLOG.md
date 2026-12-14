@@ -354,6 +354,14 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
 
 
+### Läge 2026-12-15 natt (arbetshästen): ALLT byggt LOKALT, väntar Calles prov
+- Calle 23:58: "kan du bygga allting så det är färdigt i morgon bitti". Byggt i fyra commits, inget pushat:
+  - `686a47bd` orden: Tabell · Kort, Papper: Ljust · Mörkt, en sparväg (Varumärkes spara-knapp öppnar Spara som egen mall; gamla sparade utseenden går att använda), Premium-märket bort (raden säger ärligt att frilägg gör de 3 första bilderna; själva gränsen står kvar, fråga till Calle), SaaS Clean → Ren, Bottega → Läder, Produkter per rad. Ett lösryckt `$1` framför Ta bort bakgrund rättat.
+  - `037a700a` åtta dörrar: Mall, Varumärke (logga + sparat), Färger (papper som rutor, varumärkets färger, paletter, sidbakgrund och accent), Typsnitt (fyra typsnittspar som rutor, textstorlek, Produktnamnen ABC/Abc), Bilder (filter som rutor + bildgruppen utfälld), Mellanrum (Tätt · Normalt · Luftigt + reglagen), Sidan, Visa som. Rutorna visar valet i katalogen med musen över, utan ångra-steg; klick tar ett steg. Inga nya nycklar.
+  - `86c794a6` förslagsknapparna: Mer mellanrum, Större bilder, Mörkt/Ljust papper, Namn med/utan versaler. Tryck = ändringen + reglaget under knapparna, Som mallen tar tillbaka, länken leder in i rätt dörr.
+- Inte gjort: förslag som appen räknar fram ur katalogen (knapparna är fasta), mobilen, mätningarna Täthet: Minimal och Kortstorlek Stor/Full (ord för valen i det markerade), sammanslagning av sparade utseenden till mallar (bara knappen pekar om).
+- **Väntar:** Calles prov på localhost:5003, sedan push av allt (även produktfiltret 3af57b35 och steg 1 fe10e8fe).
+
 ### Läge 2026-12-14 23:55 (arbetshästen): bygget steg 1 LOKALT, dörrarna Visa som och Sidan
 - Calle 23:20 "vi kör". Sektionen Layout i inspektorns rot är ersatt av "Din katalog i dag" med två dörrar: Visa som (Tabell · Bilder, upplägg, Produkter per rad) och Sidan (format, stående/liggande, sidmarginal, sidhuvud/sidfot/sidnummer, textstorlek, sidbakgrund). Raden visar dagens värde ("Bilder, 3 per rad", "A4, stående"), klick visar valen direkt, Alla val tar tillbaka. Samma komponenter och nycklar som förut (`src/components/catalog/inspector/LookDoors.jsx`). Design ▾ → Layout öppnar Visa som.
 - e2e: nytt `inspector-look-doors.spec.js`, tio tester flyttade från klick på Layout till dörrarna; 52 + 6 gröna lokalt. Inte i steg 1: titt vid hover, Mall/Färger/Typsnitt/Bilder/Mellanrum som dörrar (Mall och Varumärke står kvar som förut), förslagsknapparna.

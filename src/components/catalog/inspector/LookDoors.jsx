@@ -128,13 +128,13 @@ export default function LookDoors({
   const sw = (c) => <span key={c} style={{ width: 12, height: 12, borderRadius: 2, background: c, border: '1px solid var(--rule-2)', display: 'inline-block' }} />;
 
   const DOORS = [
-    { id: 'template', tour: 'section-template', name: t('designSecTemplate'), sub: tplName || t('lookNoTemplate'), accent: true },
-    { id: 'brand', tour: 'section-brand', name: t('designSecBrand'), sub: hasLogo ? t('lookHasLogo') : t('lookNoLogo') },
+    { id: 'template', 'data-tour': 'section-template', name: t('designSecTemplate'), sub: tplName || t('lookNoTemplate'), accent: true },
+    { id: 'brand', 'data-tour': 'section-brand', name: t('designSecBrand'), sub: hasLogo ? t('lookHasLogo') : t('lookNoLogo') },
     { id: 'colours', name: t('lookDoorColours'), sub: <span style={{ display: 'inline-flex', gap: 3 }}>{sw(paper)}{sw(s.accentColor || '#111111')}</span> },
     { id: 'type', name: t('lookDoorType'), sub: s.headerFontFamily && s.headerFontFamily !== s.fontFamily ? `${s.headerFontFamily} + ${s.fontFamily || ''}` : (s.fontFamily || '') },
     { id: 'images', name: t('lookDoorImages'), sub: filterNow },
     { id: 'spacing', name: t('lookDoorSpacing'), sub: t('lookGapSub', gapNow) },
-    { id: 'page', tour: 'section-format', name: t('lookDoorPage'), sub: `${size?.template === 'Custom' ? t('szCustom') : (size?.template || 'A4')}, ${(size?.landscape ? t('szLandscape') : t('szPortrait')).toLowerCase()}` },
+    { id: 'page', 'data-tour': 'section-format', name: t('lookDoorPage'), sub: `${size?.template === 'Custom' ? t('szCustom') : (size?.template || 'A4')}, ${(size?.landscape ? t('szLandscape') : t('szPortrait')).toLowerCase()}` },
     { id: 'view', name: t('lookDoorView'), sub: n.layout === 'table' ? t('lmTable') : `${t('lmVisual')}, ${t('lookPerRow', n.itemsPerRow)}` },
   ];
   const rule = <div style={{ height: 1, background: 'var(--rule)', margin: '14px 0' }} />;
@@ -146,7 +146,7 @@ export default function LookDoors({
       <div data-look-doors style={{ marginTop: 6 }}>
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '8px 8px 4px' }}>{t('lookToday')}</div>
         {DOORS.map((d) => (
-          <div key={d.id} data-tour={d.tour} data-collapsible="closed" {...(d.id === 'page' ? { id: 'collapsible-typography' } : {})}>
+          <div key={d.id} data-tour={d['data-tour']} data-collapsible="closed" {...(d.id === 'page' ? { id: 'collapsible-typography' } : {})}>
             <button
               type="button"
               data-look-door={d.id}
@@ -166,7 +166,7 @@ export default function LookDoors({
 
   const cur = DOORS.find((d) => d.id === door) || DOORS[0];
   return (
-    <div data-look-door-open={door} data-tour={cur.tour} data-collapsible="open" {...(door === 'page' ? { id: 'collapsible-typography' } : {})} style={{ marginTop: 6 }}>
+    <div data-look-door-open={door} data-tour={cur['data-tour']} data-collapsible="open" {...(door === 'page' ? { id: 'collapsible-typography' } : {})} style={{ marginTop: 6 }}>
       <button
         type="button"
         data-look-door-back
