@@ -9,6 +9,7 @@ import BrandColorsPanel from '../BrandColorsPanel';
 import BrandKit from '../BrandKit';
 import PaletteLibrary from '../PaletteLibrary';
 import TextScaleRow from './TextScaleRow';
+import RegiButtons from './RegiButtons';
 import { ChromeSlider, ChromeSeg } from '../panelControls';
 import { normalizeLayout } from '../../../lib/layoutNormalize';
 import { CATALOG_TEMPLATES } from '../../../data/catalogTemplates';
@@ -140,6 +141,8 @@ export default function LookDoors({
 
   if (!door) {
     return (
+      <>
+      <RegiButtons documentStyles={s} onDocumentStyleChange={set} onOpenDoor={open} />
       <div data-look-doors style={{ marginTop: 6 }}>
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '8px 8px 4px' }}>{t('lookToday')}</div>
         {DOORS.map((d) => (
@@ -157,6 +160,7 @@ export default function LookDoors({
           </div>
         ))}
       </div>
+      </>
     );
   }
 

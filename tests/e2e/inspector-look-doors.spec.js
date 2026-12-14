@@ -42,3 +42,25 @@ test('alla åtta dörrar finns, och en ruta visar valet med musen över och beh�
   await page.getByRole('button', { name: /^(Undo|Ångra)/ }).click();
   await expect.poll(gray).toBe(base);
 });
+
+test('förslagsknappen gör ändringen, fäller ut sitt reglage under knapparna och dörrarna står kvar', async ({ page }) => {
+  await page.goto('/demo/catalog');
+  await page.getByText(/Open Maja|Öppna Maja/i).first().click();
+  const air = page.locator('[data-regi-button="air"]');
+  await expect(air).toBeVisible({ timeout: 30_000 });
+  const gap = () => page.evaluate(async () => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((u) => u.includes('/src/store/useCatalogPageStore.js'));
+    return (await import(url)).default.getState().documentStyles.rowGap ?? 20;
+  });
+  const before = await gap();
+  await air.click();
+  await expect.poll(gap).toBeGreaterThan(before);
+  await expect(air).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-regi-tune="air"]')).toBeVisible();
+  await expect(page.locator('[data-look-doors]')).toBeVisible();
+  await expect(page.locator('[data-look-door="spacing"]')).toContainText(String(await gap()));
+  await page.locator('[data-regi-more]').click();
+  await expect(page.locator('[data-look-door-open="spacing"]')).toBeVisible();
+  await page.getByRole('button', { name: /^(Undo|Ångra)/ }).click();
+  await expect.poll(gap).toBe(before);
+});
