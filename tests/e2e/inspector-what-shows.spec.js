@@ -4,7 +4,8 @@ import { test, expect } from './fixtures';
 // Calle: "hur filtrerar jag enkelt bort den?" om en cell han klickat på.
 // Mätt före: dölj kolumn 3 klick via Filter, dölj produkt 4, visa igen 3–4,
 // från cellen ingen väg. Nu: klicka cellen, ett klick till. Det dolda står
-// kvar under Dolt (klick = visa), och ångra tar tillbaka det.
+// kvar under fliken Vad visas (klick = visa), och ångra tar tillbaka det.
+// Under Utseende står bara en rad dit (Calle 2026-12-14).
 
 const CARD = '[data-page] [data-role="productCard"]';
 
@@ -29,7 +30,7 @@ async function firstCell(page) {
 
 const colCount = (page, col) => page.locator(`[data-page] [data-element-id$="::${col}"]`).count();
 
-test('klick på en cell ger produkt · kolumn och döljer kolumnen med ett klick, raden under Dolt tar tillbaka den', async ({ page }) => {
+test('klick på en cell ger produkt · kolumn och döljer kolumnen med ett klick, uppgiften under Vad visas tar tillbaka den', async ({ page }) => {
   await openDemoCatalog(page);
   const { cell, col } = await firstCell(page);
   const before = await colCount(page, col);
@@ -37,15 +38,23 @@ test('klick på en cell ger produkt · kolumn och döljer kolumnen med ett klick
 
   await cell.click();
   const row = page.locator('[data-what-shows]');
+  // Under Utseende står inget om dolt förrän något är dolt, och då en rad dit.
+  await expect(page.locator('[data-insp-tab="look"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(row).toHaveCount(0);
+  await expect(page.locator('[data-hidden-pointer]')).toHaveCount(0);
+  await page.locator('[data-insp-tab="what"]').click();
   await expect(row).toBeVisible();
   await expect(row.locator('[data-what-shows-label]')).toContainText(' · ');
-
+  const name = await row.locator('[data-hide-column]').textContent();
   await row.locator('[data-hide-column]').click();
   await expect.poll(() => colCount(page, col)).toBe(0);
 
-  const hidden = page.locator('[data-hidden-column]');
-  await expect(hidden).toBeVisible();
-  await hidden.click();
+  await page.locator('[data-insp-tab="look"]').click();
+  await expect(page.locator('[data-hidden-pointer]')).toBeVisible();
+  await page.locator('[data-hidden-pointer]').click();
+  const chip = page.locator(`[data-what-column="${name.trim()}"]`);
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+  await chip.click();
   await expect.poll(() => colCount(page, col)).toBe(before);
 });
 
@@ -57,9 +66,9 @@ test('Dölj produkten tar bort den ur katalogen, och ångra tar tillbaka den', a
   expect(await rowCells()).toBeGreaterThan(0);
 
   await cell.click();
+  await page.locator('[data-insp-tab="what"]').click();
   await page.locator('[data-what-shows] [data-hide-product]').click();
   await expect.poll(rowCells).toBe(0);
-  await expect(page.locator('[data-hidden-product]')).toBeVisible();
 
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
   await expect.poll(rowCells).toBeGreaterThan(0);
@@ -88,7 +97,6 @@ test('tabellmallen: högerklick på en rad ger menyn, markerar cellen och Dölj 
   await cell.click({ button: 'right' });
   const menu = page.locator('[data-card-custom-menu]');
   await expect(menu.getByRole('button', { name: /^(Dölj produkt|Hide product)$/ })).toBeVisible();
-  await expect(page.locator('[data-what-shows]')).toBeVisible();
   await menu.getByRole('button', { name: /^(Dölj|Hide) (?!produkt$|product$)/ }).first().click();
   await expect.poll(() => colCount(page, col)).toBeLessThan(before);
 });

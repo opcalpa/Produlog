@@ -79,38 +79,24 @@ export default function WhatShowsRow({ elementId, visibility }) {
   );
 }
 
-/* Det dolda, som lagren i Figma: nedtonad rad med överstruket öga, ett klick
-   visar igen. Står under markeringen och i roten, så det dolda aldrig blir
-   osynligt för gott. */
-export function HiddenList({ visibility }) {
+/* Det dolda bor under Vad visas (Calle 2026-12-14: "varför står det Hidden
+   columns när jag tittar på Look?"). Under Utseende står bara en rad som säger
+   hur mycket som är dolt och tar dig dit med ett klick, så det dolda aldrig
+   blir osynligt för gott. */
+export function HiddenPointer({ visibility, onOpen }) {
   const t = useT();
   const rows = useTableStore((s) => s.rows);
-  const headers = useTableStore((s) => s.headers);
   if (!visibility) return null;
-  const { hiddenColumns = [], showColumn, excludedProductIds, showProduct } = visibility;
-  const prodIds = rows.filter((r) => excludedProductIds.has(r.id)).map((r) => r.id);
-  const total = hiddenColumns.length + prodIds.length;
+  const { hiddenColumns = [], excludedProductIds } = visibility;
+  const total = hiddenColumns.length + rows.filter((r) => excludedProductIds.has(r.id)).length;
   if (total === 0) return null;
-  const names = rowNames(headers, rows, prodIds);
-  const items = [
-    ...hiddenColumns.map((i) => ({ key: `c${i}`, name: headers[i]?.name || '', kind: t('wsKindColumn'), attr: { 'data-hidden-column': headers[i]?.name }, show: () => showColumn(i) })),
-    ...prodIds.map((id, k) => ({ key: `p${id}`, name: names[k], kind: t('wsKindProduct'), attr: { 'data-hidden-product': names[k] }, show: () => showProduct(id) })),
-  ];
   return (
-    <div data-hidden-list style={{ padding: '8px 12px 10px', borderBottom: '1px solid var(--rule)' }}>
-      <div className="pl-mono" style={{ padding: '0 4px 4px', fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--fg-4)' }}>
-        {t('wsHidden')} · {total}
-      </div>
-      {items.map((it) => (
-        <button key={it.key} type="button" {...it.attr} title={t('wsShowNamed', it.name)} onClick={it.show}
-          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; e.currentTarget.style.color = 'var(--fg)'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--fg-3)'; }}
-          style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '5px 4px', border: 0, borderRadius: 6, background: 'transparent', color: 'var(--fg-3)', fontSize: 12, cursor: 'pointer', textAlign: 'left' }}>
-          <EyeOff size={12} />
-          <span style={ELLIPSIS}>{it.name}</span>
-          <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--fg-4)', flexShrink: 0 }}>{it.kind}</span>
-        </button>
-      ))}
-    </div>
+    <button type="button" data-hidden-pointer onClick={onOpen}
+      onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--fg)'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--fg-3)'; }}
+      style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '8px 16px', border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--fg-3)', fontSize: 12, cursor: 'pointer', textAlign: 'left' }}>
+      <EyeOff size={12} />
+      <span>{t('wsHiddenPointer', total)}</span>
+    </button>
   );
 }
