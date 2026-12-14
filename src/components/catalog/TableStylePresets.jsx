@@ -25,7 +25,7 @@ export const PRESETS = [
   },
   {
     id: 'planhat',
-    name: 'SaaS Clean',
+    name: 'Ren',
     preview: { headerBg: '#ffffff', borderColor: '#e2e8f0', cellBg: '#fff' },
     styles: {
       fontFamily: 'Plus Jakarta Sans, Inter, sans-serif',
@@ -80,7 +80,7 @@ export const PRESETS = [
   },
   {
     id: 'bottega',
-    name: 'Bottega',
+    name: 'Läder',
     preview: { headerBg: '#1b3a2d', borderColor: '#2d5a43', cellBg: '#fcfcfa' },
     styles: {
       fontFamily: 'EB Garamond, Georgia, serif',

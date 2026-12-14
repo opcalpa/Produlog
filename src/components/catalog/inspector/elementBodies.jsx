@@ -1459,13 +1459,13 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
         ) : (
           <>
             <div style={ROW} title={`${t('elCatalogWideGridPre')} ${t('elJustThis')} ${t('elFeatureOneCard')}`}>
-              <span className="pl-mono pl-caps" style={LABEL}>{t('s3Size')}<HintMark text={`${t('elCatalogWideGridPre')} ${t('elJustThis')} ${t('elFeatureOneCard')}`} /></span>
+              <span className="pl-mono pl-caps" style={LABEL}>{t('lookProductsPerRow')}<HintMark text={`${t('elCatalogWideGridPre')} ${t('elJustThis')} ${t('elFeatureOneCard')}`} /></span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {/* Higher slider = bigger image = fewer columns (value = 7 − cardsPerRow). */}
                 <input type="range" min={1} max={6} step={1} value={7 - cpr}
                   onChange={(e) => setGlobal({ cardsPerRow: 7 - Number(e.target.value) })}
                   style={{ flex: 1, accentColor: 'var(--accent)' }} />
-                <span className="pl-mono" style={{ fontSize: 11, width: 42, textAlign: 'right' }}>{cpr}/row</span>
+                <span className="pl-mono" style={{ fontSize: 11, width: 42, textAlign: 'right' }}>{t('lookPerRow', cpr)}</span>
               </div>
             </div>
           </>

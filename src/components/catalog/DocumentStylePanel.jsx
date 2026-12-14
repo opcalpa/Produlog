@@ -149,10 +149,9 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
             />
             <div className="flex-1 min-w-0">
               <label htmlFor="photos-autocutout" className="flex items-center gap-1.5 cursor-pointer" style={{ fontSize: 11, color: 'var(--fg)' }}>
-$1{t("inspBgRemove")}
-                <span className="pl-mono pl-caps" style={{ fontSize: 8, letterSpacing: 1, padding: '1px 5px', background: 'var(--accent)', color: 'var(--bg)', borderRadius: 3, fontWeight: 600 }}>Premium</span>
+                {t("inspBgRemove")}
               </label>
-              <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 2, lineHeight: 1.4 }}>Free preview: first 3 images. Upgrade for full catalog.</p>
+              <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 2, lineHeight: 1.4 }}>{t('inspBgRemoveLimit')}</p>
             </div>
           </div>
           <div style={{ marginTop: 8 }}>

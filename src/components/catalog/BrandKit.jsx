@@ -19,7 +19,7 @@ function saveKits(kits) {
   localStorage.setItem(wsKey(BASE_KEYS.brandKits), JSON.stringify(kits));
 }
 
-export default function BrandKit({ documentStyles, onDocumentStyleChange }) {
+export default function BrandKit({ documentStyles, onDocumentStyleChange, onOpenSaveTemplate }) {
   const t = useT();
   const brandColors = useProfileStore((s) => s.brandColors);
   // Växeln finns när varumärket har färger med roller (bakgrund, text, accent, rubrik);
@@ -160,7 +160,10 @@ export default function BrandKit({ documentStyles, onDocumentStyleChange }) {
         </div>
       ) : (
         <button
-          onClick={() => setShowSave(true)}
+          // EN sparväg (ordbeslut 3, Calle 2026-12-14): finns mallens spara
+          // öppnas den, och det sparade hamnar under Mall. Gamla sparade
+          // utseenden ovan går fortfarande att använda.
+          onClick={() => (onOpenSaveTemplate ? onOpenSaveTemplate() : setShowSave(true))}
           className="pl-mono pl-caps w-full py-1 flex items-center justify-center gap-1"
           style={{ fontSize: 9, color: 'var(--accent)', background: 'transparent', border: 0, cursor: 'pointer' }}
         >
@@ -169,11 +172,11 @@ export default function BrandKit({ documentStyles, onDocumentStyleChange }) {
             <polyline points="17 21 17 13 7 13 7 21" />
             <polyline points="7 3 7 8 15 8" />
           </svg>
-          {t('bkSaveCurrent')}
+          {onOpenSaveTemplate ? t('tplSaveCurrent') : t('bkSaveCurrent')}
         </button>
       )}
 
-      {kits.length === 0 && !showSave && (
+      {kits.length === 0 && !showSave && !onOpenSaveTemplate && (
         <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', textAlign: 'center' }}>
           {t('bkSaveHint')}
         </p>
