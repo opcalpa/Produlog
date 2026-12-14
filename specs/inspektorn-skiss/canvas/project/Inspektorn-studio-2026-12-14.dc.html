@@ -44,6 +44,9 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 .link:hover{text-decoration:underline}
 .cr{border:0;background:transparent;color:#9c9ca2;font-size:12px;padding:2px 3px;border-radius:3px;cursor:pointer;white-space:nowrap}
 .cr:hover{background:#1c1c22;color:#ededec}
+.tile{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 4px;border:1px solid #3a3a45;border-radius:6px;background:transparent;color:#c2c2c6;cursor:pointer;font-size:11px;min-width:0}
+.tile:hover{background:#1c1c22;color:#ededec}
+.tl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .card{border:0;background:transparent;padding:0;text-align:left;cursor:pointer;color:inherit;font:inherit}
 .fb{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 9px;border:0;border-radius:5px;background:transparent;color:#ededec;font-size:12px;cursor:pointer}
 .fb:hover{background:#3a3a45}
@@ -81,13 +84,25 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 <!-- Katalogen: hela sidan syns -->
 <div style="flex: 1 1 auto; min-width: 0; background: #1c1c22; display: flex; align-items: center; justify-content: center; position: relative">
 <div style="{{ paperSt }}">
+<sc-if value="{{ showHeader }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; justify-content: space-between; font-size: 8px; letter-spacing: .12em; opacity: .6; margin: -8px 0 14px">MAJA LINEN STUDIO<span>KATALOG 2026</span></div>
+</sc-if>
 <div style="{{ headSt }}">
 <span style="font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 26px">Maja</span>
 <span style="font-size: 9px; letter-spacing: .14em">BEDROOM · DINING · KITCHEN · LIVING</span>
 </div>
+<sc-if value="{{ tableMode }}" hint-placeholder-val="{{ false }}">
+<div style="{{ tblSt }}">
+<div style="{{ thSt }}"><span style="width: 34px"></span><span style="flex: 1 1 auto">Produkt</span><span style="width: 64px">SKU</span><span style="width: 54px; text-align: right">Pris</span></div>
+<sc-for list="{{ trows }}" as="tr" hint-placeholder-count="6">
+<div style="{{ tr.st }}"><span style="{{ tr.imgSt }}"></span><span style="{{ tr.nameSt }}">{{ tr.name }}</span><span style="width: 64px; opacity: .7">{{ tr.sku }}</span><span style="width: 54px; text-align: right; font-weight: 600">{{ tr.price }} kr</span></div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ gridMode }}" hint-placeholder-val="{{ true }}">
 <div style="{{ gridSt }}">
 <sc-for list="{{ cards }}" as="c" hint-placeholder-count="6">
-<button type="button" class="card" onClick="{{ c.pick }}">
+<button type="button" class="card" style="{{ c.st }}" onClick="{{ c.pick }}">
 <div style="{{ c.imgSt }}"></div>
 <div style="{{ c.nameSt }}">{{ c.name }}</div>
 <sc-if value="{{ c.showSku }}" hint-placeholder-val="{{ true }}"><div style="font-size: 9px; opacity: .65; margin-top: 2px">{{ c.sku }}</div></sc-if>
@@ -95,6 +110,10 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 </button>
 </sc-for>
 </div>
+</sc-if>
+<sc-if value="{{ showFoot }}" hint-placeholder-val="{{ false }}">
+<div style="{{ footSt }}"><span>{{ footL }}</span><span>{{ pnumText }}</span></div>
+</sc-if>
 <sc-if value="{{ barShow }}" hint-placeholder-val="{{ false }}">
 <div style="{{ barPos }}">
 <button type="button" class="fb" onClick="{{ toWhat }}">Visas</button>
@@ -102,7 +121,7 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 </div>
 </sc-if>
 </div>
-<div style="position: absolute; top: 12px; left: 14px; max-width: 300px; font-size: 11px; line-height: 1.45; color: #9c9ca2; background: #141418; border: 1px solid #26262d; border-radius: 6px; padding: 8px 10px; z-index: 2"><b style="color: #ededec; font-size: 12px">14 dec kväll: förslag + reglage</b><br>Tryck på en knapp under Ändra hela katalogen: förslaget sätts och ett reglage fälls ut under knapparna. Listan står kvar. Tryck igen för att fälla ihop.<br><span style="color: #7e7e85">Inte ritat: förslag som appen räknar fram ur katalogen, Mellanrums sex reglage var för sig (bara det sammanvägda), mobilen.</span></div>
+<div style="position: absolute; top: 12px; left: 14px; max-width: 210px; font-size: 11px; line-height: 1.45; color: #9c9ca2; background: #141418; border: 1px solid #26262d; border-radius: 6px; padding: 8px 10px; z-index: 2"><b style="color: #ededec; font-size: 12px">14 dec kväll: förslag + dörrar utan Finjustera</b><br>Förslagsknapparna fäller ut ett reglage under sig. Öppna Visa som eller Sidan: valen syns direkt som rutor (musen över = titt i katalogen, klick = behåll), reglage öppna, delarna som rader som öppnas på plats.<br><span style="color: #7e7e85">Inte ritat: de fem andra dörrarna i samma form, förslag som appen räknar fram, mobilen. Färgprickar och tillbehör syns inte i katalogen här.</span></div>
 <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 8px 0 16px; background: #0a0a0c; border: 1px solid #3a3a45; border-radius: 20px; font-size: 13px; white-space: nowrap">
 <span>{{ toastText }}</span>
@@ -216,11 +235,53 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 <sc-if value="{{ doorOther }}" hint-placeholder-val="{{ false }}">
 <div style="font-size: 13px; color: #c2c2c6; line-height: 1.5; margin-bottom: 14px">{{ doorLead }}</div>
 </sc-if>
-<button type="button" class="row" onClick="{{ fineT }}" style="padding: 0; color: #c2c2c6">{{ fineLabel }}</button>
-<sc-if value="{{ fineOpen }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ doorNew }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ dBlocks }}" as="b" hint-placeholder-count="3">
+<div style="margin-bottom: 16px">
+<div class="h">{{ b.label }} <span class="n">{{ b.note }}</span></div>
+<sc-if value="{{ b.isTiles }}" hint-placeholder-val="{{ true }}">
+<div style="{{ b.gridSt }}">
+<sc-for list="{{ b.opts }}" as="o" hint-placeholder-count="4">
+<button type="button" class="tile" style="{{ o.st }}" onClick="{{ o.t }}" onMouseEnter="{{ o.peek }}" onMouseLeave="{{ o.unpeek }}" aria-pressed="{{ o.on }}">
+<span style="{{ o.boxSt }}"><sc-for list="{{ o.parts }}" as="q" hint-placeholder-count="3"><span style="{{ q.st }}"></span></sc-for></span>
+<span class="tl">{{ o.label }}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ b.isRange }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 10px">
+<span class="n" style="width: 34px">{{ b.minL }}</span>
+<input type="range" min="{{ b.min }}" max="{{ b.max }}" step="1" value="{{ b.val }}" onInput="{{ b.input }}" aria-label="{{ b.label }}" style="flex: 1 1 auto; accent-color: #c2c2c6">
+<span class="n" style="width: 34px; text-align: right">{{ b.maxL }}</span>
+<input class="num" type="number" min="{{ b.min }}" max="{{ b.max }}" value="{{ b.val }}" onInput="{{ b.input }}" aria-label="{{ b.label }}">
+</div>
+</sc-if>
+<sc-if value="{{ b.isSeg }}" hint-placeholder-val="{{ false }}">
+<div class="seg">
+<sc-for list="{{ b.opts }}" as="o" hint-placeholder-count="3"><button type="button" style="{{ o.segSt }}" onClick="{{ o.t }}">{{ o.label }}</button></sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<div class="h" style="margin-top: 4px">På sidan <span class="n">klick öppnar här</span></div>
+<sc-for list="{{ dRows }}" as="w" hint-placeholder-count="4">
+<div style="border-bottom: 1px solid #26262d">
+<button type="button" class="row" onClick="{{ w.t }}"><span>{{ w.label }}</span><span style="margin-left: auto; color: #9c9ca2; font-size: 12px">{{ w.val }}</span><span style="color: #9c9ca2; font-size: 11px; width: 12px">{{ w.arrow }}</span></button>
+<sc-if value="{{ w.open }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 2px 0 10px 8px">
+<div class="seg"><sc-for list="{{ w.opts }}" as="o" hint-placeholder-count="3"><button type="button" style="{{ o.segSt }}" onClick="{{ o.t }}">{{ o.label }}</button></sc-for></div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<div style="font-size: 11.5px; color: #7e7e85; line-height: 1.5; margin-top: 12px">Håll musen över en ruta så syns den i katalogen. Klick behåller.</div>
+</sc-if>
+<sc-if value="{{ doorOld }}" hint-placeholder-val="{{ false }}">
 <sc-for list="{{ fineRows }}" as="f" hint-placeholder-count="5">
 <div style="display: flex; align-items: center; gap: 8px; height: 34px; border-bottom: 1px solid #26262d; font-size: 13px"><span class="lab" style="width: 140px">{{ f.name }}</span><span style="margin-left: auto; color: #9c9ca2; font-size: 12px">{{ f.val }}</span></div>
 </sc-for>
+<div style="font-size: 11.5px; color: #7e7e85; line-height: 1.5; margin-top: 10px">Den här dörren ritas i samma form som Visa som och Sidan när du sagt ja till dem.</div>
 </sc-if>
 </div>
 </sc-if>
@@ -307,13 +368,104 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 class Component extends DCLogic {
 constructor(p) {
   super(p);
-  this.state = { tab: 'look', sel: null, gapV: 20, perV: 3, caseV: 'ABC', active: null, door: null, fine: false, paper: '#ece8e0', scope: 'all', size: 'M',
+  this.state = { tab: 'look', sel: null, gapV: 20, perV: 3, caseV: 'ABC', active: null, peek: null, openRow: null,
+    dv: { view: 'kort', lay: 'grid', big: 'none', cardLine: 'none', names: 'none', dots: 'off', acc: 'off', theme: 'nordic', tlines: 'rows', heads: 'on', fmt: 'A4', orient: 'stå', margin: 32, header: 'off', footer: 'off', pnum: 'n' }, door: null, fine: false, paper: '#ece8e0', scope: 'all', size: 'M',
     hiddenF: ['Fabric', 'Subcategory'], hiddenG: [], hiddenP: [], hist: [], toast: null, q: '', openG: [], shutG: [] };
+}
+doorVals(c) {
+  const { s, stop, change, ev, perRow, paper, ink, dark, shown, imgH, marg, ph, TH, vis } = c;
+  const segOn = 'background: #ededec; color: #0a0a0c';
+  const setDv = (k, v, msg) => change({ dv: { ...s.dv, [k]: v }, peek: null }, msg);
+  const box = (w, h) => 'position: relative; display: block; width: ' + w + 'px; height: ' + h + 'px; background: #e9e4da; border-radius: 2px; overflow: hidden';
+  const blk = (x, y, w, h, col) => ({ st: 'position: absolute; left: ' + x + 'px; top: ' + y + 'px; width: ' + w + 'px; height: ' + h + 'px; background: ' + (col || '#b9ab93') }) ;
+  const gridParts = (n, rows, W, H, opt) => { const out = []; const g = 3, pad = 4; const cw = (W - 2 * pad - g * (n - 1)) / n; const rh = (H - 2 * pad - g * (rows - 1)) / rows; for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) { if (opt && opt.skip && opt.skip(r, i)) continue; out.push(blk(pad + i * (cw + g), pad + r * (rh + g), cw, rh)); } return out; };
+  const tiles = (k, label, note, cols, opts) => ({ isTiles: true, isRange: false, isSeg: false, label, note,
+    gridSt: 'display: grid; grid-template-columns: repeat(' + cols + ', minmax(0, 1fr)); gap: 6px',
+    opts: opts.map((o) => { const on = s.dv[k] === o.v; return { label: o.l, on, parts: o.parts || [], boxSt: o.boxSt || box(56, 40),
+      st: on ? 'border-color: #ededec; color: #ededec; box-shadow: inset 0 0 0 1px #ededec' : '',
+      peek: () => { if (!on) this.setState({ peek: { k, v: o.v } }); }, unpeek: () => { if (s.peek) this.setState({ peek: null }); },
+      t: (e) => { stop(e); if (!on) setDv(k, o.v, label + ': ' + o.l); } }; }) });
+  const seg = (k, label, note, opts) => ({ isTiles: false, isRange: false, isSeg: true, label, note,
+    opts: opts.map(([v, l]) => ({ label: l, segSt: s.dv[k] === v ? segOn : '', t: (e) => { stop(e); if (s.dv[k] !== v) setDv(k, v, label + ': ' + l); } })) });
+  const range = (key, label, note, min, max, minL, maxL, inDv) => ({ isTiles: false, isRange: true, isSeg: false, label, note, min, max, minL, maxL,
+    val: inDv ? s.dv[key] : s[key],
+    input: (e) => { const v = Math.round(Number(e && e.target ? e.target.value : NaN)); if (!isFinite(v)) return; const cv = Math.min(max, Math.max(min, v)); if (inDv) { if (cv !== s.dv[key]) this.setState({ dv: { ...s.dv, [key]: cv } }); } else if (cv !== s[key]) this.setState({ [key]: cv }); } });
+  const row = (k, label, opts) => { const open = s.openRow === k; const cur = opts.find(([v]) => v === s.dv[k]);
+    return { label, val: cur ? cur[1] : '', open, arrow: open ? '▾' : '›',
+      t: (e) => { stop(e); this.setState({ openRow: open ? null : k }); },
+      opts: opts.map(([v, l]) => ({ label: l, segSt: s.dv[k] === v ? segOn : '', t: (e) => { stop(e); if (s.dv[k] !== v) setDv(k, v, label + ': ' + l); } })) }; };
+  let blocks = [], rows = [];
+  if (s.door === 'kort') {
+    blocks.push(tiles('view', 'Visa produkterna som', '', 2, [
+      { v: 'kort', l: 'Kort', boxSt: box(96, 52), parts: gridParts(3, 2, 96, 52) },
+      { v: 'tabell', l: 'Tabell', boxSt: box(96, 52), parts: [0, 1, 2, 3, 4].map((i) => blk(4, 4 + i * 9, 88, 6, i === 0 ? '#6f6250' : '#c9bda7')) },
+    ]));
+    if (s.dv.view === 'kort') {
+      blocks.push(tiles('lay', 'Sidornas upplägg', '', 3, [
+        { v: 'grid', l: 'Rutnät', parts: gridParts(3, 2, 56, 40) },
+        { v: 'look', l: 'Lookbook', parts: gridParts(2, 1, 56, 40) },
+        { v: 'one', l: 'En per sida', parts: [blk(4, 4, 26, 32), blk(33, 8, 19, 3, '#8d7f69'), blk(33, 14, 15, 2, '#c9bda7')] },
+        { v: 'hero', l: 'En stor först', parts: [blk(4, 4, 48, 18), blk(4, 25, 14, 11), blk(21, 25, 14, 11), blk(38, 25, 14, 11)] },
+        { v: 'many', l: 'Många små', parts: gridParts(5, 3, 56, 40) },
+      ]));
+      blocks.push(range('perV', 'Produkter per rad', (s.perV) + ' per rad', 1, 5, '1', '5', false));
+      blocks.push(seg('big', 'Större kort för', '', [['none', 'Inga'], ['first', 'Första i kapitlet'], ['nth', 'Var 4:e']]));
+      rows = [
+        row('cardLine', 'Linjer runt korten', [['none', 'Inga'], ['frame', 'Ram'], ['under', 'Linje under']]),
+        row('names', 'Uppgiftens namn', [['none', 'Visas inte'], ['short', 'Färg: Blå'], ['caps', 'FÄRG Blå']]),
+        row('dots', 'Färgprickar', [['off', 'Av'], ['round', 'Runda'], ['square', 'Fyrkantiga']]),
+        row('acc', 'Tillbehör', [['off', 'Av'], ['rows', 'Rader'], ['small', 'Små kort']]),
+      ];
+    } else {
+      blocks.push(tiles('theme', 'Tabellens färger', '', 3, Object.keys(TH).map((k) => ({ v: k, l: { nordic: 'Nordisk', ren: 'Ren', mork: 'Mörk', lader: 'Läder', ocean: 'Hav', varm: 'Varm' }[k],
+        parts: [blk(4, 4, 48, 8, TH[k][0])].concat([0, 1, 2].map((i) => blk(4, 15 + i * 7, 48, 5, i % 2 ? TH[k][2] : TH[k][1]))) }))));
+      blocks.push(tiles('tlines', 'Linjer i tabellen', '', 3, [
+        { v: 'cells', l: 'Runt cellerna', parts: [0, 1, 2].map((i) => ({ st: 'position: absolute; left: 4px; top: ' + (5 + i * 11) + 'px; width: 46px; height: 9px; border: 1px solid #6f6250' })) },
+        { v: 'rows', l: 'Mellan rader', parts: [0, 1, 2].map((i) => blk(4, 12 + i * 10, 48, 1, '#6f6250')) },
+        { v: 'none', l: 'Inga', parts: [0, 1, 2].map((i) => blk(4, 6 + i * 10, 48, 5, '#d6ccba')) },
+      ]));
+      rows = [row('heads', 'Kolumnrubriker', [['on', 'Visas'], ['off', 'Dolda']])];
+    }
+  }
+  if (s.door === 'sida') {
+    const pg = (w, h) => [{ st: 'position: absolute; left: ' + ((56 - w) / 2) + 'px; top: ' + ((40 - h) / 2) + 'px; width: ' + w + 'px; height: ' + h + 'px; background: #fbfaf7; border: 1px solid #b9ab93' }];
+    blocks.push(tiles('fmt', 'Sidformat', '', 4, [
+      { v: 'A4', l: 'A4', parts: pg(22, 31) }, { v: 'Letter', l: 'Letter', parts: pg(24, 31) },
+      { v: 'Skarm', l: 'Skärm 16:9', parts: pg(46, 26) }, { v: 'Eget', l: 'Eget mått', parts: pg(30, 30) },
+    ]));
+    if (s.dv.fmt === 'A4' || s.dv.fmt === 'Letter') blocks.push(tiles('orient', 'Hur sidan står', '', 2, [
+      { v: 'stå', l: 'Stående', parts: pg(22, 31) }, { v: 'ligg', l: 'Liggande', parts: pg(31, 22) },
+    ]));
+    blocks.push(range('margin', 'Sidans marginal', s.dv.margin + ' px', 12, 60, 'Smal', 'Bred', true));
+    rows = [
+      row('header', 'Sidhuvud', [['off', 'Av'], ['on', 'På']]),
+      row('footer', 'Sidfot', [['off', 'Av'], ['on', 'På']]),
+      row('pnum', 'Sidnummer', [['off', 'Av'], ['n', '3'], ['nofm', '3 av 24'], ['page', 'Sida 3']]),
+    ];
+  }
+  const tm = ev('view') === 'tabell';
+  const th = TH[ev('theme')] || TH.nordic; const tl = ev('tlines');
+  const pnum = ev('pnum');
+  const lineC = dark ? '#4a443b' : '#d6ccba';
+  return {
+    dBlocks: blocks, dRows: rows,
+    tableMode: tm, gridMode: !tm,
+    tblSt: 'display: flex; flex-direction: column; font-size: 10px;' + (tl === 'cells' ? 'border: 1px solid ' + lineC : ''),
+    thSt: 'display: flex; align-items: center; gap: 8px; height: 22px; padding: 0 6px; font-size: 8.5px; letter-spacing: .1em; text-transform: uppercase; background: ' + th[0] + '; color: ' + th[1] + (ev('heads') === 'off' ? '; display: none' : ''),
+    trows: vis.slice(0, 12).map((p, i) => ({ name: p.name, sku: p.sku, price: p.price,
+      st: 'display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 6px; background: ' + (i % 2 ? th[2] : (dark ? 'transparent' : th[1])) + '; color: #2d2d2d;' + (tl === 'rows' ? 'border-bottom: 1px solid ' + lineC + ';' : tl === 'cells' ? 'border-bottom: 1px solid ' + lineC + ';' : ''),
+      imgSt: 'width: 26px; height: 22px; background: ' + p.c, nameSt: 'flex: 1 1 auto; font-weight: 500' })),
+    showHeader: ev('header') === 'on',
+    showFoot: ev('footer') === 'on' || pnum !== 'off',
+    footSt: 'position: absolute; left: ' + marg + 'px; right: ' + marg + 'px; bottom: 12px; display: flex; justify-content: space-between; font-size: 8px; letter-spacing: .1em; opacity: .6',
+    footL: ev('footer') === 'on' ? 'MAJALINEN.SE · HELLO@MAJALINEN.SE' : '',
+    pnumText: pnum === 'n' ? '3' : pnum === 'nofm' ? '3 av 24' : pnum === 'page' ? 'Sida 3' : '',
+  };
 }
 renderVals() {
   const s = this.state;
   const stop = (e) => { if (e && e.stopPropagation) e.stopPropagation(); };
-  const snap = () => ({ gapV: s.gapV, perV: s.perV, caseV: s.caseV, paper: s.paper, size: s.size, hiddenF: s.hiddenF, hiddenG: s.hiddenG, hiddenP: s.hiddenP, sel: s.sel });
+  const snap = () => ({ dv: s.dv, gapV: s.gapV, perV: s.perV, caseV: s.caseV, paper: s.paper, size: s.size, hiddenF: s.hiddenF, hiddenG: s.hiddenG, hiddenP: s.hiddenP, sel: s.sel });
   const change = (patch, toast) => this.setState({ ...patch, hist: [...s.hist, snap()], toast });
   const set = (patch) => (e) => { stop(e); this.setState(patch); };
   const P = [
@@ -334,10 +486,13 @@ renderVals() {
   const paper = s.paper;
   const ink = dark ? '#ece8e0' : '#2d2d2d';
   const vis = P.filter((p) => !s.hiddenG.includes(p.g) && !s.hiddenP.includes(p.name));
-  const perRow = s.perV;
-  const shown = vis.slice(0, perRow * 2);
+  const ev = (k) => (s.peek && s.peek.k === k ? s.peek.v : s.dv[k]);
+  const evPer = s.peek && s.peek.k === 'perV' ? s.peek.v : s.perV;
+  const lay = ev('lay');
+  const perRow = lay === 'one' ? 1 : lay === 'look' ? 2 : lay === 'many' ? Math.min(5, evPer + 2) : evPer;
+  const shown = vis.slice(0, lay === 'one' ? 2 : lay === 'many' ? perRow * 2 : perRow * 2);
   const gap = s.gapV;
-  const imgH = perRow <= 1 ? 220 : perRow === 2 ? 150 : perRow === 3 ? 120 : 90;
+  const imgH = lay === 'look' ? 190 : perRow <= 1 ? 230 : perRow === 2 ? 150 : perRow === 3 ? 120 : perRow === 4 ? 90 : 70;
   const tf = s.caseV === 'ABC' ? 'uppercase' : s.caseV === 'abc' ? 'lowercase' : 'none';
   const ls = s.caseV === 'ABC' ? '.1em' : '0';
   const nameSize = s.size === 'S' ? 9 : s.size === 'L' ? 13 : s.size === 'XL' ? 15 : 11;
@@ -345,7 +500,11 @@ renderVals() {
   const fieldShown = (f) => !s.hiddenF.includes(f);
   const cards = shown.map((p) => {
     const on = sel && sel.p === p.name;
+    const bigF = ev('big');
+    const span = (lay === 'hero' && shown.indexOf(p) === 0) ? perRow : ((bigF === 'first' && shown.indexOf(p) === 0) || (bigF === 'nth' && shown.indexOf(p) % 4 === 3)) ? Math.min(2, perRow) : 1;
+    const cl = ev('cardLine');
     return {
+      st: 'grid-column: span ' + span + ';' + (cl === 'frame' ? 'border: 1px solid ' + (dark ? '#4a443b' : '#cfc8bb') + '; padding: 8px;' : cl === 'under' ? 'border-bottom: 1px solid ' + (dark ? '#4a443b' : '#cfc8bb') + '; padding-bottom: 8px;' : ''),
       name: p.name, sku: p.sku, price: p.price, showSku: fieldShown('SKU'), showPrice: fieldShown('Price'),
       imgSt: 'height: ' + imgH + 'px; background: ' + (dark ? '#3a342c' : p.c) + '; margin-bottom: 8px',
       nameSt: 'font-size: ' + nameSize + 'px; font-weight: 500; letter-spacing: ' + ls + '; text-transform: ' + tf + (on ? '; outline: 2px solid #d4ed1f; outline-offset: 2px' : ''),
@@ -353,9 +512,15 @@ renderVals() {
     };
   });
   const selIdx = sel ? shown.findIndex((p) => p.name === sel.p) : -1;
-  const pageW = 560;
-  const colW = (pageW - 64 - gap * (perRow - 1)) / perRow;
-  const barL = selIdx >= 0 ? 32 + (selIdx % perRow) * (colW + gap) : 0;
+  const FMT = { A4: [520, 735], Letter: [520, 673], Skarm: [680, 383], Eget: [600, 600] };
+  const fmtK = ev('fmt'); const ori = ev('orient');
+  let [pw, ph] = FMT[fmtK] || FMT.A4;
+  if (ori === 'ligg' && fmtK !== 'Skarm' && fmtK !== 'Eget') [pw, ph] = [Math.round(ph * 0.93), Math.round(pw * 0.93)];
+  const pageW = pw;
+  const marg = s.peek && s.peek.k === 'margin' ? s.peek.v : s.dv.margin;
+  const TH = { nordic: ['#2d2d2d', '#ece8e0', '#f3f0ea'], ren: ['#ffffff', '#1a1a1a', '#f6f6f6'], mork: ['#1a1a1a', '#ededec', '#26262b'], lader: ['#5a3e2b', '#f4ede4', '#efe4d6'], ocean: ['#1f4b6e', '#ffffff', '#eef4f8'], varm: ['#a0522d', '#fff8f0', '#f8ece0'] };
+  const colW = (pageW - 2 * marg - gap * (perRow - 1)) / perRow;
+  const barL = selIdx >= 0 ? marg + (selIdx % perRow) * (colW + gap) : 0;
   const barT = selIdx >= 0 ? 74 + Math.floor(selIdx / perRow) * (imgH + 70 + gap) + imgH - 30 : 0;
   const regiDefs = [
     ['air', 'Mer mellanrum', { gapV: 34 }, 'Mer mellanrum mellan produkterna på alla sidor'],
@@ -376,8 +541,8 @@ renderVals() {
     { k: 'typ', name: 'Typsnitt', sub: '', isType: true },
     { k: 'bild', name: 'Bilder', sub: 'Sepia', isImg: true },
     { k: 'luft', name: 'Mellanrum', sub: r.air ? (s.gapV > T.gapV ? 'Mer' : 'Mindre') : 'Som mallen' },
-    { k: 'sida', name: 'Sidan', sub: 'A4 · ' + perRow + ' per rad' },
-    { k: 'kort', name: 'Visa som', sub: 'Kort med bild' },
+    { k: 'sida', name: 'Sidan', sub: (s.dv.fmt === 'Skarm' ? 'Skärm 16:9' : s.dv.fmt === 'Eget' ? 'Eget mått' : s.dv.fmt) + (s.dv.orient === 'ligg' ? ', liggande' : ', stående') },
+    { k: 'kort', name: 'Visa som', sub: s.dv.view === 'tabell' ? 'Tabell' : 'Kort, ' + perRow + ' per rad' },
   ];
   const FINE = {
     farg: [['Sidbakgrund', paper.toUpperCase()], ['Textfärg', ink.toUpperCase()], ['Linjer', 'Märkesfärgen'], ['Kapitelband', 'Av'], ['Prisfärg', 'Märkesfärgen']],
@@ -399,7 +564,7 @@ renderVals() {
     clear: () => this.setState({ sel: null }),
     undo, toast: !!s.toast, toastText: s.toast || '',
     strip: [['Omslag', '#c9bfae'], ['Kollektionen', '#8a7c68'], ['Bedroom', paper], ['Kitchen', paper]].map(([n, c], i) => ({ name: n, st: 'height: 112px; border-radius: 3px; background: ' + c + '; box-shadow: ' + (i === 2 ? '0 0 0 2px #d4ed1f' : '0 0 0 1px #3a3a45') })),
-    paperSt: 'position: relative; width: ' + pageW + 'px; box-sizing: border-box; padding: 26px 32px 30px; background: ' + paper + '; color: ' + ink + '; box-shadow: 0 6px 24px rgba(0,0,0,.35)',
+    paperSt: 'position: relative; overflow: hidden; width: ' + pageW + 'px; height: ' + ph + 'px; box-sizing: border-box; padding: ' + Math.max(10, marg - 6) + 'px ' + marg + 'px 30px; background: ' + paper + '; color: ' + ink + '; box-shadow: 0 6px 24px rgba(0,0,0,.35)',
     headSt: 'display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid ' + (dark ? '#4a443b' : '#2d2d2d') + '; margin-bottom: ' + Math.round(gap * 0.9) + 'px',
     gridSt: 'display: grid; grid-template-columns: repeat(' + perRow + ', minmax(0, 1fr)); gap: ' + gap + 'px',
     cards,
@@ -429,8 +594,9 @@ renderVals() {
       typeSt: 'font-size: 11px; letter-spacing: ' + ls + '; text-transform: ' + tf,
       thumbs: ['#c9bfae', '#b7aa94', '#c6a36d'].map((c) => ({ st: 'width: 22px; height: 28px; background: ' + c + '; filter: sepia(.6)' })),
       open: (e) => { stop(e); this.setState({ door: d.k, fine: false }); } })),
-    doorBack: set({ door: null }), doorName: s.door ? doorsDef.find((d) => d.k === s.door).name : '',
-    doorColour: s.door === 'farg', doorOther: !!s.door && s.door !== 'farg', doorLead: LEAD[s.door] || '',
+    ...this.doorVals({ s, stop, change, ev, perRow, paper, ink, dark, shown, imgH, gap, marg, pageW, ph, TH, vis }),
+    doorBack: set({ door: null, openRow: null, peek: null }), doorName: s.door ? doorsDef.find((d) => d.k === s.door).name : '',
+    doorColour: s.door === 'farg', doorOther: !!s.door && s.door !== 'farg' && s.door !== 'kort' && s.door !== 'sida', doorNew: s.door === 'kort' || s.door === 'sida', doorOld: !!s.door && s.door !== 'kort' && s.door !== 'sida', doorLead: LEAD[s.door] || '',
     papers: [['Lin', '#ece8e0'], ['Vit', '#ffffff'], ['Sand', '#e4d9c6'], ['Grå', '#d9d9d4'], ['Kol', '#1f1d1a']].map(([n, c]) => ({ name: n,
       st: 'background: ' + c + '; border-color: ' + (s.paper === c ? '#d4ed1f' : 'rgba(255,255,255,.2)'),
       t: (e) => { stop(e); change({ paper: c, active: s.active }, 'Papperet är nu ' + n.toLowerCase()); } })),

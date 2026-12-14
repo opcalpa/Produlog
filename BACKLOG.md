@@ -354,6 +354,10 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
 
 
+### Läge 2026-12-14 23:10 (arbetshästen): dörrarna Visa som och Sidan ritade utan Finjustera, väntar Calles intryck
+- Ritat på `Inspektorn-studio-2026-12-14`: Visa som (Kort · Tabell som rutor; vid Kort upplägg 5 rutor, produkter per rad, större kort för, raderna linjer/uppgiftens namn/färgprickar/tillbehör; vid Tabell tabellens färger 6 rutor, linjer 3 rutor, kolumnrubriker). Sidan (format 4 rutor, stående/liggande, marginal, raderna sidhuvud/sidfot/sidnummer). Musen över en ruta = katalogen visar valet, klick behåller; panelen står still under musen. Katalogen ritar tabell, sidformat, marginal, sidhuvud, sidfot och sidnummer.
+- Övriga fem dörrar visar sina rader utan Finjustera, med en rad att de ritas i samma form efter ja. Logiken körd i Node (19 steg), inte sedd i webbläsare. Färgprickar och tillbehör syns inte i den ritade katalogen.
+
 ### Dom 2026-12-14 23:00 (omdömesmodellen): Finjustera stryks, dörrarna visar valen direkt
 - **Calle:** "knappen Finjustera känns väl som ett extra onödigt klick för att ens se alternativen?" och vill kunna "flippa runt med alternativen snyggt och enkelt".
 - **Dom: han har rätt, knappen stryks.** Ett klick som säger vart man ska (Sidhuvud) är en väg; ett klick som heter Finjustera är en tull. Men allt kan inte stå öppet: dörrarna har 8 till 32 inställningar var (räknat ur inventeringens Nytt hem: Mellanrum 8, Mall 11, Typsnitt 13, Bilder 15, Färger 19, Sidan 22, Visa som 32).
