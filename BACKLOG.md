@@ -730,6 +730,7 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - Vid nästa varv: läs `consent_prompt` (shown, accepted, declined) och om någon klickar `sandqvist.com →` (en guest_import med host sandqvist.com efter ett blocked-fel).
 
 ### Felvakt-logg
+- 2026-12-14 08:47 · varv 14 (sedan 13 dec 20:47): 0 importer, 0 JS-fel, 0 sidvisningar och 0 stopp vid gästgränsen i PostHog. I serverns logg bara upptidsvakten varannan timme och nattens keepalive (05:23), 0 anrop till funktionerna · rättat: inget
 - 2026-12-13 20:47 · varv 13 (sedan 16:47, på Calles begäran): 0 importer, 0 JS-fel, 0 sidvisningar och 0 stopp vid gästgränsen i PostHog. I serverns logg bara upptidsvakten (17:17 och 19:17), 0 anrop till funktionerna · rättat: inget
 - 2026-12-13 16:50 · varv 12 (sedan 12:48, på Calles begäran): 0 importer, 0 JS-fel, 0 sidvisningar och 0 stopp vid gästgränsen i PostHog. I serverns logg bara upptidsvakten (13:17 och 15:17, headless-Chrome mot demo_data), 0 anrop till funktionerna. Skannern från varv 11 har inte kommit tillbaka · rättat: inget
 - 2026-12-13 12:48 · varv 11 (sedan 12 dec 07:50): 0 importer, 0 JS-fel, 0 stopp vid gästgränsen i PostHog. 1 sidvisning på startsidan (13 dec 01:37, direkt, Chrome på Linux från USA). 38 minuter senare, 02:13–02:17, provade ett skript (curl, molnleverantören ETCLOUDS, Kansas City) 94 funktionsnamn på servern: 49 fanns inte (404), 35 avvisades (401 utan nyckel, 400 vid felaktig indata) och 10 svarade, alla inom gästgränserna (Hitta delarna ×5, Kaisa ×2, AI-tonen ×2, AI-putsen ×1). Dom: brus, inte en besökare. Gränserna höll och ingen gräns nåddes. Nyckeln de använde är den publika som ligger i sidan. Kostnaden blev ett tiotal AI-anrop · rättat: inget
@@ -748,8 +749,8 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - 2026-12-09 15:30 · Calles syster provade tonnfurniture.com (importen i PostHog var hennes, inte från LinkedIn): tysk text, inga priser, se tabellen
 - 2026-12-09 · första varvet (30 dagar): 7 importer, 2 misslyckade (båda butikens), 6 JS-fel i 4 slag · rättat: bildräknaren, delningslänkens förhandsvisning (båda lokalt)
 
-### Läge 2026-12-13
-Nästa varv 2026-12-14 (ett varv om dagen). Sju varv i rad utan riktiga besökare (7–13). Varv 11 såg en skanner som provade serverns funktioner, och gästgränserna höll. Kommer den tillbaka och når en gräns syns det som 429 i serverns logg
+### Läge 2026-12-14
+Nästa varv 2026-12-15 (ett varv om dagen). Åtta varv i rad utan riktiga besökare (7–14). Varv 11 såg en skanner som provade serverns funktioner, och gästgränserna höll. Kommer den tillbaka och når en gräns syns det som 429 i serverns logg
 
 
 ---
