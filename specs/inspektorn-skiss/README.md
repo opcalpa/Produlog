@@ -12,3 +12,7 @@ du ändrar en lapp eller placering, för att Calle kan ha flyttat saker.
 A är vald (Calle 2026-12-11). B och C delar fragment med A, så kör deras logik efter varje ändring (inga hål saknas,
 taggarna balanserade). Kortet är `insp-what-then-how` i BACKLOG.md, och inventeringen bor i
 `specs/inspektorn-utseende-inventering-2026-12-11.md`.
+
+## 2026-12-14: lugna studion med regi
+`canvas/project/Inspektorn-studio-2026-12-14.dc.html` är artboarden med samma namn på canvasen (handskriven, inget
+skript). Domen bakom den står på kortet `insp-what-then-how` (läge 2026-12-14), underlaget i `ord-2026-12-14/`.
