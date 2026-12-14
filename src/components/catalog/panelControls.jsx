@@ -77,7 +77,11 @@ export function PanelPopover({ anchorRect, onClose, align = 'left', minWidth = 1
 // och ett reglage + sifferfält sköt fältet 12 px utanför panelen (småskav 2,
 // UX-ronden 2026-12-07, mätt 1452 mot 1440).
 export const ROW = { display: 'grid', gridTemplateColumns: '78px minmax(0, 1fr)', alignItems: 'center', gap: 8, marginBottom: 8 };
-export const LABEL = { fontSize: 9, color: 'var(--fg-3)' };
+// Etiketten vid en kontroll läses i vanliga bokstäver (Calle 2026-12-14: små
+// spärrade versaler som FAMILJ och SKIFTLÄGE kändes som en instrumentpanel).
+// Stilen vinner över klasserna pl-mono pl-caps som de 69 etiketterna bär, så
+// en ändring här räcker; rubrikerna (CHROME_HEAD) behåller Produlogs mono.
+export const LABEL = { fontSize: 12, color: 'var(--fg-3)', fontFamily: 'inherit', textTransform: 'none', letterSpacing: 0, lineHeight: 1.25 };
 export const FIELD = {
   width: '100%', padding: '6px 8px', fontSize: 11, background: 'var(--bg-3)',
   color: 'var(--fg)', border: '1px solid var(--rule-2)', borderRadius: 0,

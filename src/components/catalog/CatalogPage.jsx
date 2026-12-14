@@ -654,6 +654,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // öppen, och tips-kortet (capability `site-images`) måste kunna öppna rutan
   // även när den är stängd. En mount-punkt, ett event, ingen drift.
   const [showSiteImages, setShowSiteImages] = useState(false);
+  const [clickNudgeOn, setClickNudgeOn] = useState(false);
   useEffect(() => {
     const handler = () => setShowSiteImages(true);
     window.addEventListener('produlog:open-site-images', handler);
@@ -2050,7 +2051,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
           />
         )}
 
-        <ClickToEditNudge />
+        <ClickToEditNudge onVisibleChange={setClickNudgeOn} />
 
         {/* Context menu */}
         <CanvasContextMenu
@@ -2194,7 +2195,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
           // låg öppen mitt på skärmen. Två rutor som säger samma sak är precis
           // vad PLG-grindens smakregel ("max EN ruta synlig åt gången") finns
           // för att förhindra.
-          suppressed={!!fieldMenu || !!objMenu || !!editor.editingElementId || showSiteImages}
+          suppressed={!!fieldMenu || !!objMenu || !!editor.editingElementId || showSiteImages || clickNudgeOn}
           // Lyfts över cookie-bannern medan den syns (--consent-h, ConsentBanner).
           style={{ position: 'fixed', left: 20, bottom: 'calc(20px + var(--consent-h, 0px))', zIndex: 400 }}
         />

@@ -26,7 +26,8 @@ export function ScopeToggle({ scope, setScope, role, roleCount, multiCount = 0 }
       k: 'global',
       l: t('ctlScopeAll', roleCount),
       title: t('ctlChangesGlobal', label.toLowerCase()),
-      on: 'var(--accent)',
+      // Grönt är bara för huvudhandlingen (Calle 2026-12-14); valt läge är ljust.
+      on: 'var(--fg-2)',
     },
     {
       k: 'override',
@@ -35,7 +36,11 @@ export function ScopeToggle({ scope, setScope, role, roleCount, multiCount = 0 }
       on: 'var(--warn)',
     },
   ];
+  // "Alla 8" sa inte åtta av vad (Calle 2026-12-14). Raden säger nu att det
+  // är ÄNDRINGEN som gäller alla eller bara detta; namnet står bredvid.
   return (
+    <span data-insp-scope-row style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+    <span style={{ fontSize: 11, color: 'var(--fg-3)', whiteSpace: 'nowrap' }}>{t('ctlScopeLead')}</span>
     <div role="group" aria-label={t('ctlApplyChangesTo')} data-insp-scope={scope}
       style={{ display: 'inline-flex', flexShrink: 0, border: '1px solid var(--rule-2)' }}>
       {opts.map((o) => {
@@ -61,6 +66,7 @@ export function ScopeToggle({ scope, setScope, role, roleCount, multiCount = 0 }
         );
       })}
     </div>
+    </span>
   );
 }
 

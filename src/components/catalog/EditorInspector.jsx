@@ -22,7 +22,9 @@ import { trackActivation } from '../../lib/activation';
 import { PANEL_TITLE_STYLE } from './PanelEdge';
 import AccessoryDisplayPanel from './AccessoryDisplayPanel';
 import ColorVariantsPanel from './ColorVariantsPanel';
-import { roleLabel, pageLocator, FREE_ROLES, ancestryOf, childrenOf, ladderOf, nodeOf, canvasRoot } from './inspector/helpers';
+import { roleLabel, pageLocator, FREE_ROLES, ancestryOf, childrenOf, ladderOf, nodeOf, canvasRoot, rowIdFromElementId } from './inspector/helpers';
+import useTableStore from '../../store/useTableStore';
+import { rowNames } from '../../lib/tableHealth';
 import { ScopeToggle, ScopeResetRow, ProductFormatControl } from './inspector/controls';
 import { SelectedBody, DataModeBody, MultiBody } from './inspector/selectionBodies';
 import WhatShowsRow, { HiddenPointer } from './inspector/WhatShowsRow';
@@ -186,11 +188,22 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
     if (it.role === 'sectionTitle') return /^cat-sub::/.test(it.id || '') ? t('hdrSubCategory') : t('hdrMainCategory');
     return roleLabel(t, it.role);
   };
+  // Ett led som hör till en produkt heter som produkten, inte "Produktkort".
+  const crumbName = (it) => {
+    const rid = rowIdFromElementId(it?.id);
+    if (rid) {
+      const { headers: hs, rows: rs } = useTableStore.getState();
+      const r = rs.find((x) => String(x.id) === String(rid));
+      const n = r ? rowNames(hs, rs, [r.id])[0] : '';
+      if (n) return n;
+    }
+    return labelFor(it);
+  };
   const ROW = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', textAlign: 'left', background: 'transparent', border: 0, borderRadius: 6, cursor: 'pointer', padding: '7px 10px', fontSize: 12 };
   // De yttre leden krymper med "…" så att det valda alltid syns helt
   // (mätt 2026-12-01: "Hela katalogen › Produktsidor › Produktkort ⌄" klipptes).
   const SHRINK = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', flexShrink: 1 };
-  const SEP = { padding: '0 5px', flexShrink: 0 };
+  const SEP = { padding: '0 3px', flexShrink: 0 };
   const crumbBtnStyle = { background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: 'var(--fg-3)', font: 'inherit', letterSpacing: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, textDecorationColor: 'var(--rule-2)' };
   const toRoot = () => {
     trackActivation('inspector_step', { from: primary?.role || null, to: 'catalog', via: 'crumb' });
@@ -274,20 +287,39 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
                 onClick={() => setCrumbMenu((m) => (m === 'catalog' ? null : 'catalog'))}
                 title={t('inspPickPart')}
                 className="pl-mono"
-                style={{ ...crumbBtnStyle, ...SHRINK }}>
-                {t('hdrWholeCatalog')}
+                // Roten krymper först, så att produktens namn får plats.
+                style={{ ...crumbBtnStyle, ...SHRINK, flexShrink: 6 }}>
+                {selected.length === 1 && crumbs.length > 0 ? t('crumbRoot') : t('hdrWholeCatalog')}
               </button><span style={SEP}>›</span>
-              {selected.length === 1 && crumbs.length > 0 && crumbs.map((c) => (
-                <span key={c.id} style={{ display: 'flex', alignItems: 'center', minWidth: 0, flexShrink: 1 }}>
-                  <button type="button" data-crumb={c.role} aria-expanded={crumbMenu === c.id}
-                    onClick={() => setCrumbMenu((m) => (m === c.id ? null : c.id))}
-                    title={labelFor(c)} aria-label={labelFor(c)}
+              {/* Mellanleden blir ETT "…" och närmaste föräldern får sitt
+                  namn, för en produkt dess eget ("Lina Bedlinen Set ›
+                  Produktnamn"), Calle 2026-12-14: två "…" sa ingenting. */}
+              {selected.length === 1 && crumbs.length > 1 && (
+                <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                  <button type="button" data-crumb={crumbs[0].role} data-crumb-more aria-expanded={crumbMenu === crumbs[0].id}
+                    onClick={() => setCrumbMenu((m) => (m === crumbs[0].id ? null : crumbs[0].id))}
+                    title={crumbs.slice(0, -1).map(labelFor).join(' › ')} aria-label={crumbs.slice(0, -1).map(labelFor).join(' › ')}
                     className="pl-mono"
-                    style={{ ...crumbBtnStyle, ...SHRINK }}>
-                    {crumbs.length > 1 ? '…' : labelFor(c)}
+                    style={crumbBtnStyle}>
+                    …
                   </button><span style={SEP}>›</span>
                 </span>
-              ))}
+              )}
+              {selected.length === 1 && crumbs.length > 0 && (() => {
+                const c = crumbs[crumbs.length - 1];
+                const name = crumbName(c);
+                return (
+                  <span style={{ display: 'flex', alignItems: 'center', minWidth: 0, flexShrink: 1 }}>
+                    <button type="button" data-crumb={c.role} aria-expanded={crumbMenu === c.id}
+                      onClick={() => setCrumbMenu((m) => (m === c.id ? null : c.id))}
+                      title={name} aria-label={name}
+                      className="pl-mono"
+                      style={{ ...crumbBtnStyle, ...SHRINK }}>
+                      {name}
+                    </button><span style={SEP}>›</span>
+                  </span>
+                );
+              })()}
               {(() => {
                 const label = selected.length === 1 && crumbs.length > 0 ? labelFor(primary)
                   : multi && !sameRole ? t('hdrMultiSelection')

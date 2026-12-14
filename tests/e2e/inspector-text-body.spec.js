@@ -137,7 +137,9 @@ test('en vald kategorirubrik ger en kort kropp: hopfällda grupper, inga stycken
   // Stil/Uppgifter, tre växlar, Data-länken, fyra hopfällda grupper och
   // Dölj-raden. Varje kvarvarande reglage är en egen handling; att nå 16
   // kräver att en av dem flyttar (t.ex. Tunna kapitel in i Presentation).
-  expect(c.controls, 'synliga reglage (före: 29)').toBeLessThanOrEqual(18);
+  // 20 sedan 2026-12-13: flikarna Vad visas och Utseende (kort insp-what-then-how,
+  // förslag A, Calles ja). Taket sjunker igen när Stil/Uppgifter försvinner (steg b).
+  expect(c.controls, 'synliga reglage (före: 29)').toBeLessThanOrEqual(20);
   expect(c.helpers, 'inga synliga hjälpstycken (före: 3)').toEqual([]);
 
   // Inget försvann: Titel fälls upp och bär sina reglage.
