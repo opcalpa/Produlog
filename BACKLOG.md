@@ -211,12 +211,15 @@ Byggt enligt fix 1–6: korten collection · news · selection, ny brödtext på
 
 ---
 id: insp-what-then-how
-status: todo
+status: doing
 priority: P1
 tags: [inspector, ui, table]
 created: 2026-12-11
+owner: produlog-38 [8269a1]
+claimed: 2026-12-14 22:33
 ---
 ## ▶ INSPEKTORN: VAD VISAS, HUR SER DET UT 2026-12-11 — Calles reflektion efter en butiksimport, dom på omdömesmodellen
+Rör: specs/inspektorn-skiss/canvas/project/*, src/components/catalog/inspector/* (Produkter i Innehåll)
 
 id: `insp-what-then-how` · status: förslag, inget byggt · desktop först (mobilen döms för sig)
 
@@ -350,6 +353,10 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 ### Läge 2026-12-13 (nattstädet)
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
 
+
+### Läge 2026-12-14 22:50 (arbetshästen): tillägget ritat, produktfiltret utan kategorier LOKALT, väntar Calles prov
+- **Ritat** på artboarden `Inspektorn-studio-2026-12-14`: knappen sätter förslaget och fäller ut ett reglage under knapparna (Mellanrum 8–60 px med siffra, Produkter per rad 1–5, pappersrutor, versaler i tre val), ↺ Som mallen, länk till dörren. Bocken följer riktningen ("✓ Mindre bilder", "✓ Papper: Sand"). Logiken körd i Node, tio steg; inte sedd i webbläsare.
+- **Calle 22:45: produkter utan kategorier ska gå att filtrera under Innehåll › Produkter.** Mätt före: över 40 produkter utan grupper gav ingen knapp alls, och en kategorikolumn utan värden gav inga grupper och inga produkter. Byggt: sök ("Sök bland N produkter") när de är fler än 40, de 40 första som knappar, "Visa alla N", "Ingen produkt heter …", och dolda produkter står kvar som streckade knappar. e2e `inspector-what-shows` "utan kategorier" röd före, grön efter; 44 e2e i området och 1979 enhetstester gröna. Ej pushat.
 
 ### Beslut 2026-12-14 22:30 (Calle): ja på skiss b, med ett tillägg: förslag som knappar, reglaget fälls ut under dem
 - **Calles ord:** "ja vi kör skiss b", och: appen föreslår ändringar, de vanligaste stiländringarna samlas som enkla knappar; trycker man på en dyker ett manuellt reglage upp precis under knapparna, utan att resten av valen försvinner, "så att man behöver gå mindre fram och tillbaka".

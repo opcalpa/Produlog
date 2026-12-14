@@ -104,6 +104,10 @@ export default function WhatShowsPanel({ visibility }) {
   const selected = useCatalogSelectionStore((s) => s.selected);
   const [open, setOpen] = useState({ info: true, prod: true, chapters: false, parts: false });
   const toggleFold = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
+  // Sök och "visa alla" för produkter utan grupper (Calle 2026-12-14: en katalog
+  // utan kategorier men med många produkter ska också gå att filtrera här).
+  const [prodQuery, setProdQuery] = useState('');
+  const [showAllProducts, setShowAllProducts] = useState(false);
   if (!visibility) return null;
   const {
     selectedColumns, hideColumn, showColumn, excludedProductIds, hideProduct, showProduct,
@@ -141,18 +145,28 @@ export default function WhatShowsPanel({ visibility }) {
       setCategory?.(groupCol.header.id, next);
     };
   }
-  const selGroup = groupCol
+  // En kategorikolumn utan värden ger inga grupper: då listas produkterna som utan kapitel.
+  const hasGroups = groups.length > 0;
+  const selGroup = hasGroups
     ? (selRow ? selRow.cells?.[groupCol.index] : (selCat ? selCat.name : null))
     : null;
   const included = rows.filter((r) => !excludedProductIds.has(r.id)).length;
 
   // Produkterna i den markerade gruppen fälls ut under gruppen (eller alla, när
   // det inte finns grupper och de är få nog att trycka på).
-  const groupRows = groupCol
+  const groupRows = hasGroups
     ? (selGroup ? rows.filter((r) => r.cells?.[groupCol.index] === selGroup) : [])
-    : (rows.length <= MAX_PRODUCT_CHIPS ? rows : []);
-  const groupNames = rowNames(headers, rows, groupRows.map((r) => r.id));
-  const hiddenIds = rows.filter((r) => excludedProductIds.has(r.id) && !groupRows.includes(r)).map((r) => r.id);
+    : rows;
+  const allNames = hasGroups ? null : rowNames(headers, rows, rows.map((r) => r.id));
+  // Utan grupper: alla produkter går att trycka på, med sök när de är många.
+  const needSearch = !hasGroups && rows.length > MAX_PRODUCT_CHIPS;
+  const q = prodQuery.trim().toLowerCase();
+  const matchIdx = hasGroups ? [] : rows.map((_, k) => k).filter((k) => !q || String(allNames[k] || '').toLowerCase().includes(q));
+  const cappedIdx = !hasGroups && !showAllProducts && !q ? matchIdx.slice(0, MAX_PRODUCT_CHIPS) : matchIdx;
+  const listRows = hasGroups ? groupRows : cappedIdx.map((k) => rows[k]);
+  const groupNames = hasGroups ? rowNames(headers, rows, groupRows.map((r) => r.id)) : cappedIdx.map((k) => allNames[k]);
+  const moreProducts = hasGroups ? 0 : matchIdx.length - cappedIdx.length;
+  const hiddenIds = rows.filter((r) => excludedProductIds.has(r.id) && !listRows.includes(r)).map((r) => r.id);
   const hiddenNames = rowNames(headers, rows, hiddenIds);
 
   // ── På sidan: delarna produktsidorna kan visa (samma register som smulornas meny).
@@ -191,9 +205,17 @@ export default function WhatShowsPanel({ visibility }) {
             {g.value} <span className="pl-mono" style={{ opacity: 0.7, fontSize: 10.5 }}>{g.count}</span>
           </Chip>
         ))}
-        {groupRows.length > 0 && (
-          <div data-what-group-products style={{ display: 'flex', flexWrap: 'wrap', gap: 6, width: '100%', padding: '6px 0 2px 10px', borderLeft: '2px solid var(--fg)' }}>
-            {groupRows.map((r, k) => {
+        {needSearch && (
+          <input type="search" data-what-product-search value={prodQuery}
+            onChange={(e) => setProdQuery(e.target.value)}
+            placeholder={t('wpSearchProducts', rows.length)} aria-label={t('wpSearchProducts', rows.length)}
+            style={{ width: '100%', height: 30, boxSizing: 'border-box', padding: '0 10px', border: '1px solid var(--rule)', borderRadius: 4, background: 'transparent', color: 'var(--fg)', fontSize: 12.5 }} />
+        )}
+        {listRows.length > 0 && (
+          <div data-what-group-products style={hasGroups
+            ? { display: 'flex', flexWrap: 'wrap', gap: 6, width: '100%', padding: '6px 0 2px 10px', borderLeft: '2px solid var(--fg)' }
+            : { display: 'flex', flexWrap: 'wrap', gap: 6, width: '100%' }}>
+            {listRows.map((r, k) => {
               const on = !excludedProductIds.has(r.id);
               return (
                 <Chip key={r.id} on={on} ring={selRow?.id === r.id} data-what-product={groupNames[k]}
@@ -205,12 +227,21 @@ export default function WhatShowsPanel({ visibility }) {
             })}
           </div>
         )}
+        {!hasGroups && q && matchIdx.length === 0 && (
+          <div data-what-product-none style={{ width: '100%', fontSize: 11.5, color: 'var(--fg-4)' }}>{t('wpNoProductMatch', prodQuery.trim())}</div>
+        )}
+        {moreProducts > 0 && (
+          <button type="button" data-what-show-all-products onClick={() => setShowAllProducts(true)}
+            style={{ border: 0, background: 'transparent', padding: '5px 2px', fontSize: 12, color: 'var(--fg-2)', cursor: 'pointer' }}>
+            {t('wpShowAllProducts', matchIdx.length)}
+          </button>
+        )}
         {hiddenIds.map((id, k) => (
           <Chip key={`h${id}`} dashed data-what-hidden-product={hiddenNames[k]} title={t('wpShowNamed', hiddenNames[k])} onClick={() => showProduct(id)}>
             {hiddenNames[k]}
           </Chip>
         ))}
-        {groupCol && !selGroup && groups.length > 0 && (
+        {hasGroups && !selGroup && (
           <div style={{ width: '100%', fontSize: 11.5, color: 'var(--fg-4)' }}>{t('wpClickProductHint')}</div>
         )}
         {moreBtn('products')}

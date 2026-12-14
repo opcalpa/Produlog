@@ -127,3 +127,47 @@ test('fliken Vad visas: det klickade ringas in, en uppgift döljs med ett tryck 
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
   await expect.poll(cards).toBe(before);
 });
+
+// Calle 2026-12-14: en katalog utan kategorier men med många produkter ska också
+// gå att filtrera under Innehåll › Produkter. Före: över 40 produkter utan grupper
+// gav ingen knapp alls. Nu: sök, de 40 första som knappar och "Visa alla".
+test('utan kategorier: produkterna går att söka fram och dölja under Produkter', async ({ page }) => {
+  await openDemoCatalog(page);
+  const total = await page.evaluate(async () => {
+    // Samma modul som appen använder (Vite-dev serverar en instans per sökväg).
+    const { default: useTableStore } = await import('/src/store/useTableStore.js');
+    const t = useTableStore.getState();
+    const cats = t.headers.map((h, i) => ({ h, i })).filter(({ h }) => /^category/.test(h.role || '') || h.type === 'category').map(({ i }) => i);
+    const src = t.rows.filter((r) => !r._groupHeader);
+    const rows = [];
+    for (let n = 0; n < 50; n++) {
+      const base = src[n % src.length];
+      const cells = [...base.cells];
+      for (const i of cats) cells[i] = '';
+      rows.push({ ...base, id: `nocat-${n}`, cells });
+    }
+    useTableStore.setState({ rows });
+    return rows.length;
+  });
+  await page.locator('[data-insp-tab="what"]').click();
+  const panel = page.locator('[data-what-panel]');
+  await expect(panel.locator('[data-what-group-value]')).toHaveCount(0);
+  await expect(panel.locator('[data-what-product-search]')).toBeVisible();
+  await expect(panel.locator('[data-what-product]')).toHaveCount(40);
+  await panel.locator('[data-what-show-all-products]').click();
+  await expect(panel.locator('[data-what-product]')).toHaveCount(total);
+
+  const first = await panel.locator('[data-what-product]').first().getAttribute('data-what-product');
+  await panel.locator('[data-what-product-search]').fill(first);
+  const hits = await panel.locator('[data-what-product]').count();
+  expect(hits).toBeGreaterThan(0);
+  expect(hits).toBeLessThan(total);
+  const chip = panel.locator('[data-what-product]').first();
+  await chip.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+
+  await panel.locator('[data-what-product-search]').fill('finns-inte-xyz');
+  await expect(panel.locator('[data-what-product-none]')).toBeVisible();
+  // Den dolda produkten står kvar som streckad knapp även när sökningen inte träffar den.
+  await expect(panel.locator('[data-what-hidden-product]')).toHaveCount(1);
+});

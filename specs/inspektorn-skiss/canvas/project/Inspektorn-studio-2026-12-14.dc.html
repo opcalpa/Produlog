@@ -20,6 +20,9 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 .tab:hover{color:#ededec}
 .regi{height:32px;padding:0 12px;border:1px solid #3a3a45;border-radius:16px;background:transparent;color:#ededec;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
 .regi:hover{background:#1c1c22}
+.tune{margin-top:10px;padding:12px;border:1px solid #3a3a45;border-radius:8px;background:#141418}
+.tune input[type=range]{flex:1 1 auto;accent-color:#c2c2c6}
+.num{width:44px;height:28px;box-sizing:border-box;border:1px solid #3a3a45;border-radius:4px;background:#1c1c22;color:#ededec;font-size:12px;text-align:center;font-family:'JetBrains Mono',monospace}
 .door{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:#ededec;text-align:left;cursor:pointer}
 .door:hover{background:#1c1c22}
 .dl{font-size:13px;font-weight:600;width:84px;flex-shrink:0}
@@ -99,6 +102,7 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 </div>
 </sc-if>
 </div>
+<div style="position: absolute; top: 12px; left: 14px; max-width: 300px; font-size: 11px; line-height: 1.45; color: #9c9ca2; background: #141418; border: 1px solid #26262d; border-radius: 6px; padding: 8px 10px; z-index: 2"><b style="color: #ededec; font-size: 12px">14 dec kväll: förslag + reglage</b><br>Tryck på en knapp under Ändra hela katalogen: förslaget sätts och ett reglage fälls ut under knapparna. Listan står kvar. Tryck igen för att fälla ihop.<br><span style="color: #7e7e85">Inte ritat: förslag som appen räknar fram ur katalogen, Mellanrums sex reglage var för sig (bara det sammanvägda), mobilen.</span></div>
 <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 8px 0 16px; background: #0a0a0c; border: 1px solid #3a3a45; border-radius: 20px; font-size: 13px; white-space: nowrap">
 <span>{{ toastText }}</span>
@@ -134,6 +138,37 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 <button type="button" class="regi" style="{{ r.st }}" onClick="{{ r.t }}">{{ r.label }}</button>
 </sc-for>
 </div>
+<sc-if value="{{ tuneOn }}" hint-placeholder-val="{{ false }}">
+<div class="tune">
+<div class="h" style="margin-bottom: 10px">{{ tuneName }} <span class="n">{{ tuneNote }}</span></div>
+<sc-if value="{{ tuneRange }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 10px">
+<span class="n" style="width: 34px">{{ tuneMinL }}</span>
+<input type="range" min="{{ tuneMin }}" max="{{ tuneMax }}" step="1" value="{{ tuneVal }}" onInput="{{ tuneInput }}">
+<span class="n" style="width: 34px; text-align: right">{{ tuneMaxL }}</span>
+<input class="num" type="number" min="{{ tuneMin }}" max="{{ tuneMax }}" value="{{ tuneVal }}" onInput="{{ tuneInput }}">
+</div>
+</sc-if>
+<sc-if value="{{ tunePaper }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 8px">
+<sc-for list="{{ papers }}" as="pp" hint-placeholder-count="5">
+<button type="button" class="swb" style="{{ pp.st }}" onClick="{{ pp.t }}" title="{{ pp.name }}"></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ tuneCase }}" hint-placeholder-val="{{ false }}">
+<div class="seg">
+<sc-for list="{{ cases }}" as="cc" hint-placeholder-count="3">
+<button type="button" style="{{ cc.st }}" onClick="{{ cc.t }}">{{ cc.label }}</button>
+</sc-for>
+</div>
+</sc-if>
+<div style="display: flex; justify-content: space-between; margin-top: 8px">
+<button type="button" class="link" style="color: #c2c2c6" onClick="{{ tuneReset }}">↺ Som mallen</button>
+<button type="button" class="link" onClick="{{ tuneMore }}">{{ tuneMoreLabel }}</button>
+</div>
+</div>
+</sc-if>
 </div>
 <div>
 <div class="h">Din katalog i dag</div>
@@ -272,13 +307,13 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 class Component extends DCLogic {
 constructor(p) {
   super(p);
-  this.state = { tab: 'look', sel: null, regi: {}, door: null, fine: false, paper: '#ece8e0', scope: 'all', size: 'M', caps: true,
+  this.state = { tab: 'look', sel: null, gapV: 20, perV: 3, caseV: 'ABC', active: null, door: null, fine: false, paper: '#ece8e0', scope: 'all', size: 'M',
     hiddenF: ['Fabric', 'Subcategory'], hiddenG: [], hiddenP: [], hist: [], toast: null, q: '', openG: [], shutG: [] };
 }
 renderVals() {
   const s = this.state;
   const stop = (e) => { if (e && e.stopPropagation) e.stopPropagation(); };
-  const snap = () => ({ regi: s.regi, paper: s.paper, size: s.size, caps: s.caps, hiddenF: s.hiddenF, hiddenG: s.hiddenG, hiddenP: s.hiddenP, sel: s.sel });
+  const snap = () => ({ gapV: s.gapV, perV: s.perV, caseV: s.caseV, paper: s.paper, size: s.size, hiddenF: s.hiddenF, hiddenG: s.hiddenG, hiddenP: s.hiddenP, sel: s.sel });
   const change = (patch, toast) => this.setState({ ...patch, hist: [...s.hist, snap()], toast });
   const set = (patch) => (e) => { stop(e); this.setState(patch); };
   const P = [
@@ -291,15 +326,20 @@ renderVals() {
     { name: 'Signe Robe', sku: 'ML-107', price: 159, g: 'Bedroom', c: '#d3cbbd' },
     { name: 'Wilma Napkins', sku: 'ML-108', price: 49, g: 'Dining', c: '#a9a08f' },
   ];
-  const r = s.regi;
-  const dark = !!r.dark;
-  const paper = dark ? '#1f1d1a' : s.paper;
+  const T = { gapV: 20, perV: 3, paper: '#ece8e0', caseV: 'ABC' };
+  const r = { air: s.gapV !== T.gapV, big: s.perV !== T.perV, dark: s.paper !== T.paper, calm: s.caseV !== T.caseV };
+  const dark = s.paper === '#1f1d1a';
+  const PN = { '#ece8e0': 'Lin', '#ffffff': 'Vit', '#e4d9c6': 'Sand', '#d9d9d4': 'Grå', '#1f1d1a': 'Kol' };
+  const LIVE = { air: s.gapV < T.gapV ? 'Mindre mellanrum' : null, big: s.perV > T.perV ? 'Mindre bilder' : null, dark: r.dark && !dark ? 'Papper: ' + PN[s.paper] : null, calm: s.caseV === 'abc' ? 'Namn i gemener' : null };
+  const paper = s.paper;
   const ink = dark ? '#ece8e0' : '#2d2d2d';
   const vis = P.filter((p) => !s.hiddenG.includes(p.g) && !s.hiddenP.includes(p.name));
-  const perRow = r.big ? 2 : 3;
-  const shown = vis.slice(0, r.big ? 4 : 6);
-  const gap = r.air ? 34 : 20;
-  const imgH = r.big ? 150 : 120;
+  const perRow = s.perV;
+  const shown = vis.slice(0, perRow * 2);
+  const gap = s.gapV;
+  const imgH = perRow <= 1 ? 220 : perRow === 2 ? 150 : perRow === 3 ? 120 : 90;
+  const tf = s.caseV === 'ABC' ? 'uppercase' : s.caseV === 'abc' ? 'lowercase' : 'none';
+  const ls = s.caseV === 'ABC' ? '.1em' : '0';
   const nameSize = s.size === 'S' ? 9 : s.size === 'L' ? 13 : s.size === 'XL' ? 15 : 11;
   const sel = s.sel;
   const fieldShown = (f) => !s.hiddenF.includes(f);
@@ -308,7 +348,7 @@ renderVals() {
     return {
       name: p.name, sku: p.sku, price: p.price, showSku: fieldShown('SKU'), showPrice: fieldShown('Price'),
       imgSt: 'height: ' + imgH + 'px; background: ' + (dark ? '#3a342c' : p.c) + '; margin-bottom: 8px',
-      nameSt: 'font-size: ' + nameSize + 'px; font-weight: 500; letter-spacing: ' + (s.caps && !r.calm ? '.1em' : '0') + '; text-transform: ' + (s.caps && !r.calm ? 'uppercase' : 'none') + (on ? '; outline: 2px solid #d4ed1f; outline-offset: 2px' : ''),
+      nameSt: 'font-size: ' + nameSize + 'px; font-weight: 500; letter-spacing: ' + ls + '; text-transform: ' + tf + (on ? '; outline: 2px solid #d4ed1f; outline-offset: 2px' : ''),
       pick: (e) => { stop(e); this.setState({ sel: { p: p.name, f: 'Name' }, door: null }); },
     };
   });
@@ -317,13 +357,25 @@ renderVals() {
   const colW = (pageW - 64 - gap * (perRow - 1)) / perRow;
   const barL = selIdx >= 0 ? 32 + (selIdx % perRow) * (colW + gap) : 0;
   const barT = selIdx >= 0 ? 74 + Math.floor(selIdx / perRow) * (imgH + 70 + gap) + imgH - 30 : 0;
-  const regiDefs = [['air', 'Mer mellanrum', 'Mer mellanrum mellan produkterna på alla sidor'], ['big', 'Större bilder', 'Två stora bilder per rad på alla sidor'], ['dark', 'Mörkt papper', 'Mörkt papper och ljus text på alla sidor'], ['calm', 'Namn utan versaler', 'Produktnamnen skrivs som i din tabell']];
+  const regiDefs = [
+    ['air', 'Mer mellanrum', { gapV: 34 }, 'Mer mellanrum mellan produkterna på alla sidor'],
+    ['big', 'Större bilder', { perV: 2 }, 'Två produkter per rad, större bilder på alla sidor'],
+    ['dark', 'Mörkt papper', { paper: '#1f1d1a' }, 'Mörkt papper och ljus text på alla sidor'],
+    ['calm', 'Namn utan versaler', { caseV: 'Abc' }, 'Produktnamnen skrivs som i din tabell']];
+  const TUNE = {
+    air: { name: 'Mellanrum', range: true, key: 'gapV', min: 8, max: 60, minL: 'Tätt', maxL: 'Luftigt', note: (v) => v + ' px mellan produkterna', more: 'Finjustera · 6 ›', door: 'luft' },
+    big: { name: 'Produkter per rad', range: true, key: 'perV', min: 1, max: 5, minL: '1', maxL: '5', note: (v) => v + ' per rad, ' + (v <= 2 ? 'stora bilder' : v === 3 ? 'som mallen' : 'små bilder'), more: 'Mer om bilder ›', door: 'bild' },
+    dark: { name: 'Papper', paper: true, note: () => '', more: 'Alla färger ›', door: 'farg' },
+    calm: { name: 'Versaler i produktnamnen', cases: true, note: () => '', more: 'Mer om typsnitt ›', door: 'typ' },
+  };
+  const act = s.active && TUNE[s.active] ? TUNE[s.active] : null;
+  const tuneSet = (key, v, label) => change({ [key]: v, active: s.active }, label);
   const doorsDef = [
     { k: 'mall', name: 'Mall', sub: 'Warm Sand' },
     { k: 'farg', name: 'Färger', sub: '', isSw: true, sw: [paper, ink, '#8a6a4a', '#d8d2c6'] },
     { k: 'typ', name: 'Typsnitt', sub: '', isType: true },
     { k: 'bild', name: 'Bilder', sub: 'Sepia', isImg: true },
-    { k: 'luft', name: 'Mellanrum', sub: r.air ? 'Mer' : 'Normalt' },
+    { k: 'luft', name: 'Mellanrum', sub: r.air ? (s.gapV > T.gapV ? 'Mer' : 'Mindre') : 'Som mallen' },
     { k: 'sida', name: 'Sidan', sub: 'A4 · ' + perRow + ' per rad' },
     { k: 'kort', name: 'Visa som', sub: 'Kort med bild' },
   ];
@@ -348,7 +400,7 @@ renderVals() {
     undo, toast: !!s.toast, toastText: s.toast || '',
     strip: [['Omslag', '#c9bfae'], ['Kollektionen', '#8a7c68'], ['Bedroom', paper], ['Kitchen', paper]].map(([n, c], i) => ({ name: n, st: 'height: 112px; border-radius: 3px; background: ' + c + '; box-shadow: ' + (i === 2 ? '0 0 0 2px #d4ed1f' : '0 0 0 1px #3a3a45') })),
     paperSt: 'position: relative; width: ' + pageW + 'px; box-sizing: border-box; padding: 26px 32px 30px; background: ' + paper + '; color: ' + ink + '; box-shadow: 0 6px 24px rgba(0,0,0,.35)',
-    headSt: 'display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid ' + (dark ? '#4a443b' : '#2d2d2d') + '; margin-bottom: ' + (r.air ? 30 : 18) + 'px',
+    headSt: 'display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid ' + (dark ? '#4a443b' : '#2d2d2d') + '; margin-bottom: ' + Math.round(gap * 0.9) + 'px',
     gridSt: 'display: grid; grid-template-columns: repeat(' + perRow + ', minmax(0, 1fr)); gap: ' + gap + 'px',
     cards,
     barShow: !!sel && selIdx >= 0,
@@ -362,25 +414,34 @@ renderVals() {
     lookDoor: s.tab === 'look' && !sel && !!s.door,
     lookSel: s.tab === 'look' && !!sel,
     inTab: s.tab === 'in',
-    regi: regiDefs.map(([k, label, msg]) => ({ label: (r[k] ? '✓ ' : '') + label, st: r[k] ? 'background: #ededec; color: #0a0a0c; border-color: #ededec' : '',
-      t: (e) => { stop(e); change({ regi: { ...r, [k]: !r[k] } }, r[k] ? label + ' av' : msg); } })),
+    regi: regiDefs.map(([k, label, patch, msg]) => { const open = s.active === k; return { label: (r[k] ? '✓ ' + (LIVE[k] || label) : label),
+      st: (r[k] ? 'background: #ededec; color: #0a0a0c; border-color: #ededec;' : '') + (open ? 'box-shadow: 0 0 0 2px #d4ed1f' : ''),
+      t: (e) => { stop(e); if (open) { this.setState({ active: null }); return; } if (r[k]) { this.setState({ active: k }); return; } change({ ...patch, active: k }, msg); } }; }),
+    tuneOn: !!act, tuneName: act ? act.name : '', tuneNote: act ? act.note(act.key ? s[act.key] : null) : '',
+    tuneRange: !!(act && act.range), tunePaper: !!(act && act.paper), tuneCase: !!(act && act.cases),
+    tuneMin: act && act.range ? act.min : 0, tuneMax: act && act.range ? act.max : 0, tuneMinL: act && act.range ? act.minL : '', tuneMaxL: act && act.range ? act.maxL : '',
+    tuneVal: act && act.range ? s[act.key] : 0,
+    tuneInput: (e) => { const v = Math.round(Number(e && e.target ? e.target.value : NaN)); if (!act || !act.range || !isFinite(v)) return; const c = Math.min(act.max, Math.max(act.min, v)); if (c !== s[act.key]) this.setState({ [act.key]: c }); },
+    tuneReset: (e) => { stop(e); if (!s.active) return; const k = s.active; const key = { air: 'gapV', big: 'perV', dark: 'paper', calm: 'caseV' }[k]; change({ [key]: T[key], active: null }, TUNE[k].name + ' som mallen igen'); },
+    tuneMoreLabel: act ? act.more : '', tuneMore: (e) => { stop(e); if (!act) return; this.setState({ door: act.door, active: null, fine: true }); },
+    cases: [['ABC', 'ABC'], ['Abc', 'Som i tabellen'], ['abc', 'abc']].map(([v, l]) => ({ label: l, st: s.caseV === v ? segOn : '', t: (e) => { stop(e); tuneSet('caseV', v, v === 'ABC' ? 'Namnen i versaler' : v === 'abc' ? 'Namnen i gemener' : 'Namnen som i din tabell'); } })),
     doors: doorsDef.map((d) => ({ ...d, isSw: !!d.isSw, isType: !!d.isType, isImg: !!d.isImg, sw: (d.sw || []).map((c) => ({ st: 'background: ' + c })),
-      typeSt: 'font-size: 11px; letter-spacing: ' + (s.caps && !r.calm ? '.1em' : '0') + '; text-transform: ' + (s.caps && !r.calm ? 'uppercase' : 'none'),
+      typeSt: 'font-size: 11px; letter-spacing: ' + ls + '; text-transform: ' + tf,
       thumbs: ['#c9bfae', '#b7aa94', '#c6a36d'].map((c) => ({ st: 'width: 22px; height: 28px; background: ' + c + '; filter: sepia(.6)' })),
       open: (e) => { stop(e); this.setState({ door: d.k, fine: false }); } })),
     doorBack: set({ door: null }), doorName: s.door ? doorsDef.find((d) => d.k === s.door).name : '',
     doorColour: s.door === 'farg', doorOther: !!s.door && s.door !== 'farg', doorLead: LEAD[s.door] || '',
     papers: [['Lin', '#ece8e0'], ['Vit', '#ffffff'], ['Sand', '#e4d9c6'], ['Grå', '#d9d9d4'], ['Kol', '#1f1d1a']].map(([n, c]) => ({ name: n,
-      st: 'background: ' + c + '; border-color: ' + (s.paper === c && !dark ? '#d4ed1f' : 'rgba(255,255,255,.2)'),
-      t: (e) => { stop(e); change({ paper: c, regi: { ...r, dark: false } }, 'Papperet är nu ' + n.toLowerCase()); } })),
+      st: 'background: ' + c + '; border-color: ' + (s.paper === c ? '#d4ed1f' : 'rgba(255,255,255,.2)'),
+      t: (e) => { stop(e); change({ paper: c, active: s.active }, 'Papperet är nu ' + n.toLowerCase()); } })),
     fineT: set({ fine: !s.fine }), fineOpen: s.fine,
     fineLabel: (s.fine ? '▾ ' : '▸ ') + 'Finjustera · ' + ((FINE[s.door] || []).length) + ' inställningar',
     fineRows: (FINE[s.door] || []).map(([name, val]) => ({ name, val })),
     scAll: set({ scope: 'all' }), scOne: set({ scope: 'one' }), scAllLabel: 'Alla ' + vis.length + ' namn',
     scAllSt: s.scope === 'all' ? segOn : '', scOneSt: s.scope === 'one' ? segOn : '',
     sizes: ['S', 'M', 'L', 'XL'].map((z) => ({ label: z, st: s.size === z ? segOn : '', t: (e) => { stop(e); change({ size: z }, 'Alla ' + vis.length + ' produktnamn i storlek ' + z); } })),
-    capsOn: (e) => { stop(e); change({ caps: true }, 'Namnen i versaler'); }, capsOff: (e) => { stop(e); change({ caps: false }, 'Namnen i vanliga bokstäver'); },
-    capsOnSt: s.caps ? segOn : '', capsOffSt: !s.caps ? segOn : '',
+    capsOn: (e) => { stop(e); change({ caseV: 'ABC' }, 'Namnen i versaler'); }, capsOff: (e) => { stop(e); change({ caseV: 'Abc' }, 'Namnen i vanliga bokstäver'); },
+    capsOnSt: s.caseV === 'ABC' ? segOn : '', capsOffSt: s.caseV !== 'ABC' ? segOn : '',
     hideProduct: (e) => { stop(e); if (!selP) return; change({ hiddenP: [...s.hiddenP, selP.name], sel: null }, selP.name + ' visas inte längre'); },
     editRows: selP ? [['Name', selP.name], ['Price', String(selP.price)], ['Color', 'Sand']].map(([n, v]) => ({ name: n, val: v, st: '' })) : [],
     infoCount: (F.length - s.hiddenF.length) + ' av ' + F.length,
