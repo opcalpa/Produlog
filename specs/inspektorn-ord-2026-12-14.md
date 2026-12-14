@@ -63,6 +63,8 @@ Inte gjort: engelskan är bara satt för ordlistan, inte rad för rad. Den följ
 
 ## Sex frågor till Calle
 
+**Beslutat 2026-12-14 20:55:** Calle håller med om förslaget i alla sex. Kolumnen Mitt förslag är alltså beslutet.
+
 | # | Frågan | Mitt förslag | För att |
 |---|---|---|---|
 | 1 | Heter valet **Tabell · Bilder** eller **Tabell · Kort**? | Kort | Bilder är också en dörr under Utseende och själva bilderna. Appen säger redan Kortets delar, Kortstorlek, Linje kring korten. Med Kort går meningen ihop: produkterna visas som kort. |

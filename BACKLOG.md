@@ -351,6 +351,9 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
 
 
+### Beslut 2026-12-14 20:55 (Calle): ja på alla sex ordfrågor
+"jag håller med dig på dom 6 frågorna." Alltså: (1) valet heter **Tabell · Kort**, (2) **Papper: Ljust · Mörkt** i stället för Ton, (3) **ett** sätt att spara, Spara som egen mall (mät först vad som skiljer mot Sparade utseenden, inget sparat får gå förlorat), (4) **Premium-märket bort** vid Ta bort bakgrund, (5) temana SaaS Clean och Bottega får nya namn (förslag Ren och Läder), (6) bildens Storlek i kortläget heter **Produkter per rad**. Inte sagt än: ja på ordlistans 24 ord och ja på skiss b. Bygget är arbetshäst-jobb.
+
 ### Läge 2026-12-14 15:10 (omdömesmodellen): a LIVE, ordgenomgången klar, väntar Calles svar på sex frågor
 - **a är LIVE 74102f5** efter Calles "jag godkänner": lint, 1979 enhetstester, 43 e2e i området, ci + edge-guards + Pages gröna, flikarna sedda i Maja-demot i prod. Hela sviten kördes inte.
 - **Ordgenomgången:** `specs/inspektorn-ord-2026-12-14.md`. 233 rader: 56 behålls, 133 nytt ord, 12 översätts, 23 dubbletter, 9 frågor. Ordlista på 24 ord (Uppgift, Upplägg, Papper, Märkesfärg, Typsnitt, Tjocklek, Versaler, Synlighet, Mellanrum, Linje, Plats, Flytta, Filter …). Bugg på vägen: kapitelrubrikens form "Regel" är en felöversättning av rule (linje).
