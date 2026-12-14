@@ -128,7 +128,7 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 <!-- UTSEENDE, inget markerat: regi + katalogens design som sammanfattning -->
 <sc-if value="{{ lookRoot }}" hint-placeholder-val="{{ true }}">
 <div>
-<div class="h">Gör hela katalogen <span class="n">ett tryck, Ångra tar tillbaka</span></div>
+<div class="h">Ändra hela katalogen <span class="n">Ångra tar tillbaka</span></div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px">
 <sc-for list="{{ regi }}" as="r" hint-placeholder-count="4">
 <button type="button" class="regi" style="{{ r.st }}" onClick="{{ r.t }}">{{ r.label }}</button>
@@ -239,12 +239,22 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 </div>
 <div>
 <div class="h">Produkter <span class="n">{{ prodCount }}</span></div>
+<label style="display: flex; margin-bottom: 6px"><input class="fld" placeholder="Sök produkt" value="{{ q }}" onInput="{{ onQ }}"></label>
 <sc-for list="{{ groupRows }}" as="g" hint-placeholder-count="4">
 <div class="row" style="{{ g.st }}">
 <button type="button" class="eye" onClick="{{ g.t }}" aria-label="{{ g.aria }}">{{ g.icon }}</button>
-<span>{{ g.name }}</span>
-<span style="margin-left: auto; font-size: 12px; color: #9c9ca2">{{ g.n }}</span>
+<button type="button" class="card" style="flex: 1 1 auto; display: flex; align-items: center; gap: 6px" onClick="{{ g.fold }}"><span style="font-size: 10px; color: #9c9ca2">{{ g.arrow }}</span>{{ g.name }}</button>
+<span style="font-size: 12px; color: #9c9ca2">{{ g.n }}</span>
 </div>
+<sc-if value="{{ g.open }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ g.items }}" as="it" hint-placeholder-count="2">
+<div class="row" style="{{ it.st }}">
+<button type="button" class="eye" onClick="{{ it.t }}" aria-label="{{ it.aria }}">{{ it.icon }}</button>
+<span>{{ it.name }}</span>
+<span style="margin-left: auto; font-size: 11px; color: #9c9ca2">{{ it.note }}</span>
+</div>
+</sc-for>
+</sc-if>
 </sc-for>
 </div>
 <div>
@@ -263,7 +273,7 @@ class Component extends DCLogic {
 constructor(p) {
   super(p);
   this.state = { tab: 'look', sel: null, regi: {}, door: null, fine: false, paper: '#ece8e0', scope: 'all', size: 'M', caps: true,
-    hiddenF: ['Fabric', 'Subcategory'], hiddenG: [], hiddenP: [], hist: [], toast: null };
+    hiddenF: ['Fabric', 'Subcategory'], hiddenG: [], hiddenP: [], hist: [], toast: null, q: '', openG: [], shutG: [] };
 }
 renderVals() {
   const s = this.state;
@@ -307,15 +317,15 @@ renderVals() {
   const colW = (pageW - 64 - gap * (perRow - 1)) / perRow;
   const barL = selIdx >= 0 ? 32 + (selIdx % perRow) * (colW + gap) : 0;
   const barT = selIdx >= 0 ? 74 + Math.floor(selIdx / perRow) * (imgH + 70 + gap) + imgH - 30 : 0;
-  const regiDefs = [['air', 'Luftigare', 'Mer luft mellan produkterna på alla sidor'], ['big', 'Större bilder', 'Två stora bilder per rad'], ['dark', 'Mörkare', 'Mörkt papper, ljus text'], ['calm', 'Lugnare text', 'Namnen i vanliga bokstäver']];
+  const regiDefs = [['air', 'Mer mellanrum', 'Mer mellanrum mellan produkterna på alla sidor'], ['big', 'Större bilder', 'Två stora bilder per rad på alla sidor'], ['dark', 'Mörkt papper', 'Mörkt papper och ljus text på alla sidor'], ['calm', 'Namn utan versaler', 'Produktnamnen skrivs som i din tabell']];
   const doorsDef = [
     { k: 'mall', name: 'Mall', sub: 'Warm Sand' },
     { k: 'farg', name: 'Färger', sub: '', isSw: true, sw: [paper, ink, '#8a6a4a', '#d8d2c6'] },
     { k: 'typ', name: 'Typsnitt', sub: '', isType: true },
     { k: 'bild', name: 'Bilder', sub: 'Sepia', isImg: true },
-    { k: 'luft', name: 'Luft', sub: r.air ? 'Luftig' : 'Normal' },
+    { k: 'luft', name: 'Mellanrum', sub: r.air ? 'Mer' : 'Normalt' },
     { k: 'sida', name: 'Sidan', sub: 'A4 · ' + perRow + ' per rad' },
-    { k: 'kort', name: 'Kort och tabell', sub: 'Kort' },
+    { k: 'kort', name: 'Visa som', sub: 'Kort med bild' },
   ];
   const FINE = {
     farg: [['Sidbakgrund', paper.toUpperCase()], ['Textfärg', ink.toUpperCase()], ['Linjer', 'Märkesfärgen'], ['Kapitelband', 'Av'], ['Prisfärg', 'Märkesfärgen']],
@@ -326,11 +336,12 @@ renderVals() {
     sida: [['Format', 'A4'], ['Per rad', String(perRow)], ['Sidhuvud', 'Av'], ['Sidnummer', 'På']],
     kort: [['Visa som', 'Kort'], ['Kortram', 'Ingen'], ['Tabellrader', 'Ränder av']],
   };
-  const LEAD = { mall: 'Mallen bestämmer formen. Byter du mall behåller katalogen dina färger och ditt typsnitt.', typ: 'Rubriker i Cormorant, allt annat i Outfit.', bild: 'Alla bilder får samma filter och form.', luft: 'Hur tätt katalogen känns.', sida: 'Pappret och hur sidorna delas upp.', kort: 'Hur en produkt ritas: kort med bild eller rad i en tabell.' };
+  const LEAD = { mall: 'Mallen bestämmer formen. Byter du mall behåller katalogen dina färger och ditt typsnitt.', typ: 'Rubriker i Cormorant, allt annat i Outfit.', bild: 'Alla bilder får samma filter och form.', luft: 'Hur tätt produkterna och texterna står.', sida: 'Pappret och hur sidorna delas upp.', kort: 'Varje produkt som ett kort med bild, eller som en rad i en tabell.' };
   const F = ['Name', 'SKU', 'Price', 'Color', 'Fabric', 'Category', 'Subcategory'];
   const groups = ['Bedroom', 'Dining', 'Kitchen', 'Living'];
   const segOn = 'background: #ededec; color: #0a0a0c';
   const selP = sel ? P.find((p) => p.name === sel.p) : null;
+  const qv = (s.q || '').trim().toLowerCase();
   const undo = (e) => { stop(e); const h = s.hist; if (!h.length) return; this.setState({ ...h[h.length - 1], hist: h.slice(0, -1), toast: null }); };
   return {
     clear: () => this.setState({ sel: null }),
@@ -378,9 +389,19 @@ renderVals() {
       st: (on ? '' : 'color: #7e7e85;') + (here ? 'box-shadow: inset 0 0 0 1px #d4ed1f' : ''),
       t: (e) => { stop(e); change({ hiddenF: on ? [...s.hiddenF, f] : s.hiddenF.filter((x) => x !== f) }, f + (on ? ' visas inte längre' : ' visas igen')); } }; }),
     prodCount: vis.length + ' av ' + P.length,
-    groupRows: groups.map((g) => { const on = !s.hiddenG.includes(g); const here = selP && selP.g === g; return { name: g, n: P.filter((p) => p.g === g).length, icon: on ? '●' : '○', aria: (on ? 'Dölj ' : 'Visa ') + g,
+    q: s.q, onQ: (e) => this.setState({ q: e && e.target ? e.target.value : '' }),
+    groupRows: groups.filter((g) => !qv || P.some((p) => p.g === g && p.name.toLowerCase().includes(qv))).map((g) => { const on = !s.hiddenG.includes(g); const here = selP && selP.g === g;
+      const inG = P.filter((p) => p.g === g && (!qv || p.name.toLowerCase().includes(qv)));
+      const open = !!qv || s.openG.includes(g) || (here && !s.shutG.includes(g));
+      const shownN = P.filter((p) => p.g === g && !s.hiddenP.includes(p.name)).length;
+      return { name: g, n: on ? (shownN + ' av ' + P.filter((p) => p.g === g).length) : 'dold', icon: on ? '●' : '○', aria: (on ? 'Dölj ' : 'Visa ') + g, open, arrow: open ? '▾' : '▸',
       st: (on ? '' : 'color: #7e7e85;') + (here ? 'box-shadow: inset 0 0 0 1px #d4ed1f' : ''),
-      t: (e) => { stop(e); change({ hiddenG: on ? [...s.hiddenG, g] : s.hiddenG.filter((x) => x !== g), sel: null }, g + (on ? ' visas inte längre' : ' visas igen')); } }; }),
+      fold: (e) => { stop(e); if (open) this.setState({ openG: s.openG.filter((x) => x !== g), shutG: [...s.shutG, g] }); else this.setState({ openG: [...s.openG, g], shutG: s.shutG.filter((x) => x !== g) }); },
+      t: (e) => { stop(e); change({ hiddenG: on ? [...s.hiddenG, g] : s.hiddenG.filter((x) => x !== g), sel: null }, g + (on ? ' visas inte längre' : ' visas igen')); },
+      items: inG.map((p) => { const pOn = on && !s.hiddenP.includes(p.name); const me = selP && selP.name === p.name; return { name: p.name, icon: pOn ? '●' : '○', aria: (pOn ? 'Dölj ' : 'Visa ') + p.name,
+        note: me ? 'du klickade här' : pOn ? '' : 'dold',
+        st: 'padding-left: 22px;' + (pOn ? '' : 'color: #7e7e85;') + (me ? 'box-shadow: inset 0 0 0 1px #d4ed1f' : ''),
+        t: (e) => { stop(e); if (!on) return; change({ hiddenP: pOn ? [...s.hiddenP, p.name] : s.hiddenP.filter((x) => x !== p.name), sel: pOn && me ? null : s.sel }, p.name + (pOn ? ' visas inte längre' : ' visas igen')); } }; }) }; }),
   };
 }
 }
