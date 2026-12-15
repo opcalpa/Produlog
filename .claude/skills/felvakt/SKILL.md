@@ -18,6 +18,7 @@ inte funkar eller annat i vår domän, ska loggas och korrigeras löpande."
 ## Takt
 Ett varv om dagen (Calle 2026-12-11, efter tre tomma varv i rad 10 dec). Fler varv samma dag bara efter ett utskick,
 ett inlägg eller när Calle ber om det. Ett varv som redan körts i dag körs inte om: säg det och visa dagens rad.
+Schemaläggs varvet (CronCreate) är det EN gång om dagen på morgonen, aldrig flera tider per dag (Calle 2026-12-15: ett schema med fyra varv om dagen gav sex tomma varv i rad).
 
 ## Varvet, i den ordningen
 
