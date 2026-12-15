@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Inspektorn: lugn och en modell</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&amp;family=Lora:wght@500&amp;family=Outfit:wght@400;500&amp;family=Playfair+Display:wght@500&amp;family=Cormorant+Garamond:ital,wght@0,500;1,500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#d4ed1f}a:hover{color:#ededec}
+button{font-family:'Inter Tight',system-ui,sans-serif}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.cap{font-size:13px;font-weight:600;color:#ededec;height:20px}
+.cat{height:156px;border-radius:6px;background:#1c1c22;display:flex;align-items:center;justify-content:center}
+.panel{flex:1 1 auto;border:1px solid #26262d;border-radius:8px;background:#121216;padding:14px 12px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;min-height:0;overflow:hidden}
+.back{border:0;background:transparent;color:#9c9ca2;font-size:12px;padding:0;cursor:pointer;text-align:left}
+.back:hover{color:#ededec}
+.ttl{font-size:16px;font-weight:600;color:#ededec}
+.crumb{font-size:11px;color:#9c9ca2}
+.tabs{display:flex;border-bottom:1px solid #26262d}
+.tab{flex:1 1 0;height:32px;border:0;border-bottom:2px solid transparent;background:transparent;color:#9c9ca2;font-size:12px;font-weight:500}
+.chip{height:28px;padding:0 10px;border:1px solid #3a3a45;border-radius:14px;background:transparent;color:#ededec;font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap}
+.chip:hover{background:#1c1c22}
+.door{display:flex;align-items:center;gap:8px;width:100%;height:36px;padding:0 6px;border:0;border-radius:5px;background:transparent;color:#ededec;text-align:left;cursor:pointer;font-size:12px}
+.door:hover{background:#1c1c22}
+.dl{font-weight:600;flex-shrink:0}
+.dv{margin-left:auto;color:#9c9ca2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+.dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.2);display:inline-block}
+.scope{display:flex;align-items:center;gap:6px;width:100%;height:30px;padding:0 8px;border:1px solid #3a3a45;border-radius:5px;background:#1c1c22;color:#ededec;font-size:12px;cursor:pointer;text-align:left}
+.opt{display:block;width:100%;height:28px;padding:0 8px;border:0;border-radius:4px;background:transparent;color:#c2c2c6;font-size:12px;text-align:left;cursor:pointer}
+.opt:hover{background:#26262d;color:#ededec}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 2px;border:1px solid #2c2c34;border-radius:6px;background:transparent;color:#9c9ca2;font-size:10px;cursor:pointer}
+.tile:hover{border-color:#5a5a66;color:#ededec}
+.sw{width:100%;height:30px;border-radius:3px}
+.lab{display:flex;justify-content:space-between;font-size:11px;color:#9c9ca2;margin-bottom:4px}
+input[type=range]{width:100%;accent-color:#c2c2c6;margin:0}
+.more{display:flex;align-items:center;width:100%;height:30px;padding:0 6px;border:0;border-top:1px solid #26262d;background:transparent;color:#9c9ca2;font-size:12px;cursor:pointer;text-align:left}
+.more:hover{color:#ededec}
+.mrow{display:flex;justify-content:space-between;font-size:12px;color:#c2c2c6;height:26px;align-items:center;padding:0 6px}
+.mrow span:last-child{color:#9c9ca2}
+.btn{flex:1 1 0;height:30px;border:1px solid #3a3a45;border-radius:5px;background:#1c1c22;color:#ededec;font-size:12px;cursor:pointer}
+.btn:hover{background:#26262d}
+.reset{border:0;background:transparent;color:#d4ed1f;font-size:11px;cursor:pointer;padding:0}
+.big{display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:transparent;color:#c2c2c6;font-size:11px;cursor:pointer;padding:0}
+.bigsw{width:56px;height:56px;border-radius:10px;border:1px solid rgba(255,255,255,.18)}
+.pal{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1px solid #2c2c34;border-radius:6px}
+.ps{width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,.2);cursor:pointer;padding:0}
+.eye{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:4px;background:transparent;color:#c2c2c6;cursor:pointer;padding:0}
+.eye:hover{background:#26262d;color:#ededec}
+.seg{display:flex;border:1px solid #3a3a45;border-radius:5px;overflow:hidden}
+.seg button{flex:1 1 0;height:28px;border:0;background:transparent;color:#c2c2c6;font-size:12px;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1000px; box-sizing: border-box; padding: 24px; background: #0a0a0c; font-family: 'Inter Tight', system-ui, sans-serif; color: #ededec; display: flex; flex-direction: column; gap: 16px">
+
+<div style="display: flex; align-items: baseline; gap: 16px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600">En modell, två ingångar</h1>
+<span style="font-size: 13px; color: #9c9ca2">Dörren är ämnet. Klicket i katalogen öppnar samma dörr, inställd på det du klickade på.</span>
+</div>
+
+<div style="flex: 1 1 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; min-height: 0">
+
+<!-- 1 · Inget markerat -->
+<div class="col">
+<div class="cap">1 · Inget markerat</div>
+<div class="cat"><div style="{{ pageSt }}"><div style="{{ gridSt }}"><sc-for list="{{ cards }}" as="c" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="{{ c.imgSt }}"></div><div style="{{ c.nameSt }}">{{ c.name }}</div><div style="{{ c.priceSt }}">{{ c.price }}</div></div></sc-for></div></div></div>
+<div class="panel">
+<div class="ttl">Hela katalogen</div>
+<div class="tabs"><span class="tab" style="display: flex; align-items: center; justify-content: center">Vad visas</span><span class="tab" style="display: flex; align-items: center; justify-content: center; color: #ededec; border-bottom-color: #ededec">Utseende</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ chips }}" as="r" hint-placeholder-count="4">
+<button type="button" class="chip" style="{{ r.st }}" onClick="{{ r.t }}">{{ r.label }}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{ doors }}" as="d" hint-placeholder-count="8">
+<button type="button" class="door" style="{{ d.st }}" onClick="{{ d.t }}"><span class="dl">{{ d.label }}</span><span class="dv"><sc-for list="{{ d.dots }}" as="x" hint-placeholder-count="0"><span class="dot" style="{{ x.st }}"></span></sc-for>{{ d.val }}<span style="{{ d.markSt }}">•</span></span></button>
+</sc-for>
+</div>
+</div>
+</div>
+
+<!-- 2 · Bilder, hela katalogen -->
+<div class="col">
+<div class="cap">2 · Bilder, hela katalogen</div>
+<div class="cat"><div style="{{ pageSt }}"><div style="{{ gridSt }}"><sc-for list="{{ cards }}" as="c" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="{{ c.imgSt }}"></div><div style="{{ c.nameSt }}">{{ c.name }}</div><div style="{{ c.priceSt }}">{{ c.price }}</div></div></sc-for></div></div></div>
+<div class="panel" style="{{ focusB }}">
+<button type="button" class="back">‹ Alla val</button>
+<div class="ttl">Bilder</div>
+<div>
+<button type="button" class="scope" onClick="{{ toggle2 }}"><span style="color: #9c9ca2">Gäller</span><span style="margin-left: auto">{{ scope2 }}</span><span style="color: #9c9ca2">▾</span></button>
+<sc-if value="{{ open2 }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 4px; padding: 4px; border: 1px solid #2c2c34; border-radius: 5px">
+<sc-for list="{{ scopes2 }}" as="o" hint-placeholder-count="4"><button type="button" class="opt" style="{{ o.st }}" onClick="{{ o.t }}">{{ o.label }}</button></sc-for>
+</div>
+</sc-if>
+</div>
+<div>
+<div class="tiles">
+<sc-for list="{{ filt2 }}" as="f" hint-placeholder-count="4">
+<button type="button" class="tile" style="{{ f.st }}" onClick="{{ f.t }}"><span class="sw" style="{{ f.sw }}"></span>{{ f.label }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ filtChanged }}" hint-placeholder-val="{{ false }}"><div style="text-align: right; margin-top: 4px"><button type="button" class="reset" onClick="{{ resetFilt }}">↺ Som mallen</button></div></sc-if>
+</div>
+<div><div class="lab"><span>Hörn</span><span>{{ corner }} px</span></div><input type="range" min="0" max="24" step="1" value="{{ corner }}" onInput="{{ setCorner }}"></div>
+<div><div class="lab"><span>Bildhöjd</span><span>{{ heightL }}</span></div><input type="range" min="40" max="90" step="1" value="{{ height }}" onInput="{{ setHeight }}"></div>
+<div style="margin-top: auto">
+<button type="button" class="more" onClick="{{ toggleMer2 }}">Mer<span style="margin-left: auto">{{ mer2Arrow }}</span></button>
+<sc-if value="{{ mer2 }}" hint-placeholder-val="{{ false }}">
+<div><div class="mrow"><span>Bakgrund bakom bilden</span><span>Ingen</span></div><div class="mrow"><span>Skugga</span><span>Ingen</span></div><div class="mrow"><span>Avstånd till texten</span><span>8 px</span></div><div class="mrow"><span>Ta bort bakgrunden</span><span>Av</span></div></div>
+</sc-if>
+</div>
+</div>
+</div>
+
+<!-- 3 · Klick på omslagsbilden -->
+<div class="col">
+<div class="cap">3 · Klick på omslagsbilden</div>
+<div class="cat"><div style="{{ coverSt }}"><div style="{{ coverImgSt }}"></div><div style="{{ coverTitleSt }}">Maja</div><div style="font-size: 6px; letter-spacing: .14em; opacity: .7">KATALOG 2026</div></div></div>
+<div class="panel">
+<div><div class="crumb">Hela katalogen ›</div><div class="ttl">Omslagsbild</div></div>
+<div style="display: flex; gap: 6px"><button type="button" class="btn">Byt bild</button><button type="button" class="btn">Beskär</button></div>
+<button type="button" class="scope"><span style="color: #9c9ca2">Gäller</span><span style="margin-left: auto">Omslagsbild</span><span style="color: #9c9ca2">▾</span></button>
+<div>
+<div class="tiles">
+<sc-for list="{{ filt3 }}" as="f" hint-placeholder-count="4">
+<button type="button" class="tile" style="{{ f.st }}" onClick="{{ f.t }}"><span class="sw" style="{{ f.sw }}"></span>{{ f.label }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ coverChanged }}" hint-placeholder-val="{{ false }}"><div style="text-align: right; margin-top: 4px"><button type="button" class="reset" onClick="{{ resetCover }}">↺ Som alla bilder</button></div></sc-if>
+</div>
+<div><div class="lab"><span>Mörka bilden</span><span>{{ dim }} %</span></div><input type="range" min="0" max="60" step="1" value="{{ dim }}" onInput="{{ setDim }}"></div>
+<div style="margin-top: auto"><button type="button" class="more">Mer<span style="margin-left: auto">›</span></button></div>
+</div>
+</div>
+
+<!-- 4 · Färger -->
+<div class="col">
+<div class="cap">4 · Färger</div>
+<div class="cat"><div style="{{ pageSt }}"><div style="{{ bandSt }}">BEDROOM</div><div style="{{ gridSt }}"><sc-for list="{{ cards }}" as="c" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="{{ c.imgSt }}"></div><div style="{{ c.nameSt }}">{{ c.name }}</div><div style="{{ c.priceSt }}">{{ c.price }}</div></div></sc-for></div></div></div>
+<div class="panel" style="{{ focusF }}">
+<button type="button" class="back">‹ Alla val</button>
+<div class="ttl">Färger</div>
+<button type="button" class="scope"><span style="color: #9c9ca2">Gäller</span><span style="margin-left: auto">Hela katalogen</span><span style="color: #9c9ca2">▾</span></button>
+<div style="display: flex; justify-content: space-between">
+<sc-for list="{{ roles }}" as="r" hint-placeholder-count="3">
+<button type="button" class="big" onClick="{{ r.t }}"><span class="bigsw" style="{{ r.st }}"></span>{{ r.label }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ picking }}" hint-placeholder-val="{{ false }}">
+<div class="pal">
+<span style="width: 100%; font-size: 11px; color: #9c9ca2">Varumärket</span>
+<sc-for list="{{ palBrand }}" as="p" hint-placeholder-count="4"><button type="button" class="ps" style="{{ p.st }}" onClick="{{ p.t }}"></button></sc-for>
+<span style="width: 100%; font-size: 11px; color: #9c9ca2; margin-top: 2px">Fler</span>
+<sc-for list="{{ palMore }}" as="p" hint-placeholder-count="6"><button type="button" class="ps" style="{{ p.st }}" onClick="{{ p.t }}"></button></sc-for>
+</div>
+</sc-if>
+<div>
+<div class="tiles">
+<sc-for list="{{ pairs }}" as="p" hint-placeholder-count="4">
+<button type="button" class="tile" style="{{ p.st }}" onClick="{{ p.t }}"><span class="sw" style="{{ p.sw }}"><span style="{{ p.inner }}">Aa</span></span>{{ p.label }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ colChanged }}" hint-placeholder-val="{{ false }}"><div style="text-align: right; margin-top: 4px"><button type="button" class="reset" onClick="{{ resetCol }}">↺ Varumärkets</button></div></sc-if>
+</div>
+<div style="margin-top: auto">
+<button type="button" class="more" onClick="{{ toggleMer4 }}">Mer<span style="margin-left: auto">{{ mer4Arrow }}</span></button>
+<sc-if value="{{ mer4 }}" hint-placeholder-val="{{ false }}">
+<div><div class="mrow"><span>Band</span><span>Märkesfärg</span></div><div class="mrow"><span>Linjer</span><span>Text, svag</span></div><div class="mrow"><span>Pris</span><span>Märkesfärg</span></div></div>
+</sc-if>
+</div>
+</div>
+</div>
+
+<!-- 5 · Klick på ett produktnamn -->
+<div class="col">
+<div class="cap">5 · Klick på ett produktnamn</div>
+<div class="cat"><div style="{{ pageSt }}"><div style="{{ gridSt }}"><sc-for list="{{ cards5 }}" as="c" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="{{ c.imgSt }}"></div><div style="{{ c.nameSt }}">{{ c.name }}</div><div style="{{ c.priceSt }}">{{ c.price }}</div></div></sc-for></div></div></div>
+<div class="panel">
+<div style="display: flex; align-items: center; gap: 6px"><div style="min-width: 0"><div class="crumb">Bedroom ›</div><div class="ttl" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Lina Bedlinen Set <span style="color: #9c9ca2; font-weight: 400">· Name</span></div></div>
+<button type="button" class="eye" style="margin-left: auto" aria-label="Dölj Name"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></div>
+<div>
+<button type="button" class="scope" onClick="{{ toggle5 }}"><span style="color: #9c9ca2">Gäller</span><span style="margin-left: auto">{{ scope5 }}</span><span style="color: #9c9ca2">▾</span></button>
+<sc-if value="{{ open5 }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 4px; padding: 4px; border: 1px solid #2c2c34; border-radius: 5px">
+<sc-for list="{{ scopes5 }}" as="o" hint-placeholder-count="2"><button type="button" class="opt" style="{{ o.st }}" onClick="{{ o.t }}">{{ o.label }}</button></sc-for>
+</div>
+</sc-if>
+</div>
+<div style="font-size: 12px; font-weight: 600">Typsnitt</div>
+<div class="tiles">
+<sc-for list="{{ fonts }}" as="f" hint-placeholder-count="4">
+<button type="button" class="tile" style="{{ f.st }}" onClick="{{ f.t }}"><span style="{{ f.sample }}">Aa</span>{{ f.label }}</button>
+</sc-for>
+</div>
+<div><div class="lab"><span>Storlek</span><span>{{ size }} px</span></div><input type="range" min="9" max="20" step="1" value="{{ size }}" onInput="{{ setSize }}"></div>
+<div class="seg"><sc-for list="{{ cases }}" as="k" hint-placeholder-count="2"><button type="button" style="{{ k.st }}" onClick="{{ k.t }}">{{ k.label }}</button></sc-for></div>
+<sc-if value="{{ nameChanged }}" hint-placeholder-val="{{ false }}"><div style="text-align: right"><button type="button" class="reset" onClick="{{ resetName }}">↺ Som alla namn</button></div></sc-if>
+<button type="button" class="door" style="border-top: 1px solid #26262d; border-radius: 0"><span class="dl">Färger</span><span class="dv"><span class="dot" style="{{ inkDot }}"></span>Text</span></button>
+</div>
+</div>
+
+</div>
+
+<div style="font-size: 12px; color: #9c9ca2; display: flex; gap: 24px">
+<span><b style="color: #ededec">Inte ritat:</b> Mellanrum, Sidan, Visa som och Mall på smal räckvidd · kapitel · mobil · Typsnitt-dörren för hela katalogen.</span>
+<span style="margin-left: auto">Produkterna är Maja-demots. Allt går att klicka.</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+constructor(p) {
+  super(p);
+  this.state = { filt: 'orig', filtCover: null, corner: 0, height: 66, dim: 20, scope2: 'Alla bilder', open2: false, mer2: false, mer4: false,
+    pair: 'brand', cols: null, pick: null, scope5: 'Alla namn', open5: false, font: 'Lora', size: 11, caps: true, one: null,
+    chips: {}, focus: null };
+}
+renderVals() {
+  const s = this.state;
+  const stop = (e) => { if (e && e.stopPropagation) e.stopPropagation(); };
+  const set = (patch) => (e) => { stop(e); this.setState(patch); };
+  const num = (e) => Math.round(Number(e && e.target ? e.target.value : NaN));
+  const PAIRS = {
+    brand: { l: 'Märkets', paper: '#f4f1ea', ink: '#2b2622', acc: '#8a6a4a' },
+    light: { l: 'Ljust', paper: '#ffffff', ink: '#1f1f1f', acc: '#8a6a4a' },
+    dark: { l: 'Mörkt', paper: '#1f1d1a', ink: '#efe9df', acc: '#c9a77c' },
+    contrast: { l: 'Kontrast', paper: '#ece8e0', ink: '#111111', acc: '#b2452c' },
+  };
+  const base = PAIRS[s.chips.dark ? 'dark' : s.pair] || PAIRS.brand;
+  const col = s.cols || { paper: base.paper, ink: base.ink, acc: base.acc };
+  const FILT = { orig: ['Original', 'none'], bw: ['Svartvitt', 'grayscale(1)'], muted: ['Dämpad', 'saturate(.55)'], vivid: ['Livfull', 'saturate(1.5)'] };
+  const FONTS = { Lora: "'Lora', serif", Playfair: "'Playfair Display', serif", Outfit: "'Outfit', sans-serif", Cormorant: "'Cormorant Garamond', serif" };
+  const gap = s.chips.air ? 14 : 7;
+  const per = s.chips.big ? 2 : 3;
+  const P = [['Lina Bedlinen Set', '189 kr', '#c9b49a'], ['Astrid Tablecloth', '129 kr', '#a8b5a0'], ['Hanna Apron', '59 kr', '#c4a39a']].slice(0, per);
+  const caps = s.chips.nocaps ? false : s.caps;
+  const nameSt = (ring, own) => {
+    const f = own && s.one ? s.one : { font: s.font, size: s.size, caps };
+    return 'font-family: ' + FONTS[f.font] + '; font-size: ' + Math.max(6, Math.round(f.size * 0.62)) + 'px; line-height: 1.15; color: ' + col.ink + '; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; ' +
+      (f.caps ? 'text-transform: uppercase; letter-spacing: .05em; ' : '') + (ring ? 'outline: 1.5px solid #d4ed1f; outline-offset: 2px; border-radius: 1px; ' : '');
+  };
+  const imgH = Math.round(s.height * (per === 2 ? 1.15 : 0.9));
+  const mkCards = (ringFirst) => P.map(([n, pr, c], i) => ({
+    name: n, price: pr,
+    imgSt: 'height: ' + imgH + 'px; background: ' + c + '; border-radius: ' + Math.round(s.corner / 3) + 'px; filter: ' + FILT[s.filt][1],
+    nameSt: nameSt(ringFirst && i === 0, ringFirst && i === 0 && s.scope5 === 'Bara den här'),
+    priceSt: 'font-family: Outfit, sans-serif; font-size: 6px; color: ' + col.acc,
+  }));
+  const pageSt = 'width: 220px; height: 136px; box-sizing: border-box; padding: 10px 12px; background: ' + col.paper + '; box-shadow: 0 2px 10px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 6px; overflow: hidden';
+  const gridSt = 'display: grid; grid-template-columns: repeat(' + per + ', minmax(0, 1fr)); gap: ' + gap + 'px';
+  const tileSt = (on) => on ? 'border-color: #ededec; color: #ededec; box-shadow: inset 0 0 0 1px #ededec' : '';
+  const coverF = s.filtCover || s.filt;
+  const filtTiles = (cur, onPick) => Object.keys(FILT).map((k) => ({ label: FILT[k][0], st: tileSt(cur === k),
+    sw: 'background: linear-gradient(135deg, #c9b49a, #a8b5a0 60%, #c4a39a); filter: ' + FILT[k][1], t: (e) => { stop(e); onPick(k); } }));
+  const chipDefs = [['air', 'Mer mellanrum'], ['big', 'Större bilder'], ['dark', 'Mörkt papper'], ['nocaps', 'Namn utan versaler']];
+  const doorDefs = [
+    ['Mall', 'Warm Sand', null, false],
+    ['Varumärke', 'Logga', null, false],
+    ['Färger', '', 'f', !!s.cols || s.pair !== 'brand' || !!s.chips.dark],
+    ['Typsnitt', s.font + ' + Outfit', null, s.font !== 'Lora' || s.size !== 11 || !caps],
+    ['Bilder', FILT[s.filt][0], 'b', s.filt !== 'orig' || s.corner !== 0 || s.height !== 66],
+    ['Mellanrum', (s.chips.air ? 48 : 34) + ' px', null, !!s.chips.air],
+    ['Sidan', 'A4, stående', null, false],
+    ['Visa som', 'Kort, ' + per + ' per rad', null, !!s.chips.big],
+  ];
+  const roleDefs = [['paper', 'Papper'], ['ink', 'Text'], ['acc', 'Märkesfärg']];
+  const pickColor = (c) => (e) => { stop(e); this.setState({ cols: { ...col, [s.pick]: c }, pick: null }); };
+  const sw = (c) => 'background: ' + c;
+  return {
+    pageSt, gridSt, cards: mkCards(false), cards5: mkCards(true),
+    chips: chipDefs.map(([k, l]) => ({ label: (s.chips[k] ? '✓ ' : '') + l, st: s.chips[k] ? 'background: #ededec; color: #0a0a0c; border-color: #ededec' : '',
+      t: (e) => { stop(e); this.setState({ chips: { ...s.chips, [k]: !s.chips[k] }, cols: k === 'dark' ? null : s.cols }); } })),
+    doors: doorDefs.map(([l, v, f, ch]) => ({ label: l, val: v, markSt: ch ? 'color: #d4ed1f; font-size: 14px; line-height: 1' : 'display: none',
+      dots: f === 'f' ? [col.paper, col.ink, col.acc].map((c) => ({ st: sw(c) })) : [],
+      st: s.focus && s.focus === f ? 'background: #1c1c22' : '',
+      t: (e) => { stop(e); if (f) this.setState({ focus: s.focus === f ? null : f }); } })),
+    focusB: s.focus === 'b' ? 'border-color: #d4ed1f' : '',
+    focusF: s.focus === 'f' ? 'border-color: #d4ed1f' : '',
+    scope2: s.scope2, open2: s.open2, toggle2: set({ open2: !s.open2 }),
+    scopes2: ['Alla bilder', 'Omslagsbild', 'Produktbilder', 'Fria bilder'].map((o) => ({ label: o, st: o === s.scope2 ? 'color: #ededec; font-weight: 600' : '', t: set({ scope2: o, open2: false }) })),
+    filt2: filtTiles(s.filt, (k) => this.setState({ filt: k })),
+    filtChanged: s.filt !== 'orig', resetFilt: set({ filt: 'orig' }),
+    corner: s.corner, setCorner: (e) => { const v = num(e); if (isFinite(v)) this.setState({ corner: v }); },
+    height: s.height, heightL: s.height < 55 ? 'Låg' : s.height > 75 ? 'Hög' : 'Mellan', setHeight: (e) => { const v = num(e); if (isFinite(v)) this.setState({ height: v }); },
+    mer2: s.mer2, mer2Arrow: s.mer2 ? '▾' : '›', toggleMer2: set({ mer2: !s.mer2 }),
+    coverSt: 'position: relative; width: 104px; height: 140px; box-sizing: border-box; padding: 8px; background: ' + col.paper + '; color: ' + col.ink + '; box-shadow: 0 2px 10px rgba(0,0,0,.35); display: flex; flex-direction: column; align-items: center; gap: 5px',
+    coverImgSt: 'width: 100%; height: 84px; background: linear-gradient(160deg, #c9b49a, #8f7b62); filter: ' + FILT[coverF][1] + ' brightness(' + (1 - s.dim / 100) + '); border-radius: ' + Math.round(s.corner / 3) + 'px; outline: 1.5px solid #d4ed1f; outline-offset: 2px',
+    coverTitleSt: "font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 18px; line-height: 1",
+    filt3: filtTiles(coverF, (k) => this.setState({ filtCover: k })),
+    coverChanged: !!s.filtCover && s.filtCover !== s.filt, resetCover: set({ filtCover: null }),
+    dim: s.dim, setDim: (e) => { const v = num(e); if (isFinite(v)) this.setState({ dim: v }); },
+    bandSt: 'font-family: Outfit, sans-serif; font-size: 6px; letter-spacing: .16em; padding: 3px 6px; background: ' + col.acc + '; color: ' + col.paper,
+    roles: roleDefs.map(([k, l]) => ({ label: l, st: sw(col[k]) + (s.pick === k ? '; outline: 2px solid #d4ed1f; outline-offset: 2px' : ''), t: set({ pick: s.pick === k ? null : k }) })),
+    picking: !!s.pick,
+    palBrand: ['#f4f1ea', '#2b2622', '#8a6a4a', '#c9b49a'].map((c) => ({ st: sw(c), t: pickColor(c) })),
+    palMore: ['#ffffff', '#ece8e0', '#e4d9c6', '#1f1d1a', '#d9e0d5', '#b2452c'].map((c) => ({ st: sw(c), t: pickColor(c) })),
+    pairs: Object.keys(PAIRS).map((k) => { const p = PAIRS[k]; const on = !s.cols && (s.chips.dark ? k === 'dark' : s.pair === k);
+      return { label: p.l, st: tileSt(on), sw: 'display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.12); background: ' + p.paper,
+        inner: 'font-family: Lora, serif; font-size: 13px; color: ' + p.ink + '; border-bottom: 2px solid ' + p.acc + '; line-height: 1.1',
+        t: (e) => { stop(e); this.setState({ pair: k, cols: null, chips: { ...s.chips, dark: false } }); } }; }),
+    colChanged: !!s.cols || s.pair !== 'brand' || !!s.chips.dark, resetCol: set({ pair: 'brand', cols: null, chips: { ...s.chips, dark: false } }),
+    mer4: s.mer4, mer4Arrow: s.mer4 ? '▾' : '›', toggleMer4: set({ mer4: !s.mer4 }),
+    scope5: s.scope5, open5: s.open5, toggle5: set({ open5: !s.open5 }),
+    scopes5: ['Alla namn', 'Bara den här'].map((o) => ({ label: o, st: o === s.scope5 ? 'color: #ededec; font-weight: 600' : '',
+      t: set({ scope5: o, open5: false, one: o === 'Bara den här' ? { font: s.font, size: s.size, caps } : null }) })),
+    fonts: Object.keys(FONTS).map((k) => { const cur = s.scope5 === 'Bara den här' && s.one ? s.one.font : s.font;
+      return { label: k, st: tileSt(cur === k), sample: 'font-family: ' + FONTS[k] + '; font-size: 18px; color: #ededec; line-height: 1.2',
+        t: (e) => { stop(e); if (s.scope5 === 'Bara den här' && s.one) this.setState({ one: { ...s.one, font: k } }); else this.setState({ font: k }); } }; }),
+    size: s.scope5 === 'Bara den här' && s.one ? s.one.size : s.size,
+    setSize: (e) => { const v = num(e); if (!isFinite(v)) return; if (s.scope5 === 'Bara den här' && s.one) this.setState({ one: { ...s.one, size: v } }); else this.setState({ size: v }); },
+    cases: [[false, 'Aa'], [true, 'AA']].map(([v, l]) => { const cur = s.scope5 === 'Bara den här' && s.one ? s.one.caps : caps;
+      return { label: l, st: cur === v ? 'background: #ededec; color: #0a0a0c' : '',
+        t: (e) => { stop(e); if (s.scope5 === 'Bara den här' && s.one) this.setState({ one: { ...s.one, caps: v } }); else this.setState({ caps: v, chips: { ...s.chips, nocaps: false } }); } }; }),
+    nameChanged: s.scope5 === 'Bara den här' ? !!s.one && (s.one.font !== s.font || s.one.size !== s.size || s.one.caps !== caps) : (s.font !== 'Lora' || s.size !== 11 || !caps),
+    resetName: set(s.scope5 === 'Bara den här' ? { one: { font: s.font, size: s.size, caps } } : { font: 'Lora', size: 11, caps: true, chips: { ...s.chips, nocaps: false } }),
+    inkDot: sw(col.ink),
+  };
+}
+}
+</script>
+</body>
+</html>

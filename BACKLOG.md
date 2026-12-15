@@ -354,6 +354,10 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
 
 
+### Läge 2026-12-15 09:55 (arbetshästen): ritat, väntar Calles intryck
+- Artboard https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Inspektorn-lugn-2026-12-15 (fil `specs/inspektorn-skiss/canvas/project/Inspektorn-lugn-2026-12-15.dc.html`, handskriven). Fem paneler bredvid varandra, var och en med en liten Maja-katalog som ändras när man klickar: 1 roten städad (förslag utan rubrik, åtta dörrar, prick på ändrat värde), 2 Bilder med Gäller, filterrutor, Hörn, Bildhöjd, Mer, 3 klick på omslagsbilden (Byt bild, Beskär, Gäller Omslagsbild, Mörka bilden, ↺ Som alla bilder), 4 Färger (Papper, Text, Märkesfärg, väljare med varumärkets färger först, fyra par, Mer), 5 klick på ett namn (Gäller Alla namn eller Bara den här, typsnitt, storlek, Aa/AA, Färger-raden).
+- Inte ritat (står på artboarden): Mellanrum, Sidan, Visa som och Mall på smal räckvidd, kapitel, mobil, Typsnitt-dörren för hela katalogen.
+
 ### Läge 2026-12-15 09:40 (omdömesmodellen): Calle säger JA till riktningen, ritbeskrivning klar, arbetshästen ritar
 - **Calle:** "ja", och tillbaka till visionen: så enkelt som möjligt, mallen och varumärket löser det, ändra bara om behov finns. Menyerna ska vara luftiga och städade på onödiga texter och objekt.
 - **Tre regler för varje vy i panelen (gäller skissen och bygget):**

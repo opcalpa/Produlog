@@ -1,0 +1,555 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-18T10:00:00Z"
+ },
+ "title": "Produlog – förslag",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1440,
+   "title": "2026-11-18 · Dator · exemplen + Custom-raden",
+   "is_interactive": true
+  },
+  "Mobil-2026-11-18.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 390,
+   "h": 1500,
+   "title": "2026-11-18 · Mobil · exemplen + Custom-raden",
+   "is_interactive": true
+  },
+  "Studio-sista-steget.dc.html": {
+   "x": 0,
+   "y": 1920,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-11-18 · Studion · sista steget: en knapp"
+  },
+  "Custom-blad.dc.html": {
+   "x": 1520,
+   "y": 1920,
+   "w": 794,
+   "h": 1123,
+   "title": "2026-11-18 · Custom-blad (val 2), A4"
+  },
+  "Forslaget-kunden-ser.dc.html": {
+   "x": 0,
+   "y": 3163,
+   "w": 1720,
+   "h": 1060,
+   "title": "2026-11-18 · Förslaget kunden ser (knapp 1)"
+  },
+  "Forslaget-i-katalog.dc.html": {
+   "x": 0,
+   "y": 4343,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-11-18 · Förslaget i Katalog (efter knappen)",
+   "is_interactive": true
+  },
+  "Forslag-1-editorn.dc.html": {
+   "x": 0,
+   "y": 5600,
+   "w": 794,
+   "h": 1123,
+   "title": "2026-11-18 · Förslag, en skiss, i editorn (exempeltext)"
+  },
+  "Forslag-1-kunden.dc.html": {
+   "x": 874,
+   "y": 5600,
+   "w": 794,
+   "h": 1123,
+   "title": "2026-11-18 · Förslag, en skiss, som kunden får det (PDF)"
+  },
+  "Forslag-3.dc.html": {
+   "x": 1748,
+   "y": 5600,
+   "w": 794,
+   "h": 1123,
+   "title": "2026-11-18 · Förslag, tre skisser"
+  },
+  "Forslag-6.dc.html": {
+   "x": 2622,
+   "y": 5600,
+   "w": 794,
+   "h": 1123,
+   "title": "2026-11-18 · Förslag, sex platser (Gustavs blad), i editorn"
+  },
+  "Markering-2026-11-26.dc.html": {
+   "x": 0,
+   "y": 7200,
+   "w": 1440,
+   "h": 780,
+   "title": "2026-11-26 · Tabellen: markera utan att något flyttar sig",
+   "is_interactive": true,
+   "expand": "fill"
+  },
+  "Tanker-2026-11-30.dc.html": {
+   "x": 0,
+   "y": 8460,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-11-30 · Butiken läses: en tänkande skärm (dator)",
+   "is_interactive": true
+  },
+  "Tanker-mobil-2026-11-30.dc.html": {
+   "x": 1520,
+   "y": 8460,
+   "w": 390,
+   "h": 844,
+   "title": "2026-11-30 · Samma skärm i mobilen",
+   "is_interactive": true
+  },
+  "Tanker-fel-2026-11-30.dc.html": {
+   "x": 1990,
+   "y": 8460,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-11-30 · När butiken inte går att läsa",
+   "is_interactive": true
+  },
+  "Vanstermenyn-2026-11-30.dc.html": {
+   "x": 0,
+   "y": 9720,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-11-30 · Editorn utan vänstermeny: Products och Product info i toppraden",
+   "is_interactive": true
+  },
+  "Toppen-2026-11-30.dc.html": {
+   "x": 0,
+   "y": 10740,
+   "w": 1440,
+   "h": 700,
+   "title": "2026-11-30 · Editorns två topprader: huvudmeny, Filter och Design",
+   "is_interactive": true
+  },
+  "Ton-2026-12-01.dc.html": {
+   "x": 0,
+   "y": 11860,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-12-01 · Ton: ljus eller mörk på samma mall",
+   "is_interactive": true
+  },
+  "Delar-2026-12-01.dc.html": {
+   "x": 0,
+   "y": 13120,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-12-01 · Delar på sidan: slå på där sidan är markerad",
+   "is_interactive": true
+  },
+  "Mobil-anpassa-2026-12-02.dc.html": {
+   "x": 0,
+   "y": 14380,
+   "w": 390,
+   "h": 844,
+   "title": "2026-12-02 · A · Katalogen i mobilen: arket Anpassa",
+   "is_interactive": true
+  },
+  "Mobil-kaisa-2026-12-02.dc.html": {
+   "x": 470,
+   "y": 14380,
+   "w": 390,
+   "h": 844,
+   "title": "2026-12-02 · B · Kaisa som chatt",
+   "is_interactive": true
+  },
+  "Mobil-tabell-2026-12-02.dc.html": {
+   "x": 940,
+   "y": 14380,
+   "w": 390,
+   "h": 844,
+   "title": "2026-12-02 · C · Produkter: en verktygsrad",
+   "is_interactive": true
+  },
+  "Mallar-dator-2026-12-02.dc.html": {
+   "x": 0,
+   "y": 15500,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-12-02 · Mallarna: formen i miniatyren, prova på dina produkter (dator)",
+   "is_interactive": true
+  },
+  "Mallar-mobil-2026-12-02.dc.html": {
+   "x": 1520,
+   "y": 15500,
+   "w": 390,
+   "h": 844,
+   "title": "2026-12-02 · Samma i telefonen: tryck = prova",
+   "is_interactive": true
+  },
+  "Mobil-anpassa-start-2026-12-03.dc.html": {
+   "x": 0,
+   "y": 16880,
+   "w": 390,
+   "h": 844,
+   "title": "2026-12-03 · Anpassa: startvy med tre rader",
+   "is_interactive": true
+  },
+  "Formular-2026-12-03.dc.html": {
+   "x": 0,
+   "y": 18100,
+   "w": 1440,
+   "h": 1000,
+   "title": "2026-12-03 · Formulärvyn: produkten med sina bilder och + Ny kolumn",
+   "is_interactive": true
+  },
+  "Tanker-2026-12-09.dc.html": {
+   "x": 0,
+   "y": 19460,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-12-09 · Butiken läses: i startsidans hand, med hennes produkter (dator)",
+   "is_interactive": true
+  },
+  "Tanker-mobil-2026-12-09.dc.html": {
+   "x": 1520,
+   "y": 19460,
+   "w": 390,
+   "h": 844,
+   "title": "2026-12-09 · Samma i mobilen",
+   "is_interactive": true
+  },
+  "Inspektorn-2026-12-11.dc.html": {
+   "x": 0,
+   "y": 20840,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-12-11 · Inspektorn: klicket är frågan, Vad visas före Hur ser det ut (dator)",
+   "is_interactive": true
+  },
+  "Inspektorn-A-2026-12-11.dc.html": {
+   "x": 0,
+   "y": 22220,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-12-11 kväll · A (vald) · sök, smulor, ärvda värden och menyn vid klicket",
+   "is_interactive": true
+  },
+  "Inspektorn-B-2026-12-11.dc.html": {
+   "x": 1520,
+   "y": 22220,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-12-11 kväll · B · Verktygen vid handen: ingen panel, knapparna kommer dit du klickar",
+   "is_interactive": true
+  },
+  "Inspektorn-C-2026-12-11.dc.html": {
+   "x": 3040,
+   "y": 22220,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-12-11 kväll · C · Katalogen är menyn: bocka direkt på sidan",
+   "is_interactive": true
+  },
+  "Inspektorn-studio-2026-12-14.dc.html": {
+   "x": 0,
+   "y": 23600,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-12-14 · Lugna studion med regi: Innehåll och Utseende, katalogen som sammanfattning",
+   "is_interactive": true
+  },
+  "Inspektorn-lugn-2026-12-15.dc.html": {
+   "x": 0,
+   "y": 24980,
+   "w": 1440,
+   "h": 1000,
+   "title": "2026-12-15 · En modell, två ingångar: dörren är ämnet, klicket ställer in Gäller",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Mobil-2026-11-18.dc.html",
+  "Studio-sista-steget.dc.html",
+  "Custom-blad.dc.html",
+  "Forslaget-kunden-ser.dc.html",
+  "Forslaget-i-katalog.dc.html",
+  "Forslag-1-editorn.dc.html",
+  "Forslag-1-kunden.dc.html",
+  "Forslag-3.dc.html",
+  "Forslag-6.dc.html",
+  "Markering-2026-11-26.dc.html",
+  "Tanker-2026-11-30.dc.html",
+  "Tanker-mobil-2026-11-30.dc.html",
+  "Tanker-fel-2026-11-30.dc.html",
+  "Vanstermenyn-2026-11-30.dc.html",
+  "Toppen-2026-11-30.dc.html",
+  "Ton-2026-12-01.dc.html",
+  "Delar-2026-12-01.dc.html",
+  "Mobil-anpassa-2026-12-02.dc.html",
+  "Mobil-kaisa-2026-12-02.dc.html",
+  "Mobil-tabell-2026-12-02.dc.html",
+  "Mallar-dator-2026-12-02.dc.html",
+  "Mallar-mobil-2026-12-02.dc.html",
+  "Mobil-anpassa-start-2026-12-03.dc.html",
+  "Formular-2026-12-03.dc.html",
+  "Tanker-2026-12-09.dc.html",
+  "Tanker-mobil-2026-12-09.dc.html",
+  "Inspektorn-2026-12-11.dc.html",
+  "Inspektorn-A-2026-12-11.dc.html",
+  "Inspektorn-B-2026-12-11.dc.html",
+  "Inspektorn-C-2026-12-11.dc.html",
+  "Inspektorn-studio-2026-12-14.dc.html",
+  "Inspektorn-lugn-2026-12-15.dc.html"
+ ],
+ "notes": {
+  "t20261118": {
+   "x": 0,
+   "y": -300,
+   "text": "2026-11-18 · Startsidan under hjälten",
+   "kind": "title1",
+   "maxW": 1910
+  },
+  "t20261118b": {
+   "x": 0,
+   "y": 1640,
+   "text": "2026-11-18 · Studions sista steg: skicka en skiss, eller samla flera på ett blad",
+   "kind": "title1",
+   "maxW": 2314
+  },
+  "t20261118c": {
+   "x": 0,
+   "y": 5363,
+   "text": "2026-11-18 · Sidan Förslag: ifylld, med exempeltext att skriva över",
+   "kind": "title1",
+   "maxW": 3416
+  },
+  "t20261126": {
+   "x": 0,
+   "y": 6960,
+   "text": "2026-11-26 · Markera i tabellen: handlingar i verktygsraden, inga hjälptexter",
+   "kind": "title1",
+   "maxW": 1960
+  },
+  "n20261126": {
+   "x": 1520,
+   "y": 7200,
+   "w": 440,
+   "fill": "green",
+   "size": "m",
+   "text": "Prova (Play):\n• Klicka på en kolumnrubrik: ingen rad dyker upp. Raden längst ned visar värden och tomma.\n• Shift- eller ⌘-klicka en rubrik till: verktygsraden blir \"2 kolumner · Gruppera · Dölj · Ta bort\".\n• Bocka i rader: \"Sätt värde ▾ · Ny katalog av de markerade · Dölj · Ta bort\".\n• Klicka en pris-cell, Shift-klicka en annan: summa längst ned.\n• Håll musen över en knapp: förklaringen finns där, inte i en rad.\nInget i tabellen flyttar sig i något läge. Sökrutan är dold medan något är markerat.\n\nBeslut 26 nov: rutan först på raden behålls (en produkt = ett objekt, ingen tangent behövs). Kort 2 bygger Sätt värde, Dölj, Ta bort och Gruppera. \"Ny katalog av de markerade\" är ett eget kort (tbl-selected-to-catalog) och byggs bara om produktfiltret klarar det och Gustav bekräftar att det är så han väljer produkter till en kund."
+  },
+  "t20261130": {
+   "x": 0,
+   "y": 8220,
+   "text": "2026-11-30 · Adress in, katalog ut: en tänkande skärm i stället för mellansidan",
+   "kind": "title1",
+   "maxW": 3430
+  },
+  "n20261130": {
+   "x": 3510,
+   "y": 8460,
+   "w": 440,
+   "fill": "green",
+   "size": "m",
+   "text": "Prova (Play): stegen bockas av i ungefär den takt de gör på riktigt (produkterna ~2 s, loggan och färgerna 8–35 s, bygget ~2 s), sedan öppnas katalogen. Ritningen spelar om sig.\n\n• Ingen rubrik, ingen ruta, ingen knapp som ser ut att vänta på dig. Bara Avbryt.\n• Tre verkliga steg i stället för en procentsiffra vi inte känner. Stegen är också kvittot.\n• Muspekaren visar att sidan arbetar.\n• Fel: adressfältet kommer tillbaka med felraden, så man provar en annan adress direkt (ytan till höger).\n• Kalkylark, bildmapp och exempeldata behåller dagens sida med knappen.\n\nDom 30 nov (omdömesmodellen). Bygget börjar på Calles ja."
+  },
+  "t20261130b": {
+   "x": 0,
+   "y": 9480,
+   "text": "2026-11-30 · Vänstermenyn bort: urvalet i toppraden, inställningarna till höger",
+   "kind": "title1",
+   "maxW": 1960
+  },
+  "n20261130b": {
+   "x": 1520,
+   "y": 9720,
+   "w": 440,
+   "fill": "green",
+   "size": "m",
+   "text": "Prova (Play):\n• Products · 24 of 60: bocka ur Shoes, siffran blir 16 of 60 och sidan Shoes töms. Klicka på en kategori för att se produkterna.\n• Product info · 4: bocka i Material, så syns materialet på korten och siffran blir 5. Gruppera efter står kvar här.\n• Klicka på ett produktnamn på sidan: inspektorn visar namnet. Öppna Product info, så är raden Name markerad.\n• Klicka på tom canvas: inspektorn visar Whole catalog igen.\n• + Add → Image from your library: bilderna i en ruta, klicka för att lägga på sidan.\n• Sidremsan till vänster byter sida.\n\nTill vänster finns bara sidorna, i mitten katalogen (cirka 250 px bredare än i dag), till höger inställningarna för det du klickat på.\n\nDom 30 nov (omdömesmodellen). Inget byggs före Calles ja. Kort: insp-root-content, insp-insert-from-library."
+  },
+  "t20261130c": {
+   "x": 0,
+   "y": 10500,
+   "text": "2026-11-30 · Toppen av editorn: samma höjd, färre ord, Kapitel som egen knapp",
+   "kind": "title1",
+   "maxW": 1960
+  },
+  "n20261130c": {
+   "x": 1520,
+   "y": 10740,
+   "w": 440,
+   "fill": "green",
+   "size": "m",
+   "text": "Prova (Play), i förslaget (nedre halvan). Växla A/B med knapparna ovanför raden.\n\nFilter ▾ (Calle 30 nov): håll musen över Filter. Tre rader: Produkter · alla 8 ›, Produktinfo · 3 fält ›, Kapitel · Category ›. Peka på en rad, så fälls valen ut till höger.\n• Produkter: sök överst, sedan tre grupper som fälls ut: Kategori (huvud, med enskilda produkter under ▸, och Underkategori), Kollektion och Andra kolumner (Color, Fabric, Price). Varje rubrik säger läget (\"alla\" eller \"6 av 8\" i grönt). Knappen blir \"Filter · 7 av 8\".\n• Produktinfo: vilka kolumner som visas på varje produkt, dra för ordning.\n• Menyn väntar en halv sekund innan den stängs, så man hinner föra musen snett till rutan till höger.\n• Kapitel: välj Inga, kapitelrubriken på sidan försvinner.\n\nB · huvudmeny (Calles val, visas först): längst till vänster, där loggan stod. Håll musen över \"Katalog ▾\": Produkter, Katalog, Bilder, Custom med ikon och en rad om vad det är, och Till startsidan sist.\nA · fyra ord: ligger kvar att jämföra med.\nKategorier ligger i en undermeny: håll musen över Produkter i huvudmenyn, så fälls Alla produkter och Kategorier · 4 ut till höger. Huvudlistan har bara de fyra platserna. Kollektioner får ingen egen tabell nu.\n\nDesign ▾: bredvid Filter. Mall · Nordic, Varumärke · Maja, Layout · Kort · A4. Klick på en rad öppnar samma sektion i panelen till höger (inställningarna bor kvar där).\n\nPanelen till höger, inget markerat: \"Gäller hela katalogen\" + ⓘ, tre rader (Mall · Varumärke · Layout, där Layout nu rymmer pappersformat, textstorlek, sidbakgrund och sidhuvud), och \"Välj en del av katalogen ›\". Tipsrutor, statistik och hopplistor är borta.\n\n• 100% ▾: zooma, Passa bredden, Visa marginaler.\n• Granska: klicka på, klicka av. ⋯: hjälp, mörkt läge, språk.\n\nKort editor-top-bars-cleanup. Inget byggs före Calles ja."
+  },
+  "t20261201": {
+   "x": 0,
+   "y": 11620,
+   "text": "2026-12-01 · Ton: samma mall, ljus eller mörk, utan att något annat byts",
+   "kind": "title1",
+   "maxW": 1960
+  },
+  "n20261201": {
+   "x": 1520,
+   "y": 11860,
+   "w": 440,
+   "fill": "green",
+   "size": "m",
+   "text": "Prova (Play), Nordbrenn på Luxury Noir:\n• Design ▾ är öppen: raden Ton · Ljus | Mörk ligger direkt i menyn. Klicka Ljus: sidan blir varmt papper, kopparn och upplägget står kvar.\n• Samma växel finns i panelen till höger under Template, ovanför Färger och Typsnitt. De två är samma kontroll.\n• Kombinera: Ljus + Varumärkets färger, eller Mörk + Varumärkets typsnitt. Tonen byter aldrig typsnitten.\n• Raden längst ned säger vad som hände, med Ångra.\n• Överraden \"01 · Pendants\" läses i alla fyra lägena (minst 5,5:1 här; golvet i bygget är 4,5:1 för alla 11 mallar).\n\nDom 1 dec (omdömesmodellen): Ton är en egen rad, motsatsen räknas fram ur mallen med kontrastgolv, inget förhandsläge. Kort template-colour-mode-swap. Inget byggs före Calles ja."
+  },
+  "t20261201b": {
+   "x": 0,
+   "y": 12880,
+   "text": "2026-12-01 · En del slås på där sidan är markerad: Delar på sidan",
+   "kind": "title1",
+   "maxW": 1960
+  },
+  "n20261201b": {
+   "x": 1520,
+   "y": 13120,
+   "w": 440,
+   "fill": "green",
+   "size": "m",
+   "text": "Prova (Play), Maja på en produktsida. Panelen visar Produktsidor (sidan är markerad).\n\n• Delar på sidan: Sidhuvud är av (grått). Slå på växeln: sidhuvudet syns direkt med katalogens namn, aldrig tomt.\n• Klicka på ordet Sidhuvud i listan: delen slås på OCH markeras, så dess inställningar (texten) öppnas. Smulorna blir Hela katalogen › Produktsidor › Sidhuvud.\n• Klicka Dölj sidhuvudet: raden längst ned säger var den finns kvar, med Visa igen.\n• Smulan Produktsidor ▾ är en meny med samma lista; avslagna delar står med Visa.\n• Klicka på en del på sidan (överraden, kapitelrubriken, sidnumret): samma markering som från listan.\n\nEn lista, ett register: samma delar i panelen, i smulmenyn och (senare) för Kaisa. Växlarna under Layout står kvar som dörrar till samma rader.\n\nDom 1 dec (omdömesmodellen). Kort find-the-setting-anywhere. Inget byggs före Calles ja."
+  },
+  "t20261202": {
+   "x": 0,
+   "y": 14140,
+   "text": "2026-12-02 · Telefonen: välj för hela katalogen, Kaisa som chatt, en verktygsrad",
+   "kind": "title1",
+   "maxW": 1850
+  },
+  "n20261202": {
+   "x": 1410,
+   "y": 14380,
+   "w": 440,
+   "fill": "green",
+   "size": "m",
+   "text": "Prova (Play), Nordbrenn i telefonen.\n\nA · Anpassa (byggs först). Arket är öppet: katalogen syns och ändras ovanför.\n• Tryck en mall i raden: sidan byter utseende direkt.\n• Bilder | Lista: samma produkter som rutnät eller rader. Under Bilder: hur många per rad.\n• Skriv \"glöd\" i Hitta en produkt, tryck träffen: arket stängs och produkten är markerad på sin sida.\n• Tryck av Utomhus: \"6 av 8 produkter visas\" och Visa alla dyker upp.\n• Bocka i Material: syns på varje produkt.\n• Dra-strecket överst: arket växer till hela skärmen. Klar eller tryck ovanför arket stänger.\nSidhuvudet: ← och Anpassa, inget mer. Dela bor i bottenraden.\n\nB · Kaisa: hela skärmen, samtalet överst, en rad att skriva i. Fil, mapp och mikrofon bakom +. Förslagen syns bara när samtalet är tomt.\n\nC · Produkter: sök och antal på en rad, resten bakom ⋯. Tabellen börjar 140 px högre.\n\nDom 2 dec (omdömesmodellen), kort mobile-quality-2026-12. Inget byggs före Calles ja."
+  },
+  "t20261202b": {
+   "x": 0,
+   "y": 15260,
+   "text": "2026-12-02 · Mallarna: se skillnaden före klicket, prova på dina egna produkter, kom alltid tillbaka",
+   "kind": "title1",
+   "maxW": 1910
+  },
+  "n20261202b": {
+   "x": 1990,
+   "y": 15500,
+   "w": 440,
+   "fill": "green",
+   "size": "m",
+   "text": "Prova (Play), Nordbrenn.\n\nDator:\n• Miniatyren ritar formen: 2, 3 eller 4 per rad, tabell, eller en stor bild. Samma ritning som sidan, bara mindre, så den kan inte ljuga.\n• Raden under namnet räknas fram ur mallen: \"Mörk · 2 stora bilder per rad · VERSALER\". Samma tre led på alla, så de går att jämföra.\n• Håll musen över en mall en kort stund: katalogen visar den (titt). Flytta musen: tillbaka.\n• Klicka: Du provar … · Använd · Tillbaka. Inget sparas förrän Använd.\n• Min version ligger alltid först (\"Bygger på Luxury Noir\"). Efter Använd tar ett klick på den dig tillbaka exakt.\n• ⓘ: typsnitt, färger och beskrivningen, utanför kortet.\n\nTelefon: samma rad i arket Anpassa. Tryck = prova: arket krymper så katalogen syns, Använd · Tillbaka ovanför. I dag skriver trycket direkt, utan väg tillbaka.\n\nDom 2 dec (omdömesmodellen), kort template-journey-preview-revert, tillägg 3. Inget byggs före Calles ja."
+  },
+  "t20261203": {
+   "x": 0,
+   "y": 16640,
+   "text": "2026-12-03 · Anpassa i telefonen: börja på tre rader, öppna en del i taget",
+   "kind": "title1",
+   "maxW": 1000
+  },
+  "n20261203": {
+   "x": 470,
+   "y": 16880,
+   "w": 440,
+   "fill": "green",
+   "size": "m",
+   "text": "Prova (Play), Nordbrenn i telefonen.\n\n• Startvyn: Hitta en produkt överst, sedan tre rader som säger läget: Utseende · Luxury Noir · 2 per rad, Produkter · Alla 8 visas, Uppgifter · Namn, Pris, Artikelnr.\n• Tryck Produkter: bara kategorierna, inga mallar att scrolla förbi. Tryck av Pendants: \"6 av 8 visas\". ‹ Tillbaka: startvyn säger nu 6 av 8.\n• Tryck Utseende: mallraden och Bilder | Tabell.\n• Tryck Uppgifter: bocka i Material.\n\nEn del öppen åt gången; att fälla ut flera samtidigt ger tillbaka den långa listan. Plan B: Utseende öppen som förval.\n\nKort mobile-adjust-start-view (Calle 2026-12-03)."
+  },
+  "t20261203b": {
+   "x": 0,
+   "y": 17860,
+   "text": "2026-12-03 · Formulärvyn: en produkt i taget, med bilderna och alla kolumner",
+   "kind": "title1",
+   "maxW": 1960
+  },
+  "n20261203b": {
+   "x": 1520,
+   "y": 18100,
+   "w": 440,
+   "fill": "green",
+   "size": "m",
+   "text": "Prova (Play), Studio Argile, Galet Vase.\n\n• Bilder överst: produktens bilder ur biblioteket (kopplade via SKU), var och en med sin roll (Huvudbild, Miljö). Raden säger var de kommer ifrån.\n• Klicka på en bild: stor förhandsvisning. ← → byter bild, ✕ eller Esc stänger. Samma ruta som i tabellerna.\n• Varje fält visar sin sort som i tabellens rubriker: T Text, ◇ Val ur en lista, kr Pris.\n• + Ny kolumn sist: namn och sort, Lägg till på alla 8 produkter. Fältet dyker upp i listan och kolumnen finns i tabellen.\n• Alla kolumner visas redan i dag (Argile har 7). Det som saknades var bilderna.\n\nKort form-view-images-and-columns. Inget byggs före Calles ja."
+  },
+  "t20261209": {
+   "x": 0,
+   "y": 19220,
+   "text": "2026-12-09 · Butiken läses: samma hand som startsidan, och hennes egna produkter när de finns",
+   "kind": "title1",
+   "maxW": 1910
+  },
+  "n20261209": {
+   "x": 1990,
+   "y": 19460,
+   "w": 460,
+   "fill": "green",
+   "size": "m",
+   "text": "Prova (Play). Välj butik i egenskaperna: snabb eller långsam. Tiderna är mätta 9 dec.\n\n• Samma mörka botten, typsnitt och limegröna accent som startsidan, så klicket på Bygg min katalog leder vidare i samma värld. I dag blir skärmen ljus.\n• Adressen är rubriken, i startsidans rubrikstil.\n• Snabb butik (Maja, 4 s): när produkterna är lästa tonar hennes bilder in en i taget, små och lika stora. När loggan är läst syns den vid steget, som kvitto.\n• Långsam butik (Care of Carl, 21 s): ingen bild hinner synas, för produkter och logga kommer i samma ögonblick. Efter 2,5 s står i stället en rad under steget: \"Butiken öppnas i en webbläsare, det tar upp till 20 s\". Den visas bara när det är sant (den långsamma vägen).\n• Ingen omslagsbild, ingen färg ur butiken, inget som liknar en katalogsida: wow:en sparas till katalogen.\n• Katalogen öppnas i samma ögonblick som i dag. Ingenting väntar på bilderna.\n\nFör bilder även i långsamma butiker krävs att webbläsarläsningen skickar något tidigare: ett större jobb, ditt beslut.\n\nKort onboarding-thinking-screen. Inget byggs före Calles ja."
+  },
+  "t20261211": {
+   "x": 0,
+   "y": 20600,
+   "text": "2026-12-11 · Världens bästa inspektor: en yta, få klick, allt går att ta tillbaka",
+   "kind": "title1",
+   "maxW": 2000
+  },
+  "n20261211": {
+   "x": 1520,
+   "y": 20840,
+   "w": 480,
+   "size": "m",
+   "fill": "green",
+   "text": "Prova (Play), Sandqvist-importen.\n\n• Klicka en cell: inspektorn säger vad du klickat på, med Dölj produkten och Dölj kolumnen överst och stilen under.\n• Lappen vid cellen (BILD ▾) eller högerklick ger samma handlingar på plats.\n• Klicka på den grå ytan: Hela katalogen, med all info och vad som är dolt.\n• Allt du döljer går att ta tillbaka: Ångra i rutan nere, eller Visa igen.\n\nKlick i dag → i förslaget:\nDölj kolumn 3 → 2\nVisa den igen 3 → 2\nDölj produkt 4 → 2\nVisa produkten igen 4 → 1\nStil på det klickade 1 → 1\nVisa dold info bredvid 3 → 2\nNy produkt: finns inte i katalogen → 2\n\nBorta: Filter och Design i toppraden. \"Meta\" heter Övrig info."
+  },
+  "t20261211b": {
+   "x": 0,
+   "y": 21980,
+   "kind": "title1",
+   "maxW": 4480,
+   "text": "2026-12-11 kväll · Inspektorn tänkt om: välj snabbt, VAD som visas eller HUR det ser ut. Knappar och rutor, ingen lista att läsa"
+  },
+  "n20261211b": {
+   "x": 4560,
+   "y": 22220,
+   "w": 480,
+   "size": "m",
+   "fill": "green",
+   "text": "A är vald (Calle 21:10). Ny version 22:00. Prova (Play):\n\nKlicka en cell, t.ex. priset på Cabin\n• En svart rad dyker upp vid cellen: tratt och palett. Högerklick öppnar tratten direkt.\n• Tratten: Dölj kolumnen, Dölj produkten, Visa mer bredvid. Paletten: textstorlek. \"Mer i panelen\" tar dig dit.\n• Panelen följer med: den visar samma steg.\n\nSmulor överst i panelen\n• Katalogen › Produktsidor › Böcker › Cabin › Pris. Tryck på ett led för att ändra på den nivån.\n• Utseende på Pris: välj \"Bara här\" eller \"Alla 8 produkter\".\n• Ändra på Böcker: alla texter i kapitlet följer. Ändra Cabin: bara den produkten.\n• Gul rad: \"● Ändrat för …\" med ↺ för att följa nivån ovanför, eller \"Ärver från …\".\n\nSök överst\n• Skriv t.ex. \"marginal\", \"cabin\" eller \"pris\". Träffen öppnar rätt ställe, med raden markerad.\n\nKvar från förra versionen: Vad visas med Uppgifter, Produkter och På sidan; Utseende med Mall, Tabell eller Bilder, Ton och sex dörrar.\n\nÄrligt:\n• Finjustera visar namnen, inte reglagen.\n• 3 av 11 mallar, 3 av 16 delar på sidan.\n• Menyn vid klicket syns bara i tabellen, inte i Bilder.\n• Klick på omslag eller kapitelrubrik är inte ritat.\n• Inte sett i webbläsare av Claude: logiken körd i Node.\n\nAlla 233 inställningar och var de hamnar: specs/inspektorn-utseende-inventering-2026-12-11.md"
+  },
+  "t20261214": {
+   "x": 0,
+   "y": 23360,
+   "kind": "title1",
+   "maxW": 1960,
+   "text": "2026-12-14 · Inspektorn med WOW: gör hela katalogen med ett tryck, se din design i stället för reglage"
+  },
+  "n20261214": {
+   "x": 1520,
+   "y": 23600,
+   "w": 480,
+   "size": "m",
+   "fill": "green",
+   "text": "Prova (Play), Maja.\n\nUtseende, inget markerat (där det i dag är tre länkar och svart tomrum):\n• Ändra hela katalogen: Mer mellanrum, Större bilder, Mörkt papper, Namn utan versaler. Varje knapp säger exakt vad den gör. Ett tryck ändrar alla sidor, raden nere säger vad som hände, Ångra tar tillbaka. Tryck igen för att slå av.\n• Din katalog i dag: varje rad visar din design som den är (färgerna som prickar, typsnittet satt i ditt namn, bilderna med filtret). Klicka Färger: välj papper, och Finjustera listar resten. Inget av de 233 försvinner, de ligger under Finjustera i sin dörr.\n\nKlicka ett produktnamn på sidan:\n• Smulorna: Katalog › Lina Bedlinen Set › Produktnamn.\n• En svart rad vid namnet: Visas och Utseende.\n• Utseende: \"Ändringen gäller Alla 8 namn | Bara detta\", läsbara etiketter, storlek som S M L XL. Ingen inre flikrad.\n\nInnehåll (förr Vad visas och Uppgifter):\n• Den klickade produkten överst med sina värden att skriva i, och Dölj.\n• Uppgifter och produktgrupper som rader med ett öga, som lagren i Figma. Fäll ut en grupp (▸) för att dölja en enskild produkt, eller skriv i Sök produkt. Ringen visar det du klickade.\n\nOrd bytta 14 dec efter Calle: Luft → Mellanrum, Kort och tabell → Visa som, Lugnare text → Namn utan versaler.\n\nToppraden: Filter och Design borta (de är flikarna), Ångra, Hela sidan i stället för 100 %. Ett tips åt gången.\n\nÄrligt: regiknapparna är fyra gissningar som ska provas på Tônn, Sandqvist och Goatlane innan de byggs. Dörrarna utom Färger visar bara Finjustera-listan. Produkterna 4–8 och deras priser är exempel.\n\nDom 14 dec (omdömesmodellen), kort insp-what-then-how. Inget byggs före Calles ja."
+  },
+  "t20261215": {
+   "x": 0,
+   "y": 24740,
+   "text": "2026-12-15 · Inspektorn: lugn och en modell",
+   "kind": "title1",
+   "maxW": 1840
+  },
+  "n20261215": {
+   "x": 1520,
+   "y": 24980,
+   "w": 360,
+   "fill": "teal",
+   "text": "Tre regler för varje vy:\n1. Mallen och varumärket har redan valt. Det du ändrat får en prick • och ↺.\n2. En rubrik, inga hjälpmeningar, högst sex rutor och två reglage. Resten under Mer.\n3. Varje text bär ett val eller ett värde.\n\nKlicka i panel 1: förslagen ändrar alla fem katalogerna, Bilder och Färger ringar sin dörr.\nPanel 5: välj Gäller › Bara den här, byt typsnitt, och bara första namnet ändras.\n\nÖppet: text för ett helt kapitel eller en kolumn finns inte i datamodellen än, så Gäller har bara Alla och Bara den här för text.\n\nKort insp-what-then-how. Inget byggs före Calles ja."
+  }
+ },
+ "designSystems": []
+}
