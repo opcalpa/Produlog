@@ -211,15 +211,12 @@ Byggt enligt fix 1–6: korten collection · news · selection, ny brödtext på
 
 ---
 id: insp-what-then-how
-status: doing
+status: todo
 priority: P1
 tags: [inspector, ui, table]
 created: 2026-12-11
-owner: produlog-38 [8269a1]
-claimed: 2026-12-15 10:21
 ---
 ## ▶ INSPEKTORN: VAD VISAS, HUR SER DET UT 2026-12-11 — Calles reflektion efter en butiksimport, dom på omdömesmodellen
-Rör: src/components/catalog/EditorInspector.jsx, src/components/catalog/inspector/*.jsx, src/components/catalog/DocumentStylePanel.jsx, src/i18n/translations.js, tests/e2e/inspector-*.spec.js
 
 id: `insp-what-then-how` · status: förslag, inget byggt · desktop först (mobilen döms för sig)
 
@@ -354,6 +351,10 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
 
 
+### Läge 2026-12-15 13:00 (bye produlog-38)
+- LIVE 1172904a (dörrformen). LOKALT, ej pushat: ae2c4812 (priset blev kortets namn när Namn och Artikel var dolda → två pris; dolt-räknaren på fliken en liten siffra), b353f9e8 felvakt varv 19, 745fb659 felvakt en gång om dagen. Väntar Calles prov av ae2c4812 (dölj Name+SKU i Vad visas → priset en gång, fliken på en rad) och hans ok till push.
+- Kvar: omslagets panel (CoverBody) i dörrform; 3-bildersgränsen för bakgrundsborttagning (Calles fråga); Calles avbrutna "tycker kanske".
+
 ### Läge 2026-12-15 11:55: LIVE 1172904a efter Calles "ok pusha allting"
 21 commits (nattens dörrar och förslag, produktfiltret utan kategorier, ordgranskningen, dagens dörrform i det markerade, felvaktens varv 18). ci, edge-guards och Pages gröna; getprodulog.com/demo/catalog serverar 1172904, åtta dörrar, förslagen utan rubrik, Färger-dörren med Papper/Text/Märkesfärg. Kvar: omslagets panel i dörrform, Price två gånger (väntar katalog), 3-bildersgränsen för bakgrundsborttagning (Calles fråga).
 
@@ -455,6 +456,10 @@ a lokalt väntar Calles prov; b ritat, ordgenomgång (omdömesmodellen) och Call
 
 ### Läge 2026-12-14
 Väntar Calles svar på sex ordfrågor + ja på ordlistan och skiss b, se Läge 2026-12-14 15:10
+
+
+### Läge 2026-12-15
+prov + push av ae2c4812, omslagets panel i dörrform
 
 
 ---
