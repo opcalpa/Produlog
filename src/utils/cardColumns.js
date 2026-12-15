@@ -250,7 +250,10 @@ export function fallbackNameIndex(candidateIndexes, headers) {
   const good = candidateIndexes.find(
     (ci) => !SKU_PATTERNS.test((headers[ci]?.name || '').trim()) && !isPriceHeader(headers[ci])
   );
-  return good ?? candidateIndexes[0];
+  // Aldrig priset som namn: renderaren ritar då samma pris två gånger, en gång
+  // som namn och en gång som pris (Calle 2026-12-15, Namn och Artikel dolda,
+  // "189 KR" två gånger). Hellre ett kort utan namn.
+  return good ?? candidateIndexes.find((ci) => !isPriceHeader(headers[ci])) ?? null;
 }
 
 // ── Card FIELD ORDER — the single resolver (catalog-direct-manipulation) ────

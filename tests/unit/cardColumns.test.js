@@ -298,6 +298,13 @@ describe('fallbackNameIndex — the last-resort pick agrees with nameColumnIndex
     expect(fallbackNameIndex([0, 2], headers)).toBe(0);
   });
 
+  // Namn och artikelnummer dolda, priset kvar: kortet visade "189 KR" två
+  // gånger (Calle 2026-12-15). Ett pris är aldrig ett namn.
+  it('never falls back to the price, even when it is the only candidate', () => {
+    expect(fallbackNameIndex([2], headers)).toBe(null);
+    expect(fallbackNameIndex([2], [h('SKU'), h('Beskrivning'), h('Pris', { type: 'price' })])).toBe(null);
+  });
+
   it('returns null for no candidates', () => {
     expect(fallbackNameIndex([], headers)).toBe(null);
     expect(fallbackNameIndex(undefined, headers)).toBe(null);

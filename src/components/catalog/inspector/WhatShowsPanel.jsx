@@ -47,7 +47,7 @@ export function ModeTabs({ mode, onMode, hidden = 0 }) {
       <button type="button" data-insp-tab={key} aria-pressed={on} onClick={() => onMode(key)}
         style={{
           flex: '1 1 0', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-          padding: '8px 6px', fontSize: 12.5, fontWeight: on ? 600 : 500, cursor: 'pointer',
+          padding: '8px 6px', fontSize: 12.5, whiteSpace: 'nowrap', fontWeight: on ? 600 : 500, cursor: 'pointer',
           border: 0, borderBottom: on ? '2px solid var(--fg)' : '2px solid transparent',
           background: 'transparent', color: on ? 'var(--fg)' : 'var(--fg-3)',
         }}>
@@ -57,7 +57,7 @@ export function ModeTabs({ mode, onMode, hidden = 0 }) {
   };
   return (
     <div data-insp-tabs role="group" style={{ display: 'flex', borderBottom: '1px solid var(--rule)', padding: '4px 12px 0', flexShrink: 0 }}>
-      {tab('what', <FilterIcon />, t('inspTabWhat'), hidden > 0 ? <span data-insp-tab-hidden title={t('wsHiddenN', hidden)} style={{ fontSize: 11, fontWeight: 500, color: 'var(--fg-3)' }}>· {t('wsHiddenN', hidden)}</span> : null)}
+      {tab('what', <FilterIcon />, t('inspTabWhat'), hidden > 0 ? <span data-insp-tab-hidden title={t('wsHiddenN', hidden)} aria-label={t('wsHiddenN', hidden)} style={{ minWidth: 16, height: 16, padding: '0 5px', borderRadius: 8, background: 'var(--bg-3)', color: 'var(--fg-2)', fontSize: 10.5, fontWeight: 600, lineHeight: '16px', textAlign: 'center' }}>{hidden}</span> : null)}
       {tab('look', <PaletteIcon />, t('inspTabLook'))}
     </div>
   );
