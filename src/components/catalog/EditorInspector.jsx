@@ -490,7 +490,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
         )}
 
         {!whatMode && dataModeAvailable && (
-          <div style={{ marginTop: 12, display: 'flex', gap: 0, border: '1px solid var(--rule-2)', background: 'var(--bg)' }}>
+          <div style={{ marginTop: 10, display: 'flex', gap: 0, border: '1px solid var(--rule-2)', borderRadius: 5, overflow: 'hidden', background: 'transparent' }}>
             {[
               { key: 'style', label: t('inspTabStyle') },
               { key: 'data', label: t('inspTabData') },
@@ -503,8 +503,9 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
                   className="pl-mono pl-caps"
                   style={{
                     flex: 1, padding: '7px 10px', fontSize: 9, cursor: 'pointer',
-                    background: active ? 'var(--accent)' : 'transparent',
-                    color: active ? 'var(--bg)' : 'var(--fg-3)',
+                    // Lugn växel (Calle 2026-12-15): grönt är bara för huvudhandlingen.
+                    background: active ? 'var(--bg-3)' : 'transparent',
+                    color: active ? 'var(--fg)' : 'var(--fg-3)',
                     border: 0, fontWeight: active ? 600 : 400, letterSpacing: '0.08em',
                   }}
                 >

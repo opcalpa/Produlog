@@ -10,9 +10,12 @@ import BrandKit from '../BrandKit';
 import PaletteLibrary from '../PaletteLibrary';
 import TextScaleRow from './TextScaleRow';
 import RegiButtons from './RegiButtons';
+import ColourDoor from './ColourDoor';
 import { ChromeSlider, ChromeSeg } from '../panelControls';
 import { normalizeLayout } from '../../../lib/layoutNormalize';
-import { CATALOG_TEMPLATES } from '../../../data/catalogTemplates';
+import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../../data/catalogTemplates';
+import useUiPrefsStore from '../../../store/useUiPrefsStore';
+import useCatalogSelectionStore from '../../../hooks/useCatalogSelection';
 import useCatalogPageStore from '../../../store/useCatalogPageStore';
 import useProfileStore from '../../../store/useProfileStore';
 import useGoogleFonts from '../../../hooks/useGoogleFonts';
@@ -103,13 +106,75 @@ const DENSITY = [
 ];
 // Nycklarna varje dörr skriver, för pricken och ↺ (jämförs med mallens värden).
 const DOOR_KEYS = {
-  colours: ['catalogBgColor', 'accentColor', 'color', 'nameColor', 'descColor', 'priceColor', 'coverAccent'],
-  type: ['fontFamily', 'headingFont', 'nameFontFamily', 'descFontFamily', 'priceFontFamily', 'fontSize', 'headingSize', 'nameFontSize', 'nameFontWeight', 'productNameTransform', 'productNameSpacing'],
-  images: ['photoBW', 'photoSaturation', 'productImageRatio', 'imageBgMode', 'productImageBg', 'imageShadow', 'coverImageTreatment'],
-  spacing: ['rowGap', 'columnGap', 'sectionSpacing', 'spacing', 'cardDensity'],
+  colours: ['catalogBgColor', 'accentColor', 'cellColor', 'nameColor', 'descColor', 'priceColor', 'coverAccent', 'groupHeaderBg', 'groupHeaderColor'],
+  type: ['fontFamily', 'headerFontFamily', 'nameFontFamily', 'descFontFamily', 'priceFontFamily', 'fontSize', 'headerFontSize', 'nameFontSize', 'nameFontWeight', 'productNameTransform', 'productNameSpacing'],
+  images: ['photoBW', 'photoSaturation', 'productImageRatio', 'imageBgMode', 'imageShadow', 'coverImageTreatment'],
+  spacing: ['rowGap', 'columnGap', 'sectionSpacing', 'cardDensity'],
+  page: ['pageMargin'],
   view: ['cardsPerRow', 'layout', 'featuredMode'],
 };
-const PAPERS = ['#ffffff', '#f4f1ea', '#ece8e0', '#e4d9c6', '#1f1d1a'];
+
+// "Gäller" i Bilder-dörren (Calle 2026-12-15): dörren skriver produktbildernas
+// filter. Omslaget och fria bilder har egna nycklar, så de valen markerar den
+// bilden i katalogen, och panelen visar dess egna val. Klicket och listan leder
+// alltså till samma ställe.
+function ImageScopeRow() {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const find = (role) => document.querySelector(`.pl-design-canvas [data-role="${role}"]`);
+  const opts = [
+    { id: 'products', label: t('isProducts') },
+    find('cover') && { id: 'cover', label: t('isCover'), role: 'cover' },
+    find('freeImage') && { id: 'free', label: t('isFree'), role: 'freeImage' },
+  ].filter(Boolean);
+  const go = (o) => {
+    setOpen(false);
+    if (!o.role) return;
+    const el = find(o.role);
+    const id = el?.getAttribute('data-element-id');
+    if (!id) return;
+    useCatalogSelectionStore.getState().select(id, o.role);
+    try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch { /* ok */ }
+  };
+  return (
+    <div data-image-scope style={{ marginBottom: 12 }}>
+      <button type="button" data-image-scope-toggle aria-expanded={open} onClick={() => setOpen((x) => !x)}
+        style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', height: 30, padding: '0 10px', border: '1px solid var(--rule-2)', borderRadius: 5, background: 'var(--bg-2)', color: 'var(--fg)', fontSize: 12, cursor: 'pointer', textAlign: 'left' }}>
+        <span style={{ color: 'var(--fg-3)' }}>{t('ctlScopeLead')}</span>
+        <span style={{ marginLeft: 'auto' }}>{t('isProducts')}</span>
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: 'var(--fg-3)', transform: open ? 'rotate(180deg)' : 'none' }}><polyline points="6 9 12 15 18 9" /></svg>
+      </button>
+      {open && (
+        <div style={{ marginTop: 4, padding: 4, border: '1px solid var(--rule-2)', borderRadius: 5, background: 'var(--bg-2)' }}>
+          {opts.map((o) => (
+            <button key={o.id} type="button" data-image-scope-opt={o.id} onClick={() => go(o)}
+              onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+              style={{ display: 'flex', alignItems: 'center', width: '100%', height: 28, padding: '0 8px', border: 0, borderRadius: 4, background: 'transparent', color: o.role ? 'var(--fg-2)' : 'var(--fg)', fontWeight: o.role ? 400 : 600, fontSize: 12, cursor: 'pointer', textAlign: 'left' }}>
+              {o.label}{!o.role && <span aria-hidden="true" style={{ marginLeft: 'auto' }}>✓</span>}{o.role && <span aria-hidden="true" style={{ marginLeft: 'auto', color: 'var(--fg-3)' }}>›</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// "Mer" i en dörr: det som inte behövs för det vanliga, stängt tills man öppnar det.
+function DoorMore({ id, children }) {
+  const t = useT();
+  const openMap = useUiPrefsStore((st) => st.inspectorOpenSections);
+  const setPref = useUiPrefsStore((st) => st.setPref);
+  const open = !!openMap?.[id];
+  return (
+    <details data-insp-more={id} open={open}
+      onToggle={(e) => { const v = e.currentTarget.open; if (v !== open) setPref('inspectorOpenSections', { ...(openMap || {}), [id]: v }); }}
+      style={{ margin: '14px 0 0', borderTop: '1px solid var(--rule)' }}>
+      <summary style={{ cursor: 'pointer', listStyle: 'revert', padding: '9px 0', fontSize: 12, color: 'var(--fg-3)' }}>{t('lookMore')}</summary>
+      <div style={{ paddingBottom: 8 }}>{children}</div>
+    </details>
+  );
+}
 const PHOTO = 'linear-gradient(135deg,#c9bfae,#8d7f6a)';
 
 export default function LookDoors({
@@ -151,7 +216,8 @@ export default function LookDoors({
   // skiljer sig från mallens får en prick, och den öppna dörren ett ↺ tillbaka.
   // Bara nycklar mallen själv sätter räknas; inget annat säger var ett värde
   // kommer ifrån.
-  const tplStyles = CATALOG_TEMPLATES.find((x) => x.id === s.templateId)?.styles || null;
+  const tplObj = CATALOG_TEMPLATES.find((x) => x.id === s.templateId) || null;
+  const tplStyles = tplObj ? mapTemplateToDocumentStyles(tplObj) : null;
   const changedKeys = (id) => {
     if (!tplStyles) return [];
     return (DOOR_KEYS[id] || []).filter((k) => k in tplStyles && s[k] !== undefined && JSON.stringify(s[k]) !== JSON.stringify(tplStyles[k]));
@@ -232,20 +298,15 @@ export default function LookDoors({
         )}
         {door === 'colours' && (
           <>
-            <Tiles
-              name="paper"
-              label={t('lookPaper')}
-              cols={5}
-              ds={s}
-              onPick={set}
-              options={PAPERS.map((c) => ({ id: c, label: '', title: c, patch: { catalogBgColor: c }, defaults: { catalogBgColor: '#ffffff' }, swatch: box({ background: c, height: 26, border: '1px solid var(--rule-2)' }) }))}
-            />
-            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('colors')}</div>
-            <BrandColorsPanel />
-            {rule}
-            <PaletteLibrary documentStyles={s} onDocumentStyleChange={set} />
-            {rule}
-            <DocumentStylePanel scope="colours" documentStyles={s} onDocumentStyleChange={set} />
+            <ColourDoor documentStyles={s} onChange={set} />
+            <DoorMore id="colours-more">
+              <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('cdBrandColours')}</div>
+              <BrandColorsPanel />
+              {rule}
+              <PaletteLibrary documentStyles={s} onDocumentStyleChange={set} />
+              {rule}
+              <DocumentStylePanel scope="colours" documentStyles={s} onDocumentStyleChange={set} />
+            </DoorMore>
           </>
         )}
         {door === 'type' && (
@@ -284,6 +345,7 @@ export default function LookDoors({
         )}
         {door === 'images' && (
           <>
+            <ImageScopeRow />
             <Tiles
               name="filter"
               label={t('lookFilter')}
@@ -291,7 +353,9 @@ export default function LookDoors({
               onPick={set}
               options={FILTERS.map((f) => ({ id: f.id, label: t(f.label), patch: f.patch, defaults: { photoBW: false, photoSaturation: 100 }, swatch: box({ background: PHOTO, filter: f.css }) }))}
             />
-            <DocumentStylePanel scope="images" documentStyles={s} onDocumentStyleChange={set} />
+            <DoorMore id="images-more">
+              <DocumentStylePanel scope="images" documentStyles={s} onDocumentStyleChange={set} />
+            </DoorMore>
           </>
         )}
         {door === 'spacing' && (

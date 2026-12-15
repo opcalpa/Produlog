@@ -108,6 +108,9 @@ test('Kort/Rad är en rad under Bara detta, inte en sektion under Alla', async (
 test('Kortets texter är hopfälld, summaryn säger läget, och allt finns kvar inuti', async ({ page }) => {
   await openDemoCatalog(page);
   await page.locator(NAME).first().click();
+  const more = page.locator('[data-insp-more="text-more"]');
+  await expect(more).toBeVisible({ timeout: 10_000 });
+  if (!(await more.evaluate((d) => d.open))) await more.locator('> summary').click();
 
   const group = page.locator('[data-insp-card-text]');
   await expect(group).toBeVisible({ timeout: 10_000 });

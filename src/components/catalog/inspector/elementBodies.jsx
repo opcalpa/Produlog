@@ -25,7 +25,7 @@ import { flipCandidates } from '../../../lib/chapterFlips';
 import {
   ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD, ChromeToggle, ChromeSeg, HintMark,
 } from '../panelControls';
-import { FONT_WEIGHTS, preloadAllFonts } from '../../../hooks/useGoogleFonts';
+import useGoogleFontsLoad, { FONT_WEIGHTS, preloadAllFonts } from '../../../hooks/useGoogleFonts';
 import {
   supportedFields,
   effectiveControls,
@@ -1067,6 +1067,46 @@ function InspFold({ id, label, state, children }) {
   );
 }
 
+// "Mer": allt som inte behövs för det vanliga, stängt tills man öppnar det.
+// Läget minns per panel (samma minne som de andra vikningarna).
+function MoreFold({ id, children }) {
+  const t = useT();
+  const openMap = useUiPrefsStore((st) => st.inspectorOpenSections);
+  const setPref = useUiPrefsStore((st) => st.setPref);
+  const open = !!openMap?.[id];
+  return (
+    <details data-insp-more={id} open={open}
+      onToggle={(e) => { const v = e.currentTarget.open; if (v !== open) setPref('inspectorOpenSections', { ...(openMap || {}), [id]: v }); }}
+      style={{ margin: '12px 0 0', borderTop: '1px solid var(--rule)' }}>
+      <summary style={{ cursor: 'pointer', listStyle: 'revert', padding: '9px 0', fontSize: 12, color: 'var(--fg-3)' }}>{t('lookMore')}</summary>
+      <div style={{ paddingBottom: 8 }}>{children}</div>
+    </details>
+  );
+}
+
+// Fyra typsnitt som rutor: det som står nu, varumärkets och mallens, sedan
+// några lugna förslag. Alla typsnitt finns kvar under Mer.
+const FONT_TILE_FALLBACK = ['Playfair Display', 'Inter', 'Cormorant Garamond', 'Lora', 'DM Sans'];
+function FontTiles({ value, ds, accent, onPick }) {
+  const list = [...new Set([value, ds?.headingFont, ds?.fontFamily, ds?.nameFontFamily, ...FONT_TILE_FALLBACK].filter(Boolean))].slice(0, 4);
+  useGoogleFontsLoad(list);
+  return (
+    <div data-font-tiles style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, marginBottom: 12 }}>
+      {list.map((f) => {
+        const on = f === value;
+        return (
+          <button key={f} type="button" data-font-tile={f} aria-pressed={on} title={f} onClick={() => { if (!on) onPick(f); }}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '6px 2px', borderRadius: 6, cursor: 'pointer', background: 'transparent',
+              border: `1px solid ${on ? accent : 'var(--rule-2)'}`, boxShadow: on ? `inset 0 0 0 1px ${accent}` : 'none', color: on ? 'var(--fg)' : 'var(--fg-3)', minWidth: 0 }}>
+            <span style={{ fontFamily: `'${f}', serif`, fontSize: 18, lineHeight: 1.2, color: 'var(--fg)' }}>Aa</span>
+            <span style={{ fontSize: 10, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.split(' ')[0]}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot }) {
   const t = useT();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
@@ -1129,6 +1169,175 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
+        {/* 🔑 DÖRRFORMEN (Calle 2026-12-15, skissen "en modell, två ingångar"):
+            typsnitt som rutor, storlek, skiftläge och färg syns; resten bor
+            under EN rad Mer. Inget är borttaget, bara undanlagt. */}
+        {fields.includes('fontFamily') && (
+          <FontTiles value={eff.fontFamily} ds={documentStyles} accent={accent} onPick={(v) => apply('fontFamily', v)} />
+        )}
+        {fields.includes('sizeVariant') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('elSizeStep')}</span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {['S', 'M', 'L'].map((v) => {
+                const on = eff.sizeVariant === v;
+                return (
+                  <button key={v} onClick={() => apply('sizeVariant', v)} className="pl-mono pl-caps"
+                    style={{
+                      flex: 1, padding: '6px 0', fontSize: 10, cursor: 'pointer',
+                      background: on ? accent : 'transparent',
+                      color: on ? 'var(--bg)' : 'var(--fg-3)',
+                      border: '1px solid ' + (on ? accent : 'var(--rule-2)'),
+                      fontWeight: on ? 600 : 400,
+                    }}>{v}</button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {fields.includes('fontSize') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{fields.includes('sizeVariant') ? t('elExactPx') : t('s3Size')}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="range" min={6} max={72} value={eff.fontSize}
+                onChange={(e) => apply('fontSize', Number(e.target.value))}
+                style={{ flex: 1, accentColor: accent }} />
+              <CommitNumberField min={6} max={72} value={eff.fontSize}
+                onCommit={(v) => apply('fontSize', v)}
+                className="pl-mono" style={{ ...FIELD, width: 52 }} />
+            </div>
+          </div>
+        )}
+
+        {/* ── Skiftläge · spärr · opacitet (katalogbrett) ────────────────────
+            Sex mallar skrev produktnamnen i VERSALER och ingen kontroll kunde
+            ta tillbaka dem. Produktnamnet är hennes DATA, mallens versaler är
+            form ovanpå — utan väg tillbaka är det en bugg, inte en stil
+            (`tpl-name-transform-control`, spec §9 hål A + S1 + S2).
+            Varje kontroll visas bara för de roller vars renderare läser
+            nyckeln; priset har ingen transform och får därför ingen ruta. */}
+        {fields.includes('transform') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('elTextCase')}</span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {TEXT_TRANSFORMS.map((v) => {
+                const on = eff.transform === v;
+                const label = v === 'none' ? t('elCaseAsWritten') : v === 'uppercase' ? t('elCaseUpper') : t('elCaseTitle');
+                return (
+                  <button key={v} onClick={() => apply('transform', v)} className="pl-mono"
+                    title={label}
+                    style={{
+                      // nowrap: "Som skrivet" bröts på två rader och gjorde
+                      // knapparna 44 px höga (mätt 2026-11-05).
+                      flex: 1, padding: '5px 2px', fontSize: 9, cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden',
+                      background: on ? accent : 'transparent',
+                      color: on ? 'var(--bg)' : 'var(--fg-3)',
+                      border: '1px solid ' + (on ? accent : 'var(--rule-2)'),
+                      fontWeight: on ? 600 : 400,
+                    }}>{label}</button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {fields.includes('color') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Color')}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <ColorField value={/^#[0-9a-f]{6}$/i.test(shownColor) ? shownColor : '#000000'} onChange={(hex) => apply('color', hex)} title={t('s3TextColor')} />
+              <input value={shownColor} onChange={(e) => apply('color', e.target.value)}
+                className="pl-mono" style={FIELD} />
+              {!explicitColor && drawnColor && (
+                <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }} title={t('elAuto')}>{t('elAuto')}</span>
+              )}
+            </div>
+          </div>
+        )}
+
+        <MoreFold id="text-more">
+          {fields.includes('fontFamily') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Family')}</span>
+            <FontPicker value={eff.fontFamily} onChange={(v) => apply('fontFamily', v)} triggerClassName="" triggerStyle={FONT_TRIGGER} />
+          </div>
+        )}
+
+        {fields.includes('fontWeight') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Weight')}</span>
+            <select className="pl-mono" style={FIELD} value={eff.fontWeight}
+              onChange={(e) => apply('fontWeight', e.target.value)}>
+              {FONT_WEIGHTS.map((w) => (
+                <option key={w.value} value={String(w.value)}>{t(`fw${w.value}`)}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {fields.includes('italic') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Italic')}</span>
+            <button onClick={() => apply('italic', !eff.italic)} className="pl-mono"
+              style={{
+                width: 34, height: 28, fontStyle: 'italic', fontSize: 14, cursor: 'pointer',
+                background: eff.italic ? accent : 'transparent',
+                color: eff.italic ? 'var(--bg)' : 'var(--fg-2)',
+                border: '1px solid ' + (eff.italic ? accent : 'var(--rule-2)'),
+              }}>I</button>
+          </div>
+        )}
+
+        {fields.includes('lineHeight') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3LineHeight')}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="range" min={0.8} max={2.4} step={0.05} value={eff.lineHeight}
+                onChange={(e) => apply('lineHeight', Number(e.target.value))}
+                style={{ flex: 1, accentColor: accent }} />
+              <span className="pl-mono" style={{ fontSize: 11, width: 32, textAlign: 'right' }}>{Number(eff.lineHeight).toFixed(2)}</span>
+            </div>
+          </div>
+        )}
+
+        {fields.includes('letterSpacing') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Letter')}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="range" min={-3} max={12} step={0.5} value={eff.letterSpacing}
+                onChange={(e) => apply('letterSpacing', Number(e.target.value))}
+                style={{ flex: 1, accentColor: accent }} />
+              <span className="pl-mono" style={{ fontSize: 11, width: 38, textAlign: 'right' }}>{eff.letterSpacing}px</span>
+            </div>
+          </div>
+        )}
+
+        {/* Enheten står UTSKRIVEN: det globala scopet är em/100, "Bara detta"
+            skriver px. Två enheter för samma sak får inte konverteras tyst. */}
+        {fields.includes('spacing') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Letter')}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="range" min={SPACING_RANGE.min} max={SPACING_RANGE.max} value={eff.spacing}
+                onChange={(e) => apply('spacing', Number(e.target.value))}
+                style={{ flex: 1, accentColor: accent }} />
+              <span className="pl-mono" style={{ fontSize: 11, width: 44, textAlign: 'right' }}>{(eff.spacing / 100).toFixed(2)}em</span>
+            </div>
+          </div>
+        )}
+
+        {fields.includes('opacity') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Opacity')}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="range" min={OPACITY_RANGE.min} max={OPACITY_RANGE.max} value={eff.opacity}
+                onChange={(e) => apply('opacity', Number(e.target.value))}
+                style={{ flex: 1, accentColor: accent }} />
+              <span className="pl-mono" style={{ fontSize: 11, width: 44, textAlign: 'right' }}>{eff.opacity}%</span>
+            </div>
+          </div>
+        )}
         {/* KORTETS TEXTER SOM GRUPP, surfad HÄR och inte bara på kortet.
             Mätt 2026-08-27: kortnoden är helt täckt av sina barn — noll punkter
             inne i ett kort träffar `productCard` (elementFromPoint över hela
@@ -1177,170 +1386,7 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
           <CardPartsGroup ds={documentStyles} setDs={(patch) => { onSnapshot?.(); setDocumentStyle(patch); }} />
         )}
 
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('elTypography')}</div>
-
-        {fields.includes('fontFamily') && (
-          <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Family')}</span>
-            <FontPicker value={eff.fontFamily} onChange={(v) => apply('fontFamily', v)} triggerClassName="" triggerStyle={FONT_TRIGGER} />
-          </div>
-        )}
-
-        {fields.includes('sizeVariant') && (
-          <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>{t('elSizeStep')}</span>
-            <div style={{ display: 'flex', gap: 4 }}>
-              {['S', 'M', 'L'].map((v) => {
-                const on = eff.sizeVariant === v;
-                return (
-                  <button key={v} onClick={() => apply('sizeVariant', v)} className="pl-mono pl-caps"
-                    style={{
-                      flex: 1, padding: '6px 0', fontSize: 10, cursor: 'pointer',
-                      background: on ? accent : 'transparent',
-                      color: on ? 'var(--bg)' : 'var(--fg-3)',
-                      border: '1px solid ' + (on ? accent : 'var(--rule-2)'),
-                      fontWeight: on ? 600 : 400,
-                    }}>{v}</button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {fields.includes('fontSize') && (
-          <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>{fields.includes('sizeVariant') ? t('elExactPx') : t('s3Size')}</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input type="range" min={6} max={72} value={eff.fontSize}
-                onChange={(e) => apply('fontSize', Number(e.target.value))}
-                style={{ flex: 1, accentColor: accent }} />
-              <CommitNumberField min={6} max={72} value={eff.fontSize}
-                onCommit={(v) => apply('fontSize', v)}
-                className="pl-mono" style={{ ...FIELD, width: 52 }} />
-            </div>
-          </div>
-        )}
-
-        {fields.includes('fontWeight') && (
-          <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Weight')}</span>
-            <select className="pl-mono" style={FIELD} value={eff.fontWeight}
-              onChange={(e) => apply('fontWeight', e.target.value)}>
-              {FONT_WEIGHTS.map((w) => (
-                <option key={w.value} value={String(w.value)}>{t(`fw${w.value}`)}</option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {fields.includes('color') && (
-          <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Color')}</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <ColorField value={/^#[0-9a-f]{6}$/i.test(shownColor) ? shownColor : '#000000'} onChange={(hex) => apply('color', hex)} title={t('s3TextColor')} />
-              <input value={shownColor} onChange={(e) => apply('color', e.target.value)}
-                className="pl-mono" style={FIELD} />
-              {!explicitColor && drawnColor && (
-                <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }} title={t('elAuto')}>{t('elAuto')}</span>
-              )}
-            </div>
-          </div>
-        )}
-
-        {fields.includes('italic') && (
-          <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Italic')}</span>
-            <button onClick={() => apply('italic', !eff.italic)} className="pl-mono"
-              style={{
-                width: 34, height: 28, fontStyle: 'italic', fontSize: 14, cursor: 'pointer',
-                background: eff.italic ? accent : 'transparent',
-                color: eff.italic ? 'var(--bg)' : 'var(--fg-2)',
-                border: '1px solid ' + (eff.italic ? accent : 'var(--rule-2)'),
-              }}>I</button>
-          </div>
-        )}
-
-        {fields.includes('lineHeight') && (
-          <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>{t('s3LineHeight')}</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input type="range" min={0.8} max={2.4} step={0.05} value={eff.lineHeight}
-                onChange={(e) => apply('lineHeight', Number(e.target.value))}
-                style={{ flex: 1, accentColor: accent }} />
-              <span className="pl-mono" style={{ fontSize: 11, width: 32, textAlign: 'right' }}>{Number(eff.lineHeight).toFixed(2)}</span>
-            </div>
-          </div>
-        )}
-
-        {fields.includes('letterSpacing') && (
-          <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Letter')}</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input type="range" min={-3} max={12} step={0.5} value={eff.letterSpacing}
-                onChange={(e) => apply('letterSpacing', Number(e.target.value))}
-                style={{ flex: 1, accentColor: accent }} />
-              <span className="pl-mono" style={{ fontSize: 11, width: 38, textAlign: 'right' }}>{eff.letterSpacing}px</span>
-            </div>
-          </div>
-        )}
-
-        {/* ── Skiftläge · spärr · opacitet (katalogbrett) ────────────────────
-            Sex mallar skrev produktnamnen i VERSALER och ingen kontroll kunde
-            ta tillbaka dem. Produktnamnet är hennes DATA, mallens versaler är
-            form ovanpå — utan väg tillbaka är det en bugg, inte en stil
-            (`tpl-name-transform-control`, spec §9 hål A + S1 + S2).
-            Varje kontroll visas bara för de roller vars renderare läser
-            nyckeln; priset har ingen transform och får därför ingen ruta. */}
-        {fields.includes('transform') && (
-          <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>{t('elTextCase')}</span>
-            <div style={{ display: 'flex', gap: 4 }}>
-              {TEXT_TRANSFORMS.map((v) => {
-                const on = eff.transform === v;
-                const label = v === 'none' ? t('elCaseAsWritten') : v === 'uppercase' ? t('elCaseUpper') : t('elCaseTitle');
-                return (
-                  <button key={v} onClick={() => apply('transform', v)} className="pl-mono"
-                    title={label}
-                    style={{
-                      // nowrap: "Som skrivet" bröts på två rader och gjorde
-                      // knapparna 44 px höga (mätt 2026-11-05).
-                      flex: 1, padding: '5px 2px', fontSize: 9, cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden',
-                      background: on ? accent : 'transparent',
-                      color: on ? 'var(--bg)' : 'var(--fg-3)',
-                      border: '1px solid ' + (on ? accent : 'var(--rule-2)'),
-                      fontWeight: on ? 600 : 400,
-                    }}>{label}</button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Enheten står UTSKRIVEN: det globala scopet är em/100, "Bara detta"
-            skriver px. Två enheter för samma sak får inte konverteras tyst. */}
-        {fields.includes('spacing') && (
-          <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Letter')}</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input type="range" min={SPACING_RANGE.min} max={SPACING_RANGE.max} value={eff.spacing}
-                onChange={(e) => apply('spacing', Number(e.target.value))}
-                style={{ flex: 1, accentColor: accent }} />
-              <span className="pl-mono" style={{ fontSize: 11, width: 44, textAlign: 'right' }}>{(eff.spacing / 100).toFixed(2)}em</span>
-            </div>
-          </div>
-        )}
-
-        {fields.includes('opacity') && (
-          <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Opacity')}</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input type="range" min={OPACITY_RANGE.min} max={OPACITY_RANGE.max} value={eff.opacity}
-                onChange={(e) => apply('opacity', Number(e.target.value))}
-                style={{ flex: 1, accentColor: accent }} />
-              <span className="pl-mono" style={{ fontSize: 11, width: 44, textAlign: 'right' }}>{eff.opacity}%</span>
-            </div>
-          </div>
-        )}
+        </MoreFold>
         {/* Fältets ETIKETT ("NAMN:", "SKU:") bodde här till 2026-11-05. Den är
             dokumentets, inte rollens, och flyttade till Innehåll → Produktinfo,
             bredvid knappen som slår på den (FieldLabelStyle.jsx, kort
@@ -1365,6 +1411,13 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
 }
 
 const IMG_RATIOS = ['1:1', '3:4', '4:3', '16:9'];
+// Samma fyra filter som Bilder-dörren (LookDoors FILTERS), samma nycklar.
+const IMG_FILTERS = [
+  { id: 'none', label: 'lookFilterNone', patch: { photoBW: false, photoSaturation: 100 }, css: 'none' },
+  { id: 'bw', label: 'lookFilterBW', patch: { photoBW: true, photoSaturation: 100 }, css: 'grayscale(1)' },
+  { id: 'muted', label: 'lookFilterMuted', patch: { photoBW: false, photoSaturation: 60 }, css: 'saturate(.6)' },
+  { id: 'vivid', label: 'lookFilterVivid', patch: { photoBW: false, photoSaturation: 130 }, css: 'saturate(1.3)' },
+];
 const RATIO_CSS = { '1:1': '1 / 1', '3:4': '3 / 4', '4:3': '4 / 3', '16:9': '16 / 9' };
 const CSS_RATIO = { '1 / 1': '1:1', '3 / 4': '3:4', '4 / 3': '4:3', '16 / 9': '16:9' };
 
@@ -1403,6 +1456,7 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
       && document.querySelector(`[data-element-id="${single.id}"]`)?.getAttribute('src'))
     || undefined;
 
+  const [cropOpen, setCropOpen] = useState(false);
   const before = () => onSnapshot?.();
   const setGlobal = (patch) => { before(); setDocumentStyle(patch); };
   const setOv = (patch) => { before(); ids.forEach((id) => setOverride(id, single.role, patch)); };
@@ -1428,51 +1482,26 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
   const cpr = documentStyles.cardsPerRow ?? 3;
   const pis = documentStyles.productImageSize ?? 40;
 
+  // 🔑 DÖRRFORMEN (Calle 2026-12-15): Byt bild och Beskär överst, bildens
+  // filter som rutor, storleken, och resten under Mer. Under Alla skriver
+  // rutorna katalogens filter (samma nycklar som Bilder-dörren), under Bara den
+  // här bildens egen färg.
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('s3Source')}</div>
-        <button onClick={() => onReplaceImage?.(single.id, single.role)} className="pl-mono pl-caps"
-          style={{ fontSize: 10, width: '100%', padding: 9, cursor: 'pointer', background: 'transparent', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
-          {t('elReplaceImage')}
-        </button>
+        <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+          <button type="button" data-img-replace onClick={() => onReplaceImage?.(single.id, single.role)}
+            style={{ flex: '1 1 0', height: 32, borderRadius: 5, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 12 }}>
+            {t('elReplaceImage')}
+          </button>
+          <button type="button" data-img-crop aria-expanded={cropOpen} onClick={() => setCropOpen((o) => !o)}
+            style={{ flex: '1 1 0', height: 32, borderRadius: 5, cursor: 'pointer', background: cropOpen ? 'var(--fg)' : 'var(--bg-3)', color: cropOpen ? 'var(--bg)' : 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 12 }}>
+            {t('elCropShort')}
+          </button>
+        </div>
 
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>{t('s3Size')}</div>
-        {isTableLayout ? (
-          <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Size')}</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input type="range" min={24} max={140} step={2} value={pis}
-                onChange={(e) => setGlobal({ productImageSize: Number(e.target.value) })}
-                style={{ flex: 1, accentColor: 'var(--accent)' }} />
-              <span className="pl-mono" style={{ fontSize: 11, width: 42, textAlign: 'right' }}>{pis}px</span>
-            </div>
-          </div>
-        ) : isOverride ? (
-          // "Just this" in the visual grid = make THIS card bigger (featured).
-          // A single image can't have its own width without spanning cells.
-          <>
-            <div title={t('elFeatureCard', ids.length > 1 ? t('elNSelected', ids.length) : '')} style={{ marginBottom: 12 }}>
-              <CardFeaturedControl ids={ids} onSnapshot={onSnapshot} />
-            </div>
-          </>
-        ) : (
-          <>
-            <div style={ROW} title={`${t('elCatalogWideGridPre')} ${t('elJustThis')} ${t('elFeatureOneCard')}`}>
-              <span className="pl-mono pl-caps" style={LABEL}>{t('lookProductsPerRow')}<HintMark text={`${t('elCatalogWideGridPre')} ${t('elJustThis')} ${t('elFeatureOneCard')}`} /></span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                {/* Higher slider = bigger image = fewer columns (value = 7 − cardsPerRow). */}
-                <input type="range" min={1} max={6} step={1} value={7 - cpr}
-                  onChange={(e) => setGlobal({ cardsPerRow: 7 - Number(e.target.value) })}
-                  style={{ flex: 1, accentColor: 'var(--accent)' }} />
-                <span className="pl-mono" style={{ fontSize: 11, width: 42, textAlign: 'right' }}>{t('lookPerRow', cpr)}</span>
-              </div>
-            </div>
-          </>
-        )}
-
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>{t('elCropFit')}</div>
-
+        {cropOpen && (
+          <div data-img-crop-box style={{ padding: '10px 10px 4px', marginBottom: 14, border: '1px solid var(--rule-2)', borderRadius: 6 }}>
         <div style={ROW}>
           <span className="pl-mono pl-caps" style={LABEL}>{t('elRatio')}</span>
           <div style={{ display: 'flex', gap: 4 }}>
@@ -1507,9 +1536,68 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
           </div>
         </div>
 
-        {isOverride && (
+          </div>
+        )}
+
+        {isOverride ? (
+          <ImageColorControl
+            value={ov.imgColor}
+            src={liveSrc}
+            templatePreset={documentStyles.photoBW ? 'bw' : 'true'}
+            onChange={(c) => setOv({ imgColor: c, filter: bw ? null : ov.filter })}
+          />
+        ) : (
+          <div data-img-filter-tiles style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, marginBottom: 14 }}>
+            {IMG_FILTERS.map((f) => {
+              const on = Object.entries(f.patch).every(([k, v]) => (documentStyles[k] ?? (k === 'photoBW' ? false : 100)) === v);
+              return (
+                <button key={f.id} type="button" data-img-filter={f.id} aria-pressed={on} onClick={() => { if (!on) setGlobal(f.patch); }}
+                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: 4, borderRadius: 6, cursor: 'pointer', background: 'transparent', minWidth: 0,
+                    border: `1px solid ${on ? 'var(--fg)' : 'var(--rule-2)'}`, boxShadow: on ? 'inset 0 0 0 1px var(--fg)' : 'none', color: on ? 'var(--fg)' : 'var(--fg-3)', fontSize: 10 }}>
+                  <span style={{ display: 'block', width: '100%', height: 30, borderRadius: 3, background: liveSrc ? `center / cover no-repeat url("${liveSrc}")` : 'linear-gradient(135deg,#c9bfae,#8d7f6a)', filter: f.css }} />
+                  <span style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t(f.label)}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {isTableLayout ? (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Size')}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="range" min={24} max={140} step={2} value={pis}
+                onChange={(e) => setGlobal({ productImageSize: Number(e.target.value) })}
+                style={{ flex: 1, accentColor: 'var(--accent)' }} />
+              <span className="pl-mono" style={{ fontSize: 11, width: 42, textAlign: 'right' }}>{pis}px</span>
+            </div>
+          </div>
+        ) : isOverride ? (
+          // "Just this" in the visual grid = make THIS card bigger (featured).
+          // A single image can't have its own width without spanning cells.
           <>
-            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>{t('s3Treatment')}</div>
+            <div title={t('elFeatureCard', ids.length > 1 ? t('elNSelected', ids.length) : '')} style={{ marginBottom: 12 }}>
+              <CardFeaturedControl ids={ids} onSnapshot={onSnapshot} />
+            </div>
+          </>
+        ) : (
+          <>
+            <div style={ROW} title={`${t('elCatalogWideGridPre')} ${t('elJustThis')} ${t('elFeatureOneCard')}`}>
+              <span className="pl-mono pl-caps" style={LABEL}>{t('lookProductsPerRow')}<HintMark text={`${t('elCatalogWideGridPre')} ${t('elJustThis')} ${t('elFeatureOneCard')}`} /></span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {/* Higher slider = bigger image = fewer columns (value = 7 − cardsPerRow). */}
+                <input type="range" min={1} max={6} step={1} value={7 - cpr}
+                  onChange={(e) => setGlobal({ cardsPerRow: 7 - Number(e.target.value) })}
+                  style={{ flex: 1, accentColor: 'var(--accent)' }} />
+                <span className="pl-mono" style={{ fontSize: 11, width: 42, textAlign: 'right' }}>{t('lookPerRow', cpr)}</span>
+              </div>
+            </div>
+          </>
+        )}
+
+
+        {isOverride && (
+          <MoreFold id="image-more">
             <div style={ROW}>
               <span className="pl-mono pl-caps" style={LABEL}>{t('s3Opacity')}</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1519,19 +1607,7 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
                 <span className="pl-mono" style={{ fontSize: 11, width: 34, textAlign: 'right' }}>{opacity}%</span>
               </div>
             </div>
-            <div style={ROW}>
-              <span className="pl-mono pl-caps" style={LABEL}>{t('s3Color')}</span>
-              {/* Per-image colour — preset row (B&W/Sepia/Warm/…) + fine sliders.
-                  Replaces the catalog-wide photo tone for just this image; clears
-                  any legacy grayscale filter so the two controls never fight. */}
-              <ImageColorControl
-                value={ov.imgColor}
-                src={liveSrc}
-                templatePreset={documentStyles.photoBW ? 'bw' : 'true'}
-                onChange={(c) => setOv({ imgColor: c, filter: bw ? null : ov.filter })}
-              />
-            </div>
-          </>
+          </MoreFold>
         )}
       </div>
 

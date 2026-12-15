@@ -33,6 +33,10 @@ async function openDemoCatalog(page) {
  *  markera ett namn och fäll upp gruppen, precis som en användare gör. */
 async function openCardText(page) {
   await page.locator(NAME).first().click();
+  // Sedan 2026-12-15 ligger gruppen under Mer (dörrformen, kort insp-what-then-how).
+  const more = page.locator('[data-insp-more="text-more"]');
+  await expect(more).toBeVisible({ timeout: 10_000 });
+  if (!(await more.evaluate((d) => d.open))) await more.locator('> summary').click();
   const details = page.locator('[data-insp-card-text]');
   await expect(details, 'Kortets texter ska finnas när en kort-text är markerad').toBeVisible({ timeout: 10_000 });
   if (!(await details.evaluate((d) => d.open))) await details.locator('summary').click();
