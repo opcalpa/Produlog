@@ -354,6 +354,9 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
 
 
+### Läge 2026-12-15 11:55: LIVE 1172904a efter Calles "ok pusha allting"
+21 commits (nattens dörrar och förslag, produktfiltret utan kategorier, ordgranskningen, dagens dörrform i det markerade, felvaktens varv 18). ci, edge-guards och Pages gröna; getprodulog.com/demo/catalog serverar 1172904, åtta dörrar, förslagen utan rubrik, Färger-dörren med Papper/Text/Märkesfärg. Kvar: omslagets panel i dörrform, Price två gånger (väntar katalog), 3-bildersgränsen för bakgrundsborttagning (Calles fråga).
+
 ### Läge 2026-12-15 11:30 (arbetshästen): steg 1–5 byggda LOKALT, väntar Calles prov på localhost:5003
 - Commits 56ccba2c, 2fab6056 + testerna. Enhetstester 1979 gröna, inspektorns e2e 52/52 (fem tester fick öppna Mer först, inget fel i appen). Hela sviten körs efter Calles prov.
 - **Kvar:** omslagets panel (CoverBody) är den gamla täta listan; "Gäller › Omslagsbilden" leder dit. Nästa steg: samma dörrform där (Byt bild, Beskär, filter, Mörka bilden överst, omslagsstil och text under). Price två gånger: inte återskapat, väntar på vilken katalog.
