@@ -34,6 +34,9 @@ test('katalogen på Varumärkets färger byter accent när varumärkets färg ä
   // Färgerna bor i dörren Färger (kort insp-what-then-how).
   await page.locator('[data-look-door-back]').click();
   await page.locator('[data-look-door="colours"]').click();
+  // Varumärkets egna färger ligger under Mer sedan 2026-12-15.
+  const more = page.locator('[data-insp-more="colours-more"]');
+  if (!(await more.evaluate((d) => d.open))) await more.locator('> summary').click();
   const swatches = page.locator('[data-catalog-root] label').filter({ hasText: /accent/i }).locator('input[type="color"]');
   await swatches.first().fill('#00aa55');
   await expect.poll(() => docStyle(page, 'accentColor')).not.toBe(before);

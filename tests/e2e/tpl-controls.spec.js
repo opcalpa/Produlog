@@ -45,6 +45,14 @@ async function openDemoCatalog(page) {
 const nameCases = (page) =>
   page.$$eval(NAME, (nodes) => nodes.map((n) => getComputedStyle(n).textTransform));
 
+
+/** Sedan 2026-12-15 ligger det ovanliga under Mer (dörrformen, kort insp-what-then-how). */
+async function openMore(page, id) {
+  const more = page.locator(`[data-insp-more="${id}"]`);
+  await expect(more).toBeVisible({ timeout: 10_000 });
+  if (!(await more.evaluate((d) => d.open))) await more.locator('> summary').click();
+}
+
 test.describe('skiftläge, spärr och opacitet (tpl-name-transform-control)', () => {
   test('ABC skriver ALLA namn i versaler — och "As written" tar tillbaka dem', async ({ page }) => {
     await openDemoCatalog(page);
@@ -71,6 +79,7 @@ test.describe('skiftläge, spärr och opacitet (tpl-name-transform-control)', ()
     await page.locator(NAME).first().click();
     const panel = page;
     await expect(panel.getByText(/^Case$/i)).toBeVisible({ timeout: 10_000 });
+    await openMore(page, 'text-more');
     // Namnet har spärr men INGEN opacitet — descStyle äger opaciteten.
     await expect(panel.getByText(/^Letter$/i)).toBeVisible();
     await expect(panel.getByText(/^Opacity$/i)).toHaveCount(0);
@@ -79,6 +88,7 @@ test.describe('skiftläge, spärr och opacitet (tpl-name-transform-control)', ()
   test('spärren visar em, inte px — de två enheterna konverteras aldrig tyst', async ({ page }) => {
     await openDemoCatalog(page);
     await page.locator(NAME).first().click();
+    await openMore(page, 'text-more');
     const panel = page;
     await expect(panel.getByText(/^Letter$/i)).toBeVisible({ timeout: 10_000 });
     // Mallens eget värde ska läsas TILLBAKA, inte visas som noll.
@@ -111,6 +121,7 @@ test.describe('kortets delar (tpl-card-anatomy-toggles)', () => {
   test('nås via kortets TEXT — kortnoden är täckt av sina barn', async ({ page }) => {
     await openDemoCatalog(page);
     await page.locator(NAME).first().click();
+    await openMore(page, 'text-more');
     const panel = page;
     // Antingen växlarna (rutnätsläge) eller raden som säger var de bor. Det som
     // ALDRIG får hända är tystnad: då finns förmågan inte.
@@ -137,6 +148,7 @@ test.describe('accentfärgen (tpl-accent-swatch)', () => {
     const rootCrumb = page.locator('[data-panel-title="selection"] [data-crumb="catalog"]');
     if (await rootCrumb.count()) await goToCrumb(page, 'catalog');
     await page.locator('[data-look-door="colours"]').click();
+    await openMore(page, 'colours-more');
     // Grupperna är ett dragspel: rubriken syns, raderna inte förrän den fälls
     // ut ([[reference_e2e_panel_traps]], "en sektion öppen i taget"). Accenten
     // ligger under Sidbakgrund, precis där kortet placerade den.
