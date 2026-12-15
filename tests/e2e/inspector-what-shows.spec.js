@@ -38,10 +38,11 @@ test('klick på en cell ger produkt · kolumn och döljer kolumnen med ett klick
 
   await cell.click();
   const row = page.locator('[data-what-shows]');
-  // Under Utseende står inget om dolt förrän något är dolt, och då en rad dit.
+  // Under Utseende står inget om dolt; antalet står på fliken Vad visas.
   await expect(page.locator('[data-insp-tab="look"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(row).toHaveCount(0);
-  await expect(page.locator('[data-hidden-pointer]')).toHaveCount(0);
+  const hiddenOnTab = page.locator('[data-insp-tab="what"] [data-insp-tab-hidden]');
+  const hiddenBefore = await hiddenOnTab.count() ? Number((await hiddenOnTab.textContent()).replace(/\D/g, '')) : 0;
   await page.locator('[data-insp-tab="what"]').click();
   await expect(row).toBeVisible();
   await expect(row.locator('[data-what-shows-label]')).toContainText(' · ');
@@ -49,9 +50,7 @@ test('klick på en cell ger produkt · kolumn och döljer kolumnen med ett klick
   await row.locator('[data-hide-column]').click();
   await expect.poll(() => colCount(page, col)).toBe(0);
 
-  await page.locator('[data-insp-tab="look"]').click();
-  await expect(page.locator('[data-hidden-pointer]')).toBeVisible();
-  await page.locator('[data-hidden-pointer]').click();
+  await expect(hiddenOnTab).toContainText(String(hiddenBefore + 1));
   const chip = page.locator(`[data-what-column="${name.trim()}"]`);
   await expect(chip).toHaveAttribute('aria-pressed', 'false');
   await chip.click();

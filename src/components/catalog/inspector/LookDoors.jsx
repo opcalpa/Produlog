@@ -101,6 +101,14 @@ const DENSITY = [
   { id: 'normal', label: 'lookDensityNormal', patch: { rowGap: 20, columnGap: 20, imageTextGap: 10, sectionSpacing: 16 }, gap: 5 },
   { id: 'airy', label: 'lookDensityAiry', patch: { rowGap: 36, columnGap: 36, imageTextGap: 14, sectionSpacing: 32 }, gap: 9 },
 ];
+// Nycklarna varje dörr skriver, för pricken och ↺ (jämförs med mallens värden).
+const DOOR_KEYS = {
+  colours: ['catalogBgColor', 'accentColor', 'color', 'nameColor', 'descColor', 'priceColor', 'coverAccent'],
+  type: ['fontFamily', 'headingFont', 'nameFontFamily', 'descFontFamily', 'priceFontFamily', 'fontSize', 'headingSize', 'nameFontSize', 'nameFontWeight', 'productNameTransform', 'productNameSpacing'],
+  images: ['photoBW', 'photoSaturation', 'productImageRatio', 'imageBgMode', 'productImageBg', 'imageShadow', 'coverImageTreatment'],
+  spacing: ['rowGap', 'columnGap', 'sectionSpacing', 'spacing', 'cardDensity'],
+  view: ['cardsPerRow', 'layout', 'featuredMode'],
+};
 const PAPERS = ['#ffffff', '#f4f1ea', '#ece8e0', '#e4d9c6', '#1f1d1a'];
 const PHOTO = 'linear-gradient(135deg,#c9bfae,#8d7f6a)';
 
@@ -133,18 +141,32 @@ export default function LookDoors({
     { id: 'colours', name: t('lookDoorColours'), sub: <span style={{ display: 'inline-flex', gap: 3 }}>{sw(paper)}{sw(s.accentColor || '#111111')}</span> },
     { id: 'type', name: t('lookDoorType'), sub: s.headerFontFamily && s.headerFontFamily !== s.fontFamily ? `${s.headerFontFamily} + ${s.fontFamily || ''}` : (s.fontFamily || '') },
     { id: 'images', name: t('lookDoorImages'), sub: filterNow },
-    { id: 'spacing', name: t('lookDoorSpacing'), sub: t('lookGapSub', gapNow) },
+    { id: 'spacing', name: t('lookDoorSpacing'), sub: `${gapNow} px` },
     { id: 'page', 'data-tour': 'section-format', name: t('lookDoorPage'), sub: `${size?.template === 'Custom' ? t('szCustom') : (size?.template || 'A4')}, ${(size?.landscape ? t('szLandscape') : t('szPortrait')).toLowerCase()}` },
     { id: 'view', name: t('lookDoorView'), sub: n.layout === 'table' ? t('lmTable') : `${t('lmVisual')}, ${t('lookPerRow', n.itemsPerRow)}` },
   ];
   const rule = <div style={{ height: 1, background: 'var(--rule)', margin: '14px 0' }} />;
+
+  // 🔑 MALLEN HAR REDAN VALT (Calle 2026-12-15, regel 1): en dörr vars värden
+  // skiljer sig från mallens får en prick, och den öppna dörren ett ↺ tillbaka.
+  // Bara nycklar mallen själv sätter räknas; inget annat säger var ett värde
+  // kommer ifrån.
+  const tplStyles = CATALOG_TEMPLATES.find((x) => x.id === s.templateId)?.styles || null;
+  const changedKeys = (id) => {
+    if (!tplStyles) return [];
+    return (DOOR_KEYS[id] || []).filter((k) => k in tplStyles && s[k] !== undefined && JSON.stringify(s[k]) !== JSON.stringify(tplStyles[k]));
+  };
+  const resetDoor = (id) => {
+    const keys = changedKeys(id);
+    if (keys.length) set(Object.fromEntries(keys.map((k) => [k, tplStyles[k]])));
+  };
+  const dot = <span data-look-door-changed aria-hidden="true" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)', flexShrink: 0 }} />;
 
   if (!door) {
     return (
       <>
       <RegiButtons documentStyles={s} onDocumentStyleChange={set} onOpenDoor={open} />
       <div data-look-doors style={{ marginTop: 6 }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '8px 8px 4px' }}>{t('lookToday')}</div>
         {DOORS.map((d) => (
           <div key={d.id} data-tour={d['data-tour']} data-collapsible="closed" {...(d.id === 'page' ? { id: 'collapsible-typography' } : {})}>
             <button
@@ -155,6 +177,7 @@ export default function LookDoors({
             >
               <span style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{d.name}</span>
               <span className="pl-mono" style={{ marginLeft: 'auto', fontSize: 10, color: 'var(--fg-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{d.sub}</span>
+              {changedKeys(d.id).length > 0 && dot}
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ flexShrink: 0, opacity: 0.5 }}><path d="M9 18l6-6-6-6" /></svg>
             </button>
           </div>
@@ -176,7 +199,15 @@ export default function LookDoors({
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
         {t('lookBack')}
       </button>
-      <div style={{ fontSize: 14, color: 'var(--fg)', margin: '4px 4px 12px' }}>{cur.name}</div>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, margin: '4px 4px 12px' }}>
+        <span style={{ fontSize: 14, color: 'var(--fg)' }}>{cur.name}</span>
+        {changedKeys(door).length > 0 && (
+          <button type="button" data-look-door-reset onClick={() => resetDoor(door)}
+            style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontSize: 11, color: 'var(--accent)', whiteSpace: 'nowrap' }}>
+            ↺ {t('regiAsTemplate')}
+          </button>
+        )}
+      </div>
       <div style={{ padding: '0 4px' }}>
         {door === 'template' && (
           <>

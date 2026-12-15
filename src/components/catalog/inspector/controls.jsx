@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { takeCoalescedUndoSnapshot } from '../../../lib/undoBus';
 /* Shared small controls for the catalog Inspector. Extracted verbatim from
    EditorInspector.jsx — no behaviour change. */
@@ -21,52 +22,39 @@ export function ScopeToggle({ scope, setScope, role, roleCount, multiCount = 0 }
   const t = useT();
   const label = roleLabel(t, role);
   const justN = multiCount > 1 ? multiCount : 1;
+  const [open, setOpen] = useState(false);
   const opts = [
-    {
-      k: 'global',
-      l: t('ctlScopeAll', roleCount),
-      title: t('ctlChangesGlobal', label.toLowerCase()),
-      // Grönt är bara för huvudhandlingen (Calle 2026-12-14); valt läge är ljust.
-      on: 'var(--fg-2)',
-    },
-    {
-      k: 'override',
-      l: multiCount > 1 ? t('ctlScopeTheseN', justN) : t('ctlScopeJustThis'),
-      title: multiCount > 1 ? t('ctlChangesOverrideN', justN) : t('ctlChangesOverride1'),
-      on: 'var(--warn)',
-    },
+    { k: 'global', l: t('ctlScopeAll', roleCount), title: t('ctlChangesGlobal', label.toLowerCase()) },
+    { k: 'override', l: multiCount > 1 ? t('ctlScopeTheseN', justN) : t('ctlScopeJustThis'), title: multiCount > 1 ? t('ctlChangesOverrideN', justN) : t('ctlChangesOverride1') },
   ];
-  // "Alla 8" sa inte åtta av vad (Calle 2026-12-14). Raden säger nu att det
-  // är ÄNDRINGEN som gäller alla eller bara detta; namnet står bredvid.
+  const cur = opts.find((o) => o.k === scope) || opts[0];
+  // 🔑 EN RAD "GÄLLER ▾" (Calle 2026-12-15, skissen "en modell, två ingångar"):
+  // samma rad i varje dörr och i varje markering. Förvalet är Alla; "Bara den
+  // här" ligger ett klick bort i listan i stället för som ett segment som
+  // alltid tar plats.
   return (
-    <span data-insp-scope-row style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-    <span style={{ fontSize: 11, color: 'var(--fg-3)', whiteSpace: 'nowrap' }}>{t('ctlScopeLead')}</span>
-    <div role="group" aria-label={t('ctlApplyChangesTo')} data-insp-scope={scope}
-      style={{ display: 'inline-flex', flexShrink: 0, border: '1px solid var(--rule-2)' }}>
-      {opts.map((o) => {
-        const active = scope === o.k;
-        return (
-          <button
-            key={o.k}
-            type="button"
-            onClick={() => setScope(o.k)}
-            title={o.title}
-            aria-pressed={active}
-            data-scope-value={o.k}
-            className="pl-mono pl-caps"
-            style={{
-              padding: '4px 8px', fontSize: 9, cursor: 'pointer', whiteSpace: 'nowrap',
-              background: active ? o.on : 'transparent',
-              color: active ? 'var(--bg)' : 'var(--fg-3)',
-              border: 0, fontWeight: active ? 600 : 400, letterSpacing: '0.06em',
-            }}
-          >
-            {o.l}
-          </button>
-        );
-      })}
+    <div data-insp-scope-row style={{ position: 'relative', width: '100%' }}>
+      <button type="button" data-insp-scope={scope} aria-expanded={open} aria-label={t('ctlApplyChangesTo')} title={cur.title}
+        onClick={() => setOpen((o) => !o)}
+        style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', height: 30, padding: '0 10px', border: '1px solid var(--rule-2)', borderRadius: 5, background: 'var(--bg-2)', color: 'var(--fg)', fontSize: 12, cursor: 'pointer', textAlign: 'left' }}>
+        <span style={{ color: 'var(--fg-3)' }}>{t('ctlScopeLead')}</span>
+        <span style={{ marginLeft: 'auto', color: scope === 'override' ? 'var(--warn)' : 'var(--fg)', whiteSpace: 'nowrap' }}>{cur.l}</span>
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, color: 'var(--fg-3)', transform: open ? 'rotate(180deg)' : 'none' }}><polyline points="6 9 12 15 18 9" /></svg>
+      </button>
+      {open && (
+        <div role="group" style={{ marginTop: 4, padding: 4, border: '1px solid var(--rule-2)', borderRadius: 5, background: 'var(--bg-2)' }}>
+          {opts.map((o) => (
+            <button key={o.k} type="button" data-scope-value={o.k} aria-pressed={scope === o.k} title={o.title}
+              onClick={() => { setScope(o.k); setOpen(false); }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+              style={{ display: 'flex', alignItems: 'center', width: '100%', height: 28, padding: '0 8px', border: 0, borderRadius: 4, background: 'transparent', color: scope === o.k ? 'var(--fg)' : 'var(--fg-2)', fontWeight: scope === o.k ? 600 : 400, fontSize: 12, cursor: 'pointer', textAlign: 'left' }}>
+              {o.l}{scope === o.k && <span aria-hidden="true" style={{ marginLeft: 'auto' }}>✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
-    </span>
   );
 }
 

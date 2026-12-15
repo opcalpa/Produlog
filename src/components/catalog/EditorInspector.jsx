@@ -27,7 +27,7 @@ import useTableStore from '../../store/useTableStore';
 import { rowNames } from '../../lib/tableHealth';
 import { ScopeToggle, ScopeResetRow, ProductFormatControl } from './inspector/controls';
 import { SelectedBody, DataModeBody, MultiBody } from './inspector/selectionBodies';
-import WhatShowsRow, { HiddenPointer } from './inspector/WhatShowsRow';
+import WhatShowsRow, { hiddenCount } from './inspector/WhatShowsRow';
 import WhatShowsPanel, { ModeTabs } from './inspector/WhatShowsPanel';
 import { productPageParts, showAndSelect } from '../../lib/pageParts';
 
@@ -139,6 +139,9 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
   // så allt som fanns i panelen före flikarna står kvar där det stod.
   const [tab, setTab] = useState('look');
   const whatMode = tab === 'what';
+  // Det dolda räknas på fliken Vad visas (Calle 2026-12-15: "Hidden står kvar under Look?").
+  const tableRows = useTableStore((st) => st.rows);
+  const hiddenN = hiddenCount(visibility, tableRows);
   useEffect(() => {
     const toLook = () => setTab('look');
     const toTab = (e) => { if (e?.detail === 'what' || e?.detail === 'look') setTab(e.detail); };
@@ -347,7 +350,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
             </span>
           )}
       </div>
-      <ModeTabs mode={tab} onMode={pickTab} />
+      <ModeTabs mode={tab} onMode={pickTab} hidden={hiddenN} />
       {/* Markeringens ton ligger HÄR, under rubrikraden — inte på den. */}
       {/* Står bara namnet här och det redan syns i smulorna, ritas ingen tom
           grå rand (Calle 2026-12-01, Framsida). */}
@@ -468,12 +471,6 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           // att välja är EN hopfälld rad (ett klick i katalogen gör samma sak).
           <>
             {ladderMenu}
-            <div data-root-scope style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 12, color: 'var(--fg-3)', margin: '2px 0 10px' }}>
-              <span>{t('inspScopeWhole')}</span>
-              <span className="pl-tt" data-tt={t('inspRootHelp')} aria-label={t('inspRootHelp')} role="img"
-                style={{ width: 18, height: 18, borderRadius: '50%', border: '1px solid var(--rule-2)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, cursor: 'help', flexShrink: 0 }}>i</span>
-            </div>
-            <div style={{ margin: '0 -16px' }}><HiddenPointer visibility={visibility} onOpen={() => pickTab('what')} /></div>
             {root}
           </>
         )}
@@ -536,8 +533,6 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
         </>
       )}
       {!whatMode && (<>
-      {/* Vad som visas och döljs bor under fliken Vad visas; här bara en rad dit. */}
-      {selected.length === 1 && mode === 'style' && <HiddenPointer visibility={visibility} onOpen={() => pickTab('what')} />}
 
       {arrangeFree && <ArrangePanel selectedIds={selected.map((s) => s.id)} onSnapshot={onSnapshot} />}
 

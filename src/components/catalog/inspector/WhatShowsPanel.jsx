@@ -39,9 +39,9 @@ const CHECK = <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke
 const PLUS = <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>;
 
 /** Två flikar: Vad visas (tratt) och Utseende (palett). */
-export function ModeTabs({ mode, onMode }) {
+export function ModeTabs({ mode, onMode, hidden = 0 }) {
   const t = useT();
-  const tab = (key, icon, label) => {
+  const tab = (key, icon, label, extra) => {
     const on = mode === key;
     return (
       <button type="button" data-insp-tab={key} aria-pressed={on} onClick={() => onMode(key)}
@@ -51,13 +51,13 @@ export function ModeTabs({ mode, onMode }) {
           border: 0, borderBottom: on ? '2px solid var(--fg)' : '2px solid transparent',
           background: 'transparent', color: on ? 'var(--fg)' : 'var(--fg-3)',
         }}>
-        {icon}<span>{label}</span>
+        {icon}<span>{label}</span>{extra}
       </button>
     );
   };
   return (
     <div data-insp-tabs role="group" style={{ display: 'flex', borderBottom: '1px solid var(--rule)', padding: '4px 12px 0', flexShrink: 0 }}>
-      {tab('what', <FilterIcon />, t('inspTabWhat'))}
+      {tab('what', <FilterIcon />, t('inspTabWhat'), hidden > 0 ? <span data-insp-tab-hidden title={t('wsHiddenN', hidden)} style={{ fontSize: 11, fontWeight: 500, color: 'var(--fg-3)' }}>· {t('wsHiddenN', hidden)}</span> : null)}
       {tab('look', <PaletteIcon />, t('inspTabLook'))}
     </div>
   );

@@ -73,8 +73,11 @@ test('räckvidden står på domraden, och förklaringen finns kvar som title', a
   const scope = page.locator('[data-insp-domrow] [data-insp-scope]');
   await expect(scope, 'segmentet ska stå på samma rad som namnet').toBeVisible({ timeout: 10_000 });
   await expect(scope).toHaveAttribute('data-insp-scope', 'global');
-  await expect(scope.locator('[data-scope-value="global"]')).toHaveAttribute('title', /.{20,}/);
-  await expect(scope.locator('[data-scope-value="override"]')).toHaveAttribute('title', /.{20,}/);
+  await expect(scope).toHaveAttribute('title', /.{20,}/);
+  await scope.click();
+  const row = page.locator('[data-insp-domrow] [data-insp-scope-row]');
+  await expect(row.locator('[data-scope-value="global"]')).toHaveAttribute('title', /.{20,}/);
+  await expect(row.locator('[data-scope-value="override"]')).toHaveAttribute('title', /.{20,}/);
 });
 
 test('Kort/Rad är en rad under Bara detta, inte en sektion under Alla', async ({ page }) => {
@@ -84,6 +87,7 @@ test('Kort/Rad är en rad under Bara detta, inte en sektion under Alla', async (
 
   await expect(page.locator('[data-product-format]'), 'under Alla syns undantaget inte (produkten följer mönstret)').toHaveCount(0);
 
+  await page.locator('[data-insp-scope]').click();
   await page.locator('[data-scope-value="override"]').click();
   const line = page.locator('[data-product-format]');
   await expect(line).toBeVisible();
@@ -96,6 +100,7 @@ test('Kort/Rad är en rad under Bara detta, inte en sektion under Alla', async (
   await expect(line).toHaveText(/(card|kort)/i);
 
   // Undantaget syns även under Alla, så det alltid går att föra tillbaka.
+  await page.locator('[data-insp-scope]').click();
   await page.locator('[data-scope-value="global"]').click();
   await expect(page.locator('[data-product-format]')).toBeVisible();
 });

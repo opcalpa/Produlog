@@ -79,24 +79,11 @@ export default function WhatShowsRow({ elementId, visibility }) {
   );
 }
 
-/* Det dolda bor under Vad visas (Calle 2026-12-14: "varför står det Hidden
-   columns när jag tittar på Look?"). Under Utseende står bara en rad som säger
-   hur mycket som är dolt och tar dig dit med ett klick, så det dolda aldrig
-   blir osynligt för gott. */
-export function HiddenPointer({ visibility, onOpen }) {
-  const t = useT();
-  const rows = useTableStore((s) => s.rows);
-  if (!visibility) return null;
+/* Det dolda bor under Vad visas (Calle 2026-12-14). Antalet står på fliken
+   ("Vad visas · 3"), inte som en rad under Utseende (Calle 2026-12-15: raden
+   lästes som att det dolda bodde där). */
+export function hiddenCount(visibility, rows = []) {
+  if (!visibility) return 0;
   const { hiddenColumns = [], excludedProductIds } = visibility;
-  const total = hiddenColumns.length + rows.filter((r) => excludedProductIds.has(r.id)).length;
-  if (total === 0) return null;
-  return (
-    <button type="button" data-hidden-pointer onClick={onOpen}
-      onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--fg)'; }}
-      onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--fg-3)'; }}
-      style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '8px 16px', border: 0, borderBottom: '1px solid var(--rule)', background: 'transparent', color: 'var(--fg-3)', fontSize: 12, cursor: 'pointer', textAlign: 'left' }}>
-      <EyeOff size={12} />
-      <span>{t('wsHiddenPointer', total)}</span>
-    </button>
-  );
+  return hiddenColumns.length + (excludedProductIds ? rows.filter((r) => excludedProductIds.has(r.id)).length : 0);
 }

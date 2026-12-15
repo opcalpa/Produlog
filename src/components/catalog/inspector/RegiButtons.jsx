@@ -70,11 +70,7 @@ export default function RegiButtons({ documentStyles, onDocumentStyleChange, onO
   };
 
   return (
-    <div data-regi style={{ margin: '6px 4px 10px' }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '4px 4px 8px', display: 'flex', justifyContent: 'space-between' }}>
-        <span>{t('regiTitle')}</span>
-        <span style={{ textTransform: 'none', letterSpacing: 0, color: 'var(--fg-4)' }}>{t('regiUndoNote')}</span>
-      </div>
+    <div data-regi aria-label={t('regiTitle')} role="group" style={{ margin: '10px 4px 12px' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {DEFS.map((d) => {
           const on = !!done[d.id];

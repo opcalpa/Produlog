@@ -216,10 +216,10 @@ priority: P1
 tags: [inspector, ui, table]
 created: 2026-12-11
 owner: produlog-38 [8269a1]
-claimed: 2026-12-14 23:20
+claimed: 2026-12-15 10:21
 ---
 ## ▶ INSPEKTORN: VAD VISAS, HUR SER DET UT 2026-12-11 — Calles reflektion efter en butiksimport, dom på omdömesmodellen
-Rör: src/components/catalog/inspector/CatalogRoot.jsx, src/components/catalog/inspector/LookDoors*.jsx (ny), src/i18n/translations.js, tests/e2e/inspector-*.spec.js
+Rör: src/components/catalog/EditorInspector.jsx, src/components/catalog/inspector/*.jsx, src/components/catalog/DocumentStylePanel.jsx, src/i18n/translations.js, tests/e2e/inspector-*.spec.js
 
 id: `insp-what-then-how` · status: förslag, inget byggt · desktop först (mobilen döms för sig)
 
@@ -353,6 +353,10 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 ### Läge 2026-12-13 (nattstädet)
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
 
+
+### Läge 2026-12-15 10:10 (arbetshästen): Calle "vi kör på detta!", bygget i sex steg, LOKALT
+- **Mätt före bygget:** räckvidden finns redan (`ScopeToggle`: global = alla av rollen, override = bara den här, EditorInspector). Produktbildens filter för alla = `photoBW`/`photoSaturation`, för en = `overrides.imgColor`. Mallens värden läses ur `CATALOG_TEMPLATES[templateId].styles` (samma källa som Förslagens ↺). Omslagsbild och fria bilder har egna kroppar (CoverBody, FreeElementBody) och ingen gemensam filternyckel med produktbilderna, så "Gäller" i Bilder-dörren för hela katalogen väljer Omslagsbild och Fria bilder i katalogen i stället för att skriva en ny nyckel (skyddsräcke 1).
+- **Steg:** 1 roten städad (rubrik och not över förslagen bort, raden Gäller hela katalogen och i bort, Dolt-raden bort och antalet på fliken Vad visas, prick på dörrar som skiljer sig från mallen) · 2 raden Gäller som delad komponent, ersätter Alla/Bara detta-segmentet i Utseende · 3 klick på en produktbild ger Bilder-dörrens form (Byt bild, Beskär, Gäller, filterrutor, Mer) · 4 klick på ett namn eller annan text ger Typsnitt och Färger i dörrform (rutor, storlek, Aa/AA, Mer) · 5 Färger-dörren: Papper, Text, Märkesfärg, fyra par, Mer · 6 tester, hela sviten, provlista till Calle.
 
 ### Läge 2026-12-15 09:55 (arbetshästen): ritat, väntar Calles intryck
 - Artboard https://claude.ai/artifact/5mp3jdCJqjK7QwdoYBzjGM#artboard-Inspektorn-lugn-2026-12-15 (fil `specs/inspektorn-skiss/canvas/project/Inspektorn-lugn-2026-12-15.dc.html`, handskriven). Fem paneler bredvid varandra, var och en med en liten Maja-katalog som ändras när man klickar: 1 roten städad (förslag utan rubrik, åtta dörrar, prick på ändrat värde), 2 Bilder med Gäller, filterrutor, Hörn, Bildhöjd, Mer, 3 klick på omslagsbilden (Byt bild, Beskär, Gäller Omslagsbild, Mörka bilden, ↺ Som alla bilder), 4 Färger (Papper, Text, Märkesfärg, väljare med varumärkets färger först, fyra par, Mer), 5 klick på ett namn (Gäller Alla namn eller Bara den här, typsnitt, storlek, Aa/AA, Färger-raden).
