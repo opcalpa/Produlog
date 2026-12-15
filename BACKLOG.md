@@ -809,6 +809,7 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - Vid nästa varv: läs `consent_prompt` (shown, accepted, declined) och om någon klickar `sandqvist.com →` (en guest_import med host sandqvist.com efter ett blocked-fel).
 
 ### Felvakt-logg
+- 2026-12-15 08:48 · varv 18 (sedan 14 dec 20:47): 0 importer, 0 JS-fel och 0 stopp vid gästgränsen i PostHog. 1 sidvisning på startsidan (15 dec 01:02, direkt, ingen import). I serverns logg upptidsvakten varannan timme, nattens keepalive (05:23) och 00:21–00:24 en delningslänk från Windows-Chrome 149 (Playwrights identitet = vår nattsvit: share.spec.js öppnar en påhittad länk mot prod, 0 rader skrivna i share_events, ingen gräns berörd) · rättat: inget
 - 2026-12-14 20:47 · varv 17 (sedan 16:47, på Calles begäran): 0 importer, 0 JS-fel, 0 sidvisningar och 0 stopp vid gästgränsen i PostHog. I serverns logg bara upptidsvakten (17:17 och 19:17), 0 anrop till funktionerna · rättat: inget
 - 2026-12-14 16:47 · varv 16 (sedan 12:47, på Calles begäran): 0 importer, 0 JS-fel, 0 sidvisningar och 0 stopp vid gästgränsen i PostHog (allt som kom in var Renofine på localhost). I serverns logg bara upptidsvakten (13:17 och 15:17), 0 anrop till funktionerna. Inspektorns flikar gick live 14:30 (74102f5), inga fel efter det · rättat: inget
 - 2026-12-14 12:47 · varv 15 (sedan 08:47, på Calles begäran): 0 importer, 0 JS-fel, 0 sidvisningar och 0 stopp vid gästgränsen i PostHog. I serverns logg bara upptidsvakten, 0 anrop till funktionerna · rättat: inget
@@ -831,8 +832,8 @@ Felvakten gick fyra varv om dagen bara i sessionen som nu stängts: säg **felva
 - 2026-12-09 15:30 · Calles syster provade tonnfurniture.com (importen i PostHog var hennes, inte från LinkedIn): tysk text, inga priser, se tabellen
 - 2026-12-09 · första varvet (30 dagar): 7 importer, 2 misslyckade (båda butikens), 6 JS-fel i 4 slag · rättat: bildräknaren, delningslänkens förhandsvisning (båda lokalt)
 
-### Läge 2026-12-14
-Nästa varv 2026-12-15 (ett varv om dagen). Nio varv i rad utan riktiga besökare (7–15). Varv 11 såg en skanner som provade serverns funktioner, och gästgränserna höll. Kommer den tillbaka och når en gräns syns det som 429 i serverns logg
+### Läge 2026-12-15
+Nästa varv 2026-12-16 (ett varv om dagen). Tolv varv i rad utan riktiga besökare (7–18). Varv 11 såg en skanner som provade serverns funktioner, och gästgränserna höll. Kommer den tillbaka och når en gräns syns det som 429 i serverns logg
 
 
 ---
