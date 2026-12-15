@@ -354,6 +354,21 @@ Underlag: `specs/inspektorn-skiss/ord-2026-12-14/` (fyra bilder, chatgpt.md om o
 e2e `table-chapters.spec.js:100` ("ett produktnamn i tabellen visar ingen tabellpanel") är röd sedan steg 1: panelen har 29 synliga textrader mot taket 26. Samma 29 på 35f43a06 (före natten), alltså Dölj-raderna från 12 dec. Avgör när resten av förslag A byggs: höj taket med motivering, eller krymp panelen.
 
 
+### Läge 2026-12-15 09:40 (omdömesmodellen): Calle säger JA till riktningen, ritbeskrivning klar, arbetshästen ritar
+- **Calle:** "ja", och tillbaka till visionen: så enkelt som möjligt, mallen och varumärket löser det, ändra bara om behov finns. Menyerna ska vara luftiga och städade på onödiga texter och objekt.
+- **Tre regler för varje vy i panelen (gäller skissen och bygget):**
+  1. **Mallen och varumärket har redan valt.** Dörren visar valet som det är. Ett värde användaren ändrat får en prick och "↺" (tillbaka till mallens eller varumärkets). Inget annat säger var värdet kommer ifrån.
+  2. **Budget per vy:** en rubrik, inga hjälpmeningar, högst sex rutor och två reglage synliga. Resten ligger under EN rad "Mer", stängd.
+  3. **Varje text ska bära ett val eller ett värde.** Förklaringar, "Gäller hela katalogen", "Ångra tar tillbaka" och i-knappen stryks; ångra finns i verktygsraden.
+- **Rita på canvasen "Produlog – förslag", nya artboards daterade 2026-12-15, med `specs/inspektorn-skiss/gen_insp.py`, Maja-demots data, klickbart där det fälls ut:**
+  1. **Roten, städad:** rubrik "Hela katalogen", flikarna Vad visas / Utseende, fyra förslagsknappar utan rubriktext och utan not, sedan de åtta dörrarna med värdet till höger. Inget annat.
+  2. **Bilder, hela katalogen:** "‹ Alla val", rubrik "Bilder", raden "Gäller: Alla bilder ▾" (Omslagsbild, Produktbilder, Fria bilder), fyra filterrutor, två reglage (Hörn, Höjd), "Mer" stängd.
+  3. **Bilder efter klick på omslagsbilden i katalogen:** samma vy, raden står på "Omslagsbild", rutorna gäller bara den, bilden ringad i katalogen. Byt bild och Beskär som två knappar överst (det som bara finns på smal räckvidd).
+  4. **Färger:** tre stora rutor Papper, Text, Märkesfärg (klick öppnar väljare med varumärkets färger först), under dem fyra färdiga par som rutor, "Mer" stängd (band, linjer, pris). Raden "Gäller: Hela katalogen ▾".
+  5. **Klick på ett produktnamn:** "Lina Bedlinen Set · Name", ögat för dölj, och bara två dörrar: Typsnitt och Färger, med "Gäller: Alla namn ▾" (Bara den här).
+  - **Lapp på skissen "Inte ritat":** Mellanrum, Sidan, Visa som och Mall på smal räckvidd; kapitel; mobil.
+- **Öppet efter skissen (Calles beslut):** textstil per kapitel och per kolumn finns inte i datamodellen (mätt 11 dec), så "Gäller" kan i dag bara erbjuda Alla och Bara den här för text.
+
 ### Läge 2026-12-15 09:20 (omdömesmodellen): två världar i inspektorn, riktning föreslagen, väntar Calles ja
 - **Calle:** roten (förslag och dörrar) och det markerade (gamla reglagen per del) känns som två inspektorer. Appen är för komplicerad; vill ha lugn men ändå kunna detaljstyra. Fråga: ska allt om bilder samlas under Bilder, eller ska man lära sig klicka på objektet? Färger har inte hittat sin form.
 - **Förslag (inte beslutat):** en modell, två ingångar. Dörrarna är ämnen (Bilder, Färger, Typsnitt, Mellanrum). Varje dörr får en rad överst "Gäller: Alla bilder ▾" (Omslagsbild, Produktbilder, Fria bilder, Bara den här). Klick i katalogen öppnar SAMMA dörr med raden förvald på det klickade; gäller flera ämnen för objektet visas bara de dörrarna. De gamla reglagen per del blir dörrens innehåll på smal räckvidd, ingen egen värld. Färger: tre rutor (Papper, Text, Märkesfärg) plus färdiga par som rutor med förhandstitt; undantag nås genom att klicka på saken.
