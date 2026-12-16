@@ -74,39 +74,43 @@ test('avslutets fält leder till samma dörr som hjältens', async ({ page }) =>
   await expect(page).toHaveURL(/\/demo\/onboarding\?feed=/);
 });
 
-// Calle 2026-11-17: hjältens katalog har två rader, Innehåll och Layout, som
-// ändras var för sig. Ett klick stannar uppspelningen.
-test('hjältens katalog: innehåll och layout ändras var för sig', async ({ page }) => {
+// Calle 2026-12-16: hjälten är ett kalkylark ovanför katalogen. Kolumnerna
+// och bockarna i arket ändrar katalogen; ett klick stannar uppspelningen.
+test('hjältens kalkylark styr katalogen under', async ({ page }) => {
   await page.goto('/');
   const cat = page.locator('[data-hero-catalog]');
   await expect(cat).toBeVisible({ timeout: 20_000 });
-  await page.locator('[data-hero-variant="customer"]').click();
+  await page.locator('[data-hero-col="eur"]').click();
+  await expect(cat).toHaveAttribute('data-currency', 'eur');
+  await expect(cat.locator('[data-hero-price]').first()).toContainText('€');
+  await page.locator('[data-hero-col="size"]').click();
+  await expect(cat).toHaveAttribute('data-sizes', 'true');
+  const before = Number(await cat.getAttribute('data-products'));
+  await page.locator('[data-hero-row="103"]').click();
+  await expect(cat).toHaveAttribute('data-products', String(before === 3 ? 2 : 3));
   await page.locator('[data-hero-layout="table"]').click();
-  await expect(cat).toHaveAttribute('data-variant', 'customer');
   await expect(cat).toHaveAttribute('data-layout', 'table');
-  await page.waitForTimeout(3600); // längre än ett uppspelningssteg
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(4600); // längre än ett uppspelningssteg: låst efter klick
   await expect(cat).toHaveAttribute('data-layout', 'table');
-  await page.locator('[data-hero-layout="lookbook"]').click();
-  await expect(cat).toHaveAttribute('data-variant', 'customer');
+  await expect(cat).toHaveAttribute('data-currency', 'eur');
 });
 
-// Calle 2026-11-17: hover visar alternativet utan klick och håller
-// uppspelningen (4 s per steg) stilla tills pekaren lämnar katalogen.
-test('hjältens katalog: hover visar utan klick och pausar uppspelningen', async ({ page }) => {
+// Calle 2026-11-17, kvar i arket: pekaren över bilden håller uppspelningen
+// (4 s per steg) stilla, och den fortsätter när pekaren lämnar.
+test('hjältens kalkylark: pekaren pausar uppspelningen', async ({ page }) => {
   await page.goto('/');
   const cat = page.locator('[data-hero-catalog]');
   await expect(cat).toBeVisible({ timeout: 20_000 });
-  await page.locator('[data-hero-layout="lookbook"]').hover();
-  await expect(cat).toHaveAttribute('data-layout', 'lookbook');
-  await page.locator('[data-hero-variant="customer"]').hover();
-  await expect(cat).toHaveAttribute('data-variant', 'customer');
-  await page.waitForTimeout(4600); // längre än ett steg: står still under pekaren
-  await expect(cat).toHaveAttribute('data-variant', 'customer');
-  await expect(cat).toHaveAttribute('data-layout', 'lookbook');
-  await page.mouse.move(5, 5); // lämna katalogen: uppspelningen fortsätter
+  const state = async () => ['data-currency', 'data-sizes', 'data-products', 'data-layout'].map((a) => cat.getAttribute(a));
+  const snap = async () => (await Promise.all(await state())).join('/');
+  await page.locator('[data-hero-sheet]').hover();
+  const held = await snap();
   await page.waitForTimeout(4600);
-  const after = `${await cat.getAttribute('data-variant')}/${await cat.getAttribute('data-layout')}`;
-  expect(after).not.toBe('customer/lookbook');
+  expect(await snap()).toBe(held);
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(4600);
+  expect(await snap()).not.toBe(held);
 });
 
 // Kort `landing-custom-row`: tre kunder, klick byter bilden på förklädet,

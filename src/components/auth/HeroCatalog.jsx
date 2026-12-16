@@ -5,53 +5,43 @@ import { landingCopy } from './landingCopy'
 import { PAPER, PRODUCTS } from './catalogSampleData'
 
 /* =========================================================================
-   HeroCatalog — startsidans bild (kort `landing-says-what-it-is`, 2026-11-16).
+   HeroCatalog — startsidans bild.
 
-   Hjälten visade mekanismen (en chatt som "bygger din sida…" bredvid en tom
-   svart yta) och ingen katalog syntes förrän tre skärmar ner. Löftet är "en
-   produktkatalog för varje kund": samma produkter, en ny katalog på några
-   sekunder. Så bilden ÄR det löftet: en riktig katalogsida med riktiga foton
-   som byter mellan tre varianter av sig själv (webbutiken i SEK, en kund i
-   EUR, samma med storlekar). Flikarna ovanför säger vad som ändrats och går
-   att klicka. Ingen text på sidan förklarar; ändringen syns.
+   2026-12-16 (Calle, skiss "Startsidan: kalkylarket ovanför katalogen" på
+   förslagscanvasen): rubriken säger "Gör ditt kalkylark till en färdig
+   katalog", så bilden visar just det. Överst ett litet kalkylark med tre av
+   Majas produkter, under det katalogsidan. Kolumnrubrikerna är reglagen:
+   Bild och Storlek slås av och på (bock), Pris SEK eller Pris EUR väljs
+   (prick), bocken framför en rad tar med produkten. Kort, Tabell och Lookbook
+   ligger kvar som tre knappar mellan arket och katalogen.
 
-   Allt här är sant i appen sedan `catalog-owns-its-columns`: valuta och fält
-   är katalogens egna (Pris EUR ikryssad), urvalet är katalogens filter.
-   Två rader knappar (Calle 2026-11-17): Innehåll (vad som står i
-   katalogen: urval, valuta, storlekar) och Layout (hur sidan ser ut: kort,
-   tabell, lookbook). Samma uppdelning som i appen: datan och formen ändras
-   var för sig. Utan muspekare spelar den upp STEPS, en ändring var 4:e
-   sekund. Hovra över en knapp = den visas direkt och uppspelningen väntar
-   tills pekaren lämnar katalogen, och fortsätter sedan därifrån. Klick (och
-   tryck på telefon, som saknar hover) låser valet. (Calle 2026-11-17.)
-   prefers-reduced-motion: ingen automatisk växling.
+   Utan muspekare spelar den upp STATES, en ändring var 4:e sekund, och en
+   pulserande ring sitter på det som ändras härnäst. Hovra = uppspelningen
+   väntar. Klick låser, och ringen visar sedan nästa sak du inte provat.
+   prefers-reduced-motion: ingen uppspelning och ingen puls.
+
+   Tidigare (2026-11-16/17): två rader knappar, Innehåll och Layout, över en
+   katalog med sex produkter. Samma sak, men inget kalkylark syntes.
    ========================================================================= */
 
-// Innehållet: tre varianter av samma katalog. Kunden får bara fyra produkter.
-const VARIANTS = [
-  { key: 'shop', currency: 'sek', products: PRODUCTS, sizes: false },
-  { key: 'customer', currency: 'eur', products: PRODUCTS.slice(0, 4), sizes: false, customer: true },
-  { key: 'sizes', currency: 'eur', products: PRODUCTS.slice(0, 4), sizes: true, customer: true },
-]
-// Formen: samma tre familjer som appens mallar (kortrutnät, linesheet, lookbook).
+// Tre produkter räcker för att poängen syns (Calle 2026-12-16).
+const ITEMS = PRODUCTS.filter((p) => ['101', '102', '103'].includes(p.sku))
 const LAYOUTS = ['cards', 'table', 'lookbook']
+const BASE = { cur: 'sek', sizes: false, img: true, off: [], layout: 'cards' }
 
-// Uppspelningen: EN sak ändras per steg, och varvet går genom alla tre
-// innehållsval och alla tre layouter innan det börjar om.
-const STEPS = [
-  ['shop', 'cards'], ['customer', 'cards'], ['sizes', 'cards'],
-  ['sizes', 'table'], ['sizes', 'lookbook'], ['shop', 'lookbook'], ['shop', 'table'],
+// Uppspelningen: EN sak ändras per steg. `ring` = det som ändras i NÄSTA steg.
+const STATES = [
+  { ...BASE, ring: 'col:eur' },
+  { ...BASE, cur: 'eur', ring: 'col:size' },
+  { ...BASE, cur: 'eur', sizes: true, ring: 'row:103' },
+  { ...BASE, cur: 'eur', sizes: true, off: ['103'], ring: 'layout:table' },
+  { ...BASE, cur: 'eur', sizes: true, off: ['103'], layout: 'table', ring: 'layout:lookbook' },
+  { ...BASE, cur: 'eur', sizes: true, off: ['103'], layout: 'lookbook', ring: 'col:sek' },
 ]
+// Efter ett klick: ringen visar nästa sak hon inte provat.
+const GUIDE = ['col:eur', 'col:size', 'row:103', 'col:img']
 
 const INTERVAL_MS = 4000
-
-// Nästa steg efter det som visas nu. Står vi på en kombination som inte är
-// ett steg (efter hover), börjar varvet på det första steg som delar layout.
-function nextStep(variant, layout) {
-  const i = STEPS.findIndex(([v, l]) => v === variant && l === layout)
-  if (i >= 0) return STEPS[(i + 1) % STEPS.length]
-  return STEPS.find(([, l]) => l === layout) || STEPS[0]
-}
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false)
@@ -67,6 +57,7 @@ function useReducedMotion() {
 }
 
 const serif = { fontFamily: 'Fraunces, Georgia, serif' }
+const mono = { fontFamily: '"JetBrains Mono", ui-monospace, monospace' }
 const imgSrc = (sku) => `/demo-assets/maja/ml-${sku}.jpg`
 
 function Photo({ p, ratio, style }) {
@@ -86,18 +77,13 @@ function Size({ p, v }) {
 }
 
 function Cards({ v, isMobile }) {
-  // Alltid tre kolumner (Calle 2026-11-17): bytte rutnätet till två när
-  // kunden fick färre produkter såg det ut som att valutan ändrade layouten.
-  // Nu försvinner bara de produkter som inte är med; resten står kvar.
-  const cols = 3
-  const ratio = '1 / 1'
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: isMobile ? 10 : 14, alignContent: 'start' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: isMobile ? 10 : 16, alignContent: 'start' }}>
       {v.products.map((p) => (
         <div key={p.sku} style={{ minWidth: 0 }}>
-          <Photo p={p} ratio={ratio} />
-          <div style={{ ...serif, fontSize: isMobile ? 11 : 13, marginTop: 6, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, fontSize: isMobile ? 10 : 11, color: PAPER.dim, marginTop: 2 }}>
+          {v.img && <Photo p={p} ratio="1 / 1" />}
+          <div style={{ ...serif, fontSize: isMobile ? 11 : 14, marginTop: v.img ? 8 : 0, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, fontSize: isMobile ? 10 : 11, color: PAPER.dim, marginTop: 3 }}>
             <Price p={p} v={v} /><Size p={p} v={v} />
           </div>
         </div>
@@ -107,17 +93,18 @@ function Cards({ v, isMobile }) {
 }
 
 function Table({ v, isMobile, c }) {
-  const thumb = isMobile ? 34 : 44
+  const thumb = v.img ? (isMobile ? 34 : 44) : 0
+  const cols = `${thumb}px 1fr auto auto`
   return (
     <div>
-      <div style={{ display: 'grid', gridTemplateColumns: `${thumb}px 1fr auto auto`, gap: 12, fontSize: 9, letterSpacing: '0.14em', textTransform: 'uppercase', color: PAPER.dim, paddingBottom: 6, borderBottom: `1px solid ${PAPER.dim}55` }}>
+      <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 12, fontSize: 9, letterSpacing: '0.14em', textTransform: 'uppercase', color: PAPER.dim, paddingBottom: 6, borderBottom: `1px solid ${PAPER.dim}55` }}>
         <span /><span>{c.colProduct}</span>
         <span style={{ transition: 'opacity .3s', opacity: v.sizes ? 1 : 0 }}>{c.colSize}</span>
         <span style={{ minWidth: 52, textAlign: 'right' }}>{v.currency.toUpperCase()}</span>
       </div>
       {v.products.map((p) => (
-        <div key={p.sku} style={{ display: 'grid', gridTemplateColumns: `${thumb}px 1fr auto auto`, gap: 12, alignItems: 'center', padding: isMobile ? '5px 0' : '7px 0', borderBottom: `1px solid ${PAPER.dim}33` }}>
-          <Photo p={p} ratio="1 / 1" />
+        <div key={p.sku} style={{ display: 'grid', gridTemplateColumns: cols, gap: 12, alignItems: 'center', padding: isMobile ? '5px 0' : '8px 0', borderBottom: `1px solid ${PAPER.dim}33` }}>
+          {v.img ? <Photo p={p} ratio="1 / 1" /> : <span />}
           <div style={{ minWidth: 0 }}>
             <div style={{ ...serif, fontSize: isMobile ? 12 : 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
             <div style={{ fontSize: 10, color: PAPER.dim }}>ML-{p.sku}</div>
@@ -131,112 +118,189 @@ function Table({ v, isMobile, c }) {
 }
 
 function Lookbook({ v, isMobile }) {
+  // En stor bild till vänster, resten staplade till höger. Fyller sidans
+  // höjd i stället för att räkna med den, så inget klipps (mätt 2026-12-16).
   const [first, ...rest] = v.products
-  const small = rest.slice(0, 3)
+  const fill = (p) => (v.img
+    ? <img src={imgSrc(p.sku)} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+    : null)
+  const tile = (p, big) => (
+    <div key={p.sku} style={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', gridRow: big ? '1 / span 2' : undefined }}>
+      <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', background: '#e8dcc8' }}>{fill(p)}</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, marginTop: 6 }}>
+        <span style={{ ...serif, fontStyle: big ? 'italic' : 'normal', fontSize: big ? (isMobile ? 14 : 17) : (isMobile ? 10 : 12), whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+        <span style={{ fontSize: isMobile ? 9 : 10, color: PAPER.dim, display: 'flex', gap: 8, flex: 'none' }}>{big && <Size p={p} v={v} />}<Price p={p} v={v} /></span>
+      </div>
+    </div>
+  )
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 10 : 12 }}>
-      <div>
-        <Photo p={first} ratio={isMobile ? '16 / 7' : '16 / 8'} />
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, marginTop: 8 }}>
-          <span style={{ ...serif, fontStyle: 'italic', fontSize: isMobile ? 15 : 18 }}>{first.name}</span>
-          <span style={{ fontSize: isMobile ? 10 : 11, color: PAPER.dim, display: 'flex', gap: 10 }}><Size p={first} v={v} /><Price p={first} v={v} /></span>
-        </div>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: isMobile ? 8 : 12 }}>
-        {small.map((p) => (
-          <div key={p.sku} style={{ minWidth: 0 }}>
-            <Photo p={p} ratio="4 / 3" />
-            <div style={{ ...serif, fontSize: isMobile ? 10 : 11, marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
-            <div style={{ fontSize: isMobile ? 9 : 10 }}><Price p={p} v={v} /></div>
-          </div>
-        ))}
-      </div>
+    <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: rest.length ? '1.5fr 1fr' : '1fr', gridTemplateRows: '1fr 1fr', gap: isMobile ? 8 : 12 }}>
+      {tile(first, true)}
+      {rest.map((p) => tile(p, false))}
     </div>
   )
 }
 
-// En rad knappar med en liten etikett framför (Innehåll / Layout).
-function ChipRow({ label, items, active, onPick, onPeek, dataAttr, isMobile }) {
+// Pulsen sitter INUTI cellen (en yttre skugga klipps av cellkanten).
+const RING_CSS = '@keyframes pl-hero-ring{0%,100%{box-shadow:inset 0 0 0 1px rgba(212,237,31,.25);background-color:rgba(212,237,31,0)}50%{box-shadow:inset 0 0 0 2px rgba(212,237,31,.95);background-color:rgba(212,237,31,.12)}}'
+
+// Bocken (Bild, Storlek, raderna) och pricken (valutan): samma tecken för
+// "det här går att klicka" i rubrikerna som på raderna.
+function Mark({ on, round, size = 11 }) {
   return (
-    <div role="tablist" aria-label={label} style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-      {/* På telefonen står etiketten ovanför knapparna, så alla tre får plats på en rad. */}
-      <span style={{ fontSize: isMobile ? 10 : 11, color: 'var(--fg-3)', flexBasis: isMobile ? '100%' : 62, flexShrink: 0 }}>{label}</span>
-      {items.map(([key, text]) => (
-        <button
-          key={key}
-          role="tab"
-          aria-selected={key === active}
-          {...{ [dataAttr]: key }}
-          onClick={() => onPick(key)}
-          onPointerEnter={(e) => { if (e.pointerType === 'mouse') onPeek(key) }}
-          onFocus={() => onPeek(key)}
-          style={{
-            fontSize: isMobile ? 11.5 : 12, padding: isMobile ? '5px 9px' : '6px 11px', borderRadius: 999, cursor: 'pointer',
-            border: '1px solid ' + (key === active ? 'var(--accent)' : 'var(--rule)'),
-            background: key === active ? 'var(--accent)' : 'transparent',
-            color: key === active ? 'var(--bg)' : 'var(--fg-3)',
-            fontWeight: key === active ? 600 : 400, transition: 'all .25s ease',
-          }}
-        >
-          {text}
-        </button>
-      ))}
+    <span aria-hidden="true" style={{
+      width: size, height: size, flex: 'none', boxSizing: 'border-box', borderRadius: round ? '50%' : 3,
+      border: `1px solid ${on ? 'var(--accent)' : '#5d5d66'}`, background: on ? 'var(--accent)' : 'transparent',
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: size - 3, lineHeight: 1, color: 'var(--bg)',
+    }}>{on && !round ? '✓' : ''}</span>
+  )
+}
+
+function Sheet({ st, ring, reduced, isMobile, c, onCol, onRow, onPeek }) {
+  const ringSt = (key) => (ring === key ? { animation: reduced ? 'none' : 'pl-hero-ring 1.6s ease-out infinite', boxShadow: reduced ? 'inset 0 0 0 2px var(--accent)' : undefined } : null)
+  const grid = isMobile ? '28px 30px 1.55fr 0.85fr 0.85fr 0.95fr' : '34px 0.9fr 1.6fr 0.9fr 0.9fr 1fr'
+  const cell = { padding: '0 8px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', height: '100%', display: 'flex', alignItems: 'center', borderLeft: '1px solid #222228', boxSizing: 'border-box' }
+  const lit = (on) => (on ? { color: 'var(--fg)', background: 'rgba(212,237,31,.06)' } : { color: '#4a4a52' })
+  const head = (key, label, on, round, ariaLabel) => (
+    <button type="button" data-hero-col={key} aria-pressed={on} aria-label={ariaLabel || undefined} onClick={() => onCol(key)}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') onPeek() }}
+      style={{ ...cell, gap: 6, border: 0, borderLeft: '1px solid #222228', cursor: 'pointer', textAlign: 'left', fontSize: isMobile ? 10 : 11, fontWeight: 600, fontFamily: 'inherit',
+        color: on ? 'var(--fg)' : '#9c9ca2', background: on ? '#24242c' : 'transparent', ...(on ? { boxShadow: 'inset 0 -2px 0 var(--accent)' } : {}), ...ringSt(`col:${key}`) }}>
+      <Mark on={on} round={round} />{label && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
+    </button>
+  )
+  return (
+    <div data-hero-sheet style={{ border: '1px solid #2a2a31', borderRadius: 6, overflow: 'hidden', background: '#111115', fontSize: isMobile ? 10.5 : 12, fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: grid, height: 29, background: '#17171c' }}>
+        <span style={{ ...cell, borderLeft: 0 }} />
+        {head('img', isMobile ? '' : c.colImg, st.img, false, c.colImg)}
+        <span style={{ ...cell, color: '#9c9ca2', fontSize: isMobile ? 10 : 11, fontWeight: 600 }}>{c.colName}</span>
+        {head('sek', isMobile ? 'SEK' : c.colSek, st.cur === 'sek', true)}
+        {head('eur', isMobile ? 'EUR' : c.colEur, st.cur === 'eur', true)}
+        {head('size', isMobile ? c.colSizeShort : c.colSize, st.sizes, false)}
+      </div>
+      {ITEMS.map((p) => {
+        const out = st.off.includes(p.sku)
+        return (
+          <div key={p.sku} style={{ display: 'grid', gridTemplateColumns: grid, height: 27, borderTop: '1px solid #222228', opacity: out ? 0.38 : 1, transition: 'opacity .25s' }}>
+            <button type="button" data-hero-row={p.sku} aria-pressed={!out} aria-label={p.name} onClick={() => onRow(p.sku)}
+              style={{ border: 0, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, ...ringSt(`row:${p.sku}`) }}>
+              <Mark on={!out} size={12} />
+            </button>
+            {isMobile
+              ? <span style={{ ...cell, justifyContent: 'center', padding: 0, opacity: st.img ? 1 : 0.3 }}><img src={imgSrc(p.sku)} alt="" style={{ width: 18, height: 18, objectFit: 'cover', display: 'block' }} /></span>
+              : <span style={{ ...cell, ...mono, fontSize: 10, ...lit(st.img) }}>{`ml-${p.sku}.jpg`}</span>}
+            <span style={{ ...cell, color: 'var(--fg)' }}>{p.name}</span>
+            <span style={{ ...cell, ...lit(st.cur === 'sek') }}>{p.sek}</span>
+            <span style={{ ...cell, ...lit(st.cur === 'eur') }}>{p.eur}</span>
+            <span style={{ ...cell, ...lit(st.sizes) }}>{p.size}</span>
+          </div>
+        )
+      })}
     </div>
   )
+}
+
+function changedLine(st, c) {
+  const parts = []
+  if (st.cur === 'eur') parts.push(c.chEur)
+  if (st.sizes) parts.push(c.chSizes)
+  if (!st.img) parts.push(c.chNoImg)
+  if (st.off.length) parts.push(c.chOf(ITEMS.length - st.off.length, ITEMS.length))
+  return parts.length ? `${c.changed} ${parts.join(', ')}` : c.hint
 }
 
 export default function HeroCatalog() {
   const c = landingCopy(useLang()).heroCatalog
   const isMobile = useIsMobile()
   const reduced = useReducedMotion()
-  const [shown, setShown] = useState({ variant: STEPS[0][0], layout: STEPS[0][1] })
+  const [step, setStep] = useState(0)
+  // Uppspelningen läser STATES[step]; efter första klicket äger hon läget själv.
+  const [own, setOwn] = useState(null)
+  const st = own || STATES[step]
   const [hovering, setHovering] = useState(false)
   const [locked, setLocked] = useState(false) // efter klick/tryck
+  const [tried, setTried] = useState([])
   useEffect(() => {
     if (reduced || locked || hovering) return undefined
     const t = setInterval(() => {
-      setShown((cur) => { const [variant, layout] = nextStep(cur.variant, cur.layout); return { variant, layout } })
+      setStep((i) => (i + 1) % STATES.length)
     }, INTERVAL_MS)
     return () => clearInterval(t)
   }, [reduced, locked, hovering])
-  const { variant: variantKey, layout } = shown
-  const v = VARIANTS.find((x) => x.key === variantKey)
-  const show = (patch) => setShown((cur) => ({ ...cur, ...patch }))
-  const pick = (patch) => { show(patch); setLocked(true) }
+
+  const touch = (key, patch) => {
+    setLocked(true)
+    setTried((tr) => (tr.includes(key) ? tr : [...tr, key]))
+    setOwn((cur) => { const base = cur || STATES[step]; return { ...base, ...patch(base) } })
+  }
+  const onCol = (key) => {
+    if (key === 'sek' || key === 'eur') touch(`col:${key}`, () => ({ cur: key }))
+    else if (key === 'img') touch('col:img', (cur) => ({ img: !cur.img }))
+    else if (key === 'size') touch('col:size', (cur) => ({ sizes: !cur.sizes }))
+  }
+  const onRow = (sku) => touch(`row:${sku}`, (cur) => {
+    const out = cur.off.includes(sku)
+    if (!out && ITEMS.length - cur.off.length <= 1) return {} // minst en produkt kvar
+    return { off: out ? cur.off.filter((x) => x !== sku) : [...cur.off, sku] }
+  })
+  const onLayout = (k) => touch(`layout:${k}`, () => ({ layout: k }))
+
+  const ring = locked ? (GUIDE.find((k) => !tried.includes(k)) || null) : st.ring
+  const v = { currency: st.cur, sizes: st.sizes, img: st.img, products: ITEMS.filter((p) => !st.off.includes(p.sku)) }
+  const forCustomer = st.cur === 'eur' || st.off.length > 0
+  const label = { fontSize: 10.5, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--fg-3)' }
 
   return (
     <div
-      data-hero-catalog data-variant={v.key} data-layout={layout}
+      data-hero-catalog data-currency={st.cur} data-sizes={String(st.sizes)} data-img={String(st.img)}
+      data-products={v.products.length} data-layout={st.layout}
       // Bara riktig mus räknas som hover; ett tryck på telefon är ett klick.
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovering(true) }}
       onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHovering(false) }}
-      style={{ maxWidth: isMobile ? '100%' : 500, marginLeft: 'auto' }}>
-      <ChipRow label={c.contentLabel} items={VARIANTS.map((x) => [x.key, c.variants[x.key]])} active={v.key}
-        onPick={(k) => pick({ variant: k })} onPeek={(k) => show({ variant: k })} dataAttr="data-hero-variant" isMobile={isMobile} />
-      <div style={{ marginBottom: 4 }}>
-        <ChipRow label={c.layoutLabel} items={LAYOUTS.map((k) => [k, c.layouts[k]])} active={layout}
-          onPick={(k) => pick({ layout: k })} onPeek={(k) => show({ layout: k })} dataAttr="data-hero-layout" isMobile={isMobile} />
+      style={{ maxWidth: isMobile ? '100%' : 520, marginLeft: 'auto', display: 'flex', flexDirection: 'column', gap: isMobile ? 8 : 10 }}>
+      <style>{RING_CSS}</style>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
+        <span style={label}>{c.sheetLabel}</span>
+        <span data-hero-hint style={{ fontSize: isMobile ? 11 : 12, color: 'var(--accent)', textAlign: 'right' }}>{changedLine(st, c)}</span>
+      </div>
+      <Sheet st={st} ring={ring} reduced={reduced} isMobile={isMobile} c={c} onCol={onCol} onRow={onRow} onPeek={() => {}} />
+      <div role="tablist" aria-label={c.layoutLabel} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+        <span style={{ ...label, marginRight: 6 }}>{c.catalogLabel}</span>
+        {LAYOUTS.map((k) => {
+          const on = st.layout === k
+          const r = ring === `layout:${k}`
+          return (
+            <button key={k} type="button" role="tab" aria-selected={on} data-hero-layout={k} onClick={() => onLayout(k)}
+              style={{
+                fontSize: isMobile ? 11.5 : 12, padding: isMobile ? '5px 9px' : '5px 11px', borderRadius: 999, cursor: 'pointer',
+                border: '1px solid ' + (on ? 'var(--accent)' : 'var(--rule)'), background: on ? 'var(--accent)' : 'transparent',
+                color: on ? 'var(--bg)' : 'var(--fg-3)', fontWeight: on ? 600 : 400, transition: 'all .25s ease',
+                ...(r ? { animation: reduced ? 'none' : 'pl-hero-ring 1.6s ease-out infinite', boxShadow: reduced ? 'inset 0 0 0 2px var(--accent)' : undefined } : {}),
+              }}>{c.layouts[k]}</button>
+          )
+        })}
       </div>
 
       <div
         className="pl-paper"
         style={{
           background: PAPER.bg, color: PAPER.ink,
-          // Samma höjd för alla varianter och layouter, så sidan inte hoppar.
-          aspectRatio: '50 / 56',
-          padding: isMobile ? '18px 16px' : '22px 24px', boxShadow: '0 30px 70px -20px rgba(0,0,0,0.55)',
+          // Samma höjd för alla lägen, så sidan inte hoppar.
+          aspectRatio: isMobile ? '50 / 40' : '50 / 36',
+          padding: isMobile ? '16px 16px' : '22px 24px', boxShadow: '0 30px 70px -20px rgba(0,0,0,0.55)',
           display: 'flex', flexDirection: 'column', overflow: 'hidden', fontFamily: 'Inter Tight, Inter, sans-serif',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 9, letterSpacing: '0.16em', textTransform: 'uppercase', color: PAPER.dim }}>
           <span>Maja Linen Studio</span>
-          <span style={{ transition: 'opacity .3s', opacity: v.customer ? 1 : 0 }}>{c.customer}</span>
+          <span style={{ transition: 'opacity .3s', opacity: forCustomer ? 1 : 0 }}>{c.customer}</span>
         </div>
-        <div style={{ ...serif, fontStyle: 'italic', fontSize: isMobile ? 22 : 26, letterSpacing: '-0.02em', margin: isMobile ? '8px 0 12px' : '10px 0 14px' }}>
+        <div style={{ ...serif, fontStyle: 'italic', fontSize: isMobile ? 20 : 24, letterSpacing: '-0.02em', margin: isMobile ? '6px 0 10px' : '8px 0 14px' }}>
           {c.collection}
         </div>
-        {layout === 'table' ? <Table v={v} isMobile={isMobile} c={c} />
-          : layout === 'lookbook' ? <Lookbook v={v} isMobile={isMobile} />
+        {st.layout === 'table' ? <Table v={v} isMobile={isMobile} c={c} />
+          : st.layout === 'lookbook' ? <Lookbook v={v} isMobile={isMobile} />
           : <Cards v={v} isMobile={isMobile} />}
       </div>
     </div>
