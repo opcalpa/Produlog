@@ -34,6 +34,9 @@ Schemaläggs varvet (CronCreate) är det EN gång om dagen på morgonen, aldrig 
    - Stoppade av gästgränsen: `guest_gate` med `action = 'shown'`, räkna per dag.
 3. **Hämta serverns fel** (Supabase-pluginets `get_logs`, tjänst edge-function, eller `supabase functions logs
    ingest-store`): det fångar också besökare som tackat nej till cookies, som PostHog aldrig ser.
+   PDF:er (sedan 2026-12-16, kort `share-stats-pdf-downloads`), också de utan samtycke: `select source, signed_in, ok,
+   reason, count(*), max(created_at) from pdf_exports where created_at > '<SINCE>' group by 1,2,3,4` (Supabase
+   `execute_sql`). `ok = false` med `reason` busy/timeout/error är ett fall att spela upp.
 4. **Sortera bort brus:** Calles egna prov och testkörningar (localhost, maja-linen.pages.dev, tankebutik.se,
    e2e-värdar), `failReason: gated` (gränsen, inte ett fel), ResizeObserver-varningen.
 5. **Spela upp varje kvarvarande fall** mot prod med samma adress (curl mot ingest-store eller startsidan i

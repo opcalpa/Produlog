@@ -15,6 +15,7 @@
 
 import puppeteer from '@cloudflare/puppeteer';
 import { withFitPageOpenAction } from '../../src/lib/pdfInitialView.js';
+import { pdfSource, pdfFailReason, pdfExportBody } from '../../src/lib/pdfExportCount.js';
 
 // PUBLIC Supabase coordinates — deliberately not secrets: both values ship in
 // the client bundle. They are pinned HERE (rather than derived from the token's
@@ -112,7 +113,21 @@ function tokenFrom(request, auth) {
   return null;
 }
 
-export async function onRequestPost({ request, env }) {
+// Varje PDF räknas, även när den faller (kort `share-stats-pdf-downloads`).
+// Anonymt: källa, inloggad ja/nej, ok, orsak, storlek, tid. Ingen IP, inget id.
+// Skrivs efter svaret (waitUntil) och får aldrig fälla eller fördröja PDF:en;
+// saknas funktionen i databasen sväljs felet.
+function logPdfExport(env, row) {
+  const base = env.SUPABASE_URL || env.VITE_SUPABASE_URL || SUPABASE_URL_FALLBACK;
+  const key = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || SUPABASE_KEY_FALLBACK;
+  return fetch(`${base}/rest/v1/rpc/log_pdf_export`, {
+    method: 'POST',
+    headers: { apikey: key, 'Content-Type': 'application/json' },
+    body: JSON.stringify(pdfExportBody(row)),
+  }).catch(() => {});
+}
+
+export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.BROWSER) {
     return json({ error: 'Browser Rendering binding "BROWSER" is not configured for this Pages project.' }, 500);
   }
@@ -163,6 +178,12 @@ export async function onRequestPost({ request, env }) {
   if (overRateLimit(rateKey)) {
     return json({ error: 'Too many render requests — try again in a minute.' }, 429);
   }
+
+  const started = Date.now();
+  const count = (ok, reason, bytes) => {
+    const p = logPdfExport(env, { source: pdfSource(target.pathname), signedIn: !!userId, ok, reason, bytes, ms: Date.now() - started });
+    try { waitUntil?.(p); } catch { /* räkningen får aldrig fälla PDF:en */ }
+  };
 
   let browser;
   try {
@@ -254,6 +275,7 @@ export async function onRequestPost({ request, env }) {
     });
 
     await browser.close();
+    count(true, null, pdf?.length || pdf?.byteLength || 0);
 
     // Hela första sidan syns när filen öppnas, som en InDesign-katalog
     // ("Initial view: Fit page"). Förlustfritt tillägg sist i filen.
@@ -268,6 +290,7 @@ export async function onRequestPost({ request, env }) {
   } catch (err) {
     try { await browser?.close(); } catch { /* ignore */ }
     const msg = String(err?.message || err);
+    count(false, pdfFailReason(msg, BROWSER_BUSY), 0);
     if (BROWSER_BUSY.test(msg)) {
       return json({ error: 'We are busy right now — try the PDF again in a moment.', busy: true, detail: msg }, 503);
     }

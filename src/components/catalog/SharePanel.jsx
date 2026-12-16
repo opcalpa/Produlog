@@ -31,6 +31,11 @@ function LinkStats({ id, t }) {
       <div className="flex gap-3 text-[10px] text-gray-600">
         <span className="font-medium">{t('shareOpens', stats.opens ?? 0)}</span>
         <span>{t('shareUniqueVisits', stats.sessions ?? 0)}</span>
+        {/* Den starkaste köpsignalen: mottagaren tog katalogen med sig
+            (kort share-stats-pdf-downloads). Bara när den finns. */}
+        {Number(stats.pdf_downloads) > 0 && (
+          <span className="font-medium" data-share-pdf-downloads>{t('sharePdfDownloads', stats.pdf_downloads)}</span>
+        )}
       </div>
       <p className="text-[10px] text-gray-400">
         {stats.last_open ? t('shareLastOpened', new Date(stats.last_open).toLocaleString()) : t('shareNeverOpened')}
