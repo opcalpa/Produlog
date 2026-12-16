@@ -813,7 +813,8 @@ Rör: supabase/migrations/*share_stats*, functions/api/render-pdf.js, src/compon
 **Plan B:** visar ingen ägare intresse efter outreachen: behåll bara (2), den kostar inget UI.
 Väntar Calles ja.
 
-### Läge 2026-12-16 (produlog-38): Calle sa ja, byggt LOKALT 3d7e4e6e, ej pushat
+### Läge 2026-12-16 (produlog-38): LIVE c8588c06 (Calles "push"), ci/edge-guards/Pages/conductor gröna. Kvar: migreringen 20261216120000 i prod (Calle), sedan prov med inloggning.
+### Läge 2026-12-16 (produlog-38): Calle sa ja, byggt 3d7e4e6e
 - (1) LinkStats visar "{n} laddade ner PDF:en" bredvid unika besök när n > 0. (2) render-pdf räknar varje PDF (lyckad och fallen) via RPC log_pdf_export, efter svaret (waitUntil), fel sväljs. Hjälparna i src/lib/pdfExportCount.js med test. Felvakten läser pdf_exports.
 - **Migreringen 20261216120000 är inte körd i prod**: apply_migration nekades av behörighetsvakten, Calles beslut. Koden tål båda ordningarna (utan den: ingen ny rad, räkningen svarar 404 och sväljs).
 - Prov: kräver inloggning (debug-Chrome har ingen), så bara Calle kan se raden: ladda ner PDF från en egen delningslänk, öppna Dela-panelen.
