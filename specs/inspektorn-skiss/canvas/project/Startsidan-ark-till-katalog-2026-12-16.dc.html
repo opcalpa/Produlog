@@ -55,7 +55,7 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 <div class="sh-c" style="padding: 0"><button type="button" class="hd" onClick="{{ tEur }}" style="{{ hEurSt }}">Pris EUR</button></div>
 <div class="sh-c" style="padding: 0"><button type="button" class="hd" onClick="{{ tSize }}" style="{{ hSizeSt }}">Storlek</button></div>
 </div>
-<sc-for list="{{ rows }}" as="r" hint-placeholder-count="6">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="3">
 <div class="sh-row" style="{{ r.rowSt }}">
 <div class="sh-c" style="padding: 0"><button type="button" class="rowbtn" onClick="{{ r.t }}" title="Ta med eller ta bort produkten"><span class="box" style="{{ r.boxSt }}">{{ r.mark }}</span></button></div>
 <div class="sh-c" style="{{ cImgSt }}"><span style="color: #6d6d75; font-family: 'JetBrains Mono', monospace; font-size: 10px">{{ r.file }}</span></div>
@@ -77,8 +77,8 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 <div style="font-family: 'Fraunces', serif; font-style: italic; font-size: 24px; line-height: 1">Kollektionen</div>
 
 <sc-if value="{{ isCards }}" hint-placeholder-val="{{ true }}">
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 14px">
-<sc-for list="{{ items }}" as="p" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px">
+<sc-for list="{{ items }}" as="p" hint-placeholder-count="3">
 <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
 <sc-if value="{{ showImg }}" hint-placeholder-val="{{ true }}"><div style="{{ p.imgSt }}"></div></sc-if>
 <div style="font-family: 'Fraunces', serif; font-size: 13px">{{ p.name }}</div>
@@ -90,7 +90,7 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 
 <sc-if value="{{ isTable }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column">
-<sc-for list="{{ items }}" as="p" hint-placeholder-count="6">
+<sc-for list="{{ items }}" as="p" hint-placeholder-count="3">
 <div style="display: flex; align-items: center; gap: 14px; border-top: 1px solid #ddd3c4; padding: 7px 0">
 <sc-if value="{{ showImg }}" hint-placeholder-val="{{ true }}"><div style="{{ p.thumbSt }}"></div></sc-if>
 <div style="flex: 1; font-family: 'Fraunces', serif; font-size: 14px">{{ p.name }}</div>
@@ -132,9 +132,6 @@ renderVals() {
     { sku: '101', name: 'Lina Bedlinen Set', sek: '1 995 kr', eur: '189 €', size: '220 × 240', tone: '#d9d0c2' },
     { sku: '102', name: 'Astrid Tablecloth', sek: '1 395 kr', eur: '129 €', size: '150 × 250', tone: '#e2c9b8' },
     { sku: '103', name: 'Hanna Apron', sek: '649 kr', eur: '59 €', size: 'One size', tone: '#cfc6b8' },
-    { sku: '105', name: 'Ebba Throw', sek: '1 595 kr', eur: '149 €', size: '130 × 170', tone: '#dcd4c4' },
-    { sku: '106', name: 'Kerstin Curtain', sek: '2 495 kr', eur: '229 €', size: '140 × 250', tone: '#c9a77c' },
-    { sku: '104', name: 'Saga Tea Towel', sek: '249 kr', eur: '24 €', size: '50 × 70', tone: '#d6cdbd' },
   ];
   const url = (sku) => 'https://getprodulog.com/demo-assets/maja/ml-' + sku + '.jpg';
   const photo = (p, extra) => 'background: ' + p.tone + ' center / cover no-repeat url(' + url(p.sku) + '); ' + extra;
@@ -154,7 +151,7 @@ renderVals() {
   if (s.cur === 'eur') changed.push('priser i EUR');
   if (s.size) changed.push('med storlekar');
   if (!s.img) changed.push('utan bilder');
-  if (nOff) changed.push((6 - nOff) + ' av 6 produkter');
+  if (nOff) changed.push((P.length - nOff) + ' av ' + P.length + ' produkter');
   return {
     sheetHint: changed.length ? 'Ändrat: ' + changed.join(', ') : 'Klicka på en kolumn eller en bock',
     hImgSt: s.img ? on : offH,
@@ -175,7 +172,7 @@ renderVals() {
         rowSt: out ? 'opacity: .38' : '',
         boxSt: out ? '' : 'background: #d4ed1f; border-color: #d4ed1f',
         mark: out ? '' : '✓',
-        t: (e) => { stop(e); if (!out && 6 - nOff <= 1) return; this.setState({ off: { ...s.off, [p.sku]: !out } }); } };
+        t: (e) => { stop(e); if (!out && P.length - nOff <= 1) return; this.setState({ off: { ...s.off, [p.sku]: !out } }); } };
     }),
     layouts: [['cards', 'Kort'], ['table', 'Tabell'], ['look', 'Lookbook']].map(([k, l]) => ({ label: l,
       st: s.layout === k ? 'background: #d4ed1f; border-color: #d4ed1f; color: #0a0a0c; font-weight: 600' : '',
