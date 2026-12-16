@@ -51,3 +51,4 @@ evals/custom-real/shots/*/input-*.png
 
 # skärmdumpar från studiomätningar (kan innehålla kundfoton)
 .claude/*.png
+specs/startsida-research-2026-12-16/*.png

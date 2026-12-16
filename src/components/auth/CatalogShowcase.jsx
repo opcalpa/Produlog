@@ -12,7 +12,10 @@ import { PAPER, PRODUCTS } from './catalogSampleData'
    typ som en live demo fast kurerad, med få utvalda landningssideknappar som
    ändrar innehållet". Förebilder: Apples produktsidor (produkten låst i
    fönstret medan texten byts), Pitch/Linear (en riktig produkt i sidan,
-   inte en bild av den). Researchen ligger i specs/startsida-research-2026-12-16/.
+   inte en bild av den), Condé Nast (videon växer från 87 till 100 % och
+   bakgrunden byter färg), Nothing (få val och en svart knapp längst ner) och
+   modehusen (liten text i ett typsnitt, bilden är rubriken, det inaktiva
+   valet tonat till 45 %). Researchen: specs/startsida-research-2026-12-16/.
 
    Så funkar den: sektionen är flera skärmar hög och katalogen sitter fast
    (sticky) i fönstret. Scrollen växer uppslaget till nästan hela fönstret
@@ -359,8 +362,8 @@ export default function CatalogShowcase() {
   const cap = c.chapters[chapter]
   const word = (on) => ({
     ...sans, ...caps, fontSize: isMobile ? 10.5 : 11, padding: isMobile ? '10px 6px' : '10px 8px', cursor: 'pointer', whiteSpace: 'nowrap',
-    border: 0, background: 'transparent', color: on ? INK : MUTED, fontWeight: on ? 600 : 400,
-    boxShadow: on ? `inset 0 -1px 0 ${INK}` : 'none', transition: 'color .25s, box-shadow .25s',
+    border: 0, background: 'transparent', color: INK, opacity: on ? 1 : 0.45, fontWeight: on ? 600 : 400,
+    boxShadow: on ? `inset 0 -1px 0 ${INK}` : 'none', transition: 'opacity .25s, box-shadow .25s',
   })
 
   return (
@@ -377,7 +380,7 @@ export default function CatalogShowcase() {
               <div style={{ ...caps, ...sans, fontSize: 10.5, color: MUTED, marginBottom: 10 }}>
                 {String(chapter + 1).padStart(2, '0')} / 03 · {cap.name}
               </div>
-              <div style={{ ...serif, fontWeight: 400, fontSize: isMobile ? 24 : 34, lineHeight: 1.08, letterSpacing: '-0.015em', maxWidth: 640 }}>{cap.title}</div>
+              <div style={{ ...serif, fontWeight: 400, fontSize: isMobile ? 22 : 27, lineHeight: 1.12, letterSpacing: '-0.015em', maxWidth: 640 }}>{cap.title}</div>
               {cap.sub && <div style={{ ...sans, fontSize: isMobile ? 13 : 14, color: MUTED, marginTop: 8, maxWidth: 560 }}>{cap.sub}</div>}
             </div>
             {!isMobile && (
