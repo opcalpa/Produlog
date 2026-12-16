@@ -34,13 +34,54 @@ test('första skärmen: högst fem handlingar och katalogen syns före scroll (d
 
 // Kort `landing-one-purpose-three-sections` (2026-11-17): hjälten, exemplen,
 // avslutet. Allt annat flyttade till Funktioner och Kontakt, nåbart från sidfoten.
+// Calle 2026-12-16: man scrollar IN i en riktig katalog. Uppslaget sitter fast
+// i fönstret, scrollen bläddrar omslag, historien, produkterna, och på
+// produkterna tonar valen in och ändrar sidan.
+test('katalogen man scrollar in i: tre uppslag och valen ändrar sidan', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* storage blocked */ } });
+  await page.goto('/');
+  const sc = page.locator('[data-landing-showcase]');
+  await expect(sc).toBeAttached({ timeout: 20_000 });
+  const goTo = (p) => sc.evaluate((el, p) => {
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo(0, top + (el.offsetHeight - window.innerHeight) * p);
+  }, p);
+  await goTo(0.2);
+  await expect(sc).toHaveAttribute('data-showcase-chapter', '0');
+  // Uppslaget sitter fast i fönstret och fyller det mesta av bredden.
+  const box = await sc.locator('[data-showcase-controls]').evaluate(() => {
+    const st = document.querySelector('[data-landing-showcase] [style*="sticky"]').getBoundingClientRect();
+    return { top: Math.round(st.top), h: Math.round(st.height), vh: innerHeight };
+  });
+  expect(box.top).toBe(0);
+  expect(box.h).toBe(box.vh);
+  await goTo(0.47);
+  await expect(sc).toHaveAttribute('data-showcase-chapter', '1');
+  await goTo(0.8);
+  await expect(sc).toHaveAttribute('data-showcase-chapter', '2');
+  const customer = sc.locator('[data-showcase-ctl="customer"]');
+  await expect(customer).toBeVisible();
+  await customer.click();
+  await expect(sc).toHaveAttribute('data-showcase-customer', 'true');
+  await expect(sc.locator('[data-showcase-price]').first()).toContainText('€');
+  await sc.locator('[data-showcase-ctl="lookbook"]').click();
+  await expect(sc).toHaveAttribute('data-showcase-layout', 'lookbook');
+  await sc.locator('[data-showcase-ctl="sizes"]').click();
+  await expect(sc).toHaveAttribute('data-showcase-sizes', 'true');
+  // "Gör en av din butik" leder upp till fältet i hjälten.
+  await sc.locator('[data-showcase-try]').click();
+  await expect(page.locator('#hero-shop-url')).toBeFocused({ timeout: 5_000 });
+});
+
 // Kort `landing-custom-row` (2026-11-18): custom-raden ersatte exempelkortet
 // "En egen linje" och blev en fjärde sektion mellan exemplen och avslutet.
-test('startsidan har fyra sektioner och resten nås från sidfoten', async ({ page }) => {
+// 2026-12-16: katalogen man scrollar in i (CatalogShowcase) blev en femte,
+// mellan hjälten och exemplen.
+test('startsidan har fem sektioner och resten nås från sidfoten', async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* storage blocked */ } });
   await page.goto('/');
   await expect(page.locator('[data-landing-examples]')).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('.pl-root > section')).toHaveCount(4);
+  await expect(page.locator('.pl-root > section')).toHaveCount(5);
   // Tre olika slags ändringar, inte tre valutor (kort `landing-examples-three-kinds-of-change`).
   const keys = await page.locator('[data-example]').evaluateAll((els) => els.map((e) => e.dataset.example));
   expect(keys).toEqual(['collection', 'news', 'selection']);

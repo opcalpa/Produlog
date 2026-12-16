@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import Logo from '../common/Logo'
 import HeroCatalog from './HeroCatalog'
 import ExampleCatalogs from './ExampleCatalogs'
+import CatalogShowcase from './CatalogShowcase'
 import CustomRow from './CustomRow'
 import { Footer } from './landingSections'
 import useIsMobile from '../../hooks/useIsMobile'
@@ -477,9 +478,13 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
   const openLogin = () => { setSignUpMode(false); setShowLogin(true) }
 
   return (
-    <div className="pl-root" style={{ minHeight: '100vh', overflowX: 'hidden', maxWidth: '100vw' }}>
+    // overflowX 'clip', inte 'hidden': hidden gör roten till en egen
+    // scrollbehållare, och då sitter katalogen i CatalogShowcase aldrig fast
+    // (position: sticky följer närmaste scrollbehållare). 2026-12-16.
+    <div className="pl-root" style={{ minHeight: '100vh', overflowX: 'clip', maxWidth: '100vw' }}>
       <Nav onDemo={goDemo} onLogin={openLogin} />
       <Hero onDemo={goDemo} onSignup={openSignup} onShopUrl={goShopUrl} />
+      <CatalogShowcase />
       <ExampleCatalogs />
       <CustomRow />
       <EndCta onShopUrl={goShopUrl} />
