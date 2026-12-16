@@ -788,6 +788,29 @@ Calle postar karusellen 9 dec och loggar datum; COMMON_TLD-fyndet väntar på be
 
 
 ---
+id: share-stats-pdf-downloads
+status: todo
+priority: P2
+tags: [share, telemetry, plg]
+created: 2026-12-16
+---
+## Ägaren ser hur många som laddat ner PDF:en från delningslänken, och vi ser varje PDF som tas ut
+
+**Ursprung:** Calle 2026-12-16, efter mexikanska besökaren (felvakt varv 20): "ser du om en PDF laddades hem? kul att tracka, och låta användare se impressions och unika besökare på delningslänkar".
+
+**Mätt 2026-12-16 (före bygget):**
+- Delningslänkarnas statistik FINNS sedan juli (fable-3) och syns för ägaren i Dela-panelen (`LinkStats` i SharePanel.jsx): öppningar, unika besök, senast öppnad, sidvisningar per sida, produktklick, märkesklick. I prod: 97 öppningar, 57 unika besök, 21 länkar.
+- `pdf_download` loggas redan när mottagaren laddar ner från läsrummet (ShareViewer.jsx:229, CHECK tillåter det sedan 20261105220000), men `get_share_stats` räknar det inte och panelen visar det inte. 0 rader i prod hittills.
+- PDF ur appen räknas bara som `activation_first_export` (första gången, och bara efter samtycke). En gäst som tackar nej syns aldrig: mexikanska besökaren gick inte att avgöra.
+
+**Action:** (1) `get_share_stats` returnerar `pdf_downloads`, LinkStats visar "{n} laddade ner PDF:en" när n > 0. (2) `render-pdf` skriver en anonym räknerad per uttagen PDF (tid, gäst/konto, antal sidor; ingen person, ingen cookie), samma integritetsmodell som share_events.
+**Goal:** säljaren ser vem av mottagarna som tog katalogen vidare (starkaste köpsignalen), och vi ser hur många som når en färdig PDF även utan samtycke.
+**Evidence:** antagande; 0 pdf_download hittills, så värdet syns först med fler delningar.
+**Measure:** raden syns i Dela-panelen efter en testnedladdning; felvakten kan säga "X PDF:er i dag".
+**Plan B:** visar ingen ägare intresse efter outreachen: behåll bara (2), den kostar inget UI.
+Väntar Calles ja.
+
+---
 id: felvakt-loggen
 status: todo
 priority: P1
