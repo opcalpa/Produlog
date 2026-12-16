@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Startsidan: kalkylarket ovanför katalogen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&amp;family=Inter:wght@400;500&amp;family=Fraunces:ital,wght@0,500;1,500&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:'Inter Tight',system-ui,sans-serif}
+.sheet{border:1px solid #2a2a31;border-radius:6px;overflow:hidden;background:#111115;font-family:'Inter',system-ui,sans-serif;font-size:12px}
+.sh-row{display:grid;grid-template-columns:34px 44px minmax(0,1.6fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,1fr);border-top:1px solid #222228;height:27px;align-items:center}
+.sh-head{border-top:0;background:#17171c;height:29px}
+.sh-c{padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:100%;display:flex;align-items:center;border-left:1px solid #222228;box-sizing:border-box}
+.sh-c:first-child{border-left:0;justify-content:center;color:#5d5d66;font-family:'JetBrains Mono',monospace;font-size:10px}
+.hd{border:0;background:transparent;color:#9c9ca2;font-size:11px;font-weight:600;cursor:pointer;text-align:left;width:100%;height:100%;padding:0 8px;display:flex;align-items:center;gap:6px;font-family:'Inter',system-ui,sans-serif}
+.hd:hover{background:#1f1f26;color:#ededec}
+.rowbtn{border:0;background:transparent;cursor:pointer;width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:0}
+.box{width:12px;height:12px;border-radius:3px;border:1px solid #4a4a55;display:flex;align-items:center;justify-content:center;font-size:9px;line-height:1;color:#0a0a0c}
+.lay{height:26px;padding:0 11px;border:1px solid #3a3a45;border-radius:13px;background:transparent;color:#bdbdc3;font-size:12px;cursor:pointer}
+.note{font-size:12px;color:#9c9ca2;line-height:1.5}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; background: #0a0a0c; color: #ededec; font-family: 'Inter Tight', system-ui, sans-serif; display: grid; grid-template-columns: 560px 1fr; gap: 72px; padding: 0 96px; align-items: center; position: relative">
+
+<div style="position: absolute; top: 18px; left: 24px; font-size: 12px; color: #6d6d75">2026-12-16 · Startsidan: kalkylarket ovanför katalogen. Klicka i arket.</div>
+
+<!-- Vänster: rubriken som den står lokalt nu -->
+<div style="display: flex; flex-direction: column; gap: 22px">
+<div style="font-size: 62px; font-weight: 700; letter-spacing: -0.045em; line-height: 1.02">Gör ditt kalkylark<br><span style="color: #d4ed1f">till en färdig katalog.</span></div>
+<div style="font-size: 18px; line-height: 1.55; color: #9c9ca2"><span style="color: #ededec">Klistra in din butik eller släpp ett kalkylark.</span> Sidorna sätts i dina färger och typsnitt, och du gör en egen version för varje kund med en bock.</div>
+<div style="font-size: 14px; color: #ededec; margin-top: 10px">Prova med din butik:</div>
+<div style="display: flex; gap: 8px"><div style="flex: 1; height: 54px; border: 1px solid #2a2a31; background: #131318; display: flex; align-items: center; padding: 0 16px; color: #6d6d75; font-size: 16px">dittvarumärke.se</div><div style="height: 54px; padding: 0 26px; background: #d4ed1f; color: #0a0a0c; display: flex; align-items: center; font-weight: 600; font-size: 16px">Bygg min katalog</div></div>
+<div style="font-size: 13px; color: #6d6d75">Inget konto behövs.</div>
+</div>
+
+<!-- Höger: arket ovanför, katalogen under -->
+<div style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<span style="font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #6d6d75">Ditt kalkylark</span>
+<span class="note">{{ sheetHint }}</span>
+</div>
+
+<div class="sheet">
+<div class="sh-row sh-head">
+<div class="sh-c"></div>
+<div class="sh-c" style="padding: 0"><button type="button" class="hd" onClick="{{ tImg }}" style="{{ hImgSt }}">Bild</button></div>
+<div class="sh-c" style="padding: 0"><button type="button" class="hd" style="cursor: default">Namn</button></div>
+<div class="sh-c" style="padding: 0"><button type="button" class="hd" onClick="{{ tSek }}" style="{{ hSekSt }}">Pris SEK</button></div>
+<div class="sh-c" style="padding: 0"><button type="button" class="hd" onClick="{{ tEur }}" style="{{ hEurSt }}">Pris EUR</button></div>
+<div class="sh-c" style="padding: 0"><button type="button" class="hd" onClick="{{ tSize }}" style="{{ hSizeSt }}">Storlek</button></div>
+</div>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="6">
+<div class="sh-row" style="{{ r.rowSt }}">
+<div class="sh-c" style="padding: 0"><button type="button" class="rowbtn" onClick="{{ r.t }}" title="Ta med eller ta bort produkten"><span class="box" style="{{ r.boxSt }}">{{ r.mark }}</span></button></div>
+<div class="sh-c" style="{{ cImgSt }}"><span style="color: #6d6d75; font-family: 'JetBrains Mono', monospace; font-size: 10px">{{ r.file }}</span></div>
+<div class="sh-c" style="color: #ededec">{{ r.name }}</div>
+<div class="sh-c" style="{{ cSekSt }}">{{ r.sek }}</div>
+<div class="sh-c" style="{{ cEurSt }}">{{ r.eur }}</div>
+<div class="sh-c" style="{{ cSizeSt }}">{{ r.size }}</div>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; align-items: center; gap: 8px; margin-top: 2px">
+<span style="font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #6d6d75; margin-right: 6px">Katalogen</span>
+<sc-for list="{{ layouts }}" as="l" hint-placeholder-count="3"><button type="button" class="lay" style="{{ l.st }}" onClick="{{ l.t }}">{{ l.label }}</button></sc-for>
+</div>
+
+<div style="background: #f3eee4; color: #1a1a1a; padding: 22px 24px; height: 372px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; gap: 12px">
+<div style="font-family: 'Inter', sans-serif; font-size: 9px; letter-spacing: .2em; color: #736356">MAJA LINEN STUDIO{{ forWhom }}</div>
+<div style="font-family: 'Fraunces', serif; font-style: italic; font-size: 24px; line-height: 1">Kollektionen</div>
+
+<sc-if value="{{ isCards }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 14px">
+<sc-for list="{{ items }}" as="p" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<sc-if value="{{ showImg }}" hint-placeholder-val="{{ true }}"><div style="{{ p.imgSt }}"></div></sc-if>
+<div style="font-family: 'Fraunces', serif; font-size: 13px">{{ p.name }}</div>
+<div style="font-family: 'Inter', sans-serif; font-size: 10px; color: #c47a4a; font-weight: 500">{{ p.price }}<span style="color: #736356; font-weight: 400">{{ p.sizeTxt }}</span></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isTable }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{ items }}" as="p" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 14px; border-top: 1px solid #ddd3c4; padding: 7px 0">
+<sc-if value="{{ showImg }}" hint-placeholder-val="{{ true }}"><div style="{{ p.thumbSt }}"></div></sc-if>
+<div style="flex: 1; font-family: 'Fraunces', serif; font-size: 14px">{{ p.name }}</div>
+<div style="width: 90px; font-family: 'Inter', sans-serif; font-size: 11px; color: #736356">{{ p.size2 }}</div>
+<div style="width: 70px; text-align: right; font-family: 'Inter', sans-serif; font-size: 11px; color: #c47a4a; font-weight: 500">{{ p.price }}</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isLook }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; flex: 1; min-height: 0">
+<div style="{{ heroImgSt }}"></div>
+<div style="display: flex; flex-direction: column; gap: 10px; justify-content: flex-end">
+<div style="font-family: 'Fraunces', serif; font-size: 22px; line-height: 1.1">{{ heroName }}</div>
+<div style="font-family: 'Inter', sans-serif; font-size: 11px; color: #736356">{{ heroSize }}</div>
+<div style="font-family: 'Inter', sans-serif; font-size: 13px; color: #c47a4a; font-weight: 500">{{ heroPrice }}</div>
+<div style="font-family: 'Inter', sans-serif; font-size: 10px; color: #736356; margin-top: 8px">{{ lookRest }}</div>
+</div>
+</div>
+</sc-if>
+</div>
+
+</div>
+
+<!-- Lapp till Calle -->
+<div style="position: absolute; right: 24px; bottom: 18px; width: 380px; font-size: 12px; line-height: 1.5; color: #9c9ca2">Klicka på en kolumnrubrik (Bild, Pris SEK, Pris EUR, Storlek) eller en bock framför en rad. Katalogen under ritas om direkt. På sajten spelar arket upp ett klick var 4:e sekund tills pekaren är där, som i dag.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(p) {
+  super(p);
+  this.state = { img: true, cur: 'sek', size: false, off: {}, layout: 'cards' };
+}
+renderVals() {
+  const s = this.state;
+  const P = [
+    { sku: '101', name: 'Lina Bedlinen Set', sek: '1 995 kr', eur: '189 €', size: '220 × 240', tone: '#d9d0c2' },
+    { sku: '102', name: 'Astrid Tablecloth', sek: '1 395 kr', eur: '129 €', size: '150 × 250', tone: '#e2c9b8' },
+    { sku: '103', name: 'Hanna Apron', sek: '649 kr', eur: '59 €', size: 'One size', tone: '#cfc6b8' },
+    { sku: '105', name: 'Ebba Throw', sek: '1 595 kr', eur: '149 €', size: '130 × 170', tone: '#dcd4c4' },
+    { sku: '106', name: 'Kerstin Curtain', sek: '2 495 kr', eur: '229 €', size: '140 × 250', tone: '#c9a77c' },
+    { sku: '104', name: 'Saga Tea Towel', sek: '249 kr', eur: '24 €', size: '50 × 70', tone: '#d6cdbd' },
+  ];
+  const url = (sku) => 'https://getprodulog.com/demo-assets/maja/ml-' + sku + '.jpg';
+  const photo = (p, extra) => 'background: ' + p.tone + ' center / cover no-repeat url(' + url(p.sku) + '); ' + extra;
+  const stop = (e) => { if (e && e.stopPropagation) e.stopPropagation(); };
+  const on = 'color: #ededec; background: #24242c; box-shadow: inset 0 -2px 0 #d4ed1f';
+  const offH = 'color: #5d5d66; text-decoration: line-through';
+  const cellOn = 'color: #ededec; background: rgba(212,237,31,.06)';
+  const cellOff = 'color: #4a4a52';
+  const items = P.filter((p) => !s.off[p.sku]).map((p) => {
+    const price = s.cur === 'sek' ? p.sek : p.eur;
+    return { name: p.name, price, sizeTxt: s.size ? '  ·  ' + p.size : '', size2: s.size ? p.size : '',
+      imgSt: photo(p, 'aspect-ratio: 1 / 1; width: 100%'), thumbSt: photo(p, 'width: 34px; height: 34px; flex: none') };
+  });
+  const first = P.find((p) => !s.off[p.sku]) || P[0];
+  const nOff = Object.values(s.off).filter(Boolean).length;
+  const changed = [];
+  if (s.cur === 'eur') changed.push('priser i EUR');
+  if (s.size) changed.push('med storlekar');
+  if (!s.img) changed.push('utan bilder');
+  if (nOff) changed.push((6 - nOff) + ' av 6 produkter');
+  return {
+    sheetHint: changed.length ? 'Ändrat: ' + changed.join(', ') : 'Klicka på en kolumn eller en bock',
+    hImgSt: s.img ? on : offH,
+    hSekSt: s.cur === 'sek' ? on : 'color: #5d5d66',
+    hEurSt: s.cur === 'eur' ? on : 'color: #5d5d66',
+    hSizeSt: s.size ? on : 'color: #5d5d66',
+    cImgSt: s.img ? cellOn : cellOff,
+    cSekSt: s.cur === 'sek' ? cellOn : cellOff,
+    cEurSt: s.cur === 'eur' ? cellOn : cellOff,
+    cSizeSt: s.size ? cellOn : cellOff,
+    tImg: (e) => { stop(e); this.setState({ img: !s.img }); },
+    tSek: (e) => { stop(e); this.setState({ cur: 'sek' }); },
+    tEur: (e) => { stop(e); this.setState({ cur: 'eur' }); },
+    tSize: (e) => { stop(e); this.setState({ size: !s.size }); },
+    rows: P.map((p) => {
+      const out = !!s.off[p.sku];
+      return { name: p.name, sek: p.sek, eur: p.eur, size: p.size, file: 'ml-' + p.sku + '.jpg',
+        rowSt: out ? 'opacity: .38' : '',
+        boxSt: out ? '' : 'background: #d4ed1f; border-color: #d4ed1f',
+        mark: out ? '' : '✓',
+        t: (e) => { stop(e); if (!out && 6 - nOff <= 1) return; this.setState({ off: { ...s.off, [p.sku]: !out } }); } };
+    }),
+    layouts: [['cards', 'Kort'], ['table', 'Tabell'], ['look', 'Lookbook']].map(([k, l]) => ({ label: l,
+      st: s.layout === k ? 'background: #d4ed1f; border-color: #d4ed1f; color: #0a0a0c; font-weight: 600' : '',
+      t: (e) => { stop(e); this.setState({ layout: k }); } })),
+    forWhom: s.cur === 'eur' || nOff ? '  ·  FÖR HOTELL STRAND' : '',
+    isCards: s.layout === 'cards', isTable: s.layout === 'table', isLook: s.layout === 'look',
+    showImg: s.img,
+    items,
+    heroImgSt: s.img ? photo(first, 'height: 100%; min-height: 200px') : 'background: #e6dfd2; height: 100%',
+    heroName: first.name, heroSize: s.size ? first.size : '', heroPrice: s.cur === 'sek' ? first.sek : first.eur,
+    lookRest: items.length > 1 ? '+ ' + (items.length - 1) + ' produkter på nästa uppslag' : '',
+  };
+}
+}
+</script>
+</body>
+</html>

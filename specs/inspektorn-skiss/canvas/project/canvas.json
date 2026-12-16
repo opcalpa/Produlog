@@ -267,6 +267,14 @@
    "h": 1000,
    "title": "2026-12-15 · En modell, två ingångar: dörren är ämnet, klicket ställer in Gäller",
    "is_interactive": true
+  },
+  "Startsidan-ark-till-katalog-2026-12-16.dc.html": {
+   "x": 0,
+   "y": 26300,
+   "w": 1440,
+   "h": 900,
+   "title": "2026-12-16 · Startsidan: kalkylarket ovanför katalogen",
+   "is_interactive": true
   }
  },
  "order": [
@@ -302,7 +310,8 @@
   "Inspektorn-B-2026-12-11.dc.html",
   "Inspektorn-C-2026-12-11.dc.html",
   "Inspektorn-studio-2026-12-14.dc.html",
-  "Inspektorn-lugn-2026-12-15.dc.html"
+  "Inspektorn-lugn-2026-12-15.dc.html",
+  "Startsidan-ark-till-katalog-2026-12-16.dc.html"
  ],
  "notes": {
   "t20261118": {
@@ -549,6 +558,20 @@
    "w": 360,
    "fill": "teal",
    "text": "Tre regler för varje vy:\n1. Mallen och varumärket har redan valt. Det du ändrat får en prick • och ↺.\n2. En rubrik, inga hjälpmeningar, högst sex rutor och två reglage. Resten under Mer.\n3. Varje text bär ett val eller ett värde.\n\nKlicka i panel 1: förslagen ändrar alla fem katalogerna, Bilder och Färger ringar sin dörr.\nPanel 5: välj Gäller › Bara den här, byt typsnitt, och bara första namnet ändras.\n\nÖppet: text för ett helt kapitel eller en kolumn finns inte i datamodellen än, så Gäller har bara Alla och Bara den här för text.\n\nKort insp-what-then-how. Inget byggs före Calles ja."
+  },
+  "t20261216": {
+   "x": 0,
+   "y": 26060,
+   "text": "2026-12-16 · Startsidan: kalkylark till katalog",
+   "kind": "title1",
+   "maxW": 1840
+  },
+  "n20261216": {
+   "x": 1520,
+   "y": 26300,
+   "w": 360,
+   "fill": "teal",
+   "text": "Calles idé: knapparna ovanför katalogen blir ett litet kalkylark. Kolumnrubrikerna slår på och av (Bild, Pris SEK eller EUR, Storlek), bocken framför en rad tar med produkten. Katalogen under ritas om.\n\nRubriken bredvid säger samma sak: Gör ditt kalkylark till en färdig katalog.\n\nLayout (Kort, Tabell, Lookbook) ligger kvar som tre knappar mellan arket och katalogen.\n\nInget byggs före Calles ja."
   }
  },
  "designSystems": []
