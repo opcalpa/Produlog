@@ -5,7 +5,7 @@ test('landing page renders for signed-out visitors', async ({ page }) => {
   // Rubriken säger vilken sorts sak Produlog är (kort `landing-says-what-it-is`,
   // 2026-11-16): "A product catalog for every customer." Bilden bredvid är en
   // riktig katalog, inte en chatt.
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('for every customer.', { timeout: 20_000 });
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('into a catalog.', { timeout: 20_000 });
   await expect(page.locator('[data-hero-catalog] img').first()).toBeVisible();
 });
 

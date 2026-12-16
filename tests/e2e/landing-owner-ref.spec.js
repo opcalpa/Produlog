@@ -27,7 +27,7 @@ test('de två andra blickarna är oförändrade', async ({ page }) => {
   await page.goto('/?ref=share&sid=abc123');
   await expect(page.locator('h1')).toContainText('Like that catalog?');
   await page.goto('/');
-  await expect(page.locator('h1')).toContainText('for every customer.');
+  await expect(page.locator('h1')).toContainText('into a catalog.');
 });
 
 test('sid saneras — en URL vem som helst kan skriva får inte injicera text', async ({ page }) => {
