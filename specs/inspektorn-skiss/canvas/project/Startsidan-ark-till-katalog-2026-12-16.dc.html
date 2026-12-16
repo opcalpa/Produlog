@@ -23,6 +23,8 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 .box{width:12px;height:12px;border-radius:3px;border:1px solid #4a4a55;display:flex;align-items:center;justify-content:center;font-size:9px;line-height:1;color:#0a0a0c}
 .lay{height:26px;padding:0 11px;border:1px solid #3a3a45;border-radius:13px;background:transparent;color:#bdbdc3;font-size:12px;cursor:pointer}
 .note{font-size:12px;color:#9c9ca2;line-height:1.5}
+@keyframes ring{0%,100%{box-shadow:inset 0 0 0 1px rgba(212,237,31,.25);background:rgba(212,237,31,0)}50%{box-shadow:inset 0 0 0 2px rgba(212,237,31,.95);background:rgba(212,237,31,.12)}}
+.hm{width:11px;height:11px;flex:none;border:1px solid #5d5d66;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:8px;color:#0a0a0c}
 </style>
 </helmet>
 <div style="width: 1440px; height: 900px; box-sizing: border-box; background: #0a0a0c; color: #ededec; font-family: 'Inter Tight', system-ui, sans-serif; display: grid; grid-template-columns: 560px 1fr; gap: 72px; padding: 0 96px; align-items: center; position: relative">
@@ -43,21 +45,21 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 
 <div style="display: flex; align-items: baseline; justify-content: space-between">
 <span style="font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #6d6d75">Ditt kalkylark</span>
-<span class="note">{{ sheetHint }}</span>
+<span style="font-size: 12px; color: #d4ed1f">{{ sheetHint }}</span>
 </div>
 
 <div class="sheet">
 <div class="sh-row sh-head">
 <div class="sh-c"></div>
-<div class="sh-c" style="padding: 0"><button type="button" class="hd" onClick="{{ tImg }}" style="{{ hImgSt }}">Bild</button></div>
+<div class="sh-c" style="padding: 0"><button type="button" class="hd" onClick="{{ tImg }}" style="{{ hImgSt }}"><span class="hm" style="{{ mImgSt }}">{{ mImg }}</span>Bild</button></div>
 <div class="sh-c" style="padding: 0"><button type="button" class="hd" style="cursor: default">Namn</button></div>
-<div class="sh-c" style="padding: 0"><button type="button" class="hd" onClick="{{ tSek }}" style="{{ hSekSt }}">Pris SEK</button></div>
-<div class="sh-c" style="padding: 0"><button type="button" class="hd" onClick="{{ tEur }}" style="{{ hEurSt }}">Pris EUR</button></div>
-<div class="sh-c" style="padding: 0"><button type="button" class="hd" onClick="{{ tSize }}" style="{{ hSizeSt }}">Storlek</button></div>
+<div class="sh-c" style="padding: 0"><button type="button" class="hd" onClick="{{ tSek }}" style="{{ hSekSt }}"><span class="hm" style="{{ mSekSt }}">{{ mSek }}</span>Pris SEK</button></div>
+<div class="sh-c" style="padding: 0"><button type="button" class="hd" onClick="{{ tEur }}" style="{{ hEurSt }}"><span class="hm" style="{{ mEurSt }}">{{ mEur }}</span>Pris EUR</button></div>
+<div class="sh-c" style="padding: 0"><button type="button" class="hd" onClick="{{ tSize }}" style="{{ hSizeSt }}"><span class="hm" style="{{ mSizeSt }}">{{ mSize }}</span>Storlek</button></div>
 </div>
 <sc-for list="{{ rows }}" as="r" hint-placeholder-count="3">
 <div class="sh-row" style="{{ r.rowSt }}">
-<div class="sh-c" style="padding: 0"><button type="button" class="rowbtn" onClick="{{ r.t }}" title="Ta med eller ta bort produkten"><span class="box" style="{{ r.boxSt }}">{{ r.mark }}</span></button></div>
+<div class="sh-c" style="padding: 0"><button type="button" class="rowbtn" onClick="{{ r.t }}" title="Ta med eller ta bort produkten"><span class="box" style="{{ r.boxSt }}{{ r.ring }}">{{ r.mark }}</span></button></div>
 <div class="sh-c" style="{{ cImgSt }}"><span style="color: #6d6d75; font-family: 'JetBrains Mono', monospace; font-size: 10px">{{ r.file }}</span></div>
 <div class="sh-c" style="color: #ededec">{{ r.name }}</div>
 <div class="sh-c" style="{{ cSekSt }}">{{ r.sek }}</div>
@@ -124,7 +126,7 @@ button{font-family:'Inter Tight',system-ui,sans-serif}
 class Component extends DCLogic {
 constructor(p) {
   super(p);
-  this.state = { img: true, cur: 'sek', size: false, off: {}, layout: 'cards' };
+  this.state = { img: true, cur: 'sek', size: false, off: {}, layout: 'cards', tried: {} };
 }
 renderVals() {
   const s = this.state;
@@ -152,27 +154,35 @@ renderVals() {
   if (s.size) changed.push('med storlekar');
   if (!s.img) changed.push('utan bilder');
   if (nOff) changed.push((P.length - nOff) + ' av ' + P.length + ' produkter');
+  const RING = 'animation: ring 1.6s ease-out infinite';
+  const next = ['eur', 'size', 'row', 'img'].find((k) => !s.tried[k]) || null;
+  const ringOn = (k) => (next === k ? '; ' + RING : '');
+  const chk = (onv) => (onv ? 'background: #d4ed1f; border-color: #d4ed1f; border-radius: 3px' : 'border-radius: 3px');
+  const rad = (onv) => (onv ? 'background: #d4ed1f; border-color: #d4ed1f; border-radius: 50%' : 'border-radius: 50%');
   return {
-    sheetHint: changed.length ? 'Ändrat: ' + changed.join(', ') : 'Klicka på en kolumn eller en bock',
-    hImgSt: s.img ? on : offH,
-    hSekSt: s.cur === 'sek' ? on : 'color: #5d5d66',
-    hEurSt: s.cur === 'eur' ? on : 'color: #5d5d66',
-    hSizeSt: s.size ? on : 'color: #5d5d66',
+    mImg: s.img ? '✓' : '', mImgSt: chk(s.img), mSize: s.size ? '✓' : '', mSizeSt: chk(s.size),
+    mSek: '', mSekSt: rad(s.cur === 'sek'), mEur: '', mEurSt: rad(s.cur === 'eur'),
+    sheetHint: changed.length ? 'Ändrat: ' + changed.join(', ') : 'Klicka på en kolumn ↓',
+    hImgSt: (s.img ? on : offH) + ringOn('img'),
+    hSekSt: s.cur === 'sek' ? on : 'color: #9c9ca2',
+    hEurSt: (s.cur === 'eur' ? on : 'color: #9c9ca2') + ringOn('eur'),
+    hSizeSt: (s.size ? on : 'color: #9c9ca2') + ringOn('size'),
     cImgSt: s.img ? cellOn : cellOff,
     cSekSt: s.cur === 'sek' ? cellOn : cellOff,
     cEurSt: s.cur === 'eur' ? cellOn : cellOff,
     cSizeSt: s.size ? cellOn : cellOff,
-    tImg: (e) => { stop(e); this.setState({ img: !s.img }); },
+    tImg: (e) => { stop(e); this.setState({ img: !s.img, tried: { ...s.tried, img: 1 } }); },
     tSek: (e) => { stop(e); this.setState({ cur: 'sek' }); },
-    tEur: (e) => { stop(e); this.setState({ cur: 'eur' }); },
-    tSize: (e) => { stop(e); this.setState({ size: !s.size }); },
+    tEur: (e) => { stop(e); this.setState({ cur: 'eur', tried: { ...s.tried, eur: 1 } }); },
+    tSize: (e) => { stop(e); this.setState({ size: !s.size, tried: { ...s.tried, size: 1 } }); },
     rows: P.map((p) => {
       const out = !!s.off[p.sku];
       return { name: p.name, sek: p.sek, eur: p.eur, size: p.size, file: 'ml-' + p.sku + '.jpg',
         rowSt: out ? 'opacity: .38' : '',
         boxSt: out ? '' : 'background: #d4ed1f; border-color: #d4ed1f',
         mark: out ? '' : '✓',
-        t: (e) => { stop(e); if (!out && P.length - nOff <= 1) return; this.setState({ off: { ...s.off, [p.sku]: !out } }); } };
+        ring: next === 'row' && p.sku === '103' ? '; ' + RING : '',
+        t: (e) => { stop(e); if (!out && P.length - nOff <= 1) return; this.setState({ off: { ...s.off, [p.sku]: !out }, tried: { ...s.tried, row: 1 } }); } };
     }),
     layouts: [['cards', 'Kort'], ['table', 'Tabell'], ['look', 'Lookbook']].map(([k, l]) => ({ label: l,
       st: s.layout === k ? 'background: #d4ed1f; border-color: #d4ed1f; color: #0a0a0c; font-weight: 600' : '',
