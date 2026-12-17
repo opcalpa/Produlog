@@ -807,15 +807,12 @@ Calle postar karusellen 9 dec och loggar datum; COMMON_TLD-fyndet väntar på be
 
 ---
 id: share-stats-pdf-downloads
-status: doing
+status: todo
 priority: P2
 tags: [share, telemetry, plg]
 created: 2026-12-16
-owner: produlog-38 [8269a1]
-claimed: 2026-12-16 14:05
 ---
 ## Ägaren ser hur många som laddat ner PDF:en från delningslänken, och vi ser varje PDF som tas ut
-Rör: supabase/migrations/*share_stats*, functions/api/render-pdf.js, src/components/catalog/SharePanel.jsx, src/lib/shareCatalog.js, src/i18n/translations.js
 
 **Ursprung:** Calle 2026-12-16, efter mexikanska besökaren (felvakt varv 20): "ser du om en PDF laddades hem? kul att tracka, och låta användare se impressions och unika besökare på delningslänkar".
 
@@ -836,6 +833,10 @@ Väntar Calles ja.
 - (1) LinkStats visar "{n} laddade ner PDF:en" bredvid unika besök när n > 0. (2) render-pdf räknar varje PDF (lyckad och fallen) via RPC log_pdf_export, efter svaret (waitUntil), fel sväljs. Hjälparna i src/lib/pdfExportCount.js med test. Felvakten läser pdf_exports.
 - **Migreringen 20261216120000 är inte körd i prod**: apply_migration nekades av behörighetsvakten, Calles beslut. Koden tål båda ordningarna (utan den: ingen ny rad, räkningen svarar 404 och sväljs).
 - Prov: kräver inloggning (debug-Chrome har ingen), så bara Calle kan se raden: ladda ner PDF från en egen delningslänk, öppna Dela-panelen.
+
+### Läge 2026-12-17
+Calle kör migreringen 20261216120000 i prod (supabase db push eller SQL-redigeraren), sedan prov inloggad: ladda ner PDF från egen delningslänk, öppna Dela-panelen, raden 'laddade ner PDF:en' ska synas
+
 
 ---
 id: felvakt-loggen
