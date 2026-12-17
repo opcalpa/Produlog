@@ -111,7 +111,7 @@ Byggt i natt men INTE på main: grenen natt/signout-clears-account-data (2f4f042
 
 ---
 id: landing-scroll-into-catalog
-status: doing
+status: done
 priority: P1
 tags: [landing, wow, growth, ui]
 created: 2026-12-16
@@ -121,6 +121,8 @@ created: 2026-12-16
 **Evidence:** Calle 2026-12-16 ("imponera på Condé Nast och Vogue, Acne, Eytys, Chimi"; Apple och Nothing). Research i `specs/startsida-research-2026-12-16/`. Min bedömning tills den mätts.
 **Measure:** PostHog: andelen besökare som scrollar förbi sektionen och klickar ett val eller "Gör en av din butik", mot andelen som fyller i fältet i hjälten.
 **Plan B:** känns den tung eller tappar folk på mobilen: kortare sektion (två uppslag) eller tillbaka till exemplen direkt under hjälten.
+
+### Läge 2026-12-17 07:50: LIVE 325f3276 på Calles ok. Prod verifierad i Chrome: kapitel 0/1/2 vid scroll, Hotell Strand ger 189 €, inget sidled. Mätningen (Measure) läses efter en vecka.
 
 ### Läge 2026-12-16 natt (Opus, lokalt, ej pushat)
 Byggt i `src/components/auth/CatalogShowcase.jsx` på Calles "kör och ge mig en färdig körbar skiss som jag kan pusha om nöjd". Roten fick `overflowX: clip` (hidden gjorde den till scrollbehållare och sticky dog). Svarar också på frågan samma kväll om omslag, innehållsförteckning och varumärkessida: de visas av scrollen, inte som knappar i hjälten. Väntar på Calles prov och ok till push.
