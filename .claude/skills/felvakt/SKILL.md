@@ -40,7 +40,7 @@ Schemaläggs varvet (CronCreate) är det EN gång om dagen på morgonen, aldrig 
 4. **Sortera bort brus:** Calles egna prov och testkörningar (localhost, maja-linen.pages.dev, tankebutik.se,
    e2e-värdar), `failReason: gated` (gränsen, inte ett fel), ResizeObserver-varningen.
    En import från Sverige med Mac-Chrome som bara syns i serverns logg (PostHog tyst) kan vara Calle själv
-   (16 dec: arket.com och unna.com var hans prov): fråga honom i rapporten innan fallet döms som en besökares.
+   (16 dec: arket.com och unna.com var hans prov). Vår egen debug-Chrome på :9003 har samma identitet (Mac-Chrome 158, SE), så stäm av mot dina egna uppspelningar först och fråga honom i rapporten innan fallet döms som en besökares.
 5. **Spela upp varje kvarvarande fall** mot prod med samma adress (curl mot ingest-store eller startsidan i
    debug-Chrome :9003). Gästkvoten är 5 butiker per IP och dygn: spara den, prova varje värd en gång.
 6. **Döm varje fall, ett ord:**
