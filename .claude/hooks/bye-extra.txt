@@ -1,0 +1,1 @@
+- Pusha och deploya om det finns nya ändringar sedan senaste deploy (Calle provar lokalt först enligt globala CLAUDE.md), och verifiera att deploy och CI är gröna med gh check-runs innan du säger klart.
